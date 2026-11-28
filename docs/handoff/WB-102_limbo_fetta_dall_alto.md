@@ -49,7 +49,7 @@ WB-101 era l'apprendista vestito da Fabbro.
 | R5 | `art/WB-102/riferimenti/R5_pedina_apprendista.png` | la pedina dell'apprendista già nel gioco: il modello di pedina |
 | R6 | `art/WB-102/riferimenti/R6_dore_atmosfera.jpg` | incisione di Doré (scelta di Sergio): solo l'**atmosfera**, alberi secchi e contorti, penombra, figure pallide in tunica. Non lo stile a tratteggio |
 | R7 | `art/WB-102/riferimenti/R7_gironi_dall_alto.jpg` | i gironi visti dall'alto (scelta di Sergio): il **primo piano in alto, il Limbo**, è il modello del contenuto: piazza lastricata, colonne e archi classici in rovina, anime in tunica. Non lo stile pittorico |
-| R8 | `art/WB-102/riferimenti/R8_faccia_generica_da_evitare.png` | la prima faccia consegnata: forma e strade giuste, ma è un prato qualsiasi, **da non rifare così** |
+| R8 | `art/WB-102/riferimenti/R8_faccia_generica_da_evitare.png` | la prima faccia consegnata: forma e strade giuste, ma è un prato qualsiasi, **da non rifare così**. Solo per chi legge: non si allega (ImageGen accetta al massimo 5 riferimenti) |
 
 Nel gioco: i punti 1-5 sono La porta, La leva, Sette muri, Ruscello, Spiriti magni; B è la Bottega (bonus); C è Caronte.
 La strada larga marrone è il percorso principale; le due strade strette blu sono scorciatoie (la porta segreta da 2 a 4,
@@ -65,7 +65,7 @@ Ogni prompt è completo e va usato così com'è. Allega i riferimenti nell'ordin
 | `limbo_faccia` | R1, R2, R3 | 1536×1024 | 2 | la faccia di sopra del Limbo vista dall'alto, con le strade |
 | `limbo_parete` | R1 | 1536×1024 | 1 | la striscia di roccia della parete, ripetibile a destra e sinistra |
 | `pedina_fabbro` | R5, R4 | 1024×1024 | 2 | la pedina del Fabbro della storia |
-| `limbo_faccia_v2` | R1, R2, R3, R7, R6, R8 | 1536×1024 | 2 | **seconda passata**: la faccia del Limbo col suo contesto (solo questa) |
+| `limbo_faccia_v2` | R1, R2, R3, R7, R6 (massimo 5: R8 non si allega) | 1536×1024 | 2 | **seconda passata**: la faccia del Limbo col suo contesto (solo questa) |
 
 ### `limbo_faccia`
 
@@ -103,7 +103,7 @@ Only this one pawn. Flat pure green background (#00FF00), the pawn centered with
 ```
 Image 1 is the STYLE to copy, and the only style: the Limbo circle of our game. Thick slightly irregular black ink outline, flat colors with one flat highlight and one flat shadow, soft crooked hand-drawn shapes, cartoon comic style. Palette of image 1: slate green #55665E, darker green #3E4C46, very dark green #1D2522, pale stone #D9CFA8 with flat shadow #A99F7E, plus pale ghostly blue-grey #B9C6CC for the souls.
 Image 2 gives the EXACT SHAPE, SIZE AND POSITION to keep: a flat oval seen almost from straight above, and the roads on it. Draw the oval exactly where it is in image 2, same width, same height, same center, on a flat pure green background (#00FF00).
-Image 4 is a map of Dante's Inferno: look ONLY at its top circle, the LIMBO, for WHAT to draw. Image 5 is an engraving by Gustave Doré: take ONLY its MOOD. Do not copy the painted or engraved technique of image 4 and image 5: everything is drawn in the flat ink cartoon style of image 1. Image 6 is a previous attempt with the right shape but a generic meadow that says nothing about the Limbo: do NOT make it like image 6.
+Image 4 is a map of Dante's Inferno: look ONLY at its top circle, the LIMBO, for WHAT to draw. Image 5 is an engraving by Gustave Doré: take ONLY its MOOD. Do not copy the painted or engraved technique of image 4 and image 5: everything is drawn in the flat ink cartoon style of image 1. Do NOT draw a generic meadow with random grass, rocks and puddles: every part must say "Limbo of Dante".
 Draw the TOP FACE of the LIMBO of Dante seen from high above, as a board game map: the melancholy first circle of Hell where the virtuous unbaptized souls sigh forever in a pale eternal twilight. Pale, quiet, noble and sad, not scary. Fill it with:
 - a large floor of pale cracked marble slabs and old paving, like a forgotten ancient square, covering much of the face;
 - ruins of classical architecture seen from above: broken white columns, fallen column drums lying on the ground, the bases of round temples, low broken arches and short walls, a few stone benches;
