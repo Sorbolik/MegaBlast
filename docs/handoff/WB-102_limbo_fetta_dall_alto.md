@@ -1,7 +1,7 @@
 # WB-102 · Il Limbo rifatto a tema, visto quasi dall'alto
 
 - **Stato:** APPROVATA (Claude, 28 nov 2026: Sergio «Ok, ora ci siamo … vorrei predisporre il disegno con codex, oltre che con i riferimenti delle posizioni delle cose interattive da mettere sopra, anche in maniera che ci venga semplice fare un bell'highlight pulito dei bordi … procedi». Sono solo immagini nuove: si possono rifare)
-- **Terza passata (28 nov, 23:25):** genera **solo `limbo_faccia_v3`** (vedi sotto), partendo da `limbo_faccia_v2_2` (R9). Sergio: «metterei leggermente più alberi, e poi le cose che sporgono dal lato superiore della mappa devono uscire dal cerchio tipo gli alberi o altro».
+- **Terza passata (28 nov, 23:25):** genera **solo `limbo_faccia_v3` e `limbo_parete_v2`** (vedi sotto), la faccia partendo da `limbo_faccia_v2_2` (R9). Sergio sulla parete: «fagli anche rifare la fascia laterale più coerente». Sergio: «metterei leggermente più alberi, e poi le cose che sporgono dal lato superiore della mappa devono uscire dal cerchio tipo gli alberi o altro».
 - **Seconda passata (28 nov, 23:05, consegnata):** `limbo_faccia_v2` (vedi sotto). Le altre immagini sono già consegnate su `design/WB-102` e restano come sono. Sergio sulla prima faccia: «non capisco cosa abbia del contesto del limbo, mi sembra tutto molto generico»; poi «prendi questi come riferimenti (R6, R7), mantenendo lo stile delle illustrazioni di quello che abbiamo già».
 - **Data:** 2026-11-28
 - **Ramo della scheda:** `claude/project-thread-t9n34l` (Codex la esegue da qui: `git fetch origin claude/project-thread-t9n34l`, non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-102`
@@ -67,6 +67,7 @@ Ogni prompt è completo e va usato così com'è. Allega i riferimenti nell'ordin
 | `limbo_faccia` | R1, R2, R3 | 1536×1024 | 2 | la faccia di sopra del Limbo vista dall'alto, con le strade |
 | `limbo_parete` | R1 | 1536×1024 | 1 | la striscia di roccia della parete, ripetibile a destra e sinistra |
 | `pedina_fabbro` | R5, R4 | 1024×1024 | 2 | la pedina del Fabbro della storia |
+| `limbo_parete_v2` | R9, R1, R7 | 1536×1024 | 1 | **terza passata**: la parete rifatta in tema con la faccia R9 |
 | `limbo_faccia_v3` | R9, R1, R2, R6 | 1536×1024 | 2 | **terza passata**: R9 con più alberi e le cose del bordo dietro che escono dal cerchio (solo questa) |
 | `limbo_faccia_v2` | R1, R2, R3, R7, R6 (massimo 5: R8 non si allega) | 1536×1024 | 2 | **seconda passata**: la faccia del Limbo col suo contesto (solo questa) |
 
@@ -99,6 +100,16 @@ Image 1 is a BOARD GAME PAWN of the game: a small chunky painted figurine of the
 Image 2 is the Smith (il Fabbro) of the story: use ONLY the full-body figure in the top-left panel. Draw HIM as a board game pawn like image 1: a chunky painted figurine of this exact character, simplified into round soft volumes, recognizable even very small: big curved ringed brown horns, red skin, white bushy eyebrows and a huge curled white moustache, small yellow eyes, the iron chest shaped like a furnace with a barred window showing orange flames, the short black chimney on his shoulder (no smoke), brown leather apron, thick brown gloves, short sturdy legs with dark boots. He holds his big square hammer upright beside him, its head resting on the base. Calm proud face. Standing still, like a carved and painted piece, not alive: no action pose, no motion.
 He stands on the same kind of round flat pawn base as image 1, painted brass #C8902E with a lighter top #FFE08A. He is about one and a half times as tall and wider than the apprentice pawn of image 1.
 Only this one pawn. Flat pure green background (#00FF00), the pawn centered with a wide green margin all around, nothing cut by the border. No text, letters, numbers or symbols. No texture, no soft gradients, no realistic lighting, no glow, no cast shadow.
+```
+
+### `limbo_parete_v2`
+
+```
+Image 1 is the top face of the Limbo of our game: pale cracked marble paving, classical ruins, broken columns, pale souls, dead twisted trees, flat thick black ink cartoon style. Image 2 is the same style on the old slice of the game. Image 3 is a map of Dante's Inferno: look ONLY at the side of the top circle and at the rock layers of the walls, for WHAT to draw, not for the painted technique.
+Draw ONLY the SIDE WALL that stands under the edge of the face of image 1, as a long horizontal band seen straight from the front, filling the whole width of the picture from the left border to the right border, about 340 pixels tall, centered vertically. It must clearly belong to image 1: the same pale stone #D9CFA8 with flat shadow #A99F7E at the top, as the thick foundation of the ancient marble square, with big squared blocks of old masonry, a few broken column drums and an arch half buried in it; going down it turns into layers of darker earth and rock, grey-green #55665E, #3E4C46 and very dark #1D2522, with a few dead twisted roots of the trees hanging out of the lower part. Flat colors with one flat highlight and one flat shadow, the same thick black ink outline as image 1.
+The top edge of the band is one straight horizontal thick black line. The bottom edge is a thick black line, irregular, with some lumps of rock and hanging roots.
+The band must REPEAT SEAMLESSLY: the left border and the right border must match exactly, so that the band can be placed many times side by side without any visible joint.
+Above and below the band only flat pure green (#00FF00). No text, letters, numbers or symbols. No soft gradients, no realistic lighting, no glow, no cast shadow.
 ```
 
 ### `limbo_faccia_v3`
@@ -142,6 +153,7 @@ No text, letters, numbers, dots, arrows or symbols. No soft gradients, no realis
 - [ ] `limbo_faccia`: bordo chiuso, contorno nero uniforme e liscio, niente che lo attraversa o ne esce, niente ombre o bagliori fuori; fuori solo verde
 - [ ] `limbo_faccia_v2`: si capisce che è il Limbo (rovine classiche, anime pallide in tunica, castello dai sette muri, alberi secchi), nello stile di R1 e non in quello di R6 o R7
 - [ ] `limbo_faccia_v3`: come R9, con più alberi; sul bordo dietro alberi, colonne e archi escono dal cerchio, il bordo davanti resta pulito
+- [ ] `limbo_parete_v2`: si vede che è la fondazione della piazza di R9 (stessi colori e blocchi), si ripete senza giunta
 - [ ] `limbo_parete`: la striscia si ripete a destra e sinistra senza giunta visibile; bordo di sopra dritto
 - [ ] `pedina_fabbro`: riconoscibile come il Fabbro di R4 (corna, baffi, petto a fornace, camino, martello) anche alta 70 px; stessa pedina di R5 per stile e base
 - [ ] stile di R1: china spessa, colori pieni, nessuna scritta, nessuna sfumatura
