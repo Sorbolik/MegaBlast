@@ -149,7 +149,13 @@ La parete ha il bordo superiore diritto. Ai lati è alta circa 220 px rispetto a
 
 ### Seconda passata — limbo_faccia_v2
 
-ImageGen ha rifiutato la richiesta prima della generazione. La scheda prescrive sei allegati separati (R1, R2, R3, R7, R6, R8), mentre lo strumento ne accetta al massimo cinque. Le due varianti restano da generare con il prompt e gli allegati approvati.
+- `art/WB-102/limbo_faccia_v2_1.png` e relativo `.txt` — un tentativo.
+- `art/WB-102/limbo_faccia_v2_2.png` e relativo `.txt` — due tentativi, selezionato il secondo.
+
+La revisione di Claude ha ridotto gli allegati a cinque. ImageGen ha eseguito il prompt aggiornato con R1, R2, R3, R7 e R6, in quest'ordine. Entrambe le varianti sono PNG nativi da 1536×1024. Controllati margini, contorno chiuso, assenza di scritte e punti fucsia, e presenza di pavimentazione antica, rovine, anime in tunica, castello a cinte e alberi secchi.
+
+Gli estremi del contorno sono entro circa 4 px da R2. Il tracciato segue l'andamento generale ma le curve e alcuni incroci variano localmente. La corrispondenza punto per punto e il numero esatto delle cinte non sono garantiti. Il verde si discosta da #00FF00. L'allineamento con i segnali interattivi e la luce sul bordo restano da verificare in gioco.
+
 
 ## Resoconto di Claude
 
