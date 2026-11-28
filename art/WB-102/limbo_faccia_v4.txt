@@ -1,6 +1,0 @@
-Image 1 is the finished top face of the Limbo of our game. Keep image 1 EXACTLY as it is, pixel for pixel, everywhere: same oval, same size and position, same roads, ruins, trees, souls, castle, stream, river, colors, outline and style, same things sticking out of the back edge, same flat pure green background (#00FF00).
-Change ONLY the small area inside the pink circle of image 2 (do not draw the circle): there the short narrow stone road branches off the wide main stone road. Today a thick black line separates the two roads, so the branch looks like a separate stick laid on top. Redraw only this junction so the road FORKS NATURALLY: the paving of the branch flows out of the paving of the main road as one continuous surface, the same pale worn stone slabs, with no black line across the joint; the black outline runs only along the outer edges of the two roads and turns smoothly into the fork, like a Y-shaped path seen from above. Keep the plain clear middle of both roads.
-Nothing else changes anywhere in the picture.
-
-Riferimenti in ordine: art/WB-102/riferimenti/R10_faccia_v3_base.png, art/WB-102/riferimenti/R11_punto_da_rifare.png
-ImageGen. Tentativi: 3, selezionato l'ultimo. PNG nativo 1536×1024. L'incrocio si biforca senza la linea interna. Il confronto fuori dall'area locale rileva 86745 campioni diversi su 95829 dalla base.
