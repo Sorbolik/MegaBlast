@@ -1,6 +1,6 @@
 # WB-102 · Il Limbo rifatto a tema, visto quasi dall'alto
 
-- **Stato:** APPROVATA (Claude, 28 nov 2026: Sergio «Ok, ora ci siamo … vorrei predisporre il disegno con codex, oltre che con i riferimenti delle posizioni delle cose interattive da mettere sopra, anche in maniera che ci venga semplice fare un bell'highlight pulito dei bordi … procedi». Sono solo immagini nuove: si possono rifare)
+- **Stato:** IMPLEMENTATA (29 nov: nel gioco Nuova 2, `limbo_faccia_v4b`, con `limbo_parete_v2` e `pedina_fabbro_1`). Prima APPROVATA (Claude, 28 nov 2026: Sergio «Ok, ora ci siamo … vorrei predisporre il disegno con codex, oltre che con i riferimenti delle posizioni delle cose interattive da mettere sopra, anche in maniera che ci venga semplice fare un bell'highlight pulito dei bordi … procedi». Sono solo immagini nuove: si possono rifare)
 - **Quarta passata (28 nov, 23:45):** genera **solo `limbo_faccia_v4` e `limbo_faccia_v4b`** (vedi sotto), da `limbo_faccia_v3_1` (R10) e da `limbo_faccia_v3_2` (R12): in tutte e due rifai solo l'incrocio cerchiato (R11, R13). Sergio: «fagli sistemare lo stesso punto anche a nuova 2». Sergio: «qui la strada si deve biforcare in maniera naturale, senza linea nera in mezzo, fai rigenerare solo questo punto bene a codex, il resto è tutto perfetto».
 - **Terza passata (28 nov, 23:25, consegnata):** generava **solo `limbo_faccia_v3` e `limbo_parete_v2`** (vedi sotto), la faccia partendo da `limbo_faccia_v2_2` (R9). Sergio sulla parete: «fagli anche rifare la fascia laterale più coerente». Sergio: «metterei leggermente più alberi, e poi le cose che sporgono dal lato superiore della mappa devono uscire dal cerchio tipo gli alberi o altro».
 - **Seconda passata (28 nov, 23:05, consegnata):** `limbo_faccia_v2` (vedi sotto). Le altre immagini sono già consegnate su `design/WB-102` e restano come sono. Sergio sulla prima faccia: «non capisco cosa abbia del contesto del limbo, mi sembra tutto molto generico»; poi «prendi questi come riferimenti (R6, R7), mantenendo lo stile delle illustrazioni di quello che abbiamo già».
@@ -222,4 +222,18 @@ Il criterio di identità pixel per pixel fuori dall'incrocio non è soddisfatto.
 
 ## Resoconto di Claude
 
-_(lo scrive Claude dopo aver guardato le immagini)_
+Quattro passate. La prima faccia era generica (Sergio: «non capisco cosa abbia del contesto del
+limbo»): rifatta coi riferimenti di Doré e della mappa dell'Inferno, al massimo cinque allegati
+(ImageGen non ne prende di più). Poi più alberi e le cose del bordo dietro che escono dal cerchio,
+la parete rifatta coerente con la faccia, e l'incrocio vicino a Sette Muri rifatto senza la riga
+nera su tutte e due le facce. Le differenze sparse fuori dall'incrocio (verde e campiture,
+il criterio pixel per pixel non rispettato) non si vedono a occhio: le posizioni dei luoghi
+cadono ancora sulle strade disegnate.
+
+Sergio ha scelto Nuova 2 (`limbo_faccia_v4b`). Nel gioco: `tools/grafica/tabellone.py` taglia la
+faccia dal verde (al massimo 1300 di larghezza, sullo schermo è larga 1040), misura l'ellisse,
+taglia la parete in 32 strisce che il gioco mette in fila lungo la curva del bordo davanti (la
+parete non si stira mai), la pedina del Fabbro a 44 di larghezza sullo schermo. Scartate:
+`limbo_faccia` e v2, v3, v4 (non scelte), `limbo_parete` (la prima, non coerente),
+`pedina_fabbro_2`. Pallini e puntini restano bozze di Claude. Prova: scenario
+`tools/simula/scenari/limbo_tabellone.txt`.

@@ -1,26 +1,113 @@
 images {
-  image: "/assets/tabellone/limbo_bottega.png"
+  image: "/assets/tabellone/limbo_faccia.png"
 }
 images {
-  image: "/assets/tabellone/limbo_castello.png"
+  image: "/assets/tabellone/limbo_luce.png"
 }
 images {
-  image: "/assets/tabellone/limbo_castello_acceso.png"
+  image: "/assets/tabellone/limbo_parete_00.png"
 }
 images {
-  image: "/assets/tabellone/limbo_crepa.png"
+  image: "/assets/tabellone/limbo_parete_01.png"
 }
 images {
-  image: "/assets/tabellone/limbo_ponte.png"
+  image: "/assets/tabellone/limbo_parete_02.png"
 }
 images {
-  image: "/assets/tabellone/limbo_pontile.png"
+  image: "/assets/tabellone/limbo_parete_03.png"
 }
 images {
-  image: "/assets/tabellone/limbo_porta.png"
+  image: "/assets/tabellone/limbo_parete_04.png"
 }
 images {
-  image: "/assets/tabellone/limbo_prato.png"
+  image: "/assets/tabellone/limbo_parete_05.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_06.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_07.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_08.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_09.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_10.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_11.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_12.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_13.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_14.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_15.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_16.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_17.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_18.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_19.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_20.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_21.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_22.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_23.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_24.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_25.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_26.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_27.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_28.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_29.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_30.png"
+}
+images {
+  image: "/assets/tabellone/limbo_parete_31.png"
+}
+images {
+  image: "/assets/tabellone/pallino.png"
+}
+images {
+  image: "/assets/tabellone/pallino_bottega.png"
+}
+images {
+  image: "/assets/tabellone/pallino_oro.png"
 }
 images {
   image: "/assets/tabellone/pedina_apprendista.png"
@@ -29,7 +116,13 @@ images {
   image: "/assets/tabellone/pedina_fabbro.png"
 }
 images {
-  image: "/assets/tabellone/pietra.png"
+  image: "/assets/tabellone/puntino.png"
+}
+images {
+  image: "/assets/tabellone/puntino_azzurro.png"
+}
+images {
+  image: "/assets/tabellone/puntino_oro.png"
 }
 margin: 2
 extrude_borders: 2
