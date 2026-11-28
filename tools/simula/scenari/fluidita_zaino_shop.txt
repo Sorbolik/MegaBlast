@@ -1,7 +1,7 @@
 # Gli scatti nelle animazioni dello SHOP e dello ZAINO (Sergio, 19 nov: «il gioco mi
 # segnala tanti scatti quando faccio le animazioni dello shop e dello zaino»).
 # Porta SHOP e ritorno, tocchi nella Bottega; lo ZAINO che cresce dall'apprendista,
-# la lista che scorre, POTENZIA (la finestra tenendo premuta una card), SIGILLI.
+# la lista che scorre, POTENZIA (la finestra con due tocchi su una card), SIGILLI.
 # (tocca_centro e trascina: y dal basso)
 # Meglio con --senza-video: si leggono gli scatti in simulazione/fotogrammi.txt.
 imposta prova_profilo 4
@@ -28,14 +28,18 @@ trascina 700 220 700 470 1          # la lista scorre
 aspetta 1
 trascina 700 470 700 170 1
 aspetta 1
-trascina 572 500 572 500 1.2        # una card tenuta premuta: POTENZIA
+tocca_centro 572 500                # due tocchi su una card: POTENZIA
+aspetta 0.12
+tocca_centro 574 501             # (2 px più in là: xdotool non muove il mouse sullo stesso punto)
 aspetta 1.5
 foto 03_potenzia
 tocca_bordo 36 60 basso sinistra    # la freccia: chiude la finestra
 aspetta 1.5
-trascina 572 354 572 354 1.2        # POTENZIA di un'altra
+tocca_centro 572 354                # due tocchi su un'altra: POTENZIA
+aspetta 0.12
+tocca_centro 574 355             # (2 px più in là: xdotool non muove il mouse sullo stesso punto)
 aspetta 1.5
-tocca_centro 1010 630               # CHIUDI
+tocca_centro 1067 624               # la X
 aspetta 1.5
 tocca_bordo 580 53 alto sinistra    # SIGILLI
 aspetta 1.5

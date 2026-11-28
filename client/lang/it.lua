@@ -793,7 +793,7 @@ return {
 		trying_line = "non ancora indossato",
 		-- the footer of the INVENTARIO
 		hint_try = "Tocca un pezzo per provarlo addosso",
-		hint_hold = "tienilo premuto per potenziarlo",
+		hint_twice = "toccalo due volte per potenziarlo",
 		-- the Sigilli: the points still to spend (a flame each) and those used
 		free = "PUNTI LIBERI",
 		used = "%d / %d USATI",

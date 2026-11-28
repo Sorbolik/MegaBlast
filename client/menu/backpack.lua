@@ -75,12 +75,12 @@ end
 -- The pieces as big cards with their rows inside (Sergio, 27 Nov), two in a row in a
 -- window that scrolls (menu/card_list.lua): the ones you wear first, under them a gold
 -- line, then the others. No piece is chosen when you come in: a tap tries one on (the
--- apprentice wears it, its stats compared), a second tap takes it off; holding it
--- opens POTENZIA (menu/bench.lua, the window); INDOSSA keeps it on.
+-- apprentice wears it, its stats compared), a tap anywhere off the cards takes it off; a
+-- double tap opens POTENZIA (menu/bench.lua, the window); INDOSSA keeps it on (Sergio, 28 Nov).
 local VIEW = { x = 418, y = 146, w = 612, h = 460 }
 local COLS, TOP, GAP = { 430, 726 }, 152, 10
--- how long a finger stays on a card to open POTENZIA (seconds)
-local HOLD = 0.52
+-- two taps on the same card at most this far apart open POTENZIA (seconds)
+local DOUBLE = 0.4
 -- the column of what you wear: x, the first top, the size, the gap (choice B)
 local TOK_X, TOK_Y, TOK_S, TOK_GAP = 336, 180, 66, 12
 
@@ -163,7 +163,9 @@ local function inventory(s)
 	-- at the bottom: how it works, and INDOSSA (lit only with a piece tried on)
 	local room = screen.width() - (1280 - 980) - 24 - 140
 	kit.foot_text(s.low, T.hint_try, 140, 652, 21, KC.SAND, room)
-	kit.foot_text(s.low, T.hint_hold, 140, 680, 17, KC.MUTE, room)
+	kit.foot_text(s.low, T.hint_twice, 140, 680, 17, KC.MUTE, room)
+	-- a piece tried on: a tap off the cards takes it off
+	if s.sel and not s.modal then gear_ui.outside(s.mid, s.buttons, "fuori") end
 	s.action = kit.action(s.right, T.wear, 980, 628, 276, 80, { icon = "az_indossa", size = 44, off = not try })
 	kit.button(s.buttons, s.action, "indossa", { main = true, spento = not try })
 	-- POTENZIA: the window over everything, its buttons the only ones
@@ -438,25 +440,11 @@ function M.update(s, dt)
 	if s.outline then outline.update(s.outline) end
 	sheen.update(s.sheen, dt)
 	bench.update(s, dt)
-	-- a finger kept on a card: it sinks a little, then POTENZIA opens
-	local b = s.buttons and s.buttons.held_down
-	local held = b and not s.modal and b.ui_action and b.ui_action:match("^pezzo:") and b or nil
-	if held ~= s.held then
-		if s.held and s.cards and s.cards[s.held.ui_action] then
-			gui.animate(s.cards[s.held.ui_action].node, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.15)
-		end
-		s.held, s.held_t = held, 0
-	end
-	if held then
-		s.held_t = s.held_t + dt
-		local c = s.cards and s.cards[held.ui_action]
-		local k = math.min(1, s.held_t / HOLD)
-		if c then gui.set_scale(c.node, vmath.vector3(1 - 0.06 * k, 1 - 0.06 * k, 1)) end
-		if s.held_t >= HOLD then
-			s.buttons.held_down, s.held = nil, nil
-			local set, slot = held.ui_action:match("^pezzo:([^:]*):(.*)$")
-			open_window(s, set, slot)
-		end
+	s.clock = (s.clock or 0) + dt
+	local tap = s.tap
+	if tap and not tap.t then
+		tap.frames = tap.frames - 1
+		if tap.frames <= 0 then tap.t = s.clock end
 	end
 end
 
@@ -480,8 +468,22 @@ local function run_cmd(s, ui_action)
 		if s.list then s.list.scroll = 0 end
 		s.scroll = 0
 	elseif kind == "pezzo" then
-		-- a tap tries it on, a second tap takes it off (Sergio, 26 Nov)
-		s.sel = not same_piece(s.sel, { a, b }) and { a, b } or nil
+		-- a tap tries it on; a second one soon after on the same card opens POTENZIA (Sergio, 28 Nov)
+		local now, last = s.clock or 0, s.tap
+		-- (the time from when the screen made again shows: not the frame that made it)
+		s.tap = { action = ui_action, frames = 2 }
+		if same_piece(s.sel, { a, b }) then
+			if last and last.action == ui_action and now - (last.t or now) <= DOUBLE then
+				s.tap = nil
+				open_window(s, a, b)
+				s.just = nil
+				return nil
+			end
+			return nil
+		end
+		s.sel = { a, b }
+	elseif kind == "fuori" then
+		s.sel = nil
 	elseif kind == "gettone" then
 		-- a place of the column: the piece tried there goes back to the one you wear
 		if s.sel and s.sel[2] == x then s.sel = nil end
