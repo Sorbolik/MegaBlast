@@ -147,6 +147,10 @@ Prompt originali eseguiti con ImageGen e riferimenti nell'ordine indicato. Paret
 
 La parete ha il bordo superiore diritto. Ai lati è alta circa 220 px rispetto ai 340 px richiesti e, affiancando due copie, il profilo inferiore presenta una lieve discontinuità alla giunta. I fondi verdi si discostano da #00FF00 e alcune campiture hanno variazioni tonali. Il ritaglio, la luce sul bordo e la resa in gioco restano da verificare.
 
+### Seconda passata — limbo_faccia_v2
+
+ImageGen ha rifiutato la richiesta prima della generazione. La scheda prescrive sei allegati separati (R1, R2, R3, R7, R6, R8), mentre lo strumento ne accetta al massimo cinque. Le due varianti restano da generare con il prompt e gli allegati approvati.
+
 ## Resoconto di Claude
 
 _(lo scrive Claude dopo aver guardato le immagini)_
