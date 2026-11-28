@@ -1,6 +1,7 @@
 # WB-102 · Il Limbo rifatto a tema, visto quasi dall'alto
 
 - **Stato:** APPROVATA (Claude, 28 nov 2026: Sergio «Ok, ora ci siamo … vorrei predisporre il disegno con codex, oltre che con i riferimenti delle posizioni delle cose interattive da mettere sopra, anche in maniera che ci venga semplice fare un bell'highlight pulito dei bordi … procedi». Sono solo immagini nuove: si possono rifare)
+- **Seconda passata (28 nov, 23:05):** genera **solo `limbo_faccia_v2`** (vedi sotto). Le altre immagini sono già consegnate su `design/WB-102` e restano come sono. Sergio sulla prima faccia: «non capisco cosa abbia del contesto del limbo, mi sembra tutto molto generico»; poi «prendi questi come riferimenti (R6, R7), mantenendo lo stile delle illustrazioni di quello che abbiamo già».
 - **Data:** 2026-11-28
 - **Ramo della scheda:** `claude/project-thread-t9n34l` (Codex la esegue da qui: `git fetch origin claude/project-thread-t9n34l`, non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-102`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-102` senza chiedere conferma (il repository è privato).
@@ -46,6 +47,9 @@ WB-101 era l'apprendista vestito da Fabbro.
 | R3 | `art/WB-102/riferimenti/R3_posizioni.png` | lo stesso con i punti fucsia dove il gioco mette i livelli (1-5, B = bottega, C = Caronte): **solo per capire**, i punti non si disegnano |
 | R4 | `art/WB-102/riferimenti/R4_fabbro_della_storia.png` | il Fabbro della storia (riquadro in alto a sinistra, a figura intera) |
 | R5 | `art/WB-102/riferimenti/R5_pedina_apprendista.png` | la pedina dell'apprendista già nel gioco: il modello di pedina |
+| R6 | `art/WB-102/riferimenti/R6_dore_atmosfera.jpg` | incisione di Doré (scelta di Sergio): solo l'**atmosfera**, alberi secchi e contorti, penombra, figure pallide in tunica. Non lo stile a tratteggio |
+| R7 | `art/WB-102/riferimenti/R7_gironi_dall_alto.jpg` | i gironi visti dall'alto (scelta di Sergio): il **primo piano in alto, il Limbo**, è il modello del contenuto: piazza lastricata, colonne e archi classici in rovina, anime in tunica. Non lo stile pittorico |
+| R8 | `art/WB-102/riferimenti/R8_faccia_generica_da_evitare.png` | la prima faccia consegnata: forma e strade giuste, ma è un prato qualsiasi, **da non rifare così** |
 
 Nel gioco: i punti 1-5 sono La porta, La leva, Sette muri, Ruscello, Spiriti magni; B è la Bottega (bonus); C è Caronte.
 La strada larga marrone è il percorso principale; le due strade strette blu sono scorciatoie (la porta segreta da 2 a 4,
@@ -61,6 +65,7 @@ Ogni prompt è completo e va usato così com'è. Allega i riferimenti nell'ordin
 | `limbo_faccia` | R1, R2, R3 | 1536×1024 | 2 | la faccia di sopra del Limbo vista dall'alto, con le strade |
 | `limbo_parete` | R1 | 1536×1024 | 1 | la striscia di roccia della parete, ripetibile a destra e sinistra |
 | `pedina_fabbro` | R5, R4 | 1024×1024 | 2 | la pedina del Fabbro della storia |
+| `limbo_faccia_v2` | R1, R2, R3, R7, R6, R8 | 1536×1024 | 2 | **seconda passata**: la faccia del Limbo col suo contesto (solo questa) |
 
 ### `limbo_faccia`
 
@@ -93,11 +98,35 @@ He stands on the same kind of round flat pawn base as image 1, painted brass #C8
 Only this one pawn. Flat pure green background (#00FF00), the pawn centered with a wide green margin all around, nothing cut by the border. No text, letters, numbers or symbols. No texture, no soft gradients, no realistic lighting, no glow, no cast shadow.
 ```
 
+### `limbo_faccia_v2`
+
+```
+Image 1 is the STYLE to copy, and the only style: the Limbo circle of our game. Thick slightly irregular black ink outline, flat colors with one flat highlight and one flat shadow, soft crooked hand-drawn shapes, cartoon comic style. Palette of image 1: slate green #55665E, darker green #3E4C46, very dark green #1D2522, pale stone #D9CFA8 with flat shadow #A99F7E, plus pale ghostly blue-grey #B9C6CC for the souls.
+Image 2 gives the EXACT SHAPE, SIZE AND POSITION to keep: a flat oval seen almost from straight above, and the roads on it. Draw the oval exactly where it is in image 2, same width, same height, same center, on a flat pure green background (#00FF00).
+Image 4 is a map of Dante's Inferno: look ONLY at its top circle, the LIMBO, for WHAT to draw. Image 5 is an engraving by Gustave Doré: take ONLY its MOOD. Do not copy the painted or engraved technique of image 4 and image 5: everything is drawn in the flat ink cartoon style of image 1. Image 6 is a previous attempt with the right shape but a generic meadow that says nothing about the Limbo: do NOT make it like image 6.
+Draw the TOP FACE of the LIMBO of Dante seen from high above, as a board game map: the melancholy first circle of Hell where the virtuous unbaptized souls sigh forever in a pale eternal twilight. Pale, quiet, noble and sad, not scary. Fill it with:
+- a large floor of pale cracked marble slabs and old paving, like a forgotten ancient square, covering much of the face;
+- ruins of classical architecture seen from above: broken white columns, fallen column drums lying on the ground, the bases of round temples, low broken arches and short walls, a few stone benches;
+- near place 3 of image 3, the noble castle: seven low concentric oval walls seen from above, one inside the other, with a small green lawn in the middle;
+- near place 5 of image 3, the "prato di fresca verdura": a bright green meadow where the great spirits of antiquity sit in a circle on stone benches;
+- many small pale ghostly souls in long robes, seen from above, standing or sitting alone or in small groups, some with bowed heads, drawn as simple pale blue-grey shapes with black outline;
+- a few dead twisted leafless trees with dark crooked branches, like image 5, seen from above, near the edge;
+- near place 4 of image 3, a small dark stream crossing under the main road; near place C, at the right end, the dark teal shore of the river Acheron #2F7F9A;
+- near place 1 of image 3, the start of the road at the threshold: a small paved landing with two broken pillars;
+- near place B of image 3, a small clearing with a cold anvil on a flat stone.
+Keep everything LOW and seen from high above, like the top circle of image 4: columns, walls, trees and souls are short and small, so the face still reads as a flat board.
+The ROADS of image 2 must be there, in exactly the same place and with the same curves: the wide main road as an old road of pale worn stone slabs #CFC3A0 with a darker edge #8C8266 and a thick black outline, the two narrow roads as narrow paths of grey-blue flagstones #5E6E78, the short branch near the top-left as a narrow stone path. Keep the middle of every road plain and clear, with nothing on it, because the game draws a dotted line along the middle of each road. Nothing stands on the roads.
+Image 3 shows with pink dots where the game places the levels, ONLY to understand the places: do NOT draw the pink dots, numbers or letters, and keep a small free space of plain road around each dot.
+The EDGE: the oval is closed by a band of pale stone #D9CFA8 all around, like the rim of image 1, and outside of it one single thick UNIFORM black ink outline, the same thickness all around, smooth and clean. Nothing crosses, overlaps or sticks out of the oval: no branch, column, soul or water on or over the edge. No shadow, glow, mist or dust outside the oval: outside is only flat pure green #00FF00.
+No text, letters, numbers, dots, arrows or symbols. No soft gradients, no realistic lighting, no glow.
+```
+
 ## Criteri di accettazione
 
 - [ ] `limbo_faccia`: ellisse con forma, misura e centro di R2; strade al loro posto con le stesse curve, il centro libero
 - [ ] `limbo_faccia`: tutto piatto sul terreno, niente di alto in piedi; i punti di R3 non disegnati
 - [ ] `limbo_faccia`: bordo chiuso, contorno nero uniforme e liscio, niente che lo attraversa o ne esce, niente ombre o bagliori fuori; fuori solo verde
+- [ ] `limbo_faccia_v2`: si capisce che è il Limbo (rovine classiche, anime pallide in tunica, castello dai sette muri, alberi secchi), nello stile di R1 e non in quello di R6 o R7
 - [ ] `limbo_parete`: la striscia si ripete a destra e sinistra senza giunta visibile; bordo di sopra dritto
 - [ ] `pedina_fabbro`: riconoscibile come il Fabbro di R4 (corna, baffi, petto a fornace, camino, martello) anche alta 70 px; stessa pedina di R5 per stile e base
 - [ ] stile di R1: china spessa, colori pieni, nessuna scritta, nessuna sfumatura
