@@ -1,0 +1,10 @@
+Image 1 is the BASE: the top face of the Limbo of our game. Keep image 1 exactly as it is: same oval, same size and position, same roads with the same curves and the same plain middle, same castle of seven walls, same meadow with the seated souls, same anvil clearing, same stream and bridge, same river on the right, same ruins, same souls, same colors and the same flat thick black ink cartoon style of image 2. Image 3 shows the exact oval and roads, to check that nothing moved.
+Change only two things:
+1. MORE TREES: add about eight more dead twisted leafless trees with dark crooked branches, like the mood of image 4 but in the flat ink cartoon style of image 2, seen from a bit above, spread in the free spaces between the ruins and especially near the edge, never on a road and never on the places where the roads meet.
+2. THE BACK EDGE: along the BACK half of the oval (the upper edge, farther from us), the tall things that stand near the edge, trees, broken columns, arches and a few ruins, now RISE OUT OF THE CIRCLE: they stand on the face near the rim and their upper part goes over the pale stone rim and over the black outline and sticks out above the oval into the green background, as if we look at a board from a bit in front. Put about six to eight of these along the back edge, of different heights, the tallest trees about 120 pixels above the outline.
+The FRONT half of the oval (the lower edge, nearer to us) stays clean: nothing crosses the rim or the outline there.
+Everything outside the oval and the things sticking out of it is flat pure green #00FF00. No shadow, glow or mist outside. No text, letters, numbers, dots, arrows or symbols. No soft gradients, no realistic lighting.
+
+Riferimenti in ordine: art/WB-102/riferimenti/R9_faccia_v2_base.png, art/WB-102/riferimenti/R1_fetta_limbo.png, art/WB-102/riferimenti/R2_strade_dall_alto.png, art/WB-102/riferimenti/R6_dore_atmosfera.jpg
+ImageGen, un tentativo. PNG nativo da 1536×1024. Alberi, colonne e archi oltre il bordo dietro. Il bordo davanti resta libero. Alcuni dettagli interni variano rispetto a R9.
+Il verde generato si discosta leggermente da #00FF00.

@@ -184,6 +184,15 @@ La revisione di Claude ha ridotto gli allegati a cinque. ImageGen ha eseguito il
 Gli estremi del contorno sono entro circa 4 px da R2. Il tracciato segue l'andamento generale ma le curve e alcuni incroci variano localmente. La corrispondenza punto per punto e il numero esatto delle cinte non sono garantiti. Il verde si discosta da #00FF00. L'allineamento con i segnali interattivi e la luce sul bordo restano da verificare in gioco.
 
 
+### Terza passata — limbo_faccia_v3 e limbo_parete_v2
+
+- `art/WB-102/limbo_faccia_v3_1.png` e `limbo_faccia_v3_2.png`, con i rispettivi `.txt` — un tentativo per variante.
+- `art/WB-102/limbo_parete_v2.png` e relativo `.txt` — un tentativo.
+
+Tre PNG da 1536×1024, generati con i prompt originali e i riferimenti nell'ordine della tabella. Le facce hanno dimensione nativa. La parete è stata ridimensionata in proporzione e centrata verticalmente.
+
+Controllati alberi e rovine oltre il bordo posteriore, bordo anteriore libero e assenza di scritte. Il tracciato e i luoghi riprendono R9 con variazioni locali nel disegno e nella disposizione. L'allineamento preciso con i punti di gioco resta da verificare. La parete riprende pietra chiara, colonne spezzate, roccia scura e radici. Ai lati la fascia è alta circa 243 px rispetto ai circa 340 richiesti. In una prova di affiancamento il bordo superiore combacia e la giunta resta leggermente visibile nelle campiture. Il verde si discosta da #00FF00. Ritaglio e resa in gioco restano da verificare.
+
 ## Resoconto di Claude
 
 _(lo scrive Claude dopo aver guardato le immagini)_
