@@ -184,7 +184,41 @@ Approvata da Claude il 28 nov 2026 su indicazione di Sergio (vedi Stato): immagi
 
 ## Consegna di Codex
 
-_(la scrive Codex)_
+- `art/WB-102/limbo_faccia_1.png` e `limbo_faccia_2.png`, con i rispettivi `.txt` — 1536×1024, un tentativo per variante.
+- `art/WB-102/limbo_parete.png` e `limbo_parete.txt` — 1536×1024, tre tentativi, selezionato il primo.
+- `art/WB-102/pedina_fabbro_1.png` e `pedina_fabbro_2.png`, con i rispettivi `.txt` — 1024×1024, un tentativo per variante.
+
+Prompt originali eseguiti con ImageGen e riferimenti nell'ordine indicato. Parete e pedine ridimensionate in proporzione. Nelle due facce l'ovale è chiuso e intero e gli estremi misurati del contorno sono entro circa 2 px da R2. Le strade seguono il tracciato generale, con variazioni locali: la corrispondenza esatta per sovrapporre i marker resta da verificare. Non si vedono i punti fucsia, scritte o strutture alte. I Fabbri mantengono le corna, i baffi, la fornace, il camino e il martello nelle anteprime da 70 px.
+
+La parete ha il bordo superiore diritto. Ai lati è alta circa 220 px rispetto ai 340 px richiesti e, affiancando due copie, il profilo inferiore presenta una lieve discontinuità alla giunta. I fondi verdi si discostano da #00FF00 e alcune campiture hanno variazioni tonali. Il ritaglio, la luce sul bordo e la resa in gioco restano da verificare.
+
+### Seconda passata — limbo_faccia_v2
+
+- `art/WB-102/limbo_faccia_v2_1.png` e relativo `.txt` — un tentativo.
+- `art/WB-102/limbo_faccia_v2_2.png` e relativo `.txt` — due tentativi, selezionato il secondo.
+
+La revisione di Claude ha ridotto gli allegati a cinque. ImageGen ha eseguito il prompt aggiornato con R1, R2, R3, R7 e R6, in quest'ordine. Entrambe le varianti sono PNG nativi da 1536×1024. Controllati margini, contorno chiuso, assenza di scritte e punti fucsia, e presenza di pavimentazione antica, rovine, anime in tunica, castello a cinte e alberi secchi.
+
+Gli estremi del contorno sono entro circa 4 px da R2. Il tracciato segue l'andamento generale ma le curve e alcuni incroci variano localmente. La corrispondenza punto per punto e il numero esatto delle cinte non sono garantiti. Il verde si discosta da #00FF00. L'allineamento con i segnali interattivi e la luce sul bordo restano da verificare in gioco.
+
+
+### Terza passata — limbo_faccia_v3 e limbo_parete_v2
+
+- `art/WB-102/limbo_faccia_v3_1.png` e `limbo_faccia_v3_2.png`, con i rispettivi `.txt` — un tentativo per variante.
+- `art/WB-102/limbo_parete_v2.png` e relativo `.txt` — un tentativo.
+
+Tre PNG da 1536×1024, generati con i prompt originali e i riferimenti nell'ordine della tabella. Le facce hanno dimensione nativa. La parete è stata ridimensionata in proporzione e centrata verticalmente.
+
+Controllati alberi e rovine oltre il bordo posteriore, bordo anteriore libero e assenza di scritte. Il tracciato e i luoghi riprendono R9 con variazioni locali nel disegno e nella disposizione. L'allineamento preciso con i punti di gioco resta da verificare. La parete riprende pietra chiara, colonne spezzate, roccia scura e radici. Ai lati la fascia è alta circa 243 px rispetto ai circa 340 richiesti. In una prova di affiancamento il bordo superiore combacia e la giunta resta leggermente visibile nelle campiture. Il verde si discosta da #00FF00. Ritaglio e resa in gioco restano da verificare.
+
+### Quarta passata — limbo_faccia_v4 e limbo_faccia_v4b
+
+- `art/WB-102/limbo_faccia_v4.png` e relativo `.txt` — tre tentativi, scelto il terzo.
+- `art/WB-102/limbo_faccia_v4b.png` e relativo `.txt` — due tentativi, scelto il secondo.
+
+Due PNG nativi da 1536×1024, con il prompt originale e le rispettive coppie R10/R11 e R12/R13. Nell'ingrandimento delle due biforcazioni la pavimentazione fluisce da una strada all'altra senza la linea nera interna e senza il cerchio fucsia.
+
+Il criterio di identità pixel per pixel fuori dall'incrocio non è soddisfatto. Campionando ogni quattro pixel fuori dal riquadro di confronto (x 365–585, y 335–515), differiscono 86.745 campioni su 95.829 in v4 e 91.364 su 95.829 in v4b. Le differenze includono variazioni nel verde di fondo e nelle campiture. L'allineamento in gioco resta da verificare.
 
 ## Resoconto di Claude
 
