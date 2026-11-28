@@ -211,6 +211,15 @@ Tre PNG da 1536×1024, generati con i prompt originali e i riferimenti nell'ordi
 
 Controllati alberi e rovine oltre il bordo posteriore, bordo anteriore libero e assenza di scritte. Il tracciato e i luoghi riprendono R9 con variazioni locali nel disegno e nella disposizione. L'allineamento preciso con i punti di gioco resta da verificare. La parete riprende pietra chiara, colonne spezzate, roccia scura e radici. Ai lati la fascia è alta circa 243 px rispetto ai circa 340 richiesti. In una prova di affiancamento il bordo superiore combacia e la giunta resta leggermente visibile nelle campiture. Il verde si discosta da #00FF00. Ritaglio e resa in gioco restano da verificare.
 
+### Quarta passata — limbo_faccia_v4 e limbo_faccia_v4b
+
+- `art/WB-102/limbo_faccia_v4.png` e relativo `.txt` — tre tentativi, scelto il terzo.
+- `art/WB-102/limbo_faccia_v4b.png` e relativo `.txt` — due tentativi, scelto il secondo.
+
+Due PNG nativi da 1536×1024, con il prompt originale e le rispettive coppie R10/R11 e R12/R13. Nell'ingrandimento delle due biforcazioni la pavimentazione fluisce da una strada all'altra senza la linea nera interna e senza il cerchio fucsia.
+
+Il criterio di identità pixel per pixel fuori dall'incrocio non è soddisfatto. Campionando ogni quattro pixel fuori dal riquadro di confronto (x 365–585, y 335–515), differiscono 86.745 campioni su 95.829 in v4 e 91.364 su 95.829 in v4b. Le differenze includono variazioni nel verde di fondo e nelle campiture. L'allineamento in gioco resta da verificare.
+
 ## Resoconto di Claude
 
 _(lo scrive Claude dopo aver guardato le immagini)_
