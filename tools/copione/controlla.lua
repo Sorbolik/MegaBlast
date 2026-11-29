@@ -154,6 +154,7 @@ local function livello(l, cap)
 	testo(l.titolo, dove .. ".titolo")
 	if l.goal_text then testo(l.goal_text, dove .. ".goal_text") end
 	if l.highlight and not COMANDI[l.highlight] then male(dove, "highlight sconosciuto " .. l.highlight) end
+	if l.disegno and not DISEGNI[l.disegno] then male(dove, "disegno sconosciuto " .. l.disegno .. " (client/battle/vignette.lua)") end
 	if not l.mappa and not l.arena then male(dove, "serve una mappa o un'arena") end
 	local passi = {}
 	for i, p in ipairs(l.obiettivo or {}) do

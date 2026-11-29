@@ -316,9 +316,10 @@ C.ICE = { decay = 0.97, max = 1.2, min = 0.05 }
 -- where everyone will land. r is the reach of the knob, melee the reach of a melee hit from the
 -- attacker's middle, cool the ticks after the freeze during which it can't be pulled again. The
 -- next stud is drawn with weights: min(d, far) / far from where the puller lands, times near_mul
--- within near of it, times mate_mul within mate of one of their teammates.
+-- within near of it, times mate_mul within mate of one of their teammates. At the start of the match
+-- it never stands within start of anyone (the knob from the middle of the body).
 C.LEVER = { out = 53, tilt = math.rad(35), r = 22, melee = 52, freeze = 90, cool = 90, far = 700, near = 250, near_mul = 0.2,
-	mate = 350, mate_mul = 0.5 }
+	mate = 350, mate_mul = 0.5, start = 120 }
 
 -- Which weapon gives which effect (our choice). Burn comes from the Uova of
 -- whoever has stats.burning_blasts (the Fornace set).

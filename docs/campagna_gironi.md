@@ -125,7 +125,7 @@ personaggi; attenzione al rosso della squadra sui gironi rossi).
 - Conviene: Paracadute, pensare a dove si cade, tiri sulla leva al momento giusto. Gradi del bot: 3 → 5.
 - Colori: #1d2522 #55665e #d9cfa8 #a9bdb3
 - Livelli:
-  1. **Lasciate ogne speranza** (squadra, nel gioco dal 27 nov): tu e il Fabbro (grado 3) contro due anime normali (gradi 3 e 2), partita ai punti. Il Fabbro dice la leva una volta sola, al primo turno; poi solo una battuta quando qualcuno vola fuori (Sergio).
+  1. **Lasciate ogne speranza** (squadra, nel gioco dal 27 nov): tu e il Fabbro (grado 3) contro due anime normali (gradi 3 e 2), partita ai punti. Il Fabbro dice la leva una volta sola, al primo turno; poi solo una battuta quando qualcuno vola fuori (Sergio). Dal 29 nov è una partita regolare, col draft (Sergio): scriptati solo la prima leva, sulla borchia 14 a pochi passi alla tua destra (parti sul gradino prima), e la vignetta d'apertura del Fabbro, col disegno della leva.
   2. **Sottosopra** (duello; era «Senza peso»): Un'ombra testa calda che tira da lontanissimo.
   3. **I sette muri** (rompicapo): Sette bersagli nelle mura, otto colpi. Con poca gravità l'Uovo rimbalza diverso.
   4. **Il ruscello** (squadra): Il primo 2 contro 2 col Fabbro, contro due ombre.

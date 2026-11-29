@@ -27,35 +27,38 @@ aspetta 2
 foto 06_hook
 tocca 293 214                        # AVANTI
 aspetta 2
-foto 07_lunge
+foto 07_leva
 tocca 293 214                        # AVANTI
 aspetta 2
-foto 08_mallet
+foto 08_lunge
 tocca 293 214                        # AVANTI
 aspetta 2
-foto 09_mira
+foto 09_mallet
 tocca 293 214                        # AVANTI
 aspetta 2
-foto 10_missile
+foto 10_mira
 tocca 293 214                        # AVANTI
 aspetta 2
-foto 11_parachute
+foto 11_missile
 tocca 293 214                        # AVANTI
 aspetta 2
-foto 12_primaria
+foto 12_parachute
 tocca 293 214                        # AVANTI
 aspetta 2
-foto 13_punch
+foto 13_primaria
 tocca 293 214                        # AVANTI
 aspetta 2
-foto 14_salta
+foto 14_punch
 tocca 293 214                        # AVANTI
 aspetta 2
-foto 15_secondaria
+foto 15_salta
 tocca 293 214                        # AVANTI
 aspetta 2
-foto 16_sword
+foto 16_secondaria
 tocca 293 214                        # AVANTI
 aspetta 2
-foto 17_teleport
+foto 17_sword
+tocca 293 214                        # AVANTI
+aspetta 2
+foto 18_teleport
 tocca 293 214                        # AVANTI

@@ -643,11 +643,26 @@ end
 local MELEE = { "swing", "punch", "mallet", "lunge" }
 
 KINDS.lever = {
-	setup = function(g, hz)
+	setup = function(g, hz, opts)
 		hz.flip, hz.n, hz.pull, hz.by, hz.freeze, hz.cool = 0, 0, 0, 0, 0, 0
 		hz.lx, hz.ly, hz.touch = {}, {}, {}
 		for i = 1, #g.robots do hz.lx[i], hz.ly[i], hz.touch[i] = 0, -1, 0 end
-		hz.at = math.floor(g.rng:next() * #g.levers) + 1
+		-- the first stud: the level's (opts.lever), else a random one where nobody starts (Sergio,
+		-- 29 Nov: standing on it at the start, the map turned before anyone played)
+		local free = {}
+		for i = 1, #g.levers do
+			hz.at = i
+			local kx, ky = lever_knob(g, hz)
+			local near = false
+			for _, rb in ipairs(g.robots) do
+				local dx, dy = rb.x - kx, rb.y + g.HURT_Y - ky
+				if dx * dx + dy * dy < C.LEVER.start * C.LEVER.start then near = true end
+			end
+			if not near then free[#free + 1] = i end
+		end
+		if #free == 0 then for i = 1, #g.levers do free[i] = i end end
+		hz.at = free[math.floor(g.rng:next() * #free) + 1]
+		if opts.lever then hz.at = opts.lever end
 		-- the respawns become copies: they swap face at every flip
 		local spots = {}
 		for i, s in ipairs(g.spawn_spots) do spots[i] = { x = s.x, y = s.y, y2 = s.y2 or s.y } end
@@ -709,7 +724,7 @@ KINDS.lever = {
 	end,
 }
 
-function M.setup(g, map)
+function M.setup(g, map, opts)
 	g.gravity = g.gravity * (map.gravity or 1)
 	g.mud, g.blood = map.mud, map.blood
 	g.bridges, g.ice, g.wings = map.bridges, map.ice, map.wings
@@ -718,7 +733,7 @@ function M.setup(g, map)
 	g.hazard = map.hazard
 	if map.hazard then
 		g.hz = {}
-		KINDS[map.hazard].setup(g, g.hz)
+		KINDS[map.hazard].setup(g, g.hz, opts or {})
 	end
 end
 

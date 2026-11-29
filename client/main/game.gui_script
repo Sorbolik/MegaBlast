@@ -3005,7 +3005,7 @@ function CP.mission_line(self, r)
 	local txt = line.testo:gsub("{(%a+)}", PAD.texts(self))
 	if line.apertura or line.mostra == "grande" then
 		-- (the mission's illustration came before, on its postcard: CP.enter_mission)
-		local pages = { { chi = chi, faccia = "spiega", testo = txt, disegno = line.highlight } }
+		local pages = { { chi = chi, faccia = "spiega", testo = txt, disegno = line.disegno or line.highlight } }
 		if not self.vign_read[line.testo] then
 			self.vign_read[line.testo] = true
 			for _, pg in ipairs(pages) do self.vign_pages[#self.vign_pages + 1] = pg end

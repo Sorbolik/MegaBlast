@@ -37,7 +37,8 @@
 --
 -- A mission (fields, all data except where stated):
 --   id, titolo, goal_text (the first line, until the first thing is done), highlight
---     (the control the goal_text highlights, as in the lines below)
+--     (the control the goal_text highlights, as in the lines below), disegno (the drawing of
+--     its big vignette when it isn't the highlight's, battle/vignette.lua DRAW: "leva")
 --   lezione = true: a lesson outside the Addestramento (the Fabbro's, in the
 --     Forgia): it plays like the cortile's (time waits, no crates, retries)
 --   tipo: what kind of level it is (corsa, bersagli, duello, squadra, orda,
@@ -529,7 +530,7 @@ function M.prepare(r, g, bots)
 	-- the goal_text until the first thing is done
 	-- (in the lessons it gives way to the hints as soon as you touch the controls)
 	if l.goal_text then
-		r.coda[1] = { testo = l.goal_text, yields = l.aspetta, highlight = l.highlight, apertura = true,
+		r.coda[1] = { testo = l.goal_text, yields = l.aspetta, highlight = l.highlight, disegno = l.disegno, apertura = true,
 			fino = { uno = { { usato = "primaria" }, { usato = "secondaria" }, { usato = "attrezzo" } } } }
 	end
 end
