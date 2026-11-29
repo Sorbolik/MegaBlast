@@ -1,0 +1,11 @@
+Image 1 is a supply crate from our cartoon game: thick slightly irregular black ink outline, flat colors, one flat highlight and one flat shadow, no gradients. Image 2 is a map of the same game (the Limbo, a ruined grey-green castle): its dark iron and grey-green stone. Image 3 is the steel plate of the lever in that map: same hand, but the seal must NOT look like it (that one is square, light steel, with rivets). Image 4 only shows the game with small orange placeholder runes where the seals hang, to show their role (targets to shoot); ignore its drawing style.
+
+Draw THREE SEPARATE OBJECTS in the style of image 1, on plain green (#00FF00), well apart from each other, seen straight from the front, nothing touching:
+1. LEFT: a round magic SEAL, a target to shoot: a thick ring of dark forged iron (#3A3F3B, highlight #6E7A72, shadow #1C1F1D) with six small blunt teeth around its outer edge like a cog, and inside it a flat disc of black stone (#1E1A1A) where one simple carved RUNE glows like molten ember (core #FFE08A, ember #FF8A1F, edge #C43D00). The rune is a bold simple sign, a vertical stroke crossed by two short slanted strokes, readable even very small. A thin ring of ember light (#FF8A1F) runs just inside the iron ring. Perfectly round, at least 450 px wide.
+2. MIDDLE: the SAME seal broken in two: the LEFT HALF alone, split by a jagged crack going top to bottom through the rune, the broken rune strokes on the crack edge glowing brighter, at least 220 px wide.
+3. RIGHT: the RIGHT HALF alone, its jagged edge matching the left half exactly, at least 220 px wide.
+Nothing else: no wall, no chain, no floor, no letters, no numbers, no shadow on the ground, no glow halo outside the black outline, no sparkles.
+
+Riferimenti in ordine: art/WB-103/riferimenti/R1_cassa.png, art/WB-103/riferimenti/R2_mappa_limbo.jpg, art/WB-103/riferimenti/R3_leva_piastra.png, art/WB-103/riferimenti/R4_sigilli_segnaposto.jpg
+ImageGen, due tentativi. Ridimensionato in proporzione e centrato su tela verde da 1536×1024. Selezionato il primo tentativo. Ingombri: 527, 354 e 326 px. Verde campionato #04FA07. I tratti obliqui attraversano il fusto della runa.
+I due profili di frattura non combaciano esattamente.
