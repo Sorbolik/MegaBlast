@@ -186,10 +186,10 @@ dall'alto, col bordo acceso del suo colore; gli altri restano schiacciati, visti
 | Pezzo | Dove | Oggi |
 |---|---|---|
 | la faccia del girone vista dall'alto (WB-102, Nuova 2), schiacciata secondo quanto è davanti | CAMPAGNA | ✅ |
-| la parete lungo il bordo davanti: il disegno di Codex già curvato sul bordo (ogni colonna spostata, mai stirata), in tessere che seguono il bordo quando il girone si schiaccia; davanti è tonda, senza gradini | CAMPAGNA | ✅ |
+| la parete lungo il bordo davanti: il disegno di Codex già curvato sul bordo (ogni colonna spostata, mai stirata), due volte, per il girone davanti e per quello visto di lato; fermo è un'immagine sola, tonda, mentre scorre è in tessere che seguono il bordo | CAMPAGNA | ✅ |
 | la luce del bordo, bianca tinta col colore del girone, accesa solo davanti | CAMPAGNA | ✅ |
 | i puntini al centro delle strade disegnate da Codex (trovate dal colore: chiari sulla strada, azzurri sulla grigia delle scorciatoie, oro sul ramo della bottega; velati fin dove è chiuso; bozze di Claude) | CAMPAGNA | 🟡 |
-| i livelli come monete d'ottone con lo spessore e l'anello inciso (Sergio, 29 nov, proposta B), larghe 42 e 56 dove sei (con l'alone), il numero centrato sul disegno delle cifre; grigie col lucchetto se chiuse; il custode d'oro, 52, con la corona centrata | CAMPAGNA | ✅ |
+| i livelli come monete d'ottone con lo spessore e l'anello inciso (Sergio, 29 nov, proposta B), larghe 42 e 56 dove sei (con l'alone), il numero centrato sul disegno delle cifre; grigie se chiuse, senza lucchetto (toccata, la moneta trema); sotto le aperte un sorriso di stelle del livello, accese quelle fatte; il custode d'oro, 52, con la corona centrata; si accendono appena le tocchi, crescono sotto il mouse; le pedine ci passano sopra | CAMPAGNA | ✅ |
 | il nome del luogo sopra il pallino, a 19 col contorno scuro; compare solo davanti | CAMPAGNA | ✅ |
 | le pedine dell'apprendista (WB-101) e del Fabbro vero (WB-102): saltellano traballando da un luogo all'altro, il Fabbro un passo dietro; su un luogo chiuso l'apprendista fa no e il lucchetto trema | CAMPAGNA | ✅ |
 | il nome del girone «I · LIMBO» al centro della parete | CAMPAGNA | ✅ |
