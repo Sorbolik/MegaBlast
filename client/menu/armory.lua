@@ -214,6 +214,8 @@ local function build(a)
 		kit.text(a.left, kit.upper(T.not_yours), 24, 206, 16, KC.SAND, "start", 0.5)
 	end
 	shop(a)
+	-- a ware tried on: a tap off the cards takes it off (Sergio, 28 Nov)
+	if w then gear_ui.outside(a.mid, a.buttons, "fuori") end
 	gear_ui.swap_check(a, a.left, gear, 215, 600, 395, a.just == "bought")
 	a.just = nil
 	local a2
@@ -250,15 +252,14 @@ local function run_cmd(a, ui_action)
 		a.sheet = not a.sheet
 	elseif kind == "merce" then
 		-- an offer is bought at the shop's price; the day's pieces at the full one; a
-		-- second tap takes it off the apprentice
+		-- tap off the cards takes it off the apprentice (Sergio, 28 Nov), not a second one
 		local set, slot, offer = x:match("^([^:]*):([^:]*):(%d)$")
 		offer = offer == "1" and wallet.shop(p, wallet.today())[slot] == set
 		local w = a.ware
-		if w and w[1] == set and w[2] == slot and (w[3] ~= nil) == offer then
-			a.ware = nil
-		else
-			a.ware = { set, slot, offer and wallet.today() or nil }
-		end
+		if w and w[1] == set and w[2] == slot and (w[3] ~= nil) == offer then return nil end
+		a.ware = { set, slot, offer and wallet.today() or nil }
+	elseif kind == "fuori" then
+		a.ware = nil
 	elseif kind == "gettone" then
 		-- its place in the column: the ware tried there comes off
 		if a.ware and a.ware[2] == x then a.ware = nil end

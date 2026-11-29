@@ -731,4 +731,18 @@ function M.chips(s, g, x, y, list, active, maxw)
 	return cx
 end
 
+
+-- The page around the cards (Sergio, 28 Nov: «si toglie l'anteprima tappando ovunque in
+-- pagina fuori dalla card»): a zone as big as the screen under every other button (the
+-- first of the list: the last one picked), a tap there gives ui_action; the
+-- controller's light never stops on it
+function M.outside(g, list_of, ui_action)
+	local fw, fh = 1280 * screen.FULL, 720 * screen.FULL
+	local b = kit.zone(g, list_of, 640 - fw / 2, 360 - fh / 2, fw, fh, ui_action)
+	b.no_light = true
+	table.remove(list_of)
+	table.insert(list_of, 1, b)
+	return b
+end
+
 return M
