@@ -445,8 +445,10 @@ local function build_map(c)
 	local tl = c.head.top_left
 	local state = look == RING_AT and T.ring_here or look == RING_AT + 1 and T.ring_opens:format(T.rings[RING_AT][3]) or T.ring_closed
 	kit.text(tl, T.ring_title:format(r[1], state), 34, 108, 16, KC.MUTE, "start", 1.5)
-	note(tl, 170, KC.ICE, T.hazard, { r[4], r[5] })
-	note(tl, 280, KC.HOT, T.keeper, { r[3] })
+	if look ~= RING_AT then
+		note(tl, 170, KC.ICE, T.hazard, { r[4], r[5] })
+		note(tl, 280, KC.HOT, T.keeper, { r[3] })
+	end
 	-- the top floor, at the bottom left under the thread: the two chapters done,
 	-- each on a small plate with its name and its stars at the smallest size or
 	-- more (Sergio, 17 Nov); side by side, or, in the queue, one over the other
