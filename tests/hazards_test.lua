@@ -177,6 +177,25 @@ do
 	check(g.hz.at == 14 and g.robots[g.order[1]].x == 390, "limbo: the level's lever and start point")
 end
 
+-- Limbo: in a bot's copy the lever is a probe (sim/bot.lua, M.world): a shot on the knob is seen
+-- there (w.hz.n, w.hz.flip) but nothing turns, neither the copy nor the real match
+do
+	local bot = require "sim.bot"
+	local g = started(1, "limbo", { players = C.MODES["2v2"] })
+	local w = bot.world(g)
+	local cells = {}
+	for i = 1, #g.terrain.data do cells[i] = g.terrain.data[i] end
+	local kx, ky = hazards.lever_knob(w, w.hz)
+	hazards.blast(w, kx, ky, 10, 1)
+	w:advance({}, true)
+	local same = true
+	for i = 1, #cells do if g.terrain.data[i] ~= cells[i] then same = false break end end
+	check(w.hz.n == 1 and w.hz.flip == 1 and g.hz.n == 0 and g.hz.flip == 0 and same,
+		"limbo: in a bot's copy the lever counts the pull, but nothing turns over")
+	local w2 = bot.world(g, w)
+	check(w2.hz.n == 0 and w2.hz.flip == 0, "limbo: a new copy starts from the real lever")
+end
+
 -- Lussuria: the storm
 do
 	local g = started(3, "lussuria", { players = C.MODES["2v2"] })

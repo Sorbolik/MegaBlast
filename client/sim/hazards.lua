@@ -615,6 +615,11 @@ end
 
 local function flip(g, hz)
 	local by = hz.pull
+	-- a bot's copy of the match (M.probe): it only counts the pull, the world doesn't turn
+	if hz.probe then
+		hz.flip, hz.n, hz.pull, hz.cool = 1 - hz.flip, hz.n + 1, 0, C.LEVER.cool
+		return
+	end
 	mirror(g)
 	-- whoever pulled the lever hit all their enemies (Sergio, 27 Nov): a fall from the flip is their kill
 	local puller = g.robots[by]
@@ -723,6 +728,26 @@ KINDS.lever = {
 		return hz.freeze > 0 or hz.pull ~= 0
 	end,
 }
+
+-- The lever in a bot's copy of the match w (sim/bot.lua, M.world): the copy sees when its shots and
+-- bodies would pull it (w.hz.n grows, w.hz.flip changes) but nothing turns over (the copy shares
+-- the terrain). into: the table to reuse
+function M.probe(w, g, into)
+	local hz = g.hz
+	if g.hazard ~= "lever" or not hz then return end
+	local p = into or { touch = {} }
+	p.probe, p.flip, p.n, p.pull, p.by, p.freeze, p.cool, p.at = true, hz.flip, hz.n, 0, hz.by, 0, hz.cool, hz.at
+	for i = #p.touch, #hz.touch + 1, -1 do p.touch[i] = nil end
+	for i = 1, #hz.touch do p.touch[i] = hz.touch[i] end
+	w.hazard, w.levers, w.hz = "lever", g.levers, p
+	return p
+end
+
+-- In a bot's copy that only follows the shots (sim/bot.lua, in_flight): the lever sees them too
+function M.probe_tick(w)
+	local hz = w.hz
+	if hz and hz.probe then KINDS.lever.tick(w, hz) end
+end
 
 function M.setup(g, map, opts)
 	g.gravity = g.gravity * (map.gravity or 1)

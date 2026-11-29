@@ -29,6 +29,9 @@ images {
   image: "/assets/fx/bagliore.png"
 }
 images {
+  image: "/assets/fx/chiave.png"
+}
+images {
   image: "/assets/fx/cura_anello.png"
 }
 images {

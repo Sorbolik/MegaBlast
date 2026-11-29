@@ -603,6 +603,7 @@ local function show_menu(self, without_veil, quiet, keep_room)
 	self.vetrine, self.conta = nil, nil
 	if self.flag then self.flag:display(nil) end
 	if self.favilla then require("battle.favilla").update(self.favilla, 0, 0, nil, nil) end
+	if self.key then require("battle.key").hide(self.key) end
 	self.favilla_at = nil
 	if self.signal then self.signal:display(nil) end
 	score.goal(self.punti, nil)
@@ -983,7 +984,7 @@ end
 -- end-of-match stats and replay. The functions further down, before
 -- start_local (they use new_match, show_menu and the others)
 local CP = { conta = require "sim.tally", vetrina = require "menu.showcase", tag = require "ui.tag_card",
-	vignette = require "battle.vignette", favilla = require "battle.favilla", tale = require "ui.story",
+	vignette = require "battle.vignette", favilla = require "battle.favilla", key = require "battle.key", tale = require "ui.story",
 	-- the recipes of the matches played here go to the server, which checks them
 	recipe_check = require "main.recipe_check",
 	account = require "main.account" }
@@ -1644,6 +1645,7 @@ function CP.clear_field(self)
 		plate.set_enabled(self.robots[i].plate, false)
 	end
 	if self.favilla then CP.favilla.update(self.favilla, 0, 0, nil, nil) end
+	if self.key then CP.key.hide(self.key) end
 	self.favilla_at = nil
 end
 
@@ -2967,8 +2969,15 @@ start_local_match = function(self, picked)
 		local y = self.g.terrain:ground_below(a.x + near, a.y + 3 * game.ROBOT_H)
 		if y then b.x, b.y, b.grounded = a.x + near, y, true end
 	end
-	-- prova_leva N: the Limbo's lever on stud N and the first robot on the ground 90 px to its left (past the knob)
-	-- (scenario leva.txt: it walks into it)
+	CP.test_lever(self)
+	CP.begin(self, 1, nil, nil, true)
+	self.mode = "local"
+	set_controls_visible(self, true)
+end
+
+-- prova_leva N: the Limbo's lever on stud N and the first robot on the ground 90 px to its left (past the knob)
+-- (scenari leva.txt and limbo_livello2.txt: it walks into it)
+function CP.test_lever(self)
 	local lever = SIMULATE and config_int("megablast.prova_leva", 0) or 0
 	local hz = self.g.hz
 	if lever > 0 and hz and self.g.levers and self.g.levers[lever] then
@@ -2977,9 +2986,6 @@ start_local_match = function(self, picked)
 		local y = self.g.terrain:ground_below(s.x - 90, s.y + 3 * game.ROBOT_H)
 		if y then a.x, a.y, a.grounded = s.x - 90, y, true end
 	end
-	CP.begin(self, 1, nil, nil, true)
-	self.mode = "local"
-	set_controls_visible(self, true)
 end
 
 -- Campaign missions, lessons and guided match (sim/missions.lua, CAMPAGNA
@@ -3074,6 +3080,7 @@ local function start_mission(self, id, picks)
 	local own = profile.stats(self.profilo, my_own, game.base_stats())
 	local help = profile.help(self.profilo, id)
 	new_match(self, missions.match(r, os.time(), picks, help, own))
+	CP.test_lever(self)
 	-- the server builds the mission's match again from these (sim/judge.lua)
 	self.ricetta.missione = { id = id, picks = picks, help = help or nil }
 	-- prova_durata N also in the missions' battles (scenari/podio_forgia.txt)
@@ -3153,7 +3160,7 @@ local function open_campaign(self)
 	-- a chapter of the story not seen yet comes first (ui/story.lua)
 	if CP.story(self, nil, function() open_campaign(self) end) then return end
 	open_screen(self, menu.campaign, self.chosen_campaign, self.profilo.stelle,
-		#CP.tale.read_again(self.profilo) > 0, self.profilo.point_records)
+		#CP.tale.read_again(self.profilo) > 0, self.profilo.point_records, self.profilo.segreti)
 end
 
 -- The campaign's story (ui/story.lua, menu/story.lua): the chapter due now
@@ -3235,6 +3242,12 @@ local function mission_update(self, dt)
 	end
 	if self.favilla then CP.favilla.update(self.favilla, dt, self.clock, fav, sx, sy, self.g.robots[1].x) end
 	self.favilla_at = fav -- the strip goes see-through over her too (CP.strip_covers)
+	-- the key of the Limbo's level 2 (battle/key.lua): it turns with the map
+	if r.l.chiave and not self.key then self.key = CP.key.new(self.mondo, self.robots[1].rig.root) end
+	if self.key and r.l.chiave then
+		local kx, ky = missions.key(r, self.g)
+		CP.key.update(self.key, self.clock, kx, ky, RM.hazards.turned(self.g))
+	end
 	-- Favilla showing a move (insegna): what she says, over her head like the bots
 	local fi, said = missions.quip(r)
 	if fi then plate.quip(self.robots[fi].plate, said) end
@@ -3264,7 +3277,8 @@ local function mission_update(self, dt)
 		self.mission_tally = c
 		local _, n
 		self.mission_gain, _, n = profile.act(self.profilo, { k = "missione", id = r.l.id, stars = missions.stars(r),
-			made = missions.points(r), conta = CP.stats_of(c), ricetta = CP.recipe_text(self) })
+			made = missions.points(r), segreto = missions.secret(r) or nil, conta = CP.stats_of(c),
+			ricetta = CP.recipe_text(self) })
 		CP.expect(self, n)
 		if not r.l.guidata then
 			-- a moment to see the shot, then (or at the first tap) the stars

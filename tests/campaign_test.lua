@@ -801,5 +801,70 @@ do
 	check(not (o0.players[1].stats and o0.players[1].stats.attack == 40), "bot gear: the Cortile keeps the player's base stats")
 end
 
+-- Sottosopra (Limbo, level 2): the key in the niche, taken only passing over it, never on the
+-- Rampino's rope; won with the key and the map upside down it opens the secret door (Sergio, 29 Nov)
+do
+	local profile = require "sim.profile"
+	local progress = require "sim.progress"
+	local function fresh()
+		local r = missions.new("sottosopra")
+		local seed, map_name, opts = missions.match(r, 3)
+		local g = game.new(seed, map_name, opts)
+		missions.prepare(r, g)
+		return r, g, g.robots[1]
+	end
+	-- walks the body's hit circle across (x0, y) .. (x1, y), a few units a tick
+	local function across(r, g, me, x0, x1, y, rope)
+		for k = 0, 20 do
+			me.x, me.y = x0 + (x1 - x0) * k / 20, y - game.HURT_Y
+			me.hooked = rope and { x = 0, y = 0, left = 10 } or nil
+			me.grounded = not rope
+			missions.tick(r, g)
+		end
+		me.hooked = nil
+	end
+	local r, g, me = fresh()
+	local kx, ky = missions.key(r, g)
+	check(kx == 960 and ky == 430, "sottosopra: the key is in the niche under the arch")
+	check(g.terrain:solid(kx, ky + 40) and not g.terrain:solid(kx, ky) and not g.terrain:solid(kx, ky - 30),
+		"sottosopra: the niche is open only downwards")
+	local gy = g.terrain:ground_below(kx, ky)
+	check(gy and ky - gy > 150, "sottosopra: with the map upright the key is high above the ground")
+	across(r, g, me, kx - 60, kx + 60, ky, true)
+	check(missions.key(r, g) ~= nil, "sottosopra: on the Rampino's rope the key isn't taken")
+	me.grounded = false
+	missions.tick(r, g)
+	across(r, g, me, kx + 60, kx - 60, ky + 200)
+	check(missions.key(r, g) ~= nil, "sottosopra: nor far from it")
+	across(r, g, me, kx - 60, kx + 60, ky)
+	check(missions.key(r, g) == nil and r.st.conta.chiavi == 1, "sottosopra: passing over it, it is taken")
+	-- a body moved far in one tick (a flip, the rope's landing) doesn't sweep the way
+	r, g, me = fresh()
+	me.x, me.y = kx - 100, ky - game.HURT_Y
+	missions.tick(r, g)
+	me.x = kx + 100
+	missions.tick(r, g)
+	check(missions.key(r, g) ~= nil, "sottosopra: a jump of the body over the key doesn't take it")
+	-- upside down the key turns with the map
+	r, g, me = fresh()
+	g.hz.flip = 1
+	local fx, fy = missions.key(r, g)
+	check(fx == game.WORLD_W - 960 and fy == g.terrain.h * g.terrain.cell - 430, "sottosopra: upside down the key turns with the map")
+	across(r, g, me, fx - 60, fx + 60, fy)
+	check(missions.key(r, g) == nil, "sottosopra: upside down you walk into the niche and take it")
+	-- the secret: won, with the key, and the map upside down at the end
+	r.esito, r.upside_down = "fatta", true
+	check(missions.secret(r), "sottosopra: won with the key upside down, the secret")
+	r.upside_down = false
+	check(not missions.secret(r), "sottosopra: with the map upright at the end, no secret")
+	r.upside_down, r.chiave_presa = true, nil
+	check(not missions.secret(r), "sottosopra: without the key, no secret")
+	local p = profile.new()
+	progress.act(p, { k = "missione", id = "sottosopra", stars = { true, false, false }, segreto = true }, "2026-11-29")
+	check(p.segreti and p.segreti.sottosopra == true, "sottosopra: the secret stays in the profile")
+	local q = profile.import(p)
+	check(q.segreti and q.segreti.sottosopra == true, "sottosopra: and it comes along when the profile is copied")
+end
+
 print(failures == 0 and "\nall tests passed" or ("\n" .. failures .. " tests failed"))
 os.exit(failures == 0 and 0 or 1)
