@@ -186,9 +186,10 @@ dall'alto, col bordo acceso del suo colore; gli altri restano schiacciati, visti
 | Pezzo | Dove | Oggi |
 |---|---|---|
 | la faccia del girone vista dall'alto (WB-102, Nuova 2), schiacciata secondo quanto è davanti | CAMPAGNA | ✅ |
-| la parete lungo il bordo davanti: 32 strisce del disegno di Codex messe in fila sulla curva, mai stirate | CAMPAGNA | ✅ |
+| la parete lungo il bordo davanti: il disegno di Codex già curvato sul bordo (ogni colonna spostata, mai stirata), in tessere che seguono il bordo quando il girone si schiaccia; davanti è tonda, senza gradini | CAMPAGNA | ✅ |
 | la luce del bordo, bianca tinta col colore del girone, accesa solo davanti | CAMPAGNA | ✅ |
-| le strade a puntini (azzurri le scorciatoie, oro il ramo della bottega; velate fin dove è chiuso) e i pallini numerati dei livelli, oro con la corona il custode, col lucchetto se chiusi (bozze di Claude finché non ci sono i disegni di Codex) | CAMPAGNA | 🟡 |
+| i puntini al centro delle strade disegnate da Codex (trovate dal colore: chiari sulla strada, azzurri sulla grigia delle scorciatoie, oro sul ramo della bottega; velati fin dove è chiuso; bozze di Claude) | CAMPAGNA | 🟡 |
+| i livelli come monete d'ottone con lo spessore e l'anello inciso (Sergio, 29 nov, proposta B), larghe 42 e 56 dove sei (con l'alone), il numero centrato sul disegno delle cifre; grigie col lucchetto se chiuse; il custode d'oro, 52, con la corona centrata | CAMPAGNA | ✅ |
 | il nome del luogo sopra il pallino, a 19 col contorno scuro; compare solo davanti | CAMPAGNA | ✅ |
 | le pedine dell'apprendista (WB-101) e del Fabbro vero (WB-102): saltellano traballando da un luogo all'altro, il Fabbro un passo dietro; su un luogo chiuso l'apprendista fa no e il lucchetto trema | CAMPAGNA | ✅ |
 | il nome del girone «I · LIMBO» al centro della parete | CAMPAGNA | ✅ |

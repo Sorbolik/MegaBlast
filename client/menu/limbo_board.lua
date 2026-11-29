@@ -3,7 +3,8 @@
 -- front. When the slice comes to the front (the map scrolls it there, menu/
 -- campaign.lua) it tilts from almost flat, seen from the side, to almost from
 -- above: the game squashes the face in height (sq, 0.3 .. 1) and lays the wall
--- along its curved front edge in vertical strips (never stretched). Its edge
+-- along its curved front edge (drawn already curved, in tiles: in front, with
+-- the slice straight, it is one round picture; squashed, each tile follows the edge). Its edge
 -- lights up in the colour of the circle. On the face, seen from above: the
 -- dotted line along the roads Codex drew, the levels as numbered dots with their
 -- names (Caronte, the keeper, in gold), the shop (bonus) and the two shortcuts,
@@ -29,9 +30,8 @@ local KC = kit.C
 local F = PIECES.face
 -- the units of the slice: pixels of the face's picture, from the centre of its ellipse, y down
 local RX, RY = F.rx, F.ry
--- the wall: how tall (units) and how wide each of its strips
-local WALL = 110
-local STRIP_W = PIECES.limbo_parete_00.w * WALL / PIECES.limbo_parete_00.h
+-- the wall: how tall (units), already curved for the slice in front (tools/grafica/tabellone.py)
+local WALL = PIECES.wall.height
 
 -- a point of the approved layout (the prototype: x 20..1320, centre 670, 215, ry 190)
 local function P(x, y) return { (x - 670) * RX / 650, (y - 215) * RY / 190 } end
@@ -45,51 +45,63 @@ local PLACES = {
 	{ key = "caronte", at = P(1150, 224), keeper = true },
 }
 -- the shop of the Smith, off the castle (its level is still to come)
-local SHOP = { key = "bottega", at = P(480, 194), from = 3 }
+local SHOP = { key = "bottega" }
 -- the shortcuts (still to come): the secret door from the lever to the stream, the ford from the stream to Caronte
 local SHORTS = {
-	{ key = "segreta", a = 2, b = 4, c = P(330, 215), c2 = P(560, 399), lab = P(590, 313) },
-	{ key = "guado", a = 4, b = 6, c = P(975, 311), lab = P(900, 285) },
+	{ key = "segreta", a = 2, b = 4, lab = P(590, 313) },
+	{ key = "guado", a = 4, b = 6, lab = P(900, 285) },
 }
+-- the middle lines of the roads Codex drew (tools/grafica/strade.py)
+local ROADS = PIECES.roads
+-- the nearest point of a line to p: its index
+local function nearest(line, p)
+	local best, k = math.huge, 1
+	for i, q in ipairs(line) do
+		local dx, dy = q[1] - p[1], q[2] - p[2]
+		local d = dx * dx + dy * dy
+		if d < best then best, k = d, i end
+	end
+	return k
+end
+-- every place sits on the main road, where it is nearest to the layout; the shop at the end of its branch
+for _, p in ipairs(PLACES) do
+	p.on = nearest(ROADS.main, p.at)
+	p.at = ROADS.main[p.on]
+end
+SHOP.at = ROADS.shop[#ROADS.shop]
+-- a piece of a line, from index a to b
+local function piece(line, a, b)
+	local out = {}
+	for i = a, b do out[#out + 1] = line[i] end
+	return out
+end
+-- the shortcuts on the grey road, split under the stream
+do
+	local mid = nearest(ROADS.grey, PLACES[4].at)
+	SHORTS[1].line = piece(ROADS.grey, 1, mid)
+	SHORTS[2].line = piece(ROADS.grey, mid, #ROADS.grey)
+end
 -- the dots of the roads: how far apart (units)
 local GAP, GAP_SHORT = 21, 17
 -- one hop of a pawn: its time, how high (units), how much it leans; the Smith
 -- follows this many hops later, standing behind
 local HOP, LIFT, LEAN = 0.19, 13, 10
 local FOLLOW = 1.6
-local ME_OFF, SMITH_OFF = { 14, -4 }, { -22, -8 }
+local ME_OFF, SMITH_OFF = { 18, -34 }, { -20, -42 }
+-- how wide the face of the coins is on the screen (tools/grafica/tabellone.py)
+local COIN = { dot = 42, here = 56, keeper = 52, keeper_here = 66 }
 -- the pawns' width (pixels of the screen, the slice in front)
 local ME_W, SMITH_W = 31, 44
 -- text sizes on the screen when the slice is in front
-local NAME_SIZE, SHORT_SIZE, NUM_SIZE = 19, 16, 18
+local NAME_SIZE, SHORT_SIZE = 19, 16
 -- (pixels of the screen per unit, with the slice in front: M.new)
 local K = 1
 
 -- ---------------------------------------------------------------- the roads
 
-local function bezier(a, c, b, c2, n)
-	local out = {}
-	for k = 0, n do
-		local t, u = k / n, 1 - k / n
-		if c2 then
-			out[#out + 1] = {
-				u * u * u * a[1] + 3 * u * u * t * c[1] + 3 * u * t * t * c2[1] + t * t * t * b[1],
-				u * u * u * a[2] + 3 * u * u * t * c[2] + 3 * u * t * t * c2[2] + t * t * t * b[2],
-			}
-		else
-			out[#out + 1] = { u * u * a[1] + 2 * u * t * c[1] + t * t * b[1], u * u * a[2] + 2 * u * t * c[2] + t * t * b[2] }
-		end
-	end
-	return out
-end
-
--- the main road from place i to place i + 1 (Catmull-Rom through all the places)
+-- the main road from place i to place i + 1
 local function segment(i)
-	local p0, p1 = PLACES[math.max(1, i - 1)].at, PLACES[i].at
-	local p2, p3 = PLACES[i + 1].at, PLACES[math.min(#PLACES, i + 2)].at
-	local c1 = { p1[1] + (p2[1] - p0[1]) / 6, p1[2] + (p2[2] - p0[2]) / 6 }
-	local c2 = { p2[1] - (p3[1] - p1[1]) / 6, p2[2] - (p3[2] - p1[2]) / 6 }
-	return bezier(p1, c1, p2, c2, 60)
+	return piece(ROADS.main, PLACES[i].on, PLACES[i + 1].on)
 end
 
 -- points every gap along a polyline, leaving pad free at both ends
@@ -203,12 +215,15 @@ function M.new(c, parent, cap, accent, k)
 	-- the light of the edge, behind everything, in the circle's colour
 	L.light = node(L.root, "limbo_luce", PIECES.limbo_luce.w * 2, PIECES.limbo_luce.h * 2)
 	gui.set_color(L.light, vmath.vector4(accent.x, accent.y, accent.z, 0))
-	-- the wall, strip after strip along the front edge, then the face over it
-	local n = math.ceil(2 * RX / STRIP_W)
-	local x0 = -n * STRIP_W / 2
-	for k = 0, n - 1 do
-		local s = node(L.root, ("limbo_parete_%02d"):format(k % PIECES.strips), STRIP_W + 0.6, WALL, gui.PIVOT_NW)
-		L.strips[#L.strips + 1] = { n = s, x = x0 + k * STRIP_W, mid = x0 + (k + 0.5) * STRIP_W }
+	-- the wall, tile after tile along the front edge, then the face over it
+	local x0 = -PIECES.wall.w / 2
+	for k = 0, PIECES.wall.tiles - 1 do
+		local name = ("limbo_parete_%02d"):format(k)
+		local m = PIECES[name]
+		local x = x0 + k * PIECES.wall.tile
+		-- (half a unit more: no seam between two tiles)
+		local s = node(L.root, name, m.w + 0.5, m.h, gui.PIVOT_NW)
+		L.strips[#L.strips + 1] = { n = s, x = x, mid = x + m.w / 2 }
 	end
 	L.face = node(L.root, "limbo_faccia", PIECES.limbo_faccia.w, PIECES.limbo_faccia.h)
 	-- (the picture's middle is above the ellipse's: the face squashes around the ellipse)
@@ -225,45 +240,40 @@ function M.new(c, parent, cap, accent, k)
 	end
 	for i = 1, #PLACES - 1 do dots(segment(i), GAP, "puntino", 11, not opened(c, cap, i + 1)) end
 	for _, r in ipairs(SHORTS) do
-		dots(bezier(PLACES[r.a].at, r.c, PLACES[r.b].at, r.c2, 60), GAP_SHORT, "puntino_azzurro", 10, true)
+		dots(r.line, GAP_SHORT, "puntino_azzurro", 10, true)
 	end
-	local from = PLACES[SHOP.from].at
-	dots(bezier(from, { (from[1] + SHOP.at[1]) / 2 + 30, (from[2] + SHOP.at[2]) / 2 }, SHOP.at, nil, 30), GAP_SHORT, "puntino_oro", 10, true)
-	-- the levels: a numbered dot each (dim while closed), the keeper in gold
+	dots(ROADS.shop, GAP_SHORT, "puntino_oro", 10, true)
+	-- the levels: a brass coin each with its number (tools/grafica/pallini.py), grey while
+	-- closed, bigger and glowing where the pawns stand; the keeper in gold with its crown
 	L.locks = {}
+	local at = here(c, cap)
+	local here_coin
 	for i, p in ipairs(PLACES) do
 		local open = opened(c, cap, i)
-		local d = p.keeper and 42 or 32
-		local dot = on_face(L, node(L.top, p.keeper and "pallino_oro" or "pallino", d, d), p.at)
-		if not open then gui.set_color(dot, vmath.vector4(0.6, 0.6, 0.62, 1)) end
-		if p.keeper then
-			gui.set_inherit_alpha(kit.piece({ node = dot, ox = 0, oy = 0 }, "corona", 0, 1, 22), true)
-		else
-			local num = label(dot, tostring(i), NUM_SIZE, KC.INK)
-			gui.set_position(num, vmath.vector3(0, -6, 0))
-			-- (it fades with its dot)
-			gui.set_inherit_alpha(num, true)
-		end
-		on_face(L, label(L.top, T.board[p.key], NAME_SIZE, open and KC.SAND or KC.MUTE, true), p.at, -(d / 2 + 16), 0.55, 0.9)
+		local state = p.key == at and "qui" or open and "aperto" or "chiuso"
+		local name = p.keeper and (state == "aperto" and "pallino_custode" or "pallino_custode_" .. state)
+			or ("pallino_%s_%d"):format(state, i)
+		local m = PIECES[name]
+		local coin = on_face(L, node(L.top, name, m.w / 2 / K, m.h / 2 / K), p.at)
+		if state == "qui" then here_coin = coin end
+		-- (the face of the coin, units: the name over it, the padlock on its rim)
+		local r = (p.keeper and (state == "qui" and COIN.keeper_here or COIN.keeper) or state == "qui" and COIN.here or COIN.dot) / 2 / K
+		on_face(L, label(L.top, T.board[p.key], NAME_SIZE, open and KC.SAND or KC.MUTE, true), p.at, -(r + 18 / K), 0.55, 0.9)
 		if not open then
-			local lock = kit.piece({ node = L.top, ox = 0, oy = 0 }, "lucchetto", 0, 0, 22)
+			local lock = kit.piece({ node = L.top, ox = 0, oy = 0 }, "lucchetto", 0, 0, 22 / K)
 			gui.set_inherit_alpha(lock, true)
-			L.locks[p.key] = on_face(L, lock, { p.at[1] + 20, p.at[2] - 18 })
+			L.locks[p.key] = on_face(L, lock, { p.at[1] + r * 0.8, p.at[2] - r * 0.7 })
 		end
-		local z = kit.zone({ node = L.top, ox = 0, oy = 0 }, c.buttons, -44, -40, 88, 80, "luogo:" .. p.key)
+		local z = kit.zone({ node = L.top, ox = 0, oy = 0 }, c.buttons, -44 / K, -44 / K, 88 / K, 88 / K, "luogo:" .. p.key)
 		on_face(L, z.nodo, p.at)
 	end
-	local shop = on_face(L, node(L.top, "pallino_bottega", 32, 32), SHOP.at)
-	local b = label(shop, "B", NUM_SIZE - 2, KC.HOT)
-	gui.set_position(b, vmath.vector3(0, -6, 0))
-	gui.set_inherit_alpha(b, true)
-	gui.set_color(shop, vmath.vector4(0.7, 0.7, 0.72, 1))
-	on_face(L, label(L.top, T.board.bottega, NAME_SIZE, KC.HOT, true), SHOP.at, -32, 0.55, 0.9)
+	local m = PIECES.pallino_bottega
+	on_face(L, node(L.top, "pallino_bottega", m.w / 2 / K, m.h / 2 / K), SHOP.at)
+	on_face(L, label(L.top, T.board.bottega, NAME_SIZE, KC.HOT, true), SHOP.at, -(COIN.dot / 2 + 18) / K, 0.55, 0.9)
 	for _, r in ipairs(SHORTS) do
 		on_face(L, label(L.top, T.board[r.key], SHORT_SIZE, KC.ICE, true), r.lab, 0, 0.55, 0.9)
 	end
 	-- the pawns, on the place where they stand
-	local at = here(c, cap)
 	c.scelta.tavola = at
 	local spot = PLACES[index_of(at)].at
 	L.smith = pawn(L, "pedina_fabbro", SMITH_W / K)
@@ -271,6 +281,8 @@ function M.new(c, parent, cap, accent, k)
 	stand(L.smith, spot[1] + SMITH_OFF[1], spot[2] + SMITH_OFF[2])
 	stand(L.me, spot[1] + ME_OFF[1], spot[2] + ME_OFF[2])
 	look_at(L.smith, 1)
+	-- (they stand behind the coin of their place: it is in front of their feet)
+	if here_coin then gui.move_above(here_coin, L.me.root) end
 	c.board = L
 	M.set(L, 1)
 	return L
@@ -288,11 +300,12 @@ function M.set(L, e)
 	local col = gui.get_color(L.light)
 	col.w = e * 0.95
 	gui.set_color(L.light, col)
-	-- each strip of the wall hangs from the front edge, where the face ends
+	-- each tile of the wall goes up as much as the front edge goes up when the face squashes
+	-- (drawn for sq 1: there they are all where they were drawn)
 	for _, s in ipairs(L.strips) do
 		local u = s.mid / RX
-		local y = RY * sq * math.sqrt(math.max(0, 1 - u * u))
-		gui.set_position(s.n, vmath.vector3(s.x, -y + 4, 0))
+		local y = RY * (1 - sq) * math.sqrt(math.max(0, 1 - u * u))
+		gui.set_position(s.n, vmath.vector3(s.x, y + 4, 0))
 	end
 	for _, it in ipairs(L.items) do
 		gui.set_position(it.n, vmath.vector3(it.x, -it.y * sq + it.dy, 0))
