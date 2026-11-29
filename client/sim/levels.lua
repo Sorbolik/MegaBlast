@@ -714,6 +714,32 @@ M.girone_2 = {
 		stelle = { punti = { 580, 725 } },
 		obiettivo = { { win = true, testo = "Vinci il duello" } },
 	},
+	-- a puzzle (Sergio, 29 Nov): you can't move, no turn time, only the Lanciarune and ten shots.
+	-- From where you stand four seals can be hit only with the map upright, three only upside down
+	-- (where you land after the lever): seven seals, the lever, two to spare. The lever doesn't jump,
+	-- it stays on the arch in the middle and is in reach both ways. One star: done. The seals were
+	-- chosen with the real trajectories (tests/campaign_test.lua checks them)
+	{
+		id = "sette_muri",
+		titolo = "I sette muri",
+		tipo = "bersagli",
+		goal_text = "Sette sigilli sulle mura e dieci colpi. Da lì non ti muovi: per arrivare agli altri, gira il mondo con la leva",
+		disegno = "leva",
+		mappa = "limbo",
+		giocatori = { { team = 1 }, { team = 2, dummy = true } },
+		nascosti = { 2 },
+		regole = { lever = 10, lever_fixed = true, spawns = { { x = 520, from = 1000 }, { x = 1750, from = 1000 } } },
+		vedi = { "missile" },
+		solo = "missile",
+		fermo = true,
+		without_time = true,
+		colpi = 10,
+		bersagli = {
+			{ x = 125, y = 215 }, { x = 755, y = 155 }, { x = 1125, y = 265 }, { x = 1375, y = 405 },
+			{ x = 805, y = 965 }, { x = 235, y = 735 }, { x = 1435, y = 925 },
+		},
+		obiettivo = { { rompi = 7, testo = "Rompi i sette sigilli" } },
+	},
 }
 
 return M

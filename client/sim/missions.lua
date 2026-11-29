@@ -131,6 +131,14 @@
 --     ground again after it (the rope can climb through the edge into its niche). On the
 --     lever's maps it turns with the map. Winning with the key and the map upside down at the
 --     end is the level's secret (M.secret): nobody tells the player
+--   bersagli = { { x =, y = }, ... }: targets on the map (Limbo, level 3, Sergio 29 Nov): a shot
+--     or a blast that reaches one breaks it (counter "bersagli", event "target"); on the
+--     lever's maps they turn with the map. The step { rompi = 7 } waits for that many
+--   colpi = 10: the player has only that many attacks; with all used, everything still and the
+--     goal not done, the level fails. Without time (without_time) each attack comes back as
+--     soon as everything is still, until the shots are over
+--   fermo = true: the player can't walk, jump or use the Rampino (the robot is pinned,
+--     game.lua rb.pinned; it still falls when the map turns); solo = "missile": the only weapon
 --   nascosti = { 2 }: robots that aren't there (the game wants at least two)
 --   collaudo = { carattere, piano, senza }: how tools/arena/collaudo.lua tests it
 --   righe = { { testo, quando, fino, highlight, stops, subito, mostra, faccia } }:
@@ -211,6 +219,10 @@ local SPARK_R = 13
 -- size); a body moving more than KEY_JUMP in one tick was moved (a flip, the rope's landing):
 -- only where it is now counts, not the way
 local KEY_R, KEY_JUMP = 14, 30
+-- a target (l.bersagli): how far around its point a shot or a blast breaks it (battle/targets.lua
+-- draws it this size); ticks of everything still before a shot of l.colpi is over
+local TARGET_R, SHOT_SETTLE = 20, 30
+local break_targets
 local RETRY_TEXT = "Ritenta! Con calma, prendi confidenza con i comandi: {mira}"
 
 -- Which weapon someone just used: the attack event -> weapon name
@@ -547,6 +559,8 @@ function M.prepare(r, g, bots)
 	-- comes after SCORE.crown_rounds rounds): the Punti e Corona lesson has it hit at once
 	if l.punti then g.round = math.max(g.round, (g.score.crown_rounds or 0) + 1) end
 	if l.no_weapons then g.robots[PLAYER].disarmed = true end
+	if l.fermo then g.robots[PLAYER].pinned = true end
+	r.rotti = {}
 	g:pop_events()
 	-- the robots that aren't there (the game wants two): they vanish at once
 	for _, i in ipairs(l.nascosti or {}) do
@@ -603,6 +617,8 @@ local function step_done(p, i, st, g, e)
 		return e ~= nil and e.type == "crate_pick" and e.robot == PLAYER and e.weapon == p.prendi
 	elseif p.win then
 		return e ~= nil and e.type == "over" and e.winner == g.robots[PLAYER].team
+	elseif p.rompi then
+		return (st.conta.bersagli or 0) >= p.rompi
 	elseif p.down then
 		if e and e.type == "death" and e.by == PLAYER and target(g, p.down, e.robot)
 			and (p.come ~= "vuoto" or e.env) and weapon_ok(p.con, st.arma) then
@@ -815,6 +831,28 @@ local function restore_snapshot(r, g)
 	rb.teleports_left = math.max(rb.teleports_left, s.globi)
 end
 
+-- Where a point of the map is now (the key, the targets): on the lever's maps the map turns half a
+-- circle around its centre
+local function on_map(k, g)
+	if g.hz and g.hz.flip == 1 then return game.WORLD_W - k.x, g.terrain.h * g.terrain.cell - k.y end
+	return k.x, k.y
+end
+
+-- The targets (l.bersagli) within reach of (x, y) break
+break_targets = function(r, g, x, y, reach)
+	for i, t in ipairs(r.l.bersagli) do
+		if not r.rotti[i] then
+			local tx, ty = on_map(t, g)
+			local dx, dy = tx - x, ty - y
+			if dx * dx + dy * dy <= reach * reach then
+				r.rotti[i] = true
+				count(r.st, "bersagli")
+				g:emit({ type = "target", robot = PLAYER, i = i })
+			end
+		end
+	end
+end
+
 function M.event(r, g, e, bots)
 	local l, st = r.l, r.st
 	if ATTACKS[e.type] and e.robot == PLAYER then
@@ -827,6 +865,9 @@ function M.event(r, g, e, bots)
 	end
 	if e.type == "damage" and e.amount > 0 and r.shot and e.robot ~= PLAYER then r.shot.preso = true end
 	if e.type == "crate_pick" and e.robot == PLAYER then r.prese[e.weapon] = true end
+	-- the shots of l.colpi, and the blasts that break the targets
+	if l.colpi and ATTACKS[e.type] and e.robot == PLAYER then count(st, "colpi") end
+	if e.type == "explosion" and l.bersagli then break_targets(r, g, e.x, e.y, (e.r or 0) + TARGET_R) end
 	-- (the key: the rope's landing doesn't take it, even in the tick it ends)
 	if e.type == "hook_end" and e.robot == PLAYER then r.key_rope = true end
 	if e.type == "turn" then
@@ -1207,8 +1248,39 @@ end
 
 -- the key on the map: on the lever's maps the map turns half a circle around its centre
 local function key_at(k, g)
-	if g.hz and g.hz.flip == 1 then return game.WORLD_W - k.x, g.terrain.h * g.terrain.cell - k.y end
-	return k.x, k.y
+	return on_map(k, g)
+end
+
+-- the weapon allowed by l.solo (one function per weapon, the same every tick)
+local ONLY = {}
+local function only_one(w)
+	ONLY[w] = ONLY[w] or function(x) return x == w end
+	return ONLY[w]
+end
+
+-- the shots in flight break the targets they pass by (the blasts: M.event)
+local function shots_on_targets(r, g)
+	local p = g.projectile
+	if p then break_targets(r, g, p.x, p.y, TARGET_R) end
+	for _, q in ipairs(g.flying) do break_targets(r, g, q.x, q.y, TARGET_R) end
+end
+
+-- l.colpi: once everything is still after a shot, the attack comes back (without time the turn
+-- is yours); with all the shots used and the goal not done, the level fails
+local function counted_shots(r, g)
+	if r.esito or g.current ~= PLAYER then return end
+	local rb = g.robots[PLAYER]
+	local still = not (g:shots_flying() or g:shards_flying() or #g.orbs > 0) and (rb.dead or rb.grounded)
+		and not (g.hz and g.hz.freeze and g.hz.freeze > 0)
+	r.settle = still and (r.settle or 0) + 1 or 0
+	if r.settle < SHOT_SETTLE then return end
+	local used = r.st.conta.colpi or 0
+	if used >= r.l.colpi then
+		r.esito = "fallita"
+		clear_line(r)
+	elseif g.used.primary or g.used.secondary then
+		g.used.primary, g.used.secondary, g.window = false, false, 0
+	end
 end
 
 -- the key is taken passing over it (the hit circle from the last tick to this one), but not on
@@ -1246,6 +1318,8 @@ function M.tick(r, g)
 	local _, p = next_one(l, st)
 	-- only what the step says can be used (lesson over: everything)
 	g.permitted = not r.esito and p and p.permitted or nil
+	-- solo: that weapon only (the Limbo's seven walls: the Lanciarune)
+	if l.solo and not r.esito then g.permitted = only_one(l.solo) end
 	if l.riprova and g.current == PLAYER then
 		attempt_over(r, g)
 		if p and not l.without_time and not r.esito then hold_clock(r, g, p) end
@@ -1329,6 +1403,8 @@ function M.tick(r, g)
 		end
 	end
 	take_key(r, g)
+	if l.bersagli then shots_on_targets(r, g) end
+	if l.colpi then counted_shots(r, g) end
 	check_event(r, g, nil)
 	demonstrations(r, g)
 	-- Favilla uses what she shows, not only what the step allows
@@ -1376,7 +1452,28 @@ function M.goal(r)
 	local i, p = next_one(l, r.st)
 	if not i or r.esito then return nil end
 	local n = #l.obiettivo
-	return n > 1 and (i .. "/" .. n .. "  " .. p.testo) or p.testo
+	local txt = n > 1 and (i .. "/" .. n .. "  " .. p.testo) or p.testo
+	-- the targets broken and the shots left
+	if l.bersagli then txt = txt .. "  " .. (r.st.conta.bersagli or 0) .. "/" .. #l.bersagli end
+	if l.colpi then txt = txt .. " · colpi " .. math.max(0, l.colpi - (r.st.conta.colpi or 0)) end
+	return txt
+end
+
+-- The targets still standing (l.bersagli), where they are now (turned with the map), for the
+-- drawing: out[i] = { x, y } or false once broken
+function M.targets(r, g, out)
+	out = out or {}
+	for i, t in ipairs(r and r.l.bersagli or {}) do
+		if r.rotti[i] then
+			out[i] = false
+		else
+			local x, y = on_map(t, g)
+			local o = out[i] or {}
+			o.x, o.y = x, y
+			out[i] = o
+		end
+	end
+	return out
 end
 
 -- Favilla on her path (l.guida), at tick r.guida_t: where she is and how she

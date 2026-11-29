@@ -132,7 +132,7 @@ for _, l in ipairs(cap.missioni) do
 		end
 		check(fell, l.id .. ": nobody falls by themselves")
 		-- (and something says what to do: the line, or in the lessons the goal always in view)
-		local said = r.riga ~= nil or (l.riprova and missions.goal(r) ~= nil)
+		local said = r.riga ~= nil or ((l.riprova or l.bersagli) and missions.goal(r) ~= nil)
 		check(outcome ~= "fatta" and said or outcome == "fallita", l.id .. ": doing nothing doesn't finish it")
 	end
 	-- each star says what it needs (the cortile: «Fatta» and Favilla's medal, if
@@ -864,6 +864,37 @@ do
 	check(p.segreti and p.segreti.sottosopra == true, "sottosopra: the secret stays in the profile")
 	local q = profile.import(p)
 	check(q.segreti and q.segreti.sottosopra == true, "sottosopra: and it comes along when the profile is copied")
+end
+
+-- Level 3 of the Limbo, the seven walls: from the fixed spot four seals break only with the map
+-- upright, three only upside down, and the lever is hit both ways; ten shots, so two to spare
+do
+	local function shoot(c, a, p)
+		c.use("missile", math.rad(a), p / 40)
+		c.hold(IDLE, 3)
+		c.hold(IDLE, function(g) return not g.used.primary and not g.projectile and #g.flying == 0 end)
+	end
+	local function ready(c) c.hold(IDLE, function(g) return g.phase == "aim" and g.current == 1 end) end
+	local outcome, r, g = play_mission("sette_muri", function(c)
+		ready(c)
+		for _, s in ipairs({ { 131, 14 }, { -50, 37 }, { -11, 39 }, { 23, 32 } }) do shoot(c, s[1], s[2]) end
+		c.r.check_up = c.r.st.conta.bersagli
+		shoot(c, 40, 24) -- the lever
+		c.r.check_flip = c.g.hz.flip
+		for _, s in ipairs({ { 106, 20 }, { 32, 39 }, { 125, 30 } }) do shoot(c, s[1], s[2]) end
+	end, nil, 60 * 120)
+	check(r.check_up == 4, "sette_muri: upright, four seals")
+	check(r.check_flip == 1, "sette_muri: the lever turns the world from the fixed spot")
+	check(outcome == "fatta" and r.st.conta.colpi == 8, "sette_muri: the other three upside down, eight shots")
+	local rb = g.robots[1]
+	check(math.abs(rb.x - 1400) < 2, "sette_muri: you never move from your spot")
+	-- ten shots in the air: failed
+	local out2, r2 = play_mission("sette_muri", function(c)
+		ready(c)
+		for _ = 1, 10 do shoot(c, 90, 10) end
+	end, nil, 60 * 120)
+	check(out2 == "fallita" and r2.st.conta.colpi == 10, "sette_muri: ten misses, the level fails")
+	check(missions.goal(r2) == nil, "sette_muri: and the goal line goes")
 end
 
 print(failures == 0 and "\nall tests passed" or ("\n" .. failures .. " tests failed"))

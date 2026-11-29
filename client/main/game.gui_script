@@ -604,6 +604,7 @@ local function show_menu(self, without_veil, quiet, keep_room)
 	if self.flag then self.flag:display(nil) end
 	if self.favilla then require("battle.favilla").update(self.favilla, 0, 0, nil, nil) end
 	if self.key then require("battle.key").hide(self.key) end
+	if self.targets then require("battle.targets").hide(self.targets) end
 	self.favilla_at = nil
 	if self.signal then self.signal:display(nil) end
 	score.goal(self.punti, nil)
@@ -984,7 +985,7 @@ end
 -- end-of-match stats and replay. The functions further down, before
 -- start_local (they use new_match, show_menu and the others)
 local CP = { conta = require "sim.tally", vetrina = require "menu.showcase", tag = require "ui.tag_card",
-	vignette = require "battle.vignette", favilla = require "battle.favilla", key = require "battle.key", tale = require "ui.story",
+	vignette = require "battle.vignette", favilla = require "battle.favilla", key = require "battle.key", targets = require "battle.targets", tale = require "ui.story",
 	-- the recipes of the matches played here go to the server, which checks them
 	recipe_check = require "main.recipe_check",
 	account = require "main.account" }
@@ -1646,6 +1647,7 @@ function CP.clear_field(self)
 	end
 	if self.favilla then CP.favilla.update(self.favilla, 0, 0, nil, nil) end
 	if self.key then CP.key.hide(self.key) end
+	if self.targets then CP.targets.hide(self.targets) end
 	self.favilla_at = nil
 end
 
@@ -3247,6 +3249,12 @@ local function mission_update(self, dt)
 	if self.key and r.l.chiave then
 		local kx, ky = missions.key(r, self.g)
 		CP.key.update(self.key, self.clock, kx, ky, RM.hazards.turned(self.g))
+	end
+	-- the seals of the Limbo's level 3 (battle/targets.lua): they turn with the map too
+	if r.l.bersagli and not self.targets then self.targets = CP.targets.new(self.mondo, self.robots[1].rig.root) end
+	if self.targets and r.l.bersagli then
+		self.targets_at = missions.targets(r, self.g, self.targets_at)
+		CP.targets.update(self.targets, self.clock, self.targets_at, RM.hazards.turned(self.g))
 	end
 	-- Favilla showing a move (insegna): what she says, over her head like the bots
 	local fi, said = missions.quip(r)

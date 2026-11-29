@@ -657,7 +657,8 @@ end
 -- what hit, for the signatures. Returns the damage that reached life (0 if
 -- the shield took it all).
 function M:hurt(rb, amount, by, reason, weapon)
-	if rb.dead or amount <= 0 then return 0 end
+	-- (pinned for a whole level, a puzzle: nothing hurts, sim/missions.lua fermo)
+	if rb.dead or amount <= 0 or rb.pinned then return 0 end
 	amount = self:power(rb, amount, by, weapon)
 	if amount <= 0 then return 0 end
 	local foe = by and enemies(by, rb)
@@ -1098,8 +1099,9 @@ function M:update_robot(rb, input, active)
 	local slow = rb.status.slow and C.STATUS.slow
 	local move, jump = slow and slow.move or 1, slow and slow.jump or 1
 	local dir = (input.right and 1 or 0) - (input.left and 1 or 0)
-	-- in a trap: feet locked, it doesn't walk or jump (it still turns, to aim)
-	local locked = rb.trapped
+	-- in a trap: feet locked, it doesn't walk or jump (it still turns, to aim); rb.pinned: the
+	-- same for a whole level (sim/missions.lua, fermo: the Limbo's seven walls)
+	local locked = rb.trapped or rb.pinned
 	if dir ~= 0 then rb.facing = dir end
 	if locked then dir = 0 end
 

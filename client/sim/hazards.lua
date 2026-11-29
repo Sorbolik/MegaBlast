@@ -632,7 +632,8 @@ local function flip(g, hz)
 		hz.lx[i], hz.ly[i] = rb.x, gy or -1
 	end
 	local from = hz.at
-	hz.at = next_lever(g, hz, by)
+	-- (a level's lever can stay on its stud, turning with the map: opts.lever_fixed)
+	if hz.fixed ~= 1 then hz.at = next_lever(g, hz, by) end
 	hz.pull, hz.by, hz.freeze, hz.cool = 0, by, C.LEVER.freeze, C.LEVER.cool
 	g:emit({ type = "flip", robot = by, flip = hz.flip, from = from, at = hz.at })
 end
@@ -668,6 +669,7 @@ KINDS.lever = {
 		if #free == 0 then for i = 1, #g.levers do free[i] = i end end
 		hz.at = free[math.floor(g.rng:next() * #free) + 1]
 		if opts.lever then hz.at = opts.lever end
+		hz.fixed = opts.lever_fixed and 1 or 0
 		-- the respawns become copies: they swap face at every flip
 		local spots = {}
 		for i, s in ipairs(g.spawn_spots) do spots[i] = { x = s.x, y = s.y, y2 = s.y2 or s.y } end
