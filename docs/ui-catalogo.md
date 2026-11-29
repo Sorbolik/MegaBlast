@@ -175,17 +175,22 @@ sotto una cornice a stampo (in vetrina la cornice del muro, mentre si tira tutto
 | il riepilogo della colata: `kit.card` sul velo, titolo incandescente, una riga per premio (icona, nome, numero) che entra una alla volta, COLA ANCORA (`kit.secondary` con la gemma) e INCASSA (`kit.secondary`): tutti e due incassano il bancone | FORNACE | ✅ |
 | le scritte che saltano (3 SU 3!, DOPPIO!, PERLA DI VETRO): parola incandescente con l'ombra d'inchiostro | FORNACE | ✅ |
 
-## 18. Il tabellone del girone
+## 18. Il girone sulla mappa dei gironi
 
-Il capitolo di un girone nella CAMPAGNA come gioco da tavola (`client/menu/limbo_board.lua`, per ora
-solo il Limbo; Sergio, 28 nov, proposta A): la fetta del girone grande, i luoghi dei livelli sopra, le
-due pedine che ci vanno a saltelli.
+La mappa dei gironi della CAMPAGNA (`client/menu/campaign.lua`) è una pila che segue il dito su e giù
+e, lasciata, si ferma sul girone più vicino: quello davanti cresce e si inclina fin quasi a vederlo
+dall'alto, col bordo acceso del suo colore; gli altri restano schiacciati, visti di lato (Sergio,
+28-29 nov). Il Limbo si gioca sulla sua fetta (`client/menu/limbo_board.lua`, WB-102, atlante
+`tabellone` con le mipmap); non è più fra le schede della CAMPAGNA.
 
 | Pezzo | Dove | Oggi |
 |---|---|---|
-| la fetta del girone (WB-085) con i luoghi di Codex (WB-101, atlante `tabellone`, con le mipmap): ognuno al suo posto, velato se chiuso, col lucchetto | CAMPAGNA | ✅ |
-| il nome del luogo «N · NOME» sotto, a 16, e la brace del livello (accesa se vinto) | CAMPAGNA | ✅ |
-| il sentiero di pietre fra i luoghi (velato fin dove è chiuso) | CAMPAGNA | ✅ |
-| le pedine dell'apprendista e del Fabbro (WB-101): saltellano traballando da un luogo all'altro, il Fabbro un passo dietro; su un luogo chiuso l'apprendista fa no | CAMPAGNA | ✅ |
-| il nome del livello e la riga sotto in basso a sinistra, GIOCA a destra (`kit.primary`) | CAMPAGNA | ✅ |
+| la faccia del girone vista dall'alto (WB-102, Nuova 2), schiacciata secondo quanto è davanti | CAMPAGNA | ✅ |
+| la parete lungo il bordo davanti: 32 strisce del disegno di Codex messe in fila sulla curva, mai stirate | CAMPAGNA | ✅ |
+| la luce del bordo, bianca tinta col colore del girone, accesa solo davanti | CAMPAGNA | ✅ |
+| le strade a puntini (azzurri le scorciatoie, oro il ramo della bottega; velate fin dove è chiuso) e i pallini numerati dei livelli, oro con la corona il custode, col lucchetto se chiusi (bozze di Claude finché non ci sono i disegni di Codex) | CAMPAGNA | 🟡 |
+| il nome del luogo sopra il pallino, a 19 col contorno scuro; compare solo davanti | CAMPAGNA | ✅ |
+| le pedine dell'apprendista (WB-101) e del Fabbro vero (WB-102): saltellano traballando da un luogo all'altro, il Fabbro un passo dietro; su un luogo chiuso l'apprendista fa no e il lucchetto trema | CAMPAGNA | ✅ |
+| il nome del girone «I · LIMBO» al centro della parete | CAMPAGNA | ✅ |
+| GIOCA in basso a destra col livello dove stanno le pedine, o «LUOGO · IN ARRIVO» | CAMPAGNA | ✅ |
 
