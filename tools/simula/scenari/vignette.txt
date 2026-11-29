@@ -4,6 +4,8 @@
 # lezione parte.
 imposta prova_vignette tutte
 imposta prova_missione primi_passi
+aspetta 2
+tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
 aspetta_stato modo=local turno=1 fase=aim 8
 aspetta 2
 foto 01_annulla
