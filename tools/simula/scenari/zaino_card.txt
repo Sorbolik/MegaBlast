@@ -1,6 +1,6 @@
 # Lo ZAINO con le card dei pezzi (Sergio, 27 nov): nessun pezzo scelto all'ingresso,
 # un tocco prova il pezzo addosso (stats a confronto, il suo gettone nella colonna di
-# quello che indossi), un altro tocco lo toglie; tenuto premuto apre POTENZIA, la
+# quello che indossi), un tocco fuori dalle card lo toglie; due tocchi aprono POTENZIA, la
 # finestra che esce dalla card (l'interruttore sceglie la moneta, la X chiude); INDOSSA lo mette (l'apprendista si schiaccia e scintilla).
 # (tocca_centro e trascina: y dal basso)
 # Gira anche con --schermo 1600x720 e 960x720.
@@ -16,10 +16,15 @@ aspetta 0.08
 foto 02_prova_colpo
 aspetta 0.6
 foto 03_in_prova
-tocca_centro 868 192                # di nuovo: torna quello di prima
+tocca_centro 870 193                # di nuovo: resta in prova
+aspetta 0.6
+foto 03b_resta
+tocca_centro 215 300                # fuori dalle card: torna quello di prima
 aspetta 0.6
 foto 04_tolto
-trascina 572 500 572 500 0.58       # l'elmo CORVO tenuto premuto: POTENZIA
+tocca_centro 572 500                # due tocchi sull'elmo CORVO: POTENZIA
+aspetta 0.12
+tocca_centro 574 501             # (2 px più in là: xdotool non muove il mouse sullo stesso punto)
 foto 05_finestra_entra
 aspetta 0.15
 foto 06_finestra_atterra

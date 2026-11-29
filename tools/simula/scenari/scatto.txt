@@ -2,7 +2,7 @@
 # ritrovare il suo sfondo e la home il suo (Sergio, 18 nov: dopo lo scatto sfondi neri).
 # Le foto seguono le battute dello scatto approvato il 18 nov (ui/step_scene.lua):
 # carica, colpi, attesa, sagoma, pezzo nuovo, rivelazione (più lento di 2 secondi dal 19 nov).
-# Dal 27 nov si potenzia nella finestra POTENZIA, tenendo premuta la card nello ZAINO.
+# Dal 27 nov si potenzia nella finestra POTENZIA, con due tocchi sulla card nello ZAINO.
 # (tocca_centro e trascina: y dal basso)
 imposta prova_profilo 1
 imposta prova_vignette no
@@ -10,7 +10,9 @@ imposta prova_vignette no
 aspetta 4
 tocca_centro 640 300                # l'apprendista: lo zaino
 aspetta 4                           # (la porta finita: il dito tenuto si conta da lì)
-trascina 572 354 572 354 1.2        # la CORAZZA (Fornace, livello 19) tenuta premuta: POTENZIA
+tocca_centro 572 354                # due tocchi sulla CORAZZA (Fornace, livello 19): POTENZIA
+aspetta 0.12
+tocca_centro 574 355             # (2 px più in là: xdotool non muove il mouse sullo stesso punto)
 aspetta 0.8
 foto 01_corazza
 tocca_centro 948 140                # +1 LIVELLO: lo scatto al 20
@@ -28,7 +30,7 @@ aspetta 1.3
 foto 07_rivelazione
 aspetta 3
 foto 08_zaino_dopo
-tocca_centro 1010 630               # CHIUDI
+tocca_centro 1067 624               # la X
 aspetta 0.8
 foto 09_zaino_chiusa
 tocca_bordo 72 60 basso sinistra    # HOME
