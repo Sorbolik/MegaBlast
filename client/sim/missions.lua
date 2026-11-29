@@ -847,7 +847,7 @@ break_targets = function(r, g, x, y, reach)
 			if dx * dx + dy * dy <= reach * reach then
 				r.rotti[i] = true
 				count(r.st, "bersagli")
-				g:emit({ type = "target", robot = PLAYER, i = i })
+				g:emit({ type = "target", robot = PLAYER, i = i, x = tx, y = ty, n = r.st.conta.bersagli, of = #r.l.bersagli })
 			end
 		end
 	end
@@ -1457,6 +1457,12 @@ function M.goal(r)
 	if l.bersagli then txt = txt .. "  " .. (r.st.conta.bersagli or 0) .. "/" .. #l.bersagli end
 	if l.colpi then txt = txt .. " · colpi " .. math.max(0, l.colpi - (r.st.conta.colpi or 0)) end
 	return txt
+end
+
+-- The shots left (l.colpi), or nil when the level doesn't count them
+function M.shots_left(r)
+	local n = r and r.l.colpi
+	return n and math.max(0, n - (r.st.conta.colpi or 0)) or nil
 end
 
 -- The targets still standing (l.bersagli), where they are now (turned with the map), for the

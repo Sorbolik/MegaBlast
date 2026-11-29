@@ -877,11 +877,11 @@ do
 	local function ready(c) c.hold(IDLE, function(g) return g.phase == "aim" and g.current == 1 end) end
 	local outcome, r, g = play_mission("sette_muri", function(c)
 		ready(c)
-		for _, s in ipairs({ { 131, 14 }, { -50, 37 }, { -11, 39 }, { 23, 32 } }) do shoot(c, s[1], s[2]) end
+		for _, s in ipairs({ { 131, 14 }, { -52, 19 }, { -11, 39 }, { 7, 17 } }) do shoot(c, s[1], s[2]) end
 		c.r.check_up = c.r.st.conta.bersagli
-		shoot(c, 40, 24) -- the lever
+		shoot(c, 22, 25) -- the lever
 		c.r.check_flip = c.g.hz.flip
-		for _, s in ipairs({ { 106, 20 }, { 32, 39 }, { 125, 30 } }) do shoot(c, s[1], s[2]) end
+		for _, s in ipairs({ { 111, 18 }, { 34, 34 }, { 137, 30 } }) do shoot(c, s[1], s[2]) end
 	end, nil, 60 * 120)
 	check(r.check_up == 4, "sette_muri: upright, four seals")
 	check(r.check_flip == 1, "sette_muri: the lever turns the world from the fixed spot")

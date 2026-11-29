@@ -514,7 +514,8 @@ end
 
 local function set_controls_visible(self, visible)
 	self.controls_visible = visible
-	gui.set_enabled(self.move_pad.base, visible and self.touch_ui)
+	-- a level where you never move (sim/missions.lua fermo): no movement stick
+	gui.set_enabled(self.move_pad.base, visible and self.touch_ui and not (self.missione and self.missione.l.fermo))
 	gui.set_enabled(self.aim_pad.base, visible and self.touch_ui)
 	gui.set_enabled(self.bar, visible)
 	gui.set_enabled(self.btn_tele.nodo, visible)
@@ -943,6 +944,22 @@ RM.SIGN = {
 	shell = { 0.3, 0.25, 0.3 }, clay = { 0.78, 0.41, 0.23 }, pitch = { 0.36, 0.28, 0.4 },
 	paper = { 0.95, 0.79, 0.3 }, void = { 0.55, 0.4, 0.9 },
 }
+-- A seal of the Limbo's seven walls broken (sim/missions.lua bersagli): a burst of embers and
+-- sparks, the rune that blows up, stars falling, a thump, a note higher at each one, the count
+function RM.seal(self, e)
+	local n = e.n or 1
+	impact.explosion(self.fx, e.x, e.y, 45)
+	impact.sparks(self.fx, e.x, e.y, -1, 1, 3)
+	impact.sparks(self.fx, e.x, e.y, 1, 1, 3)
+	impact.sign(self.fx, "fx_runa", e.x, e.y, 190, RM.SIGN.brace, "pop")
+	-- (the signatures are a pool of six, the shot's own explosion has one: three stars, or the rune goes)
+	for _ = 1, 3 do impact.sign(self.fx, "fx_stella", e.x, e.y, 26, RM.SIGN.paper, "fall") end
+	camera.shake(self.cam, 0, 1, 12)
+	sound.play("#punto", { speed = 0.75 + 0.12 * n })
+	phone.tap()
+	show_message(self, TM.seal:format(n, e.of or n))
+end
+
 -- The lever turned the map half a turn (sim/hazards.lua, lever): the craters go to their place, the
 -- mask is redrawn from the turned cells with the painting turned (battle/hazards.lua painting), robots,
 -- shots and crates jump to their new place without sliding there, and the world spins into place
@@ -1526,6 +1543,8 @@ local function handle_event(self, e)
 		show_message(self, TM.tombs)
 	elseif e.type == "flip" then
 		RM.flip(self, e)
+	elseif e.type == "target" then
+		RM.seal(self, e)
 	elseif e.type == "final_round" then
 		score.last_lap(self.punti)
 	elseif e.type == "parachute" then
@@ -3806,12 +3825,24 @@ local function update_bar(self)
 			if LY then x, y, us = RM.layout.place(LY, AN.UNIT[gr], x, y, AN.x[gr], AN.y[gr]) end
 			if gr == 3 then ogg_top, ogg_x = y + d * us / 2, x end
 			local count = sl.weapon == "parachute" and rb.parachutes_left or rb.ammo[sl.weapon] or 0
+			-- a level that counts the shots (the Limbo's seven walls): the pill says how many are left
+			local left = l and l.l.solo == sl.weapon and missions.shots_left(l)
+			if left then count = left end
 			if sl.count ~= count then
 				if sl.tondo then
 					hud.round_number(sl.tondo, count > 0 and tostring(count) or "")
 				else
 					gui.set_enabled(sl.badge, count ~= 0)
 					gui.set_text(sl.label, count > 0 and ("x" .. count) or "")
+					-- the level's shots: the pill grows, bigger, and beats at each shot
+					if left then
+						gui.set_scale(sl.badge, vmath.vector3(2, 2, 1))
+						gui.animate(sl.badge, "scale", vmath.vector3(1.4, 1.4, 1), gui.EASING_OUTBACK, 0.35)
+					elseif sl.count_big then
+						gui.cancel_animation(sl.badge, "scale")
+						gui.set_scale(sl.badge, vmath.vector3(1, 1, 1))
+					end
+					sl.count_big = left and true or nil
 				end
 				sl.count = count
 			end
@@ -5805,7 +5836,7 @@ local function pointer_down(self, id, px, py)
 	elseif picked_slot(self, px, py) then
 		choose_slot(self, picked_slot(self, px, py))
 	elseif self.touch_ui then
-		if x < PAD_ZONE.sx and y < PAD_ZONE.y and not self.move_pad.id then
+		if x < PAD_ZONE.sx and y < PAD_ZONE.y and not self.move_pad.id and not (self.missione and self.missione.l.fermo) then
 			self.pointers[id] = "move"
 			pad_press(self.move_pad, id, x, y)
 			move_pad_drag(self, x, y)

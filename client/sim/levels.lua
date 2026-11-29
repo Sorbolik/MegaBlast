@@ -728,17 +728,23 @@ M.girone_2 = {
 		mappa = "limbo",
 		giocatori = { { team = 1 }, { team = 2, dummy = true } },
 		nascosti = { 2 },
-		regole = { lever = 10, lever_fixed = true, spawns = { { x = 520, from = 1000 }, { x = 1750, from = 1000 } } },
+		regole = { lever = 10, lever_fixed = true, lever_wide = true, spawns = { { x = 520, from = 1000 }, { x = 1750, from = 1000 } } },
 		vedi = { "missile" },
 		solo = "missile",
 		fermo = true,
 		without_time = true,
 		colpi = 10,
 		bersagli = {
-			{ x = 125, y = 215 }, { x = 755, y = 155 }, { x = 1125, y = 265 }, { x = 1375, y = 405 },
+			{ x = 125, y = 215 }, { x = 655, y = 255 }, { x = 1125, y = 265 }, { x = 965, y = 265 },
 			{ x = 805, y = 965 }, { x = 235, y = 735 }, { x = 1435, y = 925 },
 		},
 		obiettivo = { { rompi = 7, testo = "Rompi i sette sigilli" } },
+		righe = {
+			{ testo = "Hai i piedi murati: da qui non ti muovi, spari e basta. Dieci colpi, conta bene",
+				quando = { di_turno = "tu" }, fino = { conta = "bersagli", almeno = 4 } },
+			{ testo = "Di qua non ci arrivi più: colpisci la leva e gira il mondo!",
+				quando = { conta = "bersagli", almeno = 4 }, fino = { evento = "flip" } },
+		},
 	},
 }
 
