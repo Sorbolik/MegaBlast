@@ -2,7 +2,7 @@
 # il manico e la chiave, e scrive
 #   client/assets/fx/leva_piastra.png   la piastra d'acciaio, larga 30 nel mondo (la borchia)
 #   client/assets/fx/leva_manico.png    il manico, dall'occhiello al pomo d'oro
-#   art/WB-099/chiave.png               la chiave (per il livello 2, non ancora nel gioco)
+#   client/assets/fx/chiave.png         la chiave del livello 2 (Sottosopra), lunga CHIAVE nel mondo
 # e stampa le misure che usa client/battle/hazards.lua (LEVER_ART): il manico gira attorno al centro
 # dell'occhiello; dal perno al centro del pomo c'è LEVER.out di sim/config.lua, che si tiene uguale.
 #   python3 tools/grafica/leva.py     (dalla cartella del repository)
@@ -21,6 +21,7 @@ FX = os.path.join(RADICE, "client", "assets", "fx")
 PX = 3.2          # pixel per unità del mondo: lo zoom più vicino per due (come la Fornace)
 PIASTRA = 45      # una volta e mezza la borchia (Sergio, 27 nov: la leva si deve vedere)
 MANICO = 67.5     # lungo una volta e mezza la piastra
+CHIAVE = 40       # la chiave nella nicchia: si prende a 14 dal suo centro (sim/missions.lua, KEY_R)
 
 
 def pezzi(im):
@@ -57,7 +58,8 @@ def main():
     px = PX * k_mondo
     rimpicciolisci(piastra, PX * kp).save(os.path.join(FX, "leva_piastra.png"), optimize=True)
     rimpicciolisci(manico, px).save(os.path.join(FX, "leva_manico.png"), optimize=True)
-    chiave.save(os.path.join(RADICE, "art", "WB-099", "chiave.png"), optimize=True)
+    rimpicciolisci(chiave, PX * CHIAVE / chiave.width).save(os.path.join(FX, "chiave.png"), optimize=True)
+    print("chiave: %.1f x %.1f mondo" % (CHIAVE, chiave.height * CHIAVE / chiave.width))
     print("piastra: %.1f x %.1f mondo" % (PIASTRA, piastra.height * kp))
     print("dal perno al pomo (LEVER.out): %.1f" % ((knob_x - eye_x) * k_mondo))
     print("manico: %.1f x %.1f mondo, occhiello a (%.1f, %.1f) dall'angolo in alto a sinistra"

@@ -164,7 +164,8 @@ function M.action(p, a)
 			out = { k = "statistiche", conta = stats(c, g, g:results(), "campagna") }
 		else
 			if mr.esito ~= "fatta" then return nil, "missione non fatta" end
-			out = { k = "missione", id = mr.l.id, stars = missions.stars(mr), made = missions.points(mr) }
+			out = { k = "missione", id = mr.l.id, stars = missions.stars(mr), made = missions.points(mr),
+				segreto = missions.secret(mr) or nil }
 			if g.phase == "over" then out.conta = stats(c, g, g:results(), "campagna") end
 		end
 	elseif a.k == "partita" then

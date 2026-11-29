@@ -187,6 +187,7 @@ local function livello(l, cap)
 		end
 	end
 	if l.scintilla then dentro(l.scintilla.x, l.scintilla.y, dove .. ".scintilla") end
+	if l.chiave then dentro(l.chiave.x, l.chiave.y, dove .. ".chiave") end
 	if l.guida then
 		for i, pt in ipairs(l.guida.percorso or {}) do dentro(pt.x, pt.y, dove .. ".guida[" .. i .. "]") end
 	end

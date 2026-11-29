@@ -126,6 +126,11 @@
 --       battle/characters/favilla/animations.lua) for secondi (default 1.5)
 --   scintilla = { x =, y = }: a spark in the air, taken when your body touches it
 --     over that height there (counter "scintille"): the medal of a full jump
+--   chiave = { x =, y = }: a key on the map (Limbo, level 2, Sergio 29 Nov), taken only passing
+--     over it, walking or jumping: never while on the Rampino's rope, nor until you touch the
+--     ground again after it (the rope can climb through the edge into its niche). On the
+--     lever's maps it turns with the map. Winning with the key and the map upside down at the
+--     end is the level's secret (M.secret): nobody tells the player
 --   nascosti = { 2 }: robots that aren't there (the game wants at least two)
 --   collaudo = { carattere, piano, senza }: how tools/arena/collaudo.lua tests it
 --   righe = { { testo, quando, fino, highlight, stops, subito, mostra, faccia } }:
@@ -202,6 +207,10 @@ local CRATE_ABOVE = 280
 -- the spark is a glow this wide around its point (battle/favilla.lua draws it
 -- the same size): it is taken when your hit circle touches it
 local SPARK_R = 13
+-- the key (l.chiave): how far around its point it is taken (battle/key.lua draws it about this
+-- size); a body moving more than KEY_JUMP in one tick was moved (a flip, the rope's landing):
+-- only where it is now counts, not the way
+local KEY_R, KEY_JUMP = 14, 30
 local RETRY_TEXT = "Ritenta! Con calma, prendi confidenza con i comandi: {mira}"
 
 -- Which weapon someone just used: the attack event -> weapon name
@@ -723,6 +732,8 @@ local function check_event(r, g, e)
 	if r.esito then return end
 	if goal(l, st, g, e) then
 		r.esito = "fatta"
+		-- (how the map was at the end: the key's secret, M.secret)
+		r.upside_down = g.hz ~= nil and g.hz.flip == 1
 		-- the hints aren't needed anymore (there's "Fatta!"); Favilla's «bravo» of the last step instead yes
 		clear_line(r)
 		if l.bravo then show_line(r, { testo = l.bravo, faccia = l.bravo_faccia or "ride" }) end
@@ -816,6 +827,8 @@ function M.event(r, g, e, bots)
 	end
 	if e.type == "damage" and e.amount > 0 and r.shot and e.robot ~= PLAYER then r.shot.preso = true end
 	if e.type == "crate_pick" and e.robot == PLAYER then r.prese[e.weapon] = true end
+	-- (the key: the rope's landing doesn't take it, even in the tick it ends)
+	if e.type == "hook_end" and e.robot == PLAYER then r.key_rope = true end
 	if e.type == "turn" then
 		if e.robot == PLAYER then st.turni = st.turni + 1 else st.bot_turns = st.bot_turns + 1 end
 		st.touched_cmds = {}
@@ -1192,6 +1205,41 @@ function M.demo(r)
 	return r ~= nil and r.demo ~= nil
 end
 
+-- the key on the map: on the lever's maps the map turns half a circle around its centre
+local function key_at(k, g)
+	if g.hz and g.hz.flip == 1 then return game.WORLD_W - k.x, g.terrain.h * g.terrain.cell - k.y end
+	return k.x, k.y
+end
+
+-- the key is taken passing over it (the hit circle from the last tick to this one), but not on
+-- the Rampino's rope nor until the ground after it
+local function take_key(r, g)
+	local k = r.l.chiave
+	if not k or r.chiave_presa or r.esito then return end
+	local me = g.robots[PLAYER]
+	local cx, cy = me.x, me.y + game.HURT_Y
+	local px, py = r.key_prev_x or cx, r.key_prev_y or cy
+	r.key_prev_x, r.key_prev_y = cx, cy
+	if me.hooked or me.dead then r.key_rope = true end
+	if r.key_rope then
+		if me.grounded and not me.hooked and not me.dead then r.key_rope = nil end
+		return
+	end
+	local dx, dy = cx - px, cy - py
+	local len2 = dx * dx + dy * dy
+	if len2 > KEY_JUMP * KEY_JUMP then px, py, dx, dy, len2 = cx, cy, 0, 0, 0 end
+	local kx, ky = key_at(k, g)
+	local t = 0
+	if len2 > 0 then t = math.max(0, math.min(1, ((kx - px) * dx + (ky - py) * dy) / len2)) end
+	local qx, qy = px + dx * t - kx, py + dy * t - ky
+	local reach = game.HURT_R + KEY_R
+	if qx * qx + qy * qy <= reach * reach then
+		r.chiave_presa = true
+		count(r.st, "chiavi")
+		g:emit({ type = "key", robot = PLAYER })
+	end
+end
+
 function M.tick(r, g)
 	local l, st = r.l, r.st
 	if l.without_time and g.current == PLAYER then without_time(r, g) end
@@ -1280,6 +1328,7 @@ function M.tick(r, g)
 			g:emit({ type = "spark", robot = PLAYER })
 		end
 	end
+	take_key(r, g)
 	check_event(r, g, nil)
 	demonstrations(r, g)
 	-- Favilla uses what she shows, not only what the step allows
@@ -1357,6 +1406,18 @@ function M.guide(r)
 	f.grounded = h == 0
 	if f.vx ~= 0 then f.facing = f.vx < 0 and -1 or 1 else f.facing = f.facing or 1 end
 	return f
+end
+
+-- Where the key is now (l.chiave, turned with the map), or nil once taken
+function M.key(r, g)
+	local k = r and r.l.chiave
+	if not k or r.chiave_presa then return nil end
+	return key_at(k, g)
+end
+
+-- The level's secret (Sergio, 29 Nov): won with the key and with the map upside down at the end
+function M.secret(r)
+	return r.esito == "fatta" and r.chiave_presa == true and r.upside_down == true
 end
 
 -- The spark still to take (l.scintilla), or nil

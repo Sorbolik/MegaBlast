@@ -39,6 +39,25 @@ Le decisioni sono in [decisioni/progressione.md](decisioni/progressione.md); que
 7. Niente bot che barano: la difficoltà sale con i gradi del bot (1-10, `bot.GRADES`)
    e con regole che si vedono (più nemici, pericoli più forti, custodi con più vita).
    L'aiuto silenzioso dopo tre sconfitte resta.
+8. **Le regole del Limbo valgono per tutti i gironi** (Sergio, 29 nov: «ricordiamoci queste regole
+   per tutti i gironi»; gli altri gironi aggiungeranno poi le loro particolarità):
+   - **Bot:** gradi e livelli dei pezzi a dente di sega dentro ogni girone (tabella in [Numeri](#numeri)),
+     al massimo livello 20; i nemici portano il set della famiglia del girone, gli alleati (il Fabbro,
+     Favilla) sono sempre uguali: grado 6 e i quattro pezzi del Fabbro al livello 10.
+   - **Livelli:** una partita regolare, col draft. Scriptato solo quello che insegna il pericolo
+     la prima volta (per il Limbo la prima leva vicina) e le vignette di chi ti guida, col disegno
+     della mossa; chi parte non sta mai già sopra il pericolo.
+   - **Disegni (Codex, schede WB-101 e WB-102):** solo arte di Codex, niente forme o sfumature disegnate
+     da noi in mezzo ai suoi pezzi. Lo stile è quello della fetta del girone: china spessa, colori
+     pieni, una luce e un'ombra piatte, nessuna scritta, nessun bagliore o texture. Disegni semplici,
+     un luogo di Dante per livello, riconoscibile anche piccolo.
+   - **Il girone sulla mappa:** la faccia vista dall'alto con la strada disegnata da Codex (pallini,
+     nomi e tratteggio li mette il gioco); bordo a ellisse pulita con un contorno nero uniforme, che
+     il gioco accende col colore del girone quando è in primo piano; muro esterno a strisce curve
+     già piegate. Niente di alto sulla faccia (si schiaccia quando il girone si allontana): porte,
+     castelli, ponti e custodi sono ritagli a parte. I personaggi sono pedine ferme che fanno solo un
+     saltello, il Fabbro è quello vero della storia.
+   - **Segreti:** le scorciatoie fra i livelli (Limbo: 2→4 e 4→6) non si spiegano mai al giocatore.
 
 ## La trama
 
@@ -148,7 +167,7 @@ personaggi; attenzione al rosso della squadra sui gironi rossi).
 - Colori: #1d2522 #55665e #d9cfa8 #a9bdb3
 - Livelli:
   1. **Lasciate ogne speranza** (squadra, nel gioco dal 27 nov): tu e il Fabbro (grado 3) contro due anime normali (gradi 3 e 2), partita ai punti. Il Fabbro dice la leva una volta sola, al primo turno; poi solo una battuta quando qualcuno vola fuori (Sergio). Dal 29 nov è una partita regolare, col draft (Sergio): scriptati solo la prima leva, sulla borchia 14 a pochi passi alla tua destra (parti sul gradino prima), e la vignetta d'apertura del Fabbro, col disegno della leva.
-  2. **Sottosopra** (duello; era «Senza peso»): Un'ombra testa calda che tira da lontanissimo.
+  2. **Sottosopra** (duello; era «Senza peso»): Un'ombra testa calda che tira da lontanissimo. Per il resto è un livello normale (Sergio, 29 nov). Nella nicchia sotto l'arco in mezzo alla mappa c'è la chiave: si prende solo passandoci sopra (anche saltando), non col rampino attraverso il bordo, quindi il modo buono è con la mappa capovolta. Chi vince con la chiave e con la mappa sottosopra alla fine apre il passaggio segreto dal 2 al 4. Al giocatore non si dice niente.
   3. **I sette muri** (rompicapo): Sette bersagli nelle mura, otto colpi. Con poca gravità l'Uovo rimbalza diverso.
   4. **Il ruscello** (squadra): Il primo 2 contro 2 col Fabbro, contro due ombre.
   5. **Gli spiriti magni** (orda): Tu contro tre anime antiche, deboli ma insieme.

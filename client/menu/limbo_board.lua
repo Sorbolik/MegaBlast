@@ -47,7 +47,8 @@ local PLACES = {
 }
 -- the shop of the Smith, off the castle (its level is still to come)
 local SHOP = { key = "bottega" }
--- the shortcuts (still to come): the secret door from the lever to the stream, the ford from the stream to Caronte
+-- the shortcuts: the secret door from the lever to the stream (open once level 2's secret is
+-- found, missions.secret: nothing says how), the ford from the stream to Caronte (still to come)
 local SHORTS = {
 	{ key = "segreta", a = 2, b = 4, lab = P(590, 313) },
 	{ key = "guado", a = 4, b = 6, lab = P(900, 285) },
@@ -133,6 +134,19 @@ end
 
 local function won(c, l) return l and (c.stelle[l.id] or {})[1] ~= nil end
 
+-- a shortcut is open: the secret of the level it starts from was found
+local function short_open(c, cap, r)
+	local l = r.key == "segreta" and cap.missioni[r.a]
+	return l and c.segreti and c.segreti[l.id] == true or false
+end
+
+-- the open shortcut that leaves from place a, or nil
+local function short_from(c, cap, a)
+	for _, r in ipairs(SHORTS) do
+		if r.a == a and short_open(c, cap, r) then return r end
+	end
+end
+
 local function index_of(key)
 	for i, p in ipairs(PLACES) do if p.key == key then return i end end
 end
@@ -140,6 +154,9 @@ end
 -- open: the first, and every one after a won level
 local function opened(c, cap, i)
 	if i == 1 then return true end
+	for _, r in ipairs(SHORTS) do
+		if r.b == i and short_open(c, cap, r) then return true end
+	end
 	return won(c, cap.missioni[i - 1])
 end
 
@@ -270,7 +287,7 @@ function M.new(c, parent, cap, accent, k)
 	end
 	for i = 1, #PLACES - 1 do dots(segment(i), GAP, "puntino", 11, not opened(c, cap, i + 1)) end
 	for _, r in ipairs(SHORTS) do
-		dots(r.line, GAP_SHORT, "puntino_azzurro", 10, true)
+		dots(r.line, GAP_SHORT, "puntino_azzurro", 10, not short_open(c, cap, r))
 	end
 	dots(ROADS.shop, GAP_SHORT, "puntino_oro", 10, true)
 	-- the levels: a brass coin each with its number (tools/grafica/pallini.py), grey while
@@ -460,18 +477,37 @@ function M.touch(c, key)
 		nope(L.me)
 		return nil
 	end
-	-- the road from here to there, as hops
+	-- the road from here to there, as hops (an open shortcut on the way is taken)
 	local pts = {}
 	local dir = i > from and 1 or -1
-	for k = from, i - dir, dir do
-		local r = spaced(segment(math.min(k, k + dir)), GAP * 1.6, 20)
+	local k = from
+	while k ~= i do
+		local lo = math.min(k, k + dir)
+		local sc = short_from(c, L.cap, dir > 0 and k or nil)
 		if dir < 0 then
+			for _, q in ipairs(SHORTS) do
+				if q.b == k and q.a >= i and short_open(c, L.cap, q) then sc = q end
+			end
+		end
+		local line, n = segment(lo), k + dir
+		if sc and (dir > 0 and sc.b <= i or dir < 0) then
+			line, n = sc.line, dir > 0 and sc.b or sc.a
+		end
+		local r = spaced(line, GAP * 1.6, 20)
+		-- (walked from its far end: a line runs from its lower place up)
+		local a = r[1]
+		local to = PLACES[n].at
+		local d1 = (a[1] - to[1]) * (a[1] - to[1]) + (a[2] - to[2]) * (a[2] - to[2])
+		local b = r[#r]
+		local d2 = (b[1] - to[1]) * (b[1] - to[1]) + (b[2] - to[2]) * (b[2] - to[2])
+		if d1 < d2 then
 			local rev = {}
 			for j = #r, 1, -1 do rev[#rev + 1] = r[j] end
 			r = rev
 		end
 		for _, s in ipairs(r) do pts[#pts + 1] = s end
-		pts[#pts + 1] = PLACES[k + dir].at
+		pts[#pts + 1] = to
+		k = n
 	end
 	-- the coin touched lights up at once, the one left goes back to normal
 	set_coin(L, c.scelta.tavola, "aperto")

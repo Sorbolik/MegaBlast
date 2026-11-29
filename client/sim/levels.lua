@@ -691,6 +691,27 @@ M.girone_2 = {
 				quando = { turno = 1, di_turno = "tu" } },
 		},
 	},
+	-- a normal duel (Sergio, 29 Nov). In the niche under the arch in the middle of the map there is a
+	-- key: with the map upright you can't jump into it, with the map upside down you can; the
+	-- Rampino doesn't take it. Won with the key and the map upside down at the end, it opens the
+	-- secret door to level 4 on the Limbo's board (missions.secret): nobody says anything
+	{
+		id = "sottosopra",
+		titolo = "Sottosopra",
+		tipo = "duello",
+		goal_text = "Un'ombra che tira da lontanissimo: battila",
+		mappa = "limbo",
+		draft = true,
+		giocatori = {
+			{ team = 1 },
+			{ team = 2, bot = 3, carattere = "cecchino", nome = "Un'ombra" },
+		},
+		chiave = { x = 960, y = 430 },
+		globi_tempo = true,
+		-- from the collaudo (luajit tools/arena/collaudo.lua 12 sottosopra, 29 Nov: the normal bot wins 67%)
+		stelle = { punti = { 580, 725 } },
+		obiettivo = { { win = true, testo = "Vinci il duello" } },
+	},
 }
 
 return M

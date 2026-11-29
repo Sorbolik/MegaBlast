@@ -6,7 +6,7 @@
 -- (chapter.serve): closed, it says how many are missing. Style in ui/ui.lua.
 --
 --   local campagna = require "menu.campaign"
---   local c = campagna.new(scelta, stelle, storia, records)  -- records = id -> most points made; scelta = { chapter } (the last one opened); stelle = id -> { true, false, true };
+--   local c = campagna.new(scelta, stelle, storia, records, segreti)  -- records = id -> most points made; segreti = id -> true (missions.secret); scelta = { chapter } (the last one opened); stelle = id -> { true, false, true };
 --     storia: some of the story was seen (ui/story.lua): LA STORIA, top right, reads it again
 --   local fine = campagna.on_input(c, action_id, action)
 --     -- "indietro", { missione = id, da } to play it (da: where its picture is), "storia", or nil
@@ -582,8 +582,9 @@ local function build(c)
 	kit.button(c.buttons, c.action, "gioca", { main = true, spento = act.off })
 end
 
-function M.new(choice, stars, story, records)
-	local c = { scelta = choice, stelle = stars or {}, storia = story, records = records or {}, rebuild = build }
+function M.new(choice, stars, story, records, secrets)
+	local c = { scelta = choice, stelle = stars or {}, storia = story, records = records or {}, segreti = secrets or {},
+		rebuild = build }
 	-- the first time, the last chapter opened
 	if not choice.chapter then
 		for _, cap in ipairs(tab_chapters()) do
