@@ -9,7 +9,7 @@
 # Con prova_profilo 3 il livello 1 è vinto: la leva è aperta, IN ARRIVO.
 imposta prova_vignette no
 imposta prova_profilo 3
-aspetta 2
+aspetta 4
 tocca 260 340                       # CAMPAGNA: la mappa dei gironi, il Limbo davanti
 aspetta 1.4
 foto 01_limbo_davanti
@@ -24,7 +24,7 @@ foto 04_di_nuovo_limbo
 tocca 344 281                       # 1 · LA PORTA: le pedine vanno a saltelli
 aspetta 0.45
 foto 05_saltelli
-aspetta 2
+aspetta 4
 foto 06_alla_porta
 tocca 400 453                       # 3 · SETTE MURI, chiuso: no
 aspetta 0.15
