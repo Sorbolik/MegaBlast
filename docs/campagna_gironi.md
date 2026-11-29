@@ -68,8 +68,30 @@ del 4 novembre (nessuna animazione, solo vignette in grande).
 | VII Violenza | 7 | 6 → 8 |
 | VIII Frode | 7 | 7 → 9 |
 | IX Tradimento (con Lucifero) | 6 | 8 → 10 |
-| Purgatorio | 9 | 7 → 9, con Favilla (grado 8) |
-| Paradiso | 8 | 8 → 10, con Favilla (grado 8) |
+| Purgatorio | 9 | 7 → 9, con Favilla (alleata, grado 6) |
+| Paradiso | 8 | 8 → 10, con Favilla (alleata, grado 6) |
+
+**Pezzi dei bot, a dente di sega come i gradi** (Sergio, 29 nov): in ogni girone il livello dei pezzi
+dei bot nemici sale verso il custode e nel girone dopo riparte un po' più in alto, mai oltre il 20;
+anche quanti pezzi. Ogni girone ha la sua famiglia. I numeri stanno in `client/sim/campaign.lua`
+(`CIRCLES`):
+
+| Capitolo | Livello dei pezzi | Pezzi | Famiglia |
+|---|---|---|---|
+| Forgia | 1 → 3 | 1 → 2 | Fabbro |
+| I Limbo | 2 → 5 | 2 → 3 | Vuoto |
+| II Lussuria | 4 → 7 | 2 → 3 | Corvo |
+| III Gola | 5 → 9 | 3 → 4 | Leviatano |
+| IV Avarizia | 7 → 11 | 4 | Fabbro |
+| V Ira | 8 → 13 | 4 | Leviatano |
+| VI Eresia | 10 → 15 | 4 | Fornace |
+| VII Violenza | 11 → 17 | 4 | Fornace |
+| VIII Frode | 13 → 18 | 4 | Vuoto |
+| IX Tradimento | 15 → 20 | 4 | Corvo |
+
+**Gli alleati** (il Fabbro, Favilla) sono sempre uguali (Sergio, 29 nov): grado 6 e i quattro pezzi
+del Fabbro al livello 10, più forti dei bot dei primi gironi e più deboli di quelli degli ultimi.
+L'aiuto silenzioso non li tocca (`ALLIES`).
 
 Ogni girone ha la stessa ossatura: scopri il pericolo (intro o fuga), usalo in un duello o
 in un rompicapo, un 2 contro 2 col Fabbro o un'orda, poi il custode. I tipi di livello:

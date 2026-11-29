@@ -270,8 +270,8 @@ local function install(l, cap, map)
 	end
 end
 
--- step: where the level is in the campaign that counts (from the Forgia on,
--- 1..campaign.PLANNED_LEVELS); chapter_n: its chapter among those (1 = Forgia)
+-- step: where the level is in the campaign that counts (from the Forgia on);
+-- chapter_n: its chapter among those (1 = Forgia); chapter_i: its place in the chapter
 local step, chapter_n = 0, 0
 for _, cap in ipairs(campaign.CAPITOLI) do
 	if not cap.aspetta then chapter_n = chapter_n + 1 end
@@ -280,44 +280,63 @@ for _, cap in ipairs(campaign.CAPITOLI) do
 		install(l, cap)
 		if not cap.aspetta then
 			step = step + 1
-			l.step, l.chapter_n = step, chapter_n
+			l.step, l.chapter_n, l.chapter_i = step, chapter_n, i
 		end
 		NEXT_ID[l.id] = cap.missioni[i + 1] and cap.missioni[i + 1].id
 	end
 end
 
 -- The campaign is hard (Sergio, 14 Nov): its bots wear the pieces of the
--- chapter's family (themed: each girone its family, in the order of
--- sim/gear.lua), at the level of the campaign's line: from level 1 at the
--- start of the Forgia to the last at the end, as if you had raised one piece.
--- How many pieces grows too, one at the start, the whole family at the end;
--- each bot of the level starts from a different slot, so they wear
--- different pieces. nth: the bot's place among the enemies (1, 2...). Nil
--- in the Cortile (it teaches: fixed stats).
+-- circle's family. Their level is a sawtooth like their grades (Sergio, 29 Nov):
+-- it goes up in each circle towards its keeper and starts a bit higher in the
+-- next (campaign.CIRCLES, at most 20); how many pieces too. Each bot of the
+-- level starts from a different slot, so they wear different pieces. nth: the
+-- bot's place among the enemies (1, 2...). Nil in the Cortile (it teaches:
+-- fixed stats).
+local function circle(l)
+	local c = campaign.CIRCLES
+	return c[math.min(l.chapter_n, #c)]
+end
+
+local function along(range, k)
+	return math.floor(range[1] + (range[2] - range[1]) * k + 0.5)
+end
+
+-- the pieces' level and how many, at level l
 function M.campaign_level(l)
-	local n = math.max(2, campaign.PLANNED_LEVELS)
-	local level = 1 + math.floor((equip.LIVELLO_MAX - 1) * (l.step - 1) / (n - 1) + 0.5)
-	return math.min(equip.LIVELLO_MAX, level), (l.step - 1) / (n - 1)
+	local c = circle(l)
+	local k = math.min(1, ((l.chapter_i or 1) - 1) / math.max(1, c.levels - 1))
+	return math.min(equip.LIVELLO_MAX, along(c.gear, k)), along(c.pieces, k)
 end
 
 function M.bot_gear(l, nth)
 	if not l.step then return nil end
-	local level, share = M.campaign_level(l)
+	local level, count = M.campaign_level(l)
 	local slots = equip.CAMPAIGN_SLOTS
-	local count = math.min(slots, 1 + math.floor((slots - 1) * share + 0.5))
-	local family = equip.SETS[(l.chapter_n - 1) % #equip.SETS + 1].id
+	local family = circle(l).family
 	local gear, levels = {}, {}
-	for k = 0, count - 1 do
+	for k = 0, math.min(slots, count) - 1 do
 		local slot = equip.SLOTS[(l.step + (nth or 1) + k - 2) % slots + 1].id
 		gear[slot], levels[slot] = family, level
 	end
 	return gear, levels
 end
 
--- The stats of the player the campaign expects at level l: one piece
--- upgraded along the same line (Sergio, 14 Nov: "uppato un equip soltanto";
--- the stars are tuned on this player, tools/arena/collaudo.lua). nth: the
--- bots' stats instead (bot_gear). Nil before the Forgia
+-- the allies' kit: always the same (campaign.ALLIES)
+function M.ally_stats()
+	local a = campaign.ALLIES
+	local gear, levels = {}, {}
+	for k = 1, equip.CAMPAIGN_SLOTS do
+		local slot = equip.SLOTS[k].id
+		gear[slot], levels[slot] = a.family, a.level
+	end
+	return loadout.stats(game.base_stats(), { tree = {}, gear = gear }, levels)
+end
+
+-- The stats of the player the campaign expects at level l: one piece of the
+-- circle's family at the bots' level (Sergio, 14 Nov: "uppato un equip
+-- soltanto"; the stars are tuned on this player, tools/arena/collaudo.lua).
+-- nth: the bots' stats instead (bot_gear). Nil before the Forgia
 function M.expected_stats(l, nth)
 	if not l.step then return nil end
 	local gear, levels
@@ -326,7 +345,7 @@ function M.expected_stats(l, nth)
 	else
 		local level = M.campaign_level(l)
 		local slot = equip.SLOTS[(l.step - 1) % equip.CAMPAIGN_SLOTS + 1].id
-		gear, levels = { [slot] = equip.SETS[(l.chapter_n - 1) % #equip.SETS + 1].id }, { [slot] = level }
+		gear, levels = { [slot] = circle(l).family }, { [slot] = level }
 	end
 	return loadout.stats(game.base_stats(), { tree = {}, gear = gear }, levels)
 end
@@ -431,6 +450,10 @@ function M.match(r, seed, picks, help, own)
 		if l.step and q.bot and not q.insegna and i ~= PLAYER and (mine == nil or q.team ~= mine) then
 			nth = nth + 1
 			q.stats = over(M.expected_stats(l, nth), q.stats)
+		elseif l.step and q.bot and not q.insegna and i ~= PLAYER then
+			-- an ally: always the same grade and kit, the silent help doesn't touch it
+			q.bot = campaign.ALLIES.grade
+			q.stats = over(M.ally_stats(), q.stats)
 		end
 		-- Favilla who shows the moves never plays a turn of her own
 		if q.insegna then q.dummy = true end

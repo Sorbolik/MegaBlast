@@ -579,13 +579,13 @@ M.girone_1 = {
 		goal_text = "Il cecchino sta sull'isola: per arrivarci servono i globi",
 		arena = { { 200, 0, 720, 150 }, { 1240, 120, 460, 50 } },
 		spawns = { { x = 500, from = 600 }, { x = 1520, from = 600 }, { x = 320, from = 600 }, { x = 1330, from = 600 } },
-		giocatori = { { team = 1 }, { team = 2, bot = 3, carattere = "cecchino" }, { team = 1, bot = 3, nome = "Favilla", battute = "favilla_compagna", pelle = "favilla" }, { team = 2, bot = 2 } },
+		giocatori = { { team = 1 }, { team = 2, bot = 3, carattere = "cecchino" }, { team = 1, bot = 6, nome = "Favilla", battute = "favilla_compagna", pelle = "favilla" }, { team = 2, bot = 2 } },
 		globi_tempo = true,
 		-- whoever falls comes back on their bank: the sniper on its island
 		al_posto = true,
 		-- the second enemy is half-done: with two full bots the normal bot won 43% (collaudo)
 		vita = { [4] = 50 },
-		stelle = { punti = { 730, 900 } },
+		stelle = { punti = { 590, 680 } },
 		obiettivo = { { win = true, testo = "Vinci la partita con Favilla" } },
 	},
 	-- Giù dal bordo: a duel on the Fabbro's pit against the bot that evolved to
@@ -598,7 +598,7 @@ M.girone_1 = {
 		mappa = "fossa",
 		giocatori = { { team = 1 }, { team = 2, bot = 3, carattere = "spingitore", nome = "Lo spingitore" } },
 		globi_tempo = true,
-		stelle = { punti = { 590, 720 } },
+		stelle = { punti = { 590, 620 } },
 		obiettivo = { { win = true, testo = "Vinci la partita" } },
 		righe = {
 			{ testo = "Chi cade nella lava è abbattuto subito: altri 50 punti a chi ce l'ha buttato",
@@ -615,7 +615,7 @@ M.girone_1 = {
 		globi_tempo = true,
 		-- the real bot that learned to shelter: the evolved specialist (sim/bot.lua, Sergio 15 Nov)
 		giocatori = { { team = 1 }, { team = 2, bot = 4, carattere = "sopravvissuto", nome = "Il codardo", battute = "codardo" } },
-		stelle = { punti = { 630, 790 } },
+		stelle = { punti = { 580, 670 } },
 		obiettivo = { { win = true, testo = "Vinci la partita" } },
 	},
 	{
@@ -633,7 +633,7 @@ M.girone_1 = {
 		-- 180 (docs/campagna_gironi.md): with 240 the normal bot won 30% (collaudo)
 		vita = { [2] = 180 },
 		globi_tempo = true,
-		stelle = { punti = { 720, 870 } },
+		stelle = { punti = { 520, 830 } },
 		obiettivo = { { win = true, testo = "Batti il Fabbro" } },
 	},
 	-- the end of the circle: a full 2 v 2 match, with Favilla at your side
@@ -650,10 +650,10 @@ M.girone_1 = {
 			{ team = 1 },
 			{ team = 2, bot = 5, carattere = "testa_calda", secondary = "mallet", nome = "Il Fabbro",
 				battute = "fabbro" },
-			{ team = 1, bot = 5, nome = "Favilla", battute = "favilla_compagna", pelle = "favilla" },
+			{ team = 1, bot = 6, nome = "Favilla", battute = "favilla_compagna", pelle = "favilla" },
 			{ team = 2, bot = 3, carattere = "cecchino" },
 		},
-		stelle = { punti = { 390, 560 } },
+		stelle = { punti = { 280, 560 } },
 		obiettivo = { { win = true, testo = "Vinci la partita con Favilla" } },
 	},
 }
@@ -679,12 +679,12 @@ M.girone_2 = {
 		giocatori = {
 			{ team = 1 },
 			{ team = 2, bot = 3, nome = "Un'anima" },
-			{ team = 1, bot = 3, nome = "Il Fabbro", battute = "fabbro_limbo" },
+			{ team = 1, bot = 6, nome = "Il Fabbro", battute = "fabbro_limbo" },
 			{ team = 2, bot = 2, nome = "Un'anima" },
 		},
 		globi_tempo = true,
-		-- to retune with the collaudo (luajit tools/arena/collaudo.lua) once the level is played
-		stelle = { punti = { 600, 760 } },
+		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 29 Nov)
+		stelle = { punti = { 270, 400 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 		righe = {
 			{ testo = "Qui nel Limbo la gravità è fuori di testa! Colpisci la leva, o toccala, e tutto si capovolge.",
