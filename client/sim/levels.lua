@@ -704,7 +704,9 @@ M.girone_2 = {
 		draft = true,
 		giocatori = {
 			{ team = 1 },
-			{ team = 2, bot = 3, carattere = "cecchino", nome = "Un'ombra" },
+			-- it likes the map upright (dritta: rights it a little more willingly), and in the last round it
+			-- leaves the lever alone, so the last word is yours (Sergio, 29 Nov; sim/bot.lua, lever)
+			{ team = 2, bot = 3, carattere = "cecchino", nome = "Un'ombra", pesi = { dritta = 10, leva_ultima = 1000 } },
 		},
 		chiave = { x = 960, y = 430 },
 		globi_tempo = true,
