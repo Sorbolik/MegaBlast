@@ -3839,7 +3839,7 @@ local function update_bar(self)
 						gui.set_scale(sl.badge, vmath.vector3(2, 2, 1))
 						gui.animate(sl.badge, "scale", vmath.vector3(1.4, 1.4, 1), gui.EASING_OUTBACK, 0.35)
 					elseif sl.count_big then
-						gui.cancel_animation(sl.badge, "scale")
+						gui.cancel_animations(sl.badge, "scale")
 						gui.set_scale(sl.badge, vmath.vector3(1, 1, 1))
 					end
 					sl.count_big = left and true or nil

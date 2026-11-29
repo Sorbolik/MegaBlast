@@ -76,9 +76,9 @@ function M.update(t, clock, list, turned)
 end
 
 function M.hide_one(s)
-	gui.cancel_animation(s.root, "scale")
-	gui.cancel_animation(s.rune, "color.w")
-	gui.cancel_animation(s.glow, "color.w")
+	gui.cancel_animations(s.root, "scale")
+	gui.cancel_animations(s.rune, "color.w")
+	gui.cancel_animations(s.glow, "color.w")
 	gui.set_scale(s.root, ONE)
 	gui.set_color(s.rune, TINT)
 	gui.set_color(s.glow, GLOW_TINT)
