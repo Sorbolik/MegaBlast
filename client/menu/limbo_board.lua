@@ -19,6 +19,7 @@
 --   board.touch(c, key)                -- a place touched: { missione = id, da } to play, or nil
 --   board.play(c)                      -- the level where the pawns stand: id, its title
 
+local ui = require "ui.ui"
 local kit = require "ui.kit"
 local missions = require "sim.missions"
 local PIECES = require "menu.board_pieces"
@@ -92,6 +93,9 @@ local ME_OFF, SMITH_OFF = { 18, -34 }, { -20, -42 }
 local COIN = { dot = 42, here = 56, keeper = 52, keeper_here = 66 }
 -- a coin under the mouse
 local HOVER = vmath.vector3(1.15, 1.15, 1)
+-- the stars of a level under its coin: how big on the screen, and the ones not taken yet
+local STAR = 20
+local STAR_OFF = vmath.vector4(0.2, 0.18, 0.22, 1)
 -- the pawns' width (pixels of the screen, the slice in front)
 local ME_W, SMITH_W = 31, 44
 -- text sizes on the screen when the slice is in front
@@ -271,7 +275,6 @@ function M.new(c, parent, cap, accent, k)
 	dots(ROADS.shop, GAP_SHORT, "puntino_oro", 10, true)
 	-- the levels: a brass coin each with its number (tools/grafica/pallini.py), grey while
 	-- closed, bigger and glowing where the pawns stand; the keeper in gold with its crown
-	L.locks = {}
 	local at = here(c, cap)
 	L.coins = {}
 	for i, p in ipairs(PLACES) do
@@ -280,14 +283,25 @@ function M.new(c, parent, cap, accent, k)
 		local coin = on_face(L, node(L.top, coin_name(p, i, state), 1, 1), p.at)
 		L.coins[p.key] = { n = coin, p = p, i = i, open = open }
 		set_coin(L, p.key, state)
-		-- (the face of the coin, units: the name over it, the padlock on its rim)
+		-- (the face of the coin, units: the stars under it, then the name)
 		local r = (p.keeper and (state == "qui" and COIN.keeper_here or COIN.keeper) or state == "qui" and COIN.here or COIN.dot) / 2 / K
-		on_face(L, label(L.top, T.board[p.key], NAME_SIZE, open and KC.SAND or KC.MUTE, true), p.at, -(r + 18 / K), 0.55, 0.9)
-		if not open then
-			local lock = kit.piece({ node = L.top, ox = 0, oy = 0 }, "lucchetto", 0, 0, 22 / K)
-			gui.set_inherit_alpha(lock, true)
-			L.locks[p.key] = on_face(L, lock, { p.at[1] + r * 0.8, p.at[2] - r * 0.7 })
+		local below = r + 18 / K
+		-- the stars of the level, once opened (Sergio, 29 Nov): a small smile of stars hugging
+		-- the bottom of the coin, lit the ones taken (no padlocks: a closed coin is grey)
+		local l = cap.missioni[i]
+		if open and l then
+			local n = #missions.criteria(l)
+			local got = c.stelle[l.id] or {}
+			for k = 1, n do
+				local t = n > 1 and (k - 1) / (n - 1) * 2 - 1 or 0
+				local star = ui.star(0, 0, STAR / K, got[k] and KC.STAR or STAR_OFF, L.top)
+				gui.set_inherit_alpha(star, true)
+				gui.set_rotation(star, vmath.quat_rotation_z(math.rad(-t * 18)))
+				on_face(L, star, { p.at[1] + t * r * 0.78, p.at[2] }, -(r * 0.86 + (1 - t * t) * 4 / K))
+			end
+			below = r + (STAR + 12) / K
 		end
+		on_face(L, label(L.top, T.board[p.key], NAME_SIZE, open and KC.SAND or KC.MUTE, true), p.at, -below, 0.55, 0.9)
 		local z = kit.zone({ node = L.top, ox = 0, oy = 0 }, c.buttons, -44 / K, -44 / K, 88 / K, 88 / K, "luogo:" .. p.key)
 		on_face(L, z.nodo, p.at)
 		-- the mouse over it (and the controller's light): the coin grows a little; touched, it
@@ -433,12 +447,11 @@ function M.touch(c, key)
 	if not i then return nil end
 	if not opened(c, L.cap, i) then
 		nope(L.me)
-		local lock = L.locks[key]
-		if lock then
-			gui.animate(lock, "euler.z", 16, gui.EASING_INOUTSINE, 0.1, 0, function()
-				gui.animate(lock, "euler.z", 0, gui.EASING_OUTELASTIC, 0.4)
-			end)
-		end
+		-- (and the grey coin shakes)
+		local coin = L.coins[key].n
+		gui.animate(coin, "euler.z", 14, gui.EASING_INOUTSINE, 0.1, 0, function()
+			gui.animate(coin, "euler.z", 0, gui.EASING_OUTELASTIC, 0.4)
+		end)
 		return nil
 	end
 	if i == from then

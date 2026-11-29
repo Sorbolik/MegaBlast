@@ -4,7 +4,8 @@
 # e il Fabbro). Trascinando col dito la pila segue il dito: il Limbo si schiaccia e va su,
 # la Lussuria viene davanti e si inclina; lasciato, si ferma sul girone più vicino.
 # Toccando un luogo aperto le pedine ci vanno a saltelli, il Fabbro un passo dietro;
-# toccando un luogo chiuso l'apprendista fa no e il lucchetto trema.
+# toccando un luogo chiuso l'apprendista fa no e la moneta grigia trema. Sotto le monete
+# aperte, le stelle del livello (spente finché non le fai).
 # (tocca e trascina: Y dal basso dello schermo)
 # Con prova_profilo 3 il livello 1 è vinto: la leva è aperta, IN ARRIVO.
 imposta prova_vignette no
