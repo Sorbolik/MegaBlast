@@ -292,12 +292,13 @@ return {
 		coming_sub = "%s · IN ARRIVO",
 		rings_back = "GIRONI",
 		cortile = "IL CORTILE",
-		-- the Limbo as a board (Sergio, 28 Nov, WB-101): the places on the slice, walked by the two pawns
+		-- the Limbo on the map (Sergio, 28-29 Nov, WB-102): the places on its face, walked by the two
+		-- pawns, the shop of the bonus and the two shortcuts
 		board = {
 			porta = "LA PORTA", leva = "LA LEVA", muri = "SETTE MURI", ruscello = "RUSCELLO",
-			spiriti = "SPIRITI MAGNI", caronte = "CARONTE", scendi = "SCENDI",
+			spiriti = "SPIRITI MAGNI", caronte = "CARONTE",
+			bottega = "BOTTEGA · BONUS", segreta = "PORTA SEGRETA", guado = "IL GUADO",
 		},
-		board_place = "%s · %s",
 		board_coming = "IN ARRIVO",
 	},
 
