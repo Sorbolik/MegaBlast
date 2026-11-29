@@ -1,6 +1,6 @@
 # WB-103 · Il Limbo: i sette sigilli del livello 3
 
-- **Stato:** APPROVATA
+- **Stato:** IMPLEMENTATA
 - **Data:** 2026-11-29
 - **Ramo della scheda:** `claude/project-thread-gla240` (Codex la esegue da qui: `git fetch origin claude/project-thread-gla240`, non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-103`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-103` senza chiedere conferma (il repository è privato).
@@ -68,4 +68,22 @@ PR #456) e ha chiesto la scheda per Codex. Finché le immagini non ci sono il gi
 
 ## Consegna di Codex
 
+- `art/WB-103/sigillo_1.png` e relativo `.txt` — due tentativi, selezionato il secondo.
+- `art/WB-103/sigillo_2.png` e relativo `.txt` — due tentativi, selezionato il primo.
+
+Prompt originale con ImageGen e riferimenti R1, R2, R3, R4 in ordine. Entrambi i fogli sono stati ridimensionati in proporzione e centrati su tela verde da 1536×1024. Controllati tre elementi interi e separati per foglio, sei denti sul sigillo intatto, rune di brace e assenza di scritte o bagliori esterni. Gli ingombri orizzontali sono circa 528/314/286 px e 527/354/326 px, sopra i rispettivi minimi del prompt (450/220/220 px). Entrambe le metà restano sotto i 400 px menzionati nell'obiettivo generale.
+
+Le metà suggeriscono la stessa frattura, con profili e terminali della runa che non combaciano esattamente. Il verde si discosta da #00FF00. Scontorno e resa in gioco restano da verificare.
+
 ## Resoconto di Claude
+
+Scelto il foglio 2: la runa è quella chiesta (un'asta tagliata da due tratti obliqui), nel foglio 1 i
+tratti stanno da una parte sola e sembra una F. Tutti e due puliti, nessun difetto visibile; le due
+metà non combaciano perfette lungo la crepa (lo dice anche Codex), ma nel gioco volano via subito e
+non si vede. `tools/grafica/sigilli.py` ritaglia dal verde senza aloni (lo stesso taglio della leva)
+e scrive `client/assets/fx/sigillo.png` (141 × 152: 44 unità del mondo a 3,2 pixel per unità),
+`sigillo_sx.png` e `sigillo_dx.png` nella stessa scala: nessun pezzo ingrandito. Nel gioco
+(`client/battle/targets.lua`) il sigillo respira appena e gira col mondo; rotto, si spacca e le due
+metà volano ai lati girando, cadono e spariscono, sotto lo scoppio di `RM.seal`. Tolti la runa e il
+bagliore provvisori. Verificato nel simulatore (scenario `limbo_livello3.txt`, foto da vicino nei
+file del progetto, `limbo_livelli/livello3_sigillo_codex.jpg`); non verificato sul telefono.

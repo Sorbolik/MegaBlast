@@ -85,6 +85,15 @@ images {
 images {
   image: "/assets/fx/leva_piastra.png"
 }
+images {
+  image: "/assets/fx/sigillo.png"
+}
+images {
+  image: "/assets/fx/sigillo_dx.png"
+}
+images {
+  image: "/assets/fx/sigillo_sx.png"
+}
 margin: 0
 extrude_borders: 2
 inner_padding: 0

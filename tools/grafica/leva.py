@@ -66,4 +66,5 @@ def main():
           % (manico.width * k_mondo, manico.height * k_mondo, eye_x * k_mondo, eye_y * k_mondo))
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -5,7 +5,7 @@
 # Rompere un sigillo: scoppio, runa grande, stelle, «Sigillo rotto! 1 su 7».
 imposta prova_missione sette_muri
 imposta zoom 3
-aspetta 2
+aspetta 5
 tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
 aspetta_stato modo=local 12
 aspetta 3
