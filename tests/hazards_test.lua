@@ -160,6 +160,23 @@ do
 	check(total > 0 and far >= total * 0.8, string.format("limbo: the lever reappears far from the puller (%d of %d)", far, total))
 end
 
+-- Limbo: the lever never starts where someone stands (Sergio, 29 Nov: the map turned before anyone
+-- played); a campaign level can put it on its stud and move the start points (regole)
+do
+	local near = 0
+	for seed = 1, 200 do
+		local g = game.new(seed, "limbo", { players = C.MODES["2v2"] })
+		local kx, ky = hazards.lever_knob(g, g.hz)
+		for _, rb in ipairs(g.robots) do
+			local dx, dy = rb.x - kx, rb.y + g.HURT_Y - ky
+			if dx * dx + dy * dy < C.LEVER.start * C.LEVER.start then near = near + 1 end
+		end
+	end
+	check(near == 0, "limbo: the lever never starts within reach of a robot (" .. near .. ")")
+	local g = game.new(1, "limbo", { players = C.MODES["2v2"], lever = 14, spawns = { { x = 390, from = 400 } } })
+	check(g.hz.at == 14 and g.robots[g.order[1]].x == 390, "limbo: the level's lever and start point")
+end
+
 -- Lussuria: the storm
 do
 	local g = started(3, "lussuria", { players = C.MODES["2v2"] })

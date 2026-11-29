@@ -345,6 +345,9 @@ end
 --   false: no points (the lessons that aren't about points, Sergio 31 Oct)
 -- opts.normalize = tree and gear don't count, everyone has the base stats (the
 -- draft weapon stays): an event's livello = "fisso" rule (sim/rules.lua)
+-- opts.spawns = { { x =, from = }, ... }: start points in turn order instead of the map's (a
+--   campaign level, regole; the missing ones stay the map's)
+-- opts.lever = the stud the lever starts on (the Limbo, sim/hazards.lua; a campaign level, regole)
 function M.new(seed, map_id, opts)
 	opts = opts or {}
 	local g = setmetatable({}, M)
@@ -383,7 +386,7 @@ function M.new(seed, map_id, opts)
 	end
 	for k, i in ipairs(placing) do
 		local p = players[i]
-		local sp = map.spawns[k]
+		local sp = opts.spawns and opts.spawns[k] or map.spawns[k]
 		if start then sp = { x = start[k].x, from = start[k].y + 2 } end
 		local st = make_stats(not opts.normalize and p.stats or nil)
 		g.robots[i] = {
@@ -453,7 +456,7 @@ function M.new(seed, map_id, opts)
 	g.turn_no = 0
 	g.order_pos = 1
 	g.intro = opts.intro or 0
-	hazards.setup(g, map)    -- the gravity, the mud and the hazard of the map (sim/hazards.lua)
+	hazards.setup(g, map, opts) -- the gravity, the mud and the hazard of the map (sim/hazards.lua)
 	g:start_turn(g.order[1])
 	return g
 end

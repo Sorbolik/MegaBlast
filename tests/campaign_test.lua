@@ -749,34 +749,42 @@ do
 	check(profile.points_record(p, "primi_passi") == nil, "record: no points, no record")
 end
 
--- Campaign bots wear their chapter's family, levelled with how far the level is (Sergio,
--- 14 Nov): the Forgia's first level the least, later ones more; the
--- player's own stats only from the Forgia on
+-- Campaign bots wear their circle's family, their level a sawtooth like their grades (Sergio,
+-- 14 and 29 Nov): up within a circle, starting a bit higher in the next one, never over 20;
+-- the allies always the same; the player's own stats only from the Forgia on
 do
-	local last, first
+	local function count(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
 	for _, cap in ipairs(campaign.CAPITOLI) do
+		local last
 		for _, l in ipairs(cap.missioni) do
 			local gear, levels = missions.bot_gear(l)
 			if gear then
 				local slot = next(gear)
-				first = first or levels[slot]
-				check(not last or levels[slot] >= last, "bot gear: never lower going on (" .. l.id .. ")")
+				check(not last or levels[slot] >= last, "bot gear: never lower within a circle (" .. l.id .. ")")
 				last = levels[slot]
 			end
 		end
 	end
-	check(first == 1 and last and last > first, "bot gear: from level 1, growing")
-	local function count(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
-	local g1, l1 = missions.bot_gear({ step = 1, chapter_n = 2 }, 1)
-	local g2 = missions.bot_gear({ step = 1, chapter_n = 2 }, 2)
-	check(count(g1) == 1 and next(g1) ~= next(g2), "bot gear: one piece at the start, each bot a different one")
-	local ge, le = missions.bot_gear({ step = campaign.PLANNED_LEVELS, chapter_n = 9 }, 1)
-	local fam
+	local C = campaign.CIRCLES
+	for n = 2, #C do
+		check(C[n].gear[1] > C[n - 1].gear[1] and C[n].gear[1] <= C[n - 1].gear[2] and C[n].gear[2] > C[n - 1].gear[2],
+			"bot gear: circle " .. n .. " starts under the last keeper, higher than the last start")
+	end
+	check(C[#C].gear[2] == 20, "bot gear: at most 20, at the last keeper")
+	local g1, l1 = missions.bot_gear({ step = 1, chapter_n = 1, chapter_i = 1 }, 1)
+	local g2 = missions.bot_gear({ step = 1, chapter_n = 1, chapter_i = 1 }, 2)
+	check(count(g1) == 1 and l1[next(g1)] == 1 and next(g1) ~= next(g2), "bot gear: one piece at level 1 at the start, each bot a different one")
+	local ge, le = missions.bot_gear({ step = 56, chapter_n = #C, chapter_i = C[#C].levels }, 1)
 	for slot, f in pairs(ge) do
-		check(le[slot] == 30 and (fam == nil or fam == f), "bot gear: at the end every piece at the top, one family")
-		fam = f
+		check(le[slot] == 20 and f == C[#C].family, "bot gear: the last keeper wears the circle's family at 20")
 	end
 	check(count(ge) == 4, "bot gear: at the end the whole family")
+	-- the allies: always grade and kit of campaign.ALLIES, also with the silent help
+	local lim = missions.new("lasciate_ogne_speranza")
+	local _, _, oh = missions.match(lim, 3, nil, true, game.base_stats())
+	local fabbro = oh.players[3]
+	check(fabbro.bot == campaign.ALLIES.grade and fabbro.stats and fabbro.stats.max_hp == missions.ally_stats().max_hp,
+		"bot gear: the ally has its fixed grade and kit, the help doesn't lower it")
 	local l = campaign.CAPITOLI[2].missioni[#campaign.CAPITOLI[2].missioni]
 	local r = missions.new(l.id)
 	local own = game.base_stats()
