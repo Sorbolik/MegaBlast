@@ -25,6 +25,7 @@
 
 local screen = require "ui.screen"
 local ui = require "ui.ui"
+local audio = require "ui.audio"
 local P = require "ui.pieces"
 
 local M = {}
@@ -1706,6 +1707,7 @@ end
 
 -- Touching a plate (ui.touch): sparks under the finger, the plate bounces;
 -- the main action flashes too. Only the kit's plates: the HUD in battle is not touched
+local BACK = { indietro = true, esci = true, chiudi = true }
 ui.on_hit = function(b, action)
 	if not b.piastra then return end
 	if action and action.screen_x then
@@ -1715,6 +1717,7 @@ ui.on_hit = function(b, action)
 	end
 	M.pop(b.piastra.node, 0, 0.24, 0.93)
 	if b.luce then M.flash(0.22) end
+	audio.play(BACK[b.ui_action] and "indietro" or "tocco")
 end
 
 return M

@@ -56,3 +56,36 @@ quando serve. Budget indicativo: 3-4 MB di effetti, 1-2 MB per brano.
 Da fare quando arriva la musica: abbassarla da sola sotto un'esplosione grossa, un KO o una
 vignetta grande. Quando arrivano gli effetti nel mondo: volume e lato (sinistra o destra)
 che seguono la camera.
+
+## Suoni fatti finora e da dove vengono
+
+Prima ondata dei P1 (30 nov), 19 file fatti da `python3 tools/suoni/forgia.py CARTELLA` con
+i pacchetti di Kenney (kenney.nl, licenza **CC0**: nessun obbligo, nemmeno di citarli):
+Impact Sounds, RPG Audio, Interface Sounds. Gli zip sono nella cartella del progetto
+(`suoni/kenney/`), non nel repository. Ogni suono è una ricetta di strati (file, ritardo,
+volume, tono) scritta in `forgia.py`: per ritoccarne uno si cambia la ricetta e si rilancia.
+
+| Momento | File | Fatto con |
+|---|---|---|
+| Il tuo turno (e il VIA) | `turno` | campana pesante + metallo pesante |
+| Conto 3-2-1 | `conto` | metallo leggero + click |
+| Passi | `passo1`...`passo5` | passi su cemento, più acuti |
+| Salto | `salto` | stoffa, solo il primo fruscio |
+| Atterraggio | `atterra` | impatto morbido + passo pesante |
+| Arma presa in mano | `equipaggia` | fibbia di metallo + coltello sfoderato |
+| Non si può | `rifiuto` | legno leggero, più basso |
+| Colpo sul corpo | `botta1`...`botta3` | latta + pugno |
+| Terreno che crolla | `crollo` | piccone su roccia |
+| Cassa presa | `cassa` | tavola + click di metallo |
+| Tocco di una piastra dei menu | `tocco` | metallo leggero acuto + click |
+| Indietro, esci, chiudi | `indietro` | vetro, più basso |
+| Partita trovata | `trovata` | due campane, la seconda una quarta sopra |
+
+Restano sintetizzati da zero (`tools/suoni/genera.sh` e gli altri script lì) i suoni di prima:
+punti, esplosione, KO, monete, martello, foto dello scatto.
+
+Mancano ancora nei P1: spari delle armi, esplosione e KO nuovi, carica della forza, ultimi
+5 secondi del turno, stacchetti di vittoria e sconfitta (servono altri pacchetti o l'AI).
+
+Il motore tiene di base 32 componenti suono: `[sound] max_component_count` in
+`client/game.project` è a 128.

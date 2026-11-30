@@ -12,7 +12,7 @@
 --   posseduti[set_slot]: the pieces owned (bought, from a voucher or a gift)
 --   firme[set_slot]: how far the piece's signature is lit (0..3, missing: 0)
 --   buoni: the Smith's vouchers not used yet (one piece of your choice)
---   regali[key]: the gifts already given (so each comes once)
+--   regali[key]: the gifts already given (so each comes once; the girone's BOTTEGA too)
 --   prova[set_slot]: matches worn at the level below a step (the Proof)
 --   giorno: the day of the last "first win of the day"
 --   bot_giorno, bot_partite: the day and the paid matches against bots
@@ -102,6 +102,49 @@ end
 -- A piece comes into the wardrobe at level 1 (or the level it already had)
 local function give(p, set, slot)
 	p.posseduti[key(set, slot)] = true
+end
+
+-- The gift of a girone's BOTTEGA, on its board (Sergio, 30 Nov: «non farei un livello, ma un
+-- regalo ... puoi scegliere tra 3 pezzi»): once the level that opens it is won, the player
+-- picks one of three pieces of the girone's family, at the level of the pieces its last
+-- enemies wear (sim/campaign.lua, CIRCLES: tests/loadout_test.lua keeps them the same). Once per
+-- girone (p.regali["bottega_" .. id]). The three are the first places of GIFT_SLOTS not owned
+-- yet; with none left the gift is a Smith's voucher.
+M.BOARD_GIFTS = {
+	limbo = { level = "sette_muri", set = "vuoto", piece_level = 5 },
+}
+M.GIFT_SLOTS = { "mask", "chest", "legs", "cloak", "gloves" }
+
+-- The gift of girone id still to take: { set, level, slots = { up to three } }, or nil and
+-- why ("gift": no such gift, "taken", "closed": its level isn't won yet)
+function M.board_gift(p, id)
+	local g = type(id) == "string" and M.BOARD_GIFTS[id]
+	if not g then return nil, "gift" end
+	if p.regali["bottega_" .. id] then return nil, "taken" end
+	if not (p.stelle and p.stelle[g.level] and p.stelle[g.level][1]) then return nil, "closed" end
+	local slots = {}
+	for _, sl in ipairs(M.GIFT_SLOTS) do
+		if #slots < 3 and not M.owns(p, g.set, sl) then slots[#slots + 1] = sl end
+	end
+	return { set = g.set, level = g.piece_level, slots = slots }
+end
+
+-- Takes the gift: the piece of that slot (or the voucher, with no piece left). Returns
+-- true, or nil and why
+function M.take_board_gift(p, id, slot)
+	local g, why = M.board_gift(p, id)
+	if not g then return nil, why end
+	if #g.slots == 0 then
+		p.buoni = p.buoni + 1
+	else
+		local ok = false
+		for _, sl in ipairs(g.slots) do ok = ok or sl == slot end
+		if not ok then return nil, "gift" end
+		give(p, g.set, slot)
+		p.pezzi[key(g.set, slot)] = math.max(p.pezzi[key(g.set, slot)] or 1, g.level)
+	end
+	p.regali["bottega_" .. id] = true
+	return true
 end
 
 -- The pieces of the BOTTEGA on a day ("2026-11-11"): for each slot one piece

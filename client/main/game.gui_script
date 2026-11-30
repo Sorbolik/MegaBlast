@@ -30,6 +30,7 @@ local menu = { podium = require "menu.podium", armory = require "menu.armory", p
 	settings = require "menu.settings", board = require "menu.board", queue = require "menu.queue",
 	lineup = require "menu.lineup", profile_tabs = require "menu.profile_tabs", lobby = require "menu.lobby",
 	story = require "menu.story", private = require "menu.private", backpack = require "menu.backpack",
+	gift = require "menu.gift",
 	hud_editor = require "menu.hud_editor",
 	-- not screens, here so as not to add local variables (limit of 200): the
 	-- server's events and their rules (start online)
@@ -1534,6 +1535,7 @@ local function handle_event(self, e)
 		show_message(self, TM.bridge_shaking)
 	elseif e.type == "collapse" then
 		show_message(self, TM.collapse)
+		audio.play("crollo")
 	elseif e.type == "wings" then
 		show_message(self, TM.wings)
 	elseif e.type == "boulders" then
@@ -1564,6 +1566,7 @@ local function handle_event(self, e)
 		show_message(self, e.item and TM.item_drop:format(TM.weapon_found[e.item]) or TM.crate)
 	elseif e.type == "crate_pick" then
 		local found = (self.mode == "online" and e.robot == self.me) and TM.you_found or TM.found
+		audio.play("cassa")
 		show_message(self, found:format(who_name(self, e.robot), TM.weapon_found[e.weapon]))
 		-- no card (Sergio, 4 Nov: «sono brutte e nessuno le legge»): the icon
 		-- flies to its button like a shot the Blade gives back, and in the lessons
@@ -1598,7 +1601,10 @@ local function handle_event(self, e)
 			self.hand_of = who
 		end
 		PAD.release_controls(self)
-		if announce_turn(self, e.robot) and not self.missione then CP.vibrate() end
+		if announce_turn(self, e.robot) and not self.missione then
+			CP.vibrate()
+			audio.play("turno")
+		end
 	elseif e.type == "death" then
 		-- collapses and fades by itself; after 1.5 s it reappears elsewhere, in the same turn
 		scoria.die(self.robots[e.robot].rig)
@@ -3219,7 +3225,9 @@ local function open_campaign(self)
 	-- a chapter of the story not seen yet comes first (ui/story.lua)
 	if CP.story(self, nil, function() open_campaign(self) end) then return end
 	open_screen(self, menu.campaign, self.chosen_campaign, self.profilo.stelle,
-		#CP.tale.read_again(self.profilo) > 0, self.profilo.point_records, self.profilo.segreti)
+		#CP.tale.read_again(self.profilo) > 0, self.profilo.point_records, self.profilo.segreti,
+		-- (the gifts of the gironi's BOTTEGA still waiting: menu/gift.lua)
+		{ limbo = require("sim.wallet").board_gift(self.profilo, "limbo") and "open" or nil })
 end
 
 -- The campaign's story (ui/story.lua, menu/story.lua): the chapter due now
@@ -4301,6 +4309,7 @@ function CR.countdown(self, dt)
 				gui.animate(self.count_root, "color.w", 0, gui.EASING_INCUBIC, 0.5, 0.35)
 				announce_turn(self, g.current)
 				CP.vibrate()
+				audio.play("turno")
 			else
 				audio.play("conto", { speed = 0.6 + 0.2 * (3 - n) })
 			end
@@ -4657,6 +4666,8 @@ local function render(self, dt)
 		-- the Cannonata: curled up, into the cannon, the ball (battle/cannon.lua)
 		RM.cannon.rig(self.cannone, i, rb, st, dt)
 		if st.rannicchia or st.nascosto or st.palla then scoria.empty_hands(r.rig, true) end
+		-- steps, jump and landing are heard only on the battlefield (ui/audio.lua)
+		st.sounds = not st.nascosto and not st.palla
 		scoria.update(r.rig, dt, st)
 		-- while the world spins (the Limbo's lever) the devils stay upright, turning about their middle
 		if self.spin ~= 0 or r.spun then
@@ -5706,12 +5717,14 @@ local function choose_slot(self, w)
 			end
 		end
 		vibrate_touch()
+		audio.play("rifiuto")
 	elseif w == "teleport" then
 		-- the teleport is taken like a weapon, but has its own button
 		self.tele_armed = true
 	elseif game.TOOLS[w] and not game.THROWN[w] then
 		if my_turn(self) and g:can_use(w) then self.fire = { angle = 0, power = 1, weapon = w } end
 	else
+		if self.weapon ~= w then audio.play("equipaggia") end
 		self.weapon = w
 		self.tele_armed = false
 	end
@@ -6485,6 +6498,18 @@ function PAD.on_input(self, action_id, action)
 			CP.rewatch(self, end_of.rivedi, end_of.da)
 		elseif end_of == "disposizione" then
 			CP.iris(self, function() CP.layout_open(self) end)
+		elseif type(end_of) == "table" and end_of.bottega then
+			-- the BOTTEGA on a girone's board: its gift (menu/gift.lua)
+			CP.iris(self, function()
+				close_screen(self)
+				open_screen(self, menu.gift, self.profilo, end_of.bottega, TEAM_COLORS[1])
+			end)
+		elseif end_of == "indietro" and self.schermata.mod == menu.gift then
+			-- out of the gift (taken or not): back on the board
+			CP.iris(self, function()
+				close_screen(self)
+				open_campaign(self)
+			end)
 		elseif type(end_of) == "table" and end_of.missione then
 			self.ritorno = "campagna"
 			CP.enter_mission(self, end_of.missione, end_of.da)
