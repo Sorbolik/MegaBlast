@@ -762,6 +762,9 @@ M.girone_2 = {
 			{ team = 2, bot = 3, nome = "Un'ombra" },
 		},
 		globi_tempo = true,
+		-- walled in the pillar over the bridge, at the height of a body walking there: break
+		-- the wall and walk through. Won with it, the ford to Caronte opens (Sergio, 30 Nov)
+		chiave = { x = 933, y = 849, murata = true },
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 30 Nov)
 		stelle = { punti = { 311, 404 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },

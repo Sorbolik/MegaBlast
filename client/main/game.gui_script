@@ -2998,6 +2998,18 @@ start_local_match = function(self, picked)
 	set_controls_visible(self, true)
 end
 
+-- prova_chiave N: the first robot on the ground N px left of the level's walled key (l.chiave.murata),
+-- and the wall already broken at the key (scenario limbo_chiave_murata.txt: it walks through and takes it)
+function CP.test_key(self)
+	local n = SIMULATE and config_int("megablast.prova_chiave", 0) or 0
+	local k = self.missione and self.missione.l.chiave
+	if n == 0 or not k then return end
+	for dx = -24, 24, 24 do self.g.terrain:carve(k.x + dx, k.y + 10, 34) end
+	local a = self.g.robots[1]
+	local y = self.g.terrain:ground_below(k.x - n, k.y + game.ROBOT_H)
+	if y then a.x, a.y, a.grounded = k.x - n, y, true end
+end
+
 -- prova_leva N: the Limbo's lever on stud N and the first robot on the ground 90 px to its left (past the knob)
 -- (scenari leva.txt and limbo_livello2.txt: it walks into it)
 function CP.test_lever(self)
@@ -3141,6 +3153,7 @@ local function start_mission(self, id, picks)
 	CP.begin(self, 1, nil, "campagna", false)
 	reset_pose(self)
 	self.missione, self.missione_attesa = r, nil
+	CP.test_key(self)
 	-- a level where you never move (the seven walls) starts from the farthest zoom (Sergio, 30 Nov)
 	if r.l.fermo then
 		camera.far(self.cam)
