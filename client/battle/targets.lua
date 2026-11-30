@@ -9,6 +9,8 @@
 --                                                -- (false once broken); turned: hazards.turned
 --   targets.hide(t)                              -- out of the match
 
+local ui = require "ui.ui"
+
 local M = {}
 
 -- as big as in the world (tools/grafica/sigilli.py prints it): the seal and its halves
@@ -18,6 +20,11 @@ local HALF_L, HALF_R = { 29.6, 47.3 }, { 27.2, 47.3 }
 local BREATH, BREATH_SPEED = 0.03, 2.2
 -- the split: how far the halves fly, how far they fall, how much they spin, in how long
 local FLY_X, FALL_Y, SPIN, SPLIT_TIME = 46, 70, 55, 0.7
+-- the ring that pulses around a whole seal, so it reads as a target (Sergio, 30 Nov): from this
+-- size over the seal's width to the next, fading as it grows, every PULSE seconds. A plain ring of
+-- the game's own (ui.ring_node, like the lever's landing rings) until Codex draws one (WB-104)
+local RING_D, RING_GROW, RING_W, PULSE = 1.25, 0.45, 3, 1.1
+local RING_COLOR = vmath.vector4(1, 0.54, 0.12, 1)
 local V = vmath.vector3()
 local ONE = vmath.vector3(1, 1, 1)
 local WHITE = vmath.vector4(1, 1, 1, 1)
@@ -52,7 +59,9 @@ local function seal(t, i)
 	gui.set_visible(root, false)
 	gui.set_parent(root, t.world)
 	if t.under then gui.move_below(root, t.under) end
-	s = { root = root, whole = box("sigillo", W, H, root),
+	local ring = ui.ring_node(0, 0, W * RING_D, RING_W, RING_COLOR, root)
+	gui.set_adjust_mode(ring, gui.ADJUST_FIT)
+	s = { root = root, ring = ring, whole = box("sigillo", W, H, root),
 		left = box("sigillo_sx", HALF_L[1], HALF_L[2], root), right = box("sigillo_dx", HALF_R[1], HALF_R[2], root) }
 	gui.set_enabled(s.left, false)
 	gui.set_enabled(s.right, false)
@@ -64,6 +73,7 @@ end
 -- the halves fly apart, spinning, fall and fade; turned: the root is upside down, so "down" is +y
 local function split(s, turned)
 	gui.set_enabled(s.whole, false)
+	gui.set_enabled(s.ring, false)
 	local down = turned and 1 or -1
 	for _, side in ipairs({ -1, 1 }) do
 		local n = side < 0 and s.left or s.right
@@ -96,6 +106,12 @@ function M.update(t, clock, list, turned)
 			local b = 1 + math.sin(clock * BREATH_SPEED + i) * BREATH
 			V.x, V.y, V.z = b, b, 1
 			gui.set_scale(s.whole, V)
+			local k = ((clock + i * 0.37) % PULSE) / PULSE
+			local r = 1 + RING_GROW * k
+			V.x, V.y, V.z = r, r, 1
+			gui.set_scale(s.ring, V)
+			RING_COLOR.w = 0.9 * (1 - k)
+			gui.set_color(s.ring, RING_COLOR)
 			V.x, V.y, V.z = 0, 0, turned and 180 or 0
 			gui.set_euler(s.root, V)
 		end
@@ -111,6 +127,7 @@ function M.hide_one(s)
 	gui.cancel_animations(s.root)
 	gui.set_scale(s.whole, ONE)
 	gui.set_enabled(s.whole, true)
+	gui.set_enabled(s.ring, true)
 	gui.set_enabled(s.root, false)
 	s.shown, s.gone = nil, nil
 end

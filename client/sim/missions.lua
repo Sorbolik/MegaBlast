@@ -198,6 +198,7 @@ local terrain = require "sim.terrain"
 local campaign = require "sim.campaign"
 local equip = require "sim.gear"
 local loadout = require "sim.loadout"
+local skills = require "sim.skills"
 
 local M = {}
 
@@ -343,32 +344,74 @@ function M.bot_gear(l, nth)
 	return gear, levels
 end
 
--- the allies' kit: always the same (campaign.ALLIES)
-function M.ally_stats()
+-- the bots' level at level l (campaign.CIRCLES liv, a sawtooth like the pieces')
+function M.bot_level(l)
+	local c = circle(l)
+	local k = math.min(1, ((l.chapter_i or 1) - 1) / math.max(1, c.levels - 1))
+	return math.max(1, math.min(skills.LEVEL_MAX, along(c.liv, k)))
+end
+
+-- their Sigilli: the level's points in the circle's paths (campaign.RAMI), in the order written,
+-- with the powers picked at each threshold reached. As it travels (sim/loadout.lua net_clean)
+function M.bot_tree(l, level)
+	local tree, left = {}, skills.points(level)
+	for _, row in ipairs(campaign.RAMI[circle(l).rami] or {}) do
+		local n = math.min(left, skills.PATH_MAX)
+		if n > 0 then
+			tree[row[1]], left = n, left - n
+			for k = 1, math.floor(n / skills.STEP) do
+				tree.pick = tree.pick or {}
+				tree.pick[row[1]] = tree.pick[row[1]] or {}
+				tree.pick[row[1]][tostring(k)] = row[k + 1]
+			end
+		end
+	end
+	return tree
+end
+
+-- what one wears, as it travels (loadout.net_clean): pieces, their levels and signatures lit as
+-- far as the levels go, the level and the Sigilli
+local function eq_of(gear, levels, level, tree)
+	local eq = { liv = level, gear = gear, lv = {}, sg = {}, tree = tree }
+	for slot, lv in pairs(levels) do eq.lv[slot], eq.sg[slot] = lv, equip.tier(lv) - 1 end
+	return loadout.net_clean(eq)
+end
+
+-- An enemy bot of level l, nth among them: the pieces (bot_gear), the level and the circle's
+-- character (Sergio, 30 Nov). It shows on its card and on its devil, like the training's bots
+function M.bot_eq(l, nth)
+	if not l.step then return nil end
+	local gear, levels = M.bot_gear(l, nth)
+	local level = M.bot_level(l)
+	return eq_of(gear, levels, level, M.bot_tree(l, level))
+end
+
+-- the allies' kit: always the same (campaign.ALLIES), level 1 and no Sigilli
+function M.ally_eq()
 	local a = campaign.ALLIES
 	local gear, levels = {}, {}
 	for k = 1, equip.CAMPAIGN_SLOTS do
 		local slot = equip.SLOTS[k].id
 		gear[slot], levels[slot] = a.family, a.level
 	end
-	return loadout.stats(game.base_stats(), { tree = {}, gear = gear }, levels)
+	return eq_of(gear, levels, 1, {})
+end
+
+function M.ally_stats()
+	return loadout.net_stats(M.ally_eq(), game.base_stats())
 end
 
 -- The stats of the player the campaign expects at level l: one piece of the
 -- circle's family at the bots' level (Sergio, 14 Nov: "uppato un equip
--- soltanto"; the stars are tuned on this player, tools/arena/collaudo.lua).
--- nth: the bots' stats instead (bot_gear). Nil before the Forgia
+-- soltanto"; the stars are tuned on this player, tools/arena/collaudo.lua), and
+-- the bots' level and Sigilli. nth: the bots' stats instead (bot_eq). Nil before the Forgia
 function M.expected_stats(l, nth)
 	if not l.step then return nil end
-	local gear, levels
-	if nth then
-		gear, levels = M.bot_gear(l, nth)
-	else
-		local level = M.campaign_level(l)
-		local slot = equip.SLOTS[(l.step - 1) % equip.CAMPAIGN_SLOTS + 1].id
-		gear, levels = { [slot] = circle(l).family }, { [slot] = level }
-	end
-	return loadout.stats(game.base_stats(), { tree = {}, gear = gear }, levels)
+	if nth then return loadout.net_stats(M.bot_eq(l, nth), game.base_stats()) end
+	local level = M.campaign_level(l)
+	local slot = equip.SLOTS[(l.step - 1) % equip.CAMPAIGN_SLOTS + 1].id
+	local liv = M.bot_level(l)
+	return loadout.net_stats(eq_of({ [slot] = circle(l).family }, { [slot] = level }, liv, M.bot_tree(l, liv)), game.base_stats())
 end
 
 -- stats over stats: the level's own (more teleports, no orbs...) win
@@ -470,11 +513,13 @@ function M.match(r, seed, picks, help, own)
 		if i == PLAYER and own and l.step then q.stats = over(own, q.stats) end
 		if l.step and q.bot and not q.insegna and i ~= PLAYER and (mine == nil or q.team ~= mine) then
 			nth = nth + 1
-			q.stats = over(M.expected_stats(l, nth), q.stats)
+			q.eq = M.bot_eq(l, nth)
+			q.stats = over(loadout.net_stats(q.eq, game.base_stats()), q.stats)
 		elseif l.step and q.bot and not q.insegna and i ~= PLAYER then
 			-- an ally: always the same grade and kit, the silent help doesn't touch it
 			q.bot = campaign.ALLIES.grade
-			q.stats = over(M.ally_stats(), q.stats)
+			q.eq = M.ally_eq()
+			q.stats = over(loadout.net_stats(q.eq, game.base_stats()), q.stats)
 		end
 		-- Favilla who shows the moves never plays a turn of her own
 		if q.insegna then q.dummy = true end

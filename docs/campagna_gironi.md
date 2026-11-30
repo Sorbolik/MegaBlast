@@ -108,6 +108,27 @@ anche quanti pezzi. Ogni girone ha la sua famiglia. I numeri stanno in `client/s
 | VIII Frode | 13 → 18 | 4 | Vuoto |
 | IX Tradimento | 15 → 20 | 4 | Corvo |
 
+**Livello e carattere dei bot** (Sergio, 30 nov: «oltre all'equip anche i livelli devi gestire dei bot,
+con dei rami delle statistiche che danno un carattere ai bot di ogni girone»): anche il livello del
+giocatore dei bot nemici va a dente di sega, e i suoi punti dei Sigilli vanno nei rami del girone, il
+primo fino in cima e poi il secondo, coi poteri scelti (scelte di Claude, `campaign.RAMI`). I pezzi, il
+livello e i rami si vedono sulle carte prima della partita e i pezzi anche addosso ai bot.
+
+| Capitolo | Livello | Rami (carattere) |
+|---|---|---|
+| Forgia | 1 → 3 | Fucina, poi Corazza: colpiscono e spingono |
+| I Limbo | 2 → 6 | Ali (salto lungo, ali e globo di riserva, piedi di gatto), poi Corazza: anime leggere, sospese |
+| II Lussuria | 5 → 10 | Ali (corsa, salto in aria, globo lesto, doppio Rampino), poi Fucina: sempre in movimento, come nella bufera |
+| III Gola | 8 → 14 | Corazza (vita, radici, cura, radici profonde, scudo doppio), poi Fucina: pesanti |
+| IV Avarizia | 12 → 18 | Fucina (trappole, cassa piena), poi Corazza: accumulano |
+| V Ira | 16 → 23 | Fucina (uovo che brucia, colpo di grazia), poi Ali: attaccabrighe |
+| VI Eresia | 20 → 28 | Fucina (brucia e brucia il doppio), poi Corazza (pelle di brace): il fuoco delle tombe |
+| VII Violenza | 24 → 33 | Corazza (scudo pronto, pelle di brace, fenice), poi Fucina: duri da buttare giù |
+| VIII Frode | 28 → 38 | Ali (globo lesto, corda lunga, scia d'ombra), poi Fucina: ingannano |
+| IX Tradimento | 33 → 45 | Corazza (ossa di pietra, scudo pronto, ultimo respiro, scudo doppio), poi Ali: il ghiaccio |
+
+Il giocatore atteso del collaudo ha lo stesso livello e gli stessi rami dei bot.
+
 **Gli alleati** (il Fabbro, Favilla) sono sempre uguali (Sergio, 29 nov): grado 6 e i quattro pezzi
 del Fabbro al livello 10, più forti dei bot dei primi gironi e più deboli di quelli degli ultimi.
 L'aiuto silenzioso non li tocca (`ALLIES`).
@@ -169,8 +190,8 @@ personaggi; attenzione al rosso della squadra sui gironi rossi).
   1. **Lasciate ogne speranza** (squadra, nel gioco dal 27 nov): tu e il Fabbro (grado 3) contro due anime normali (gradi 3 e 2), partita ai punti. Il Fabbro dice la leva una volta sola, al primo turno; poi solo una battuta quando qualcuno vola fuori (Sergio). Dal 29 nov è una partita regolare, col draft (Sergio): scriptati solo la prima leva, sulla borchia 14 a pochi passi alla tua destra (parti sul gradino prima), e la vignetta d'apertura del Fabbro, col disegno della leva.
   2. **Sottosopra** (duello; era «Senza peso»): Un'ombra testa calda che tira da lontanissimo. Per il resto è un livello normale (Sergio, 29 nov). Nella nicchia sotto l'arco in mezzo alla mappa c'è la chiave: si prende solo passandoci sopra (anche saltando), non col rampino attraverso il bordo, quindi il modo buono è con la mappa capovolta. Chi vince con la chiave e con la mappa sottosopra alla fine apre il passaggio segreto dal 2 al 4. Al giocatore non si dice niente. L'ombra preferisce un po' la mappa dritta (tira anche alla leva per rimetterla dritta, circa una volta su tre quando la trova capovolta) e all'ultimo giro non tocca la leva, neanche per un errore di mira: l'ultima parola è tua (Sergio, 29 nov).
   3. **I sette muri** (rompicapo, una stella sola: fatto): non ti muovi, niente tempo né turni, solo il Lanciarune e dieci colpi (sette sigilli, la leva, due di margine). Quattro sigilli si raggiungono solo a mappa dritta e tre solo capovolta, dal punto dove ricadi dopo il giro; la leva resta sulla sua borchia e la colpisci da tutti e due i versi. Nessuno ti fa male (Sergio, 29 nov). Sigilli provvisori: le rune, finché Codex non disegna i veri (WB-103).
-  4. **Il ruscello** (squadra): Il primo 2 contro 2 col Fabbro, contro due ombre.
-  5. **Gli spiriti magni** (orda): Tu contro tre anime antiche, deboli ma insieme.
+  4. **Il ruscello** (squadra): un 2 contro 2 normale col Fabbro, col draft, contro due ombre (gradi 4 e 3) (Sergio, 30 nov).
+  5. **Gli spiriti magni** (squadra): un altro 2 contro 2 normale col Fabbro, contro due spiriti magni (gradi 4 e 4) (Sergio, 30 nov; era un'orda).
   6. **Caronte** (custode): Sulla riva dell'Acheronte.
 - Custode **Caronte** (vita 200): Sta sulla barca in mezzo al fiume e colpisce col remo, che spinge come il Mantice verso l'acqua. Il fiume butta fuori. A ogni giro la barca affonda di un gradino: lui diventa più facile da colpire, ma anche tu sei più vicino all'acqua.
 

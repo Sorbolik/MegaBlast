@@ -2573,9 +2573,11 @@ function CP.begin(self, me, net, cluster, replay_ok)
 			dress(self, i, i == me and scoria.player or scoria.look_of(gear, tiers))
 		end
 	elseif self.look == scoria.PERSONAGGIO then
-		-- the training's bots wear their pieces too (sim/loadout.lua rival)
+		-- the training's bots wear their pieces too (sim/loadout.lua rival), and the campaign's
+		-- (sim/missions.lua bot_eq), except a character with its own skin (Favilla)
+		local cast = self.missione and self.missione.l.giocatori or {}
 		for i in ipairs(self.g.robots) do
-			if self.bots[i] and (opt[i] or {}).eq then
+			if self.bots[i] and (opt[i] or {}).eq and not (cast[i] or {}).pelle then
 				local gear, tiers = {}, {}
 				for _, pz in ipairs(v[i].pezzi or {}) do gear[pz.slot], tiers[pz.slot] = pz.set, pz.tier end
 				dress(self, i, scoria.look_of(gear, tiers))
@@ -3092,7 +3094,16 @@ local function start_mission(self, id, picks)
 		-- in the campaign the draft is guided: no timer, it explains more, it ends with GIOCA
 		menu.pick.show(self.scelta, d, name_list, palette, true)
 		for i, p in ipairs(players) do name_list[i] = p.nome or name_list[i] end
-		CP.open_lineup(self, CP.showcases(self, players, name_list, { me = 1 }), r.l.titolo or "")
+		-- the cards show what the campaign's bots wear (sim/missions.lua bot_eq), as in the match
+		local _, _, mo = missions.match(r, 1, nil, profile.help(self.profilo, id))
+		local shown = {}
+		for i, p in ipairs(players) do
+			local q = {}
+			for k, v in pairs(p) do q[k] = v end
+			q.eq = not p.pelle and mo.players[i] and mo.players[i].eq or nil
+			shown[i] = q
+		end
+		CP.open_lineup(self, CP.showcases(self, shown, name_list, { me = 1 }), r.l.titolo or "")
 		return
 	end
 	-- the opening shot only when coming from the flame (not on RIPROVA, not in the scenarios with the vignettes off)

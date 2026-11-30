@@ -779,6 +779,23 @@ do
 		check(le[slot] == 20 and f == C[#C].family, "bot gear: the last keeper wears the circle's family at 20")
 	end
 	check(count(ge) == 4, "bot gear: at the end the whole family")
+	-- their level is a sawtooth too, and its points go into the circle's paths (campaign.RAMI)
+	for n = 2, #C do
+		check(C[n].liv[1] > C[n - 1].liv[1] and C[n].liv[1] <= C[n - 1].liv[2] and C[n].liv[2] > C[n - 1].liv[2]
+			and campaign.RAMI[C[n].rami], "bot level: circle " .. n .. " starts under the last keeper, with its paths")
+	end
+	local skills = require "sim.skills"
+	for n = 1, #C do
+		local l = { step = n, chapter_n = n, chapter_i = C[n].levels }
+		local eq = missions.bot_eq(l, 1)
+		check(eq and eq.liv == C[n].liv[2] and skills.spent(eq.tree) == skills.points(eq.liv)
+			and eq.tree[campaign.RAMI[C[n].rami][1][1]] == math.min(eq.liv, skills.PATH_MAX),
+			"bot level: the keeper of circle " .. n .. " spends all its points, its first path first")
+	end
+	local lim4 = missions.new("ruscello")
+	local _, _, o4 = missions.match(lim4, 3, nil, nil, game.base_stats())
+	check(o4.players[2].eq and o4.players[2].eq.gear and o4.players[2].eq.liv > 1 and o4.players[3].eq,
+		"bot level: the campaign's bots and allies carry what they wear, for the cards and the look")
 	-- the allies: always grade and kit of campaign.ALLIES, also with the silent help
 	local lim = missions.new("lasciate_ogne_speranza")
 	local _, _, oh = missions.match(lim, 3, nil, true, game.base_stats())
