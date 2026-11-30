@@ -133,12 +133,10 @@ end
 -- icons of the bar and of the draft (weapons atlas, tools/grafica/armi.py)
 local WEAPON_ICON = {}
 for _, w in ipairs({ "missile", "sniper", "grenade", "shards", "punch", "sword", "eagle", "mallet", "lunge", "bellows", "hook",
-	"boomerang", "tar", "drill", "vortex", "cannon", "petard",
+	"boomerang", "tar", "drill", "vortex", "cannon", "petard", "chain",
 	"trap", "shield", "trampoline", "parachute" }) do
 	WEAPON_ICON[w] = w .. "_icona"
 end
--- the Catena del Patto has no drawing yet (Codex, the Bottega's brief): the Rampino's for now
-WEAPON_ICON.chain = "hook_icona"
 -- melee weapons: no aim line
 local SLOT, SLOT_GAP, BAR_Y = 84, 10, 64
 -- on the phone the slots are smaller (narrow with five primaries, so they
@@ -803,6 +801,7 @@ local function new_match(self, seed, map, opts)
 	self.trail_n = 0
 	for _, v in ipairs(self.old_shots) do v.trail_n = 0 end
 	if self.fx then impact.reset(self.fx) end
+	if self.oggetti then items.reset(self.oggetti) end
 	if self.lights then self.lights:reset() end
 	self.pose_dt = game.DT
 	reset_pose(self)
@@ -917,6 +916,7 @@ function RM.flip(self, e)
 	-- the map turned half a turn around its middle: so do the craters and the camera's point, and the
 	-- world is drawn turned back, then turns into place (battle/hazards.lua spin)
 	for _, k in ipairs(CR.list(self)) do k.x, k.y = W2 - k.x, H - k.y end
+	impact.mirror(self.fx, W2, H)
 	local c = self.cam
 	camera.jump(c, W2 - c.x, H - c.y, c.s)
 	RM.hazards.flip(self.pericoli, e, self.clock)
@@ -1252,6 +1252,62 @@ function RM.rope_hand(self, who)
 	return v.x + self.g.robots[who].facing * game.MUZZLE * 0.5, v.y + game.SWORD_PIVOT_Y
 end
 
+-- The particles of items and moves (battle/impact.lua): where each event happens.
+-- A robot's event puts it on the robot as drawn; the things that go away say only
+-- their id, so items.where gives where they were last drawn.
+local FX_ITEM
+do
+	local function fx_body(self, robot, f)
+		local v = self.view[robot]
+		if v then return v.x, v.y + game.DISEGNO_H * f end
+	end
+	local function fx_on(name, f)
+		return function(self, e)
+			local x, y = fx_body(self, e.robot, f)
+			if x then impact.signature(self.fx, name, x, y) end
+		end
+	end
+	local function fx_team(name)
+		return function(self, e)
+			local x, y = fx_body(self, e.robot, 0.5)
+			local c = self.colors and self.colors[e.robot]
+			if x and c then impact.signature(self.fx, name, x, y, c) end
+		end
+	end
+	local function fx_gone(name, kind)
+		return function(self, e)
+			local x, y = items.where(self.oggetti, kind, e.id)
+			if x then impact.signature(self.fx, name, x, y) end
+		end
+	end
+	FX_ITEM = {
+		place = function(self, e) impact.signature(self.fx, "place", e.x, e.y) end,
+		-- a body bouncing on a springboard says where; a robot standing on it, only who
+		bounce = function(self, e)
+			if e.x then
+				impact.signature(self.fx, "bounce", e.x, e.y)
+			else
+				local x, y = fx_body(self, e.robot, 0)
+				if x then impact.signature(self.fx, "bounce", x, y) end
+			end
+		end,
+		shield = fx_team("shield_up"),
+		shield_hit = fx_team("shield_hit"),
+		shield_end = fx_team("shield_end"),
+		parachute_land = fx_on("land", 0),
+		parachute_close = fx_on("parachute_close", 1.9),
+		trap_free = fx_on("trap_free", 0),
+		air_jump = fx_on("air_jump", 0),
+		janus_fizzle = function(self, e) impact.signature(self.fx, "fizzle", e.x, e.y) end,
+		drill_in = function(self, e) impact.signature(self.fx, "drill_in", e.x, e.y) end,
+		drill_out = function(self, e) impact.signature(self.fx, "drill_out", e.x, e.y) end,
+		pool = function(self, e) impact.signature(self.fx, "pool", e.x, e.y, e.r) end,
+		heal_gone = fx_gone("heal_gone", "heal"),
+		placed_gone = fx_gone("placed_gone", "placed"),
+		pool_gone = fx_gone("pool_gone", "pool"),
+	}
+end
+
 local function handle_event(self, e)
 	if SIMULATE then print("SIMULA evento " .. e.type) end
 	if self.conta then CP.conta.event(self.conta, self.g, e) end
@@ -1341,6 +1397,7 @@ local function handle_event(self, e)
 		show_message(self, TM.trapped:format(who_name(self, e.robot)))
 		impact.signature(self.fx, "dust", e.x, e.y)
 		items.snap(self.oggetti, e.x, e.y)
+		items.where(self.oggetti, "placed", e.id)  -- snapped shut: no placed_gone follows, forget it
 	elseif e.type == "eagle" then
 		-- straight shot: a row of sparks from the barrel to the point hit, the recoil's puff
 		scoria.fire(self.robots[e.robot].rig, "missile")
@@ -1483,7 +1540,7 @@ local function handle_event(self, e)
 	elseif e.type == "parachute" then
 		show_message(self, TM.parachute)
 		local v = self.view[e.robot or self.g.current]
-		if v then impact.signature(self.fx, "parachute", v.x, v.y + game.DISEGNO_H) end
+		if v then impact.signature(self.fx, "parachute", v.x, v.y + game.DISEGNO_H * 1.9) end
 	elseif e.type == "status" then
 		plate.announcement(self.robots[e.robot].plate, TM.status_shout[e.kind])
 	elseif e.type == "heal_spawn" then
@@ -1507,6 +1564,8 @@ local function handle_event(self, e)
 		if profile.new_weapon(self.profilo, e.weapon) then profile.save(self.profilo) end
 		CP.give(self, e.robot, e.weapon, self.mode == "local" and e.robot == 1 and self.missione)
 		impact.signature(self.fx, "crate", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 3)
+	elseif FX_ITEM[e.type] then
+		FX_ITEM[e.type](self, e)
 	elseif e.type == "sword_hit" then
 		local o = self.g.robots[e.target]
 		if o then impact.signature(self.fx, "slash", o.x, o.y + game.HURT_Y) end
@@ -4594,7 +4653,7 @@ local function render(self, dt)
 			st.aim = dir > 0 and a or math.pi - a
 			st.facing = dir
 		end
-		scoria.set_weapon(r.rig, weapon == "chain" and "hook" or weapon)
+		scoria.set_weapon(r.rig, weapon)
 		scoria.empty_hands(r.rig, rb.disarmed == true)
 		-- the terrain, for the cape (battle/cloth.lua: graphics only)
 		if not self.solid_at then
@@ -4716,6 +4775,7 @@ local function render(self, dt)
 	end
 
 	items.update(self.oggetti, g, self.view, self.clock)
+	impact.ambient(self.fx, dt, g, self.view)
 	RM.hazards.update(self.pericoli, g, self.clock)
 
 	-- crates: they fall swaying, lock and teeth pulse

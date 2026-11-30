@@ -8,7 +8,8 @@
 -- it the full shape tinted with ink and a bit bigger, over it the shape with the
 -- shade already inside (part_disco), tinted with the colour. All the ink nodes come
 -- before all the colour nodes, so the outlines merge. Two pools (behind: smoke and
--- dust; in front: fire, sparks, stones), created once and reused in rotation: during
+-- dust; in front: fire, sparks, stones; between them a small one for what keeps going,
+-- the flames of whoever burns and of the pitch and the frost), created once and reused in rotation: during
 -- the match nothing is created and nothing allocates per frame. Client only: it
 -- reads events and never touches the simulation.
 --
@@ -19,7 +20,9 @@
 --   impact.sparks(s, x, y, dx, dy, tier)         -- a hit, thrown toward (dx, dy)
 --   impact.trail(s, dt, x, y, rate)              -- the embers a shot sheds (every frame)
 --   impact.swap(s, x, y, c)                      -- Giano's swap, c = { r, g, b }
+--   impact.ambient(s, dt, g, view)               -- burning robots, frost, pitch (every frame)
 --   impact.update(s, dt)                         -- every frame
+--   impact.mirror(s, w, h)                       -- the map turned half a turn
 --   impact.tier(damage)                          -- 1 small, 2 medium, 3 big
 --   impact.reset(s)                              -- new match
 local M = {}
@@ -32,6 +35,11 @@ local DEG = 180 / pi
 local GRAVITY = 900
 -- the pools: behind (smoke, dust) and in front (fire, sparks, stones), two nodes each
 local BACK_N, FRONT_N = 40, 140
+-- the steady effects (burning, frost, pitch on fire) have their own pool: a long fire
+-- never steals the particles of a blast
+local AMB_N = 64
+-- a robot's height as drawn: where the flame sits on the head
+local ROBOT_H = require("sim.game").DISEGNO_H
 
 local function rgb(r, g, b) return vmath.vector4(r / 255, g / 255, b / 255, 1) end
 local INK = rgb(10, 8, 11)
@@ -58,6 +66,9 @@ local VOID_PULL = { rgb(91, 53, 145), rgb(43, 24, 66) }
 local VOID_SPARK = { rgb(240, 230, 255), rgb(167, 124, 240) }
 local HEAL = { rgb(214, 255, 214), rgb(88, 214, 141), rgb(39, 140, 86) }
 local WOOD = { rgb(147, 97, 58) }
+local FLAME = { rgb(255, 243, 176), rgb(255, 183, 3), rgb(242, 100, 25), rgb(184, 50, 14) }
+local SNOW = { rgb(240, 250, 255), rgb(202, 240, 248), rgb(56, 182, 255) }
+local GREY = { rgb(164, 155, 149), rgb(90, 83, 96) }
 local WIND = { rgb(244, 236, 225), rgb(185, 176, 169) }
 local PAPER = { { rgb(255, 183, 3) }, { rgb(242, 100, 25) }, { rgb(56, 182, 255) }, { rgb(244, 236, 225) }, { rgb(232, 71, 106) } }
 
@@ -105,13 +116,14 @@ local function pool(count)
 end
 
 function M.new()
-	return { back = pool(BACK_N), front = pool(FRONT_N), ember_t = 0 }
+	return { back = pool(BACK_N), amb = pool(AMB_N), front = pool(FRONT_N), ember_t = 0,
+		burn_t = {}, frost_t = {}, pool_t = {} }
 end
 
 -- all the ink first, then all the colour: behind, then in front
 function M.nodes(s)
 	local out = {}
-	for _, p in ipairs({ s.back, s.front }) do
+	for _, p in ipairs({ s.back, s.amb, s.front }) do
 		for _, q in ipairs(p.list) do out[#out + 1] = q.ink end
 		for _, q in ipairs(p.list) do out[#out + 1] = q.fill end
 	end
@@ -125,7 +137,7 @@ local function hide(q)
 end
 
 function M.reset(s)
-	for _, p in ipairs({ s.back, s.front }) do
+	for _, p in ipairs({ s.back, s.amb, s.front }) do
 		for _, q in ipairs(p.list) do hide(q) end
 		p.live = 0
 	end
@@ -254,8 +266,62 @@ local function advance(p, dt)
 	end
 end
 
+-- The steady effects, every frame (rates per second, the same at any frame rate):
+-- flames licking up from the head of whoever burns, snowflakes at the feet of
+-- whoever is slowed, flames dancing over the burning pitch. g is the match, view the
+-- robots as drawn. Nothing allocates: the timers are numbers in three tables.
+local function every(t, k, dt, rate)
+	local a = (t[k] or rand()) + dt * rate
+	local n = math.floor(a)
+	t[k] = a - n
+	return n
+end
+
+function M.ambient(s, dt, g, view)
+	for i, rb in ipairs(g.robots) do
+		local v = view[i]
+		local st = v and rb and not rb.dead and rb.status
+		if st and st.burn then
+			for _ = 1, every(s.burn_t, i, dt, 18) do
+				local q = emit(s.amb, "disc", v.x + (rand() * 2 - 1) * 7, v.y + ROBOT_H * 0.9, (rand() * 2 - 1) * 14,
+					45 + rand() * 35, 0.32 + rand() * 0.18, 2, 3.6 + rand() * 1.8, FLAME, -0.1, 1.5)
+				q.peak = 0.3
+			end
+		end
+		if st and st.slow then
+			for _ = 1, every(s.frost_t, i, dt, 7) do
+				local a = rand() * 2 * pi
+				local q = emit(s.amb, "dot", v.x + cos(a) * 13, v.y + 1 + sin(a) * 3, cos(a) * 8, 14 + rand() * 18,
+					0.6 + rand() * 0.3, 1, 1.8 + rand() * 0.8, SNOW, -0.02, 1)
+				q.peak = 0.3
+			end
+		end
+	end
+	for i, pl in ipairs(g.pools) do
+		for _ = 1, every(s.pool_t, i, dt, 4 + pl.r * 0.22) do
+			local q = emit(s.amb, "disc", pl.x + (rand() * 2 - 1) * pl.r * 0.85, pl.y + 3, (rand() * 2 - 1) * 8,
+				35 + rand() * 30, 0.35 + rand() * 0.2, 1.4, 2.6 + rand() * 1.6, FLAME, -0.1, 1.5)
+			q.peak = 0.3
+		end
+	end
+end
+
+-- The map turned half a turn (the Limbo lever): what is flying turns with it, like the
+-- craters, so a puff born just before stays where it was on the screen
+function M.mirror(s, w, h)
+	for _, p in ipairs({ s.back, s.amb, s.front }) do
+		for _, q in ipairs(p.list) do
+			if q.on then
+				q.x, q.y, q.vx, q.vy = w - q.x, h - q.y, -q.vx, -q.vy
+				if q.pull then q.px, q.py = w - q.px, h - q.py end
+			end
+		end
+	end
+end
+
 function M.update(s, dt)
 	advance(s.back, dt)
+	advance(s.amb, dt)
 	advance(s.front, dt)
 end
 
@@ -735,10 +801,10 @@ end
 
 -- the parachute opens: a ring of pale puffs pushed up and out
 function SIG.parachute(s, x, y)
-	for k = 0, 6 do
-		local a = pi * (0.1 + 0.8 * k / 6)
-		local q = emit(s.back, "disc", x + cos(a) * 8, y + sin(a) * 6, cos(a) * 150, sin(a) * 120, 0.42, 2.5, 5.5 + rand() * 2,
-			STEAM, -0.05, 4)
+	for k = 0, 5 do
+		local a = pi * (0.05 + 0.9 * k / 5)
+		local q = emit(s.back, "disc", x + cos(a) * 14, y + sin(a) * 4, cos(a) * 130, sin(a) * 50 - 10, 0.35, 1.5,
+			3 + rand() * 1.2, STEAM, -0.05, 5)
 		q.peak = 0.3
 	end
 end
@@ -772,6 +838,144 @@ function SIG.respawn(s, x, y)
 	flash(s, x, y, 13)
 	sparks(s, x, y, 10, 250, GOLD, 1.6, nil, nil, true, 0.2)
 	dust(s, x, y - 20, 5, 140, 5)
+end
+
+-- a trap or a springboard set down: a pinch of dust and two gold sparks
+function SIG.place(s, x, y)
+	dust(s, x, y, 4, 110, 2.8)
+	sparks(s, x, y + 4, 3, 160, GOLD, 1.3, nil, nil, true)
+end
+
+-- a springboard launches: dust out to the sides, gold sparks and streaks of air up
+function SIG.bounce(s, x, y)
+	dust(s, x, y, 6, 160, 5)
+	sparks(s, x, y + 6, 7, 300, GOLD, 1.5, pi / 2, 0.5)
+	for _ = 1, 4 do
+		local q = emit(s.front, "spark", x + (rand() * 2 - 1) * 12, y + 8, 0, 320 + rand() * 120, 0.3, 1.3, 1.3, WIND, 0.3, 3)
+		q.peak, q.len = 0.05, 22
+	end
+end
+
+-- the shield goes up: puffs in the team colour burst out to the edge of the bubble,
+-- uneven like a gust, and a few white sparks (c: the team colour, a vector4)
+-- the team colour lit up toward white, then the colour: over the bubble, which is
+-- already that colour, the puffs must stand out
+local function lit(c)
+	return { vmath.vector4(0.55 + 0.45 * c.x, 0.55 + 0.45 * c.y, 0.55 + 0.45 * c.z, 1), c }
+end
+
+function SIG.shield_up(s, x, y, c)
+	local team = lit(c)
+	for k = 0, 9 do
+		local a = (k + rand() * 0.8) / 10 * 2 * pi
+		local v = 120 + rand() * 110
+		local q = emit(s.front, "disc", x + cos(a) * 8, y + sin(a) * 8, cos(a) * v, sin(a) * v, 0.3 + rand() * 0.15,
+			1.5 + rand(), 2.5 + rand() * 2.5, team, 0, 6)
+		q.peak = 0.3
+	end
+	sparks(s, x, y, 6, 300, { vmath.vector4(1, 1, 1, 1), c }, 1.4)
+	flash(s, x, y, 10)
+end
+
+-- the shield takes a hit: sparks in the team colour where it holds
+function SIG.shield_hit(s, x, y, c)
+	sparks(s, x, y, 7, 260, { vmath.vector4(1, 1, 1, 1), c }, 1.5)
+	flash(s, x, y, 8)
+end
+
+-- the shield runs out: the bubble bursts into drops of its colour that fall
+function SIG.shield_end(s, x, y, c)
+	local team = lit(c)
+	for k = 0, 9 do
+		local a = k / 10 * 2 * pi + rand() * 0.3
+		local d = 16 + rand() * 4
+		local q = emit(s.front, "disc", x + cos(a) * d, y + sin(a) * d, cos(a) * 120, sin(a) * 120 + 60,
+			0.5 + rand() * 0.2, 2.5, 3.5, team, 0.9, 1.5)
+		q.peak = 0.15
+	end
+end
+
+-- landing with the parachute: a small cloud of dust on both sides
+function SIG.land(s, x, y)
+	dust(s, x, y, 6, 130, 4.5)
+end
+
+-- the parachute closed in the air: a pale puff above the head
+function SIG.parachute_close(s, x, y)
+	for _ = 1, 4 do
+		local a = pi * (0.15 + rand() * 0.7)
+		local q = emit(s.back, "disc", x, y, cos(a) * 90, sin(a) * 60, 0.35, 2, 4 + rand() * 2, STEAM, -0.05, 4)
+		q.peak = 0.3
+	end
+end
+
+-- out of the trap: steel sparks and two bits of the broken jaws
+function SIG.trap_free(s, x, y)
+	sparks(s, x, y + 3, 6, 220, STEEL, 1.4, nil, nil, true)
+	stones(s, x, y + 2, 3, 200, SHELL, 3)
+end
+
+-- Giano lands without swapping: a grey puff, nothing happens
+function SIG.fizzle(s, x, y)
+	for _ = 1, 5 do
+		local a = rand() * 2 * pi
+		local q = emit(s.back, "disc", x, y, cos(a) * 60, sin(a) * 50 + 30, 0.45, 2, 4 + rand() * 2, GREY, -0.05, 3)
+		q.peak = 0.3
+	end
+	sparks(s, x, y, 3, 140, GREY, 1.2)
+end
+
+-- the jump in the air: two puffs of air pushed down and out under the feet
+function SIG.air_jump(s, x, y)
+	for k = 1, 4 do
+		local side = k % 2 == 1 and 1 or -1
+		local q = emit(s.back, "disc", x + side * 3, y, side * (60 + rand() * 50), -90 - rand() * 40, 0.3, 2, 3.5 + rand(),
+			WIND, 0, 5)
+		q.peak = 0.3
+	end
+end
+
+-- a used healing circle goes out: green drops rising from the ring
+function SIG.heal_gone(s, x, y)
+	for k = 1, 7 do
+		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * 22, y + 2, 0, 45 + rand() * 40, 0.55, 1.5, 3, HEAL, -0.05, 1)
+		q.peak, q.delay = 0.3, k * 0.03
+	end
+end
+
+-- a trap or springboard too many goes away: a puff of dust
+function SIG.placed_gone(s, x, y)
+	dust(s, x, y, 5, 120, 4.5)
+end
+
+-- the Drill enters the ground (or comes out of it): stones and dust, sparks coming out
+function SIG.drill_in(s, x, y)
+	stones(s, x, y, 5, 220, STONE, 3.5)
+	dust(s, x, y, 4, 120, 4)
+end
+
+function SIG.drill_out(s, x, y)
+	stones(s, x, y, 6, 260, STONE, 3.5)
+	sparks(s, x, y, 4, 220, GOLD, 1.4)
+end
+
+-- the pitch catches fire: black drops thrown up and a first lick of flame
+function SIG.pool(s, x, y, r)
+	stones(s, x, y, 6, 220, TAR, 3)
+	for _ = 1, 5 do
+		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * (r or 20) * 0.6, y + 3, 0, 60 + rand() * 40, 0.4, 2, 4,
+			FLAME, -0.1, 2)
+		q.peak = 0.25
+	end
+end
+
+-- the pitch goes out: a column of dark smoke
+function SIG.pool_gone(s, x, y, r)
+	for _ = 1, 6 do
+		local q = emit(s.back, "disc", x + (rand() * 2 - 1) * (r or 20) * 0.6, y + 4, (rand() * 2 - 1) * 15, 40 + rand() * 30,
+			0.8, 2.5, 5 + rand() * 2, SMOKE, -0.05, 1.5)
+		q.peak = 0.3
+	end
 end
 
 -- just the dust of a blow on the ground

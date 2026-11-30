@@ -488,7 +488,7 @@ end
 -- (tools/grafica/armi.py), grip, pivot and shoulder in battle/characters/<name>/grips.lua
 local ARMI = {
 	missile = -0.35, sniper = -0.3, sword = -1.9, teleport = -0.5, grenade = -0.5, shards = -0.3,
-	punch = -0.9, eagle = -0.6, hook = -0.4, bellows = -0.3,
+	punch = -0.9, eagle = -0.6, hook = -0.4, chain = -0.4, bellows = -0.3,
 	boomerang = -0.5, tar = -0.5, drill = -0.3, vortex = -0.4, cannon = -0.3, petard = -0.5,
 	mestolo = 2.5,  -- the Forge's ladle (menu/forge_ui.lua): back over the shoulder, held like the sword
 	mallet = 2,  -- on the shoulder: as long as it is, pointing down it would go into the terrain

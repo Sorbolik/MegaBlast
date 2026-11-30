@@ -1,0 +1,22 @@
+# Bruciatura e gelo a particelle (impact.ambient): con prova_stati 1 tutti partono bruciati,
+# rallentati e incrinati. Tre scatti di fila da vicino per vedere le fiamme che salgono
+# dalla testa e i fiocchi ai piedi, poi mentre corre.
+imposta prova_stati 1
+imposta zoom 2
+
+aspetta 1
+aspetta 1
+tocca 222 148                      # ALLENAMENTO
+aspetta 2
+tocca 1075 55                      # GIOCA
+aspetta_stato modo=local turno=1 fase=aim 10
+aspetta 0.5
+zoom 01_stati_a 2.5
+aspetta 0.12
+zoom 02_stati_b 2.5
+aspetta 0.12
+zoom 03_stati_c 2.5
+tieni destra 1                      # rallentato: corre piano
+zoom 04_corre 2.5
+aspetta 0.3
+foto 05_largo
