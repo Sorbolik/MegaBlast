@@ -6,7 +6,7 @@
 -- (chapter.serve): closed, it says how many are missing. Style in ui/ui.lua.
 --
 --   local campagna = require "menu.campaign"
---   local c = campagna.new(scelta, stelle, storia, records)  -- records = id -> most points made; scelta = { chapter } (the last one opened); stelle = id -> { true, false, true };
+--   local c = campagna.new(scelta, stelle, storia, records, segreti)  -- records = id -> most points made; segreti = id -> true (missions.secret); scelta = { chapter } (the last one opened); stelle = id -> { true, false, true };
 --     storia: some of the story was seen (ui/story.lua): LA STORIA, top right, reads it again
 --   local fine = campagna.on_input(c, action_id, action)
 --     -- "indietro", { missione = id, da } to play it (da: where its picture is), "storia", or nil
@@ -23,6 +23,7 @@ local T = require("lang.text").campaign
 local TS = require("lang.text").story
 local common = require("lang.text").common
 local TV = require("lang.text").vignette
+local board = require "menu.limbo_board"
 
 local M = {}
 
@@ -229,59 +230,65 @@ end
 
 -- ---------------------------------------------------------------- the map
 
--- After the kidnapping (the last chapter done) the campaign is the way down
--- through hell (Sergio, 10-12 Nov): the nine circles as nine slices drawn by
--- Codex (WB-026, ui/slices.lua), each with its own look, stacked from the Limbo
--- down to Favilla in the ice. All nine are always there and whole: only the
--- circles reached are lit (Sergio, 11 Nov), the next one has its padlock and
--- says what opens it, the ones under it are dark but still themselves. The map
--- looks at one circle at a time, the big one: touching another, dragging up
--- and down or touching its mark on the rail (right) the stack slides there.
--- The levels are placeholders for now (lang, campaign.rings): five and the keeper.
+-- After the Forge (the chapters of the top floor done) the campaign is the way
+-- down through hell (Sergio, 10-12 Nov): the nine circles as nine slices drawn
+-- by Codex (WB-026, ui/slices.lua), stacked from the Limbo down to Favilla in
+-- the ice. All nine are always there and whole: only the circles reached are
+-- lit (Sergio, 11 Nov), the next one has its padlock and says what opens it,
+-- the ones under it are dark but still themselves. Dragging up and down the
+-- stack follows the finger and settles on the nearest circle (Sergio, 28 Nov):
+-- the one coming to the front grows and tilts from seen from the side to seen
+-- almost from above, with its edge lit; the others stay flat, seen from the
+-- side. The Limbo is its own board (menu/limbo_board.lua, WB-102): its levels
+-- are on its face, walked by the two pawns, and GIOCA plays the one they are on.
 local SLICES = require "ui.slices"
-local RING_LEVELS = 5
--- the circle you are on (the levels are still to come: always the first)
+-- the circle you are on, and which chapter of the campaign each open circle is
 local RING_AT = 1
+local RING_CHAPTER = { "girone_2" }
 local LAST = #SLICES
--- the slice looked at is SLICE_W wide on the screen (about half its picture:
--- sharp on a screen twice as dense), the others SMALL of it
-local SLICE_W, SMALL = 700, 0.66
--- where the slice looked at is (Figma), how much of a slice the one above
--- covers, how long the stack takes to slide
-local MAP_X, LOOK_Y, COVER, LOOK_TIME = 640, 310, 0.2, 0.3
+-- where the circle in front has its middle (Figma), how far the next ones are
+-- under and over it (one step of the scroll)
+local MAP_X, MAP_Y, BELOW, ABOVE = 640, 352, 235, 265
+-- how wide a slice is (its face, pixels of the screen): far, and in front
+local FAR_W, NEAR_W = 620, 1040
+-- the face of the slices' pictures (WB-026): 1291 of their 1340 pixels wide, its
+-- middle at 0.39 of their height
+local PIC_FACE_W, PIC_FACE_Y = 1291, 0.39
 -- how dark a closed circle is: the next one, and the ones under it
 local NEXT_DIM, OFF_DIM = 0.78, 0.56
--- a drag this long (pixels of the 720 high screen) moves the stack
-local DRAG = 60
+-- a drag this long (pixels of the 720 high screen) is one circle; a shorter
+-- move than STILL is a touch
+local DRAG, STILL = 300, 10
 -- the plates of the two chapters done, under the thread
 local CHAPTER_W = 250
 -- the plate of the story shown at the bottom of it all
 local PRISON = "s_ghiaccio"
--- the accent of each circle: its name on the rail and on the slice
+-- the accent of each circle: its name on the rail and on the slice, its edge lit
 local RING_ACCENT = {
 	kit.hex("d9cfa8"), kit.hex("ff5fa8"), kit.hex("a9a08c"), kit.hex("d4a94a"), kit.hex("5fb8a8"),
 	kit.hex("e0763a"), kit.hex("e04a4a"), kit.hex("b8b04a"), kit.hex("8fd0f0"),
 }
 
-local function slice_h(i) return SLICE_W * SLICES[i].h / SLICES[i].w end
-
--- where every slice is when the map looks at `look`: { y (Figma, its middle), k (its scale) }
-local function layout(look)
-	local out = {}
-	out[look] = { y = LOOK_Y, k = 1 }
-	for i = look + 1, LAST do
-		local up = out[i - 1]
-		out[i] = { k = SMALL, y = up.y + (slice_h(i - 1) * up.k + slice_h(i) * SMALL) / 2 * (1 - COVER) }
+local function ring_chapter(i)
+	local id = RING_CHAPTER[i]
+	for _, cap in ipairs(payload.CAPITOLI) do
+		if cap.id == id then return cap end
 	end
-	for i = look - 1, 1, -1 do
-		local down = out[i + 1]
-		out[i] = { k = SMALL, y = down.y - (slice_h(i + 1) * down.k + slice_h(i) * SMALL) / 2 * (1 - COVER) }
+end
+
+-- the chapters on the tabs of the top floor (the circles are on the map)
+local function tab_chapters()
+	local out = {}
+	for _, cap in ipairs(payload.CAPITOLI) do
+		local ring = false
+		for _, id in ipairs(RING_CHAPTER) do ring = ring or id == cap.id end
+		if not ring then out[#out + 1] = cap end
 	end
 	return out
 end
 
 local function funnel_on(c)
-	for _, cap in ipairs(payload.CAPITOLI) do
+	for _, cap in ipairs(tab_chapters()) do
 		if not chapter_completed(c, cap) then return false end
 	end
 	return true
@@ -299,58 +306,99 @@ local function chapter_stars(c, cap)
 	return got, all
 end
 
--- a slice: its picture, its name on the front, the padlock if closed, the
--- levels along the top if it is yours. Everything is its child: it slides and
--- grows with it
-local function slice(c, i, at, from)
-	local g = c.stack or c.kg
-	local h = slice_h(i)
-	local n = gui.new_box_node(vmath.vector3(MAP_X - g.ox, g.oy - at.y, 0), vmath.vector3(SLICE_W, h, 0))
+local function smooth(t)
+	t = math.max(0, math.min(1, t))
+	return t * t * (3 - 2 * t)
+end
+
+-- where slice i is when the scroll is at p: its middle (Figma), its scale, how
+-- much it is in front (e: 0 .. 1), how much it is seen
+local function spot(i, p)
+	local d = i - p
+	local e = smooth(1 - math.abs(d))
+	local y = d >= 0 and MAP_Y + BELOW * d or MAP_Y + ABOVE * d
+	local w = FAR_W + (NEAR_W - FAR_W) * e
+	return y, w, e, d >= 0 and 1 or math.max(0, 1 + d * 0.45)
+end
+
+-- a slice drawn as one picture (WB-026): its name on the front, the padlock if
+-- closed. Everything is its child: it slides and grows with it
+local function slice(c, i)
+	local g = c.stack
+	local h = SLICES[i].h
+	local holder = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(0, 0, 0))
+	gui.set_visible(holder, false)
+	gui.set_parent(holder, g.node)
+	local n = gui.new_box_node(vmath.vector3(0, (PIC_FACE_Y - 0.5) * h, 0), vmath.vector3(SLICES[i].w, h, 0))
 	gui.set_texture(n, "fette")
 	gui.play_flipbook(n, SLICES[i].image)
-	gui.set_parent(n, g.node)
+	gui.set_parent(n, holder)
 	local closed = i > RING_AT
 	local dim = not closed and 1 or i == RING_AT + 1 and NEXT_DIM or OFF_DIM
 	gui.set_color(n, vmath.vector4(dim, dim, dim, 1))
-	gui.set_scale(n, vmath.vector3(at.k, at.k, 1))
 	local sg = { node = n, ox = 0, oy = 0 }
+	local opens
 	local r = T.rings[i]
-	-- (the slice is drawn at at.k: its texts are never under the smallest size on the screen)
-	local function size(s) return math.max(s, kit.MIN_TEXT / at.k) end
-	kit.text(sg, T.ring_name:format(r[1], r[2]), 0, h * 0.36, size(22), closed and KC.MUTE or RING_ACCENT[i], "middle", 1.5)
+	local W = SLICES[i].w
+	-- (texts at least the smallest size when the slice is far)
+	local function size(s) return math.max(s, kit.MIN_TEXT * W / FAR_W) end
+	-- (all of it fades with the slice, when it is far above)
+	gui.set_inherit_alpha(n, true)
+	gui.set_inherit_alpha(kit.text(sg, T.ring_name:format(r[1], r[2]), 0, h * 0.36, size(22), closed and KC.MUTE or RING_ACCENT[i], "middle", 1.5), true)
 	if closed then
 		-- the padlock inside, on the right; the next one says what opens it
-		local lock = kit.piece(sg, "lucchetto", SLICE_W * 0.36, h * 0.12, i == RING_AT + 1 and 46 or 38)
+		local lock = kit.piece(sg, "lucchetto", W * 0.36, h * 0.12, i == RING_AT + 1 and 70 or 58)
+		gui.set_inherit_alpha(lock, true)
 		if i > RING_AT + 1 then gui.set_color(lock, vmath.vector4(0.6, 0.6, 0.66, 1)) end
 		if i == RING_AT + 1 then
-			kit.text(sg, T.ring_opens:format(T.rings[RING_AT][3]), 0, -h * 0.1, size(17), KC.SAND, "middle", 1)
-		end
-	else
-		-- the levels along the top face: the one to play burns, the keeper last
-		for k = 1, RING_LEVELS + 1 do
-			local t = (k - 1) / RING_LEVELS
-			local x = (t - 0.5) * SLICE_W * 0.6
-			local y = -h * 0.2 + math.sin(t * math.pi) * h * 0.08
-			local keeper = k > RING_LEVELS
-			if k == 1 then
-				kit.piece(sg, "fiamma", x, y - 14, 54)
-			else
-				kit.piece(sg, "brace_spenta", x, y, keeper and 46 or 30)
-			end
-			if keeper then
-				kit.piece(sg, "corona", x, y - 30, 20)
-				kit.text(sg, r[3], x, y + 42, size(16), KC.SAND, "middle", 1)
-			end
+			opens = kit.text(sg, T.ring_opens:format(T.rings[RING_AT][3]), 0, -h * 0.1, size(17), KC.SAND, "middle", 1)
+			gui.set_inherit_alpha(opens, true)
 		end
 	end
-	kit.zone(sg, c.buttons, -SLICE_W * 0.46, -h / 2, SLICE_W * 0.92, h, "girone:" .. i)
-	if from and (from.y ~= at.y or from.k ~= at.k) then
-		gui.set_position(n, vmath.vector3(MAP_X - g.ox, g.oy - from.y, 0))
-		gui.set_scale(n, vmath.vector3(from.k, from.k, 1))
-		gui.animate(n, "position", vmath.vector3(MAP_X - g.ox, g.oy - at.y, 0), gui.EASING_OUTCUBIC, LOOK_TIME)
-		gui.animate(n, "scale", vmath.vector3(at.k, at.k, 1), gui.EASING_OUTCUBIC, LOOK_TIME)
+	kit.zone(sg, c.buttons, -W * 0.46, -h / 2, W * 0.92, h, "girone:" .. i)
+	return { node = holder, scale = 1 / PIC_FACE_W, opens = opens }
+end
+
+-- the Limbo: its own board (menu/limbo_board.lua)
+local function ring_board(c, i)
+	local holder = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(0, 0, 0))
+	gui.set_visible(holder, false)
+	gui.set_parent(holder, c.stack.node)
+	local L = board.new(c, holder, ring_chapter(i), RING_ACCENT[i], NEAR_W / (2 * require("menu.board_pieces").face.rx))
+	-- its name on the wall, like the others
+	local r = T.rings[i]
+	local _, low = board.size(1)
+	local name = kit.text({ node = holder, ox = 0, oy = 0 }, T.ring_name:format(r[1], r[2]), 0, 0, 30, RING_ACCENT[i], "middle", 1.5)
+	gui.set_inherit_alpha(name, true)
+	gui.set_outline(name, vmath.vector4(0.04, 0.03, 0.04, 1))
+	return { node = holder, scale = 1 / (2 * require("menu.board_pieces").face.rx), board = L, name = name, low = low }
+end
+
+-- every slice where the scroll puts it, the nearest one over the others
+local function place(c)
+	local order = {}
+	for i, s in ipairs(c.slices) do
+		local y, w, e, a = spot(i, c.p)
+		local k = w * s.scale
+		gui.set_position(s.node, vmath.vector3(MAP_X - c.stack.ox, c.stack.oy - y, 0))
+		gui.set_scale(s.node, vmath.vector3(k, k, 1))
+		gui.set_color(s.node, vmath.vector4(1, 1, 1, a))
+		gui.set_enabled(s.node, a > 0.01 and y < 900)
+		-- (what opens it: only near the front, not peeking under the one in front)
+		if s.opens then gui.set_color(s.opens, vmath.vector4(KC.SAND.x, KC.SAND.y, KC.SAND.z, smooth((e - 0.3) / 0.4))) end
+		if s.board then
+			board.set(s.board, e)
+			-- (in the middle of the wall, at the front)
+			local top, low = board.size(0.3 + 0.7 * e)
+			gui.set_position(s.name, vmath.vector3(0, -(top + low) / 2 + 4, 0))
+		end
+		order[#order + 1] = { s = s, d = math.abs(i - c.p), i = i }
 	end
-	return n
+	table.sort(order, function(a, b)
+		if a.d ~= b.d then return a.d > b.d end
+		return a.i < b.i
+	end)
+	for k = 2, #order do gui.move_above(order[k].s.node, order[k - 1].s.node) end
 end
 
 -- a small block of the left column: a small label in its color and its lines
@@ -364,17 +412,12 @@ end
 local function build_map(c)
 	local g = c.kg
 	local look = math.max(1, math.min(LAST, c.scelta.look or RING_AT))
-	local from = c.look_from or look
-	c.scelta.look, c.look_from = look, nil
+	c.scelta.look = look
+	c.p = c.p or look
+	c.target = c.target or look
 	local r = T.rings[look]
 	-- the circle looked at gives the screen its name and its color
 	c.head = kit.header(c.buttons, r[2], RING_ACCENT[look], "indietro", common.home)
-	local at, was = layout(look), layout(from)
-	-- from the bottom up: each slice covers the back of the one under it; the
-	-- one looked at over its neighbours
-	-- (made last, not moved up afterwards: a child sent to the top with
-	-- gui.move_above(node, nil) is no longer deleted with its parent, and the
-	-- slice stayed on the home; Sergio, 12 Nov)
 	-- the stack never goes under the thread (Sergio, 15 Nov): its slices are
 	-- cut there, the lower ones go on out of sight
 	local top = -720
@@ -383,10 +426,11 @@ local function build_map(c)
 	gui.set_clipping_visible(clip, false)
 	gui.set_parent(clip, g.node)
 	c.stack = { node = clip, ox = 640, oy = (kit.THREAD + top) / 2 }
-	for i = LAST, 1, -1 do
-		if i ~= look then slice(c, i, at[i], was[i]) end
+	c.slices = {}
+	for i = 1, LAST do
+		c.slices[i] = (RING_CHAPTER[i] and i <= RING_AT) and ring_board(c, i) or slice(c, i)
 	end
-	slice(c, look, at[look], was[look])
+	place(c)
 	-- under the last one: Favilla in the ice, the plate of the kidnapping (Sergio, 11 Nov)
 	if look == LAST then
 		local tex, size = ill.story(PRISON)
@@ -395,7 +439,7 @@ local function build_map(c)
 			c.prison = true
 			kit.card_picture(k, tex, 168, size.w / size.h, 1)
 		end
-		kit.pop(k.node, from == look and 0.15 or LOOK_TIME)
+		kit.pop(k.node, 0.15)
 	end
 	-- on the left, under the name: where it is, its hazard, its keeper
 	local tl = c.head.top_left
@@ -408,7 +452,7 @@ local function build_map(c)
 	-- more (Sergio, 17 Nov); side by side, or, in the queue, one over the other
 	-- before the pill
 	local stacked = kit.in_queue
-	for i, cap in ipairs({ payload.CAPITOLI[1], payload.CAPITOLI[2] }) do
+	for i, cap in ipairs(tab_chapters()) do
 		local name = cap == payload.CAPITOLI[1] and T.cortile or kit.upper(cap.titolo)
 		local x = stacked and 168 or 168 + (i - 1) * (CHAPTER_W + 12)
 		local y, tall = stacked and 620 + (i - 1) * 46 or 640, stacked and 42 or 52
@@ -426,18 +470,29 @@ local function build_map(c)
 	gui.move_above(c.low.node, c.radice)
 	-- the rail, on the right: the nine circles at a glance, each one a way there
 	local tr = c.head.top_right
-	local top, step = 128, 54
+	local rail, step = 128, 54
 	for i = 1, LAST do
-		local y = top + (i - 1) * step
+		local y = rail + (i - 1) * step
 		local closed = i > RING_AT
 		kit.text(tr, T.rings[i][1], 1186, y + 7, i == look and 22 or 17, i == look and KC.SAND or closed and KC.MUTE or RING_ACCENT[i], "end", 1)
 		local mark = kit.piece(tr, closed and "lucchetto" or "brace", 1224, y, i == look and 46 or 34)
 		if closed and i ~= look then gui.set_color(mark, vmath.vector4(0.6, 0.6, 0.68, 1)) end
 		kit.zone(tr, c.buttons, 1120, y - step / 2, 160, step, "girone:" .. i)
 	end
+	-- GIOCA: on the Limbo the level where the pawns stand
 	c.play = nil
-	c.action = kit.action(c.right, common.play, 930, 572, 270, 84, { icon = "az_gioca", size = 54, sub = T.coming_sub:format(T.rings[RING_AT][2]), off = true })
-	kit.button(c.buttons, c.action, "gioca", { main = true, spento = true })
+	local sub, off = T.coming_sub:format(T.rings[RING_AT][2]), true
+	local l, place_name = nil, nil
+	if look == RING_AT and c.board then l, place_name = board.play(c) end
+	if l then
+		c.play, sub, off = l.id, kit.upper(l.titolo), false
+		local x, y = board.screen_of(c.scelta.tavola, MAP_X, MAP_Y, NEAR_W)
+		c.from[l.id] = { x = x, y = 720 - y + gui.get_position(c.radice).y, w = 120, h = 68 }
+	elseif place_name then
+		sub = ("%s · %s"):format(place_name, T.board_coming)
+	end
+	c.action = kit.action(c.right, common.play, 930, 572, 270, 84, { icon = "az_gioca", size = 54, sub = sub, off = off })
+	kit.button(c.buttons, c.action, "gioca", { main = true, spento = off })
 end
 
 -- the card miniatures of the chapter shown, given back to the GPU
@@ -457,6 +512,8 @@ local function build(c)
 	c.buttons = {}
 	c.from = {}
 	c.next_id = nil
+	c.board = nil
+	c.dirty = nil
 	c.right = kit.anchor(1280, 720, gui.ANCHOR_RIGHT, gui.ANCHOR_BOTTOM)
 	c.low = kit.anchor(0, 720, gui.ANCHOR_LEFT, gui.ANCHOR_BOTTOM)
 	c.radice = ui.root()
@@ -478,12 +535,13 @@ local function build(c)
 	-- bottom left, the chapters as tabs on their rail
 	c.head = kit.header(c.buttons, common.campaign, KC.HOT, map and "mappa" or "indietro", map and T.rings_back or common.home)
 	local chosen, active = nil, 1
-	for i, cap in ipairs(payload.CAPITOLI) do
+	local chapters = tab_chapters()
+	for i, cap in ipairs(chapters) do
 		if c.scelta.chapter == cap.id then chosen, active = cap, i end
 	end
-	chosen = chosen or payload.CAPITOLI[1]
+	chosen = chosen or chapters[1]
 	local tabs = {}
-	for i, cap in ipairs(payload.CAPITOLI) do
+	for i, cap in ipairs(chapters) do
 		tabs[i] = { kit.upper(cap.titolo), "capitolo:" .. cap.id }
 	end
 	local tabs_end = kit.tabs(g, c.buttons, 440, 104, tabs, active, KC.HOT)
@@ -492,17 +550,18 @@ local function build(c)
 		local p = kit.secondary(g, TS.read_again, tabs_end + 40, 102, 210, 52, { icon = "az_rileggi" })
 		kit.button(c.buttons, p, "storia")
 	end
-	guide(c, chosen)
 	local act = { off = true }
 	if is_opened(c, chosen) then
+		guide(c, chosen)
 		card_list(c, chosen)
 		-- the one action: the next mission to do (all done: the final again)
 		local list = chosen.missioni
 		local id = c.next_id or list[#list].id
 		local name = ""
 		for _, l in ipairs(list) do if l.id == id then name = kit.upper(l.titolo) end end
-		act = { id = id, sub = c.next_id and T.play_new:format(name) or T.replay_final }
+		act = { id = id, sub = c.next_id and { T.play_new:format(name), name } or T.replay_final }
 	else
+		guide(c, chosen)
 		local prev
 		for _, cp in ipairs(payload.CAPITOLI) do
 			if cp == chosen then break end
@@ -524,11 +583,11 @@ local function build(c)
 	kit.button(c.buttons, c.action, "gioca", { main = true, spento = act.off })
 end
 
-function M.new(choice, stars, story, records)
-	local c = { scelta = choice, stelle = stars or {}, storia = story, records = records or {} }
+function M.new(choice, stars, story, records, secrets)
+	local c = { scelta = choice, stelle = stars or {}, storia = story, records = records or {}, segreti = secrets or {} }
 	-- the first time, the last chapter opened
 	if not choice.chapter then
-		for _, cap in ipairs(payload.CAPITOLI) do
+		for _, cap in ipairs(tab_chapters()) do
 			if is_opened(c, cap) then choice.chapter = cap.id end
 		end
 	end
@@ -538,18 +597,59 @@ function M.new(choice, stars, story, records)
 	return c
 end
 
-function M.on_input(c, action_id, action)
-	-- on the map a drag up or down moves the camera one ring
+-- The screen is made again (the pawns arrived, the stack settled on another circle)
+-- only here, and only while it stays: not while it is leaving (back, the story, a
+-- mission's postcard over it: made again, it would pop up over the home sliding in or
+-- over the postcard), and not under a finger (the button it is pressing would go, and
+-- with it the tap: Sergio, 30 Nov, back pressed as the pawns arrive did nothing)
+local function can_build(c)
+	return not c.leaving and not c.drag and not c.buttons.held_down
+end
+
+-- on the map the stack follows the finger up and down and, let go, settles on
+-- the nearest circle; once there, that circle is the one looked at
+function M.update(c, dt)
+	if c.dirty and can_build(c) then return build(c) end
+	if not c.on_map or c.drag or not c.target then return end
+	local d = c.target - c.p
+	if math.abs(d) < 0.002 then
+		if c.p ~= c.target then
+			c.p = c.target
+			place(c)
+		end
+		if c.target ~= c.scelta.look and can_build(c) then
+			c.scelta.look = c.target
+			build(c)
+		end
+		return
+	end
+	c.p = c.p + d * math.min(1, dt * 10)
+	place(c)
+end
+
+-- still moving on the map: the pawns walking, the stack going to another circle
+local function moving(c)
+	return c.on_map and ((c.board and c.board.walking) or (c.target and c.target ~= c.scelta.look))
+end
+
+local function handle(c, action_id, action)
 	if action_id == ui.TOUCH and c.on_map then
 		if action.pressed then
-			c.drag_y = action.y
-		elseif action.released and c.drag_y then
-			local dy = action.y - c.drag_y
-			c.drag_y = nil
-			local look = c.scelta.look + (dy > DRAG and 1 or dy < -DRAG and -1 or 0)
-			if look ~= c.scelta.look and look >= 1 and look <= LAST then
-				c.look_from, c.scelta.look = c.scelta.look, look
-				build(c)
+			c.drag = { y0 = action.y, p0 = c.p, moved = false }
+		elseif c.drag and not action.released then
+			local dy = action.y - c.drag.y0
+			if c.drag.moved or math.abs(dy) > STILL then
+				c.drag.moved = true
+				c.p = math.max(1, math.min(LAST, c.drag.p0 + dy / DRAG))
+				place(c)
+			end
+		elseif action.released and c.drag then
+			local moved = c.drag.moved
+			c.drag = nil
+			if moved then
+				c.target = math.max(1, math.min(LAST, math.floor(c.p + 0.5)))
+				-- (the button under the finger goes back up, and is not pressed)
+				ui.touch(c.buttons, action_id, action)
 				return nil
 			end
 		end
@@ -558,21 +658,32 @@ function M.on_input(c, action_id, action)
 	if not ui_action then return nil end
 	if ui_action == "indietro" or ui_action == "storia" then return ui_action end
 	local kind, value = ui_action:match("^(%a+):(.*)$")
-	if ui_action == "gioca" then return c.play and { missione = c.play, da = c.from[c.play] } or nil end
+	-- (GIOCA while moving would play the level being left)
+	if ui_action == "gioca" then return c.play and not moving(c) and { missione = c.play, da = c.from[c.play] } or nil end
 	if kind == "missione" then return { missione = value, da = c.from[value] } end
+	if kind == "luogo" then return board.touch(c, value) end
+	if kind == "girone" then
+		-- another circle calls the stack there
+		c.target = tonumber(value)
+		return nil
+	end
 	if ui_action == "mappa" then
 		c.scelta.view = nil
-	elseif kind == "girone" then
-		-- another circle calls the stack there (its levels are still to come)
-		local i = tonumber(value)
-		if i == c.scelta.look then return nil end
-		c.look_from, c.scelta.look = c.scelta.look, i
 	else
 		c.scelta.chapter = value
 		if funnel_on(c) then c.scelta.view = "board" end
 	end
 	build(c)
 	return nil
+end
+
+-- what the screen answers (back, the story, a mission) makes it leave; reached
+-- again by a touch (INDIETRO on the postcard), it stays
+function M.on_input(c, action_id, action)
+	c.leaving = nil
+	local out = handle(c, action_id, action)
+	c.leaving = out ~= nil
+	return out
 end
 
 function M.destroy(c)

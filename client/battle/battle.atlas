@@ -29,6 +29,9 @@ images {
   image: "/assets/fx/bagliore.png"
 }
 images {
+  image: "/assets/fx/chiave.png"
+}
+images {
   image: "/assets/fx/cura_anello.png"
 }
 images {
@@ -75,6 +78,12 @@ images {
 }
 images {
   image: "/assets/fx/fx_vento.png"
+}
+images {
+  image: "/assets/fx/leva_manico.png"
+}
+images {
+  image: "/assets/fx/leva_piastra.png"
 }
 margin: 0
 extrude_borders: 2

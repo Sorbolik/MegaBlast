@@ -394,6 +394,10 @@ local remember
 local function usable(b)
 	return not b.spento and gui.is_enabled(b.nodo, true)
 end
+-- (b.no_light: only a tap, never the controller's light: the page around the cards)
+local function lightable(b)
+	return usable(b) and not b.no_light
+end
 
 -- A button with its own lighter drawing (ui/kit.lua, the slabs: Sergio, 23 Nov, «all'hover
 -- cambino sfumatura di colore») shows it while the controller's light or the mouse is on it
@@ -434,7 +438,7 @@ local ANGLE = { indietro = true, rotellina = true, impostazioni = true }
 local function first(list_of)
 	local main, another, angle_deg
 	for _, b in ipairs(list_of) do
-		if usable(b) then
+		if lightable(b) then
 			if remember and b.ui_action == remember then return b end
 			-- (b.luce is the Core, which only main ones have)
 			if ANGLE[b.ui_action] then angle_deg = angle_deg or b
@@ -448,7 +452,7 @@ end
 local DIR_NODE = { su = { 0, 1 }, giu = { 0, -1 }, sinistra = { -1, 0 }, destra = { 1, 0 } }
 function M.navigate(list_of, toward)
 	local b = list_of.luce
-	if not (b and usable(b)) then
+	if not (b and lightable(b)) then
 		M.light(list_of, first(list_of))
 		return
 	end
@@ -456,7 +460,7 @@ function M.navigate(list_of, toward)
 	local p = gui.get_screen_position(b.nodo)
 	local better, cost
 	for _, o in ipairs(list_of) do
-		if o ~= b and usable(o) then
+		if o ~= b and lightable(o) then
 			local q = gui.get_screen_position(o.nodo)
 			local dx, dy = q.x - p.x, q.y - p.y
 			local forward = dx * d[1] + dy * d[2]

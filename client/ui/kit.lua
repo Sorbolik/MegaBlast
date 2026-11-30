@@ -200,13 +200,13 @@ end
 
 -- A drawn plate in nine parts (the powers of the Sigilli, WB-062: name
 -- "bivio_piastra_acceso" ...) filling the Figma box x..x+w, y..y+h; the corners
--- at most a third of the height. Returns { node, g } like a card
-function M.drawn_plate(g, name, x, y, w, h)
+-- at most a third of the height, or c wide (the frames of the piece cards draw
+-- theirs as big as the card asks). Returns { node, g, parts } like a card
+function M.drawn_plate(g, name, x, y, w, h, c)
 	local cx, cy = x + w / 2, y + h / 2
 	local n = empty(cx - g.ox, g.oy - cy, w, h, g.node)
-	local c = math.min(P[name].c, h * 0.34)
-	nine(n, name, w, h, c)
-	return { node = n, g = { node = n, ox = cx, oy = cy }, x = x, y = y, w = w, h = h }
+	local parts = nine(n, name, w, h, c or math.min(P[name].c, h * 0.34))
+	return { node = n, g = { node = n, ox = cx, oy = cy }, x = x, y = y, w = w, h = h, parts = parts }
 end
 
 -- A whole piece h tall centered at (x, y) of parent
@@ -745,10 +745,22 @@ function M.secondary(g, label, x, y, w, h, opt)
 	p.set_label(label)
 	p.label = lt
 	if opt.sub then
-		local st = M.text(f, opt.sub, tx, base + sub_gap + M.CAP * 16, 16, opt.off and with_alpha(C.MUTE, 0.7) or opt.sub_color or (opt.main and C.HOT or C.MUTE), align, 0.5)
+		local first = type(opt.sub) == "table" and opt.sub[1] or opt.sub
+		local st = M.text(f, first, tx, base + sub_gap + M.CAP * 16, 16, opt.off and with_alpha(C.MUTE, 0.7) or opt.sub_color or (opt.main and C.HOT or C.MUTE), align, 0.5)
 		local sub_full = gui.get_scale(st)
-		-- another short line (the home's doors: what is new there)
+		-- another short line (the home's doors: what is new there). t can be a list, longest
+		-- first: the first that fits at full size, so it never shrinks under MIN_TEXT when a
+		-- shorter version says enough (the campaign's «<MISSIONE> · NUOVA», 26 Nov)
 		p.set_sub = function(t)
+			if type(t) == "table" then
+				local pick = t[#t]
+				for _, v in ipairs(t) do
+					gui.set_text(st, v)
+					gui.set_scale(st, sub_full)
+					if M.width(st) <= room_w then pick = v break end
+				end
+				t = pick
+			end
 			gui.set_text(st, t)
 			gui.set_scale(st, sub_full)
 			if M.width(st) > room_w then gui.set_scale(st, sub_full * (room_w / M.width(st))); M.check_small(st) end
@@ -979,6 +991,29 @@ function M.choice(g, list_of, x, y, label, opts, active, w, off)
 			gui.move_below(glow, t)
 		end
 		if not off then M.zone(g, list_of, ox - 12, y - 4, w, h + 8, o[2]) end
+	end
+end
+
+-- SWITCH: two ways of doing the same thing (Sergio, 27 Nov: POTENZIA's Scaglie or
+-- fragments), a dark track cut in half with the chosen half in the main button's red-hot
+-- iron (tools/grafica/fucina.py, interruttore_sx/_dx: 300 x 46, fixed). (x, y) its top left;
+-- opts: { { label, ui_action, icon }, { ... } }, active 1 or 2
+M.SWITCH_W, M.SWITCH_H = 300, 46
+function M.switch(g, list_of, x, y, opts, active)
+	local W, H = M.SWITCH_W, M.SWITCH_H
+	M.piece(g, active == 1 and "interruttore_sx" or "interruttore_dx", x + W / 2, y + (H + 3) / 2, H + 3)
+	for i, o in ipairs(opts) do
+		local on = i == active
+		local hx = x + (i - 1) * W / 2
+		local t = M.text(g, o[1], 0, y + H / 2 + 16 * M.CAP / 2 + 1, 16, on and C.SAND or C.MUTE, "start", 0.5)
+		local iw, gap = o[3] and 24 or 0, o[3] and 5 or 0
+		-- icon and word in the middle of their half, never closer than 14 to its edges
+		local room = W / 2 - 28 - iw - gap
+		if M.width(t) > room then gui.set_scale(t, gui.get_scale(t) * (room / M.width(t))); M.check_small(t) end
+		local left = hx + (W / 2 - (iw + gap + M.width(t))) / 2
+		if o[3] then M.piece(g, o[3], left + iw / 2, y + H / 2, iw) end
+		gui.set_position(t, vec(left + iw + gap - g.ox, gui.get_position(t).y))
+		if not on then M.zone(g, list_of, hx, y, W / 2, H, o[2]) end
 	end
 end
 

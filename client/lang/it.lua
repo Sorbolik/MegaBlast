@@ -22,7 +22,6 @@ return {
 		stick_side = { dx = "di destra", sx = "di sinistra" },
 		bot = "BOT",
 		training = "ALLENAMENTO",
-		armory = "ARMERIA",
 		-- the Smith's shop, the home's door that was ARMERIA (18 Nov)
 		shop = "BOTTEGA",
 		stats = "STATISTICHE",
@@ -272,7 +271,7 @@ return {
 		-- (only the ones reached open). The circles are placeholders until their levels are written:
 		-- { numeral, name, keeper, hazard, what it does }
 		rings = {
-			{ "I", "LIMBO", "CARONTE", "GRAVITÀ RIDOTTA", "SALTI E COLPI VOLANO PIÙ LONTANO" },
+			{ "I", "LIMBO", "CARONTE", "LA LEVA", "CHI LA TOCCA CAPOVOLGE LA MAPPA" },
 			{ "II", "LUSSURIA", "MINOSSE", "LA BUFERA", "A FINE GIRO SPOSTA TUTTI DI UN PASSO" },
 			{ "III", "GOLA", "CERBERO", "LA GRANDINE", "CADE DOVE L'OMBRA L'ANNUNCIA" },
 			{ "IV", "AVARIZIA", "PLUTONE", "I MASSI", "ROTOLANO DAI PENDII VERSO IL CENTRO" },
@@ -293,6 +292,14 @@ return {
 		coming_sub = "%s · IN ARRIVO",
 		rings_back = "GIRONI",
 		cortile = "IL CORTILE",
+		-- the Limbo on the map (Sergio, 28-29 Nov, WB-102): the places on its face, walked by the two
+		-- pawns, the shop of the bonus and the two shortcuts
+		board = {
+			porta = "LA PORTA", leva = "LA LEVA", muri = "SETTE MURI", ruscello = "RUSCELLO",
+			spiriti = "SPIRITI MAGNI", caronte = "CARONTE",
+			bottega = "BOTTEGA · BONUS", segreta = "PORTA SEGRETA", guado = "IL GUADO",
+		},
+		board_coming = "IN ARRIVO",
 	},
 
 	-- ui/level_types.lua: what kind of level a mission is (Sergio, 6 Nov), on its
@@ -409,15 +416,18 @@ return {
 			trap_radius = "Raggio trappole", status_turns = "Turni degli effetti", burning_blasts = "Colpi brucianti",
 			blast_push = "Spinta dei colpi",
 		},
+		-- the same, short, for the rows inside the piece cards (they must stay in the card)
+		stats_short = { teleport_ticks = "Teletrasp.", blast_push = "Spinta colpi", fall_damage_mul = "Danno caduta",
+			status_turns = "Turni effetti", trap_radius = "Raggio trappole", burning_blasts = "Colpi brucianti" },
 		yes = "sì",
 		no = "no",
 		seconds = "%.1f s",
-		-- POTENZIA: no piece in the chosen slot
-		nothing_here = "niente qui: prendilo in bottega",
 		-- grade in roman numbers, its name
 		grade = "GRADO %s · %s",
 		level_to = "LIVELLO %d › %d",
 		level_top = "LIVELLO %d · AL MASSIMO",
+		-- POTENZIA: over what the piece does at the next level
+		at_level = "il pezzo al livello %d",
 		-- the signature (how far it is lit: the gems beside it; under it its name and
 		-- what it gives); it is lit with Ossidiana, a grade for each step done
 		sign = "firma",
@@ -431,13 +441,13 @@ return {
 		light_sign = "ACCENDI LA FIRMA",
 		-- the next level paid with the family's fragments (the Smith's orders): what it costs, how many you hold
 		with_fragments = "COI FRAMMENTI", fragments_cost = "Costa %d · ne hai %d", pick_family = "Scegli un pezzo",
+		-- POTENZIA: one +1 LIVELLO, the switch of the coin over it, and its line in fragments
+		pay_scaglie = "SCAGLIE", pay_fragments = "FRAMMENTI",
+		fragments_price = "%d frammenti", fragments_missing = "mancano %d frammenti",
+		fragments_closed = "sblocca le commesse",
 		sign_cost = "%d ossidiana",
 		sign_needs = "dallo scatto %d",
 		sign_top = "al massimo",
-		-- the other pieces of the slot (the slot in uppercase)
-		others = "I TUOI %s",
-		-- the slots in the plural
-		plural = { mask = "ELMI", chest = "CORAZZE", cloak = "MANTELLI", legs = "STIVALI", gloves = "GUANTI" },
 		-- the SHOP
 		yours = "tuo",
 		offers = "OFFERTE DEL FABBRO",
@@ -445,6 +455,9 @@ return {
 		change_in = "cambiano tra %s",
 		day = "PEZZI DEL GIORNO",
 		day_line = "cambiano domani",
+		-- the ware tried on the apprentice
+		trying = "IN PROVA",
+		not_yours = "non è ancora tuo",
 		use_voucher = "USA UN BUONO",
 		you_have = "ne hai %d",
 	},
@@ -599,7 +612,7 @@ return {
 	-- menu/forge_ui.lua: the FORNACE tab of the BOTTEGA (docs/commesse.md "La Fornace")
 	forge = {
 		on_wall = "MURO %d DI %d",
-		filled = "%d su %d pieni",
+		filled = "%d su %d pagati",
 		of_total = "su %s",
 		fragments = "FRAMMENTI",
 		new_wall = "NUOVI FRA",
@@ -607,7 +620,7 @@ return {
 		wall_full_short = "PIENO",
 		rule_walls = "%d muri al giorno: riempi questo e si apre il prossimo.",
 		rule_walls_sub = "Premi x1 · x1,25 · x1,5. Alle 5 di mattina si riparte dal primo.",
-		rule_lucky = "Su questo muro c'è uno stampo che dà il DOPPIO.",
+		rule_lucky = "Su questo muro c'è un calderone che vale il DOPPIO.",
 		melt = "FONDI I FRAMMENTI",
 		pour = "COLA",
 		pour_sub = "%d tiri · costa %d",
@@ -625,20 +638,24 @@ return {
 		lucky_hit = "DOPPIO!",
 		-- the bank shot's prize multiplier: knocks on the moulds, the back wall
 		bank = "DI SPONDA x%s",
-		miss = "NEL SECCHIO",
+		-- a drop that misses: glass in the sand, the Smith pays it
+		miss = "PERLA DI VETRO",
 		hit = "CENTRO!",
 		jackpot = "JACKPOT!",
 		wall_full = "MURO PIENO",
 		knocks = "%d RINTOCCHI!",
 		knocks_medal = "MEDAGLIA: %d RINTOCCHI",
 		medal = "MEDAGLIA: JACKPOT DELLA FORNACE",
-		recap_title = "LA COLATA",
-		recap_scaglie = "Scaglie",
+		recap_title = "SUL BANCONE",
+		recap_scaglie = "Scaglie dei calderoni",
+		recap_beads = "Perle di vetro (%d)",
 		recap_fragments = "Frammenti %s",
 		recap_bonus = "3 su 3: un tiro in più",
 		recap_jackpot = "Jackpot del muro pieno",
 		recap_again = "COLA ANCORA",
-		recap_close = "CHIUDI",
+		recap_close = "INCASSA",
+		recap_done = "CHIUDI",
+		paid = "+%s INCASSATE",
 		melt_title = "FONDI I FRAMMENTI",
 		melt_pick = "Scegli la famiglia da fondere",
 		melt_scaglie = "IN SCAGLIE",
@@ -647,6 +664,14 @@ return {
 		melt_family = "IN UN'ALTRA FAMIGLIA",
 		melt_four = "FONDINE %d",
 		melt_four_sub = "ne fai %d",
+		-- the banker's lines (Sergio, 26 Nov: we are stealing his loot): one at random, over the head
+		say_idle = { "Giù le mani dal mio oro!", "Ti tengo d'occhio, ladruncolo", "Quei calderoni sono miei!", "Guardie! Al ladro!",
+			"Non ci provare nemmeno", "Quell'oro è la dote di mia figlia!", "Il Fabbro ti manda a rubare, eh?", "Conto i lingotti ogni sera, sai?" },
+		say_hit = { "Il mio lingotto!", "Al ladro! Al ladro!", "Ridammelo subito!", "Il mio stemma!", "Me la paghi, apprendista!", "Rovinato!" },
+		say_near = { "Ah, mancata!", "Per un pelo, ladro!", "Uff, che spavento", "Il mio oro è al sicuro" },
+		say_miss = { "Ah ah, solo vetro!", "Tienti le tue perline", "Tutto nella sabbia!", "Non sai nemmeno rubare!" },
+		say_pay = { "Il mio bottino...", "Mi stai spolpando!", "Lascia almeno gli spiccioli!", "Tornerò a riprendermelo" },
+		say_jackpot = { "BANCAROTTA!", "Mi hai ripulito tutto!", "Sono rovinato!" },
 	},
 
 	pieces = {
@@ -656,7 +681,7 @@ return {
 		proof_first = "prima la prova",
 		-- (not POTENZIA: that is the tab already, Sergio 15 Nov)
 		upgrade = "+1 LIVELLO",
-		-- in the ZAINO: opens the piece's card, with +1 LIVELLO
+		-- in the ZAINO: the title of the window of a piece held (menu/bench.lua)
 		upgrade_here = "POTENZIA",
 		missing = "mancano %s",
 		-- without the network the Armeria can be looked at, not used (the server keeps the progress)
@@ -665,8 +690,6 @@ return {
 		in_wardrobe = "ce l'hai già",
 		buy = "COMPRA",
 		price_only = "%s SCAGLIE",
-		-- the price of +1 LIVELLO, beside it: what it buys
-		price_for = "per il livello %d",
 		step_title = "SCATTO!",
 		-- the grade in roman numbers, its name
 		step_grade = "GRADO %s · %s",
@@ -754,8 +777,6 @@ return {
 		back_to_pieces = "TORNA AI PEZZI",
 		-- a loadout still closed: from which level
 		loadout_locked = "DAL LIV %d",
-		-- the band at the bottom of the slot of a piece you wear
-		worn = "INDOSSATO",
 	},
 
 	-- menu/backpack.lua: the ZAINO (from the apprentice), INVENTARIO and SIGILLI
@@ -767,11 +788,13 @@ return {
 		seal_loadout = "ASSETTO SIGILLI",
 		all = "TUTTI",
 		nothing = "nessun pezzo qui: li trovi in armeria",
-		-- under the piece chosen: level, grade and what it does
-		piece_line = "liv %d · grado %s %s",
 		wear = "INDOSSA",
-		-- under POTENZIA: the level now and the next one
-		up_line = "liv %d › %d",
+		-- the piece being tried on the devil, not worn yet
+		trying = "IN PROVA",
+		trying_line = "non ancora indossato",
+		-- the footer of the INVENTARIO
+		hint_try = "Tocca un pezzo per provarlo addosso",
+		hint_twice = "toccalo due volte per potenziarlo",
 		-- the Sigilli: the points still to spend (a flame each) and those used
 		free = "PUNTI LIBERI",
 		used = "%d / %d USATI",
@@ -1018,6 +1041,11 @@ return {
 			abbatte = { "Un altro per la fornace!", "Forgiato!" },
 			muore = { "La Forgia non si spegne...", "Tornerò più duro!" },
 		},
+		-- the Fabbro at your side in the Limbo: only a line when someone flies off with the flip
+		fabbro_limbo = {
+			vola = { "Volato via!", "Ciao ciao, anima!", "Che gravità di situazione!", "Sottosopra e fuori!",
+				"Buon viaggio!", "Il Limbo non perdona!" },
+		},
 		},
 	},
 
@@ -1194,6 +1222,8 @@ return {
 		boulders = "Rotolano i massi!",
 		water = "L'acqua sale!",
 		tombs = "Le tombe cambiano!",
+		flip = "Sottosopra!",
+		flip_by = "LEVA!",
 		fire_rain = "Piove fuoco!",
 		bridge_shaking = "Un ponte trema: corri!",
 		collapse = "Il ponte crolla!",

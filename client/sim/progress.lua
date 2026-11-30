@@ -123,14 +123,14 @@ function DO.partita(p, a, today)
 	return gain
 end
 
--- a campaign mission done: its stars, the points made and, for a battle, its
--- stats (conta)
+-- a campaign mission done: its stars, the points made, its secret (segreto: Limbo level 2,
+-- missions.secret) and, for a battle, its stats (conta)
 function DO.missione(p, a)
 	if not LEVELS[a.id] or type(a.stars) ~= "table" then return nil, "missione" end
 	local stars = { a.stars[1] == true, a.stars[2] == true, a.stars[3] == true }
 	local made = type(a.made) == "number" and math.max(0, math.min(1e6, math.floor(a.made))) or nil
 	local chapters = wallet.chapters_done(p, campaign.CAPITOLI)
-	local gain = profile.mission(p, a.id, stars, made)
+	local gain = profile.mission(p, a.id, stars, made, a.segreto == true)
 	local c = clean_tally(a.conta)
 	if c then profile.add_stats(p, c) end
 	gain.coins = mission_coins(p, gain, chapters)

@@ -1,0 +1,27 @@
+# Il livello 2 del Limbo, "Sottosopra" (Sergio, 29 nov): un duello normale col draft. Nella nicchia
+# sotto l'arco in mezzo alla mappa c'è la chiave: a mappa dritta è in alto (non ci si arriva), a mappa
+# capovolta si gira con la mappa e ci si entra. Nessuno dice niente.
+imposta prova_missione sottosopra
+imposta zoom 3
+imposta prova_leva 14
+aspetta 2
+tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
+aspetta_stato modo=scelta 10
+aspetta 0.5
+tocca 640 360                       # alle armi
+aspetta 0.4
+tocca 815 410                       # primaria
+aspetta 0.3
+tocca 559 410                       # secondaria
+aspetta 0.3
+tocca_bordo 175 52 basso destra      # GIOCA
+aspetta_stato modo=local 12
+aspetta 3
+foto 01_apertura
+tocca 905 292                       # VAI
+aspetta 1
+foto 02_chiave_dritta
+cammina destra 560 6
+aspetta_evento flip 6
+aspetta 2
+foto 03_chiave_capovolta

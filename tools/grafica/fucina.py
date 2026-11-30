@@ -440,6 +440,8 @@ def fai_secondario():
     # incontri cosi' male in punta, e che sia ben definito il <»): un pezzo solo, la punta
     # unita ad angolo vivo, i capi tondi, niente contorno
     fai_freccina()
+    fai_croce()
+    fai_interruttore()
 
 
 def lastra(nome, h, ferro, luce):
@@ -516,6 +518,7 @@ def fai_porte():
         intero("porta_icona_" + porta, pezzo, 280)
     fai_azioni()
     fai_card_filo()
+    fai_cornice_pezzo()
     fai_filo_corto()
 
 
@@ -584,6 +587,45 @@ def fai_card_filo():
         nove(nome, np.asarray(im), L, C / L)
 
 
+def fai_cornice_pezzo():
+    """La card dei pezzi (Sergio, 27 nov, scopo 6 di docs/ui-catalogo.md): una cornice d'inchiostro
+    con dentro una fascia bianca, che il gioco tinge col colore del posto (gear_ui.TINT), e il
+    fondo scuro a parte. Quattro pezzi in nove parti, angoli 48 su 192 (il gioco li disegna a
+    circa 22): il fondo, la cornice (fascia bianca fra due inchiostri, dentro vuota), la luce
+    (solo la fascia, per la luce che passa: battle/flash.fp) e l'anello sottile della linea
+    d'oro dei pezzi indossati. Colori pieni, niente aloni, come il Ferro liscio."""
+    S, L, C = 4, 192, 48
+    INK = (0x0B, 0x08, 0x0D, 255)
+    R, A, B = 30, 6.5, 21.5          # il raggio fuori, dove comincia e finisce la fascia
+
+    def rr(d, i, r, **kw):
+        d.rounded_rectangle((i * S, i * S, (L - i) * S - 1, (L - i) * S - 1), max(1, r) * S, **kw)
+
+    def giu(im):
+        return np.asarray(im.resize((L, L), Image.LANCZOS))
+
+    im = Image.new("RGBA", (L * S, L * S), (0, 0, 0, 0))
+    rr(ImageDraw.Draw(im), 0, R, fill=(0x14, 0x0F, 0x18, 255))
+    nove("cornice_pezzo_fondo", giu(im), L, C / L)
+
+    def anello(da, a, colore):
+        im = Image.new("RGBA", (L * S, L * S), (0, 0, 0, 0))
+        rr(ImageDraw.Draw(im), da, R - da, fill=colore)
+        buco = Image.new("L", (L * S, L * S), 0)
+        rr(ImageDraw.Draw(buco), a, max(2, R - a), fill=255)
+        im.putalpha(ImageChops.subtract(im.getchannel("A"), buco))
+        return im
+
+    cornice = anello(0, B + 4.5, INK)
+    cornice.alpha_composite(anello(A, B, (255, 255, 255, 255)))
+    nove("cornice_pezzo", giu(cornice), L, C / L)
+    nove("cornice_pezzo_luce", giu(anello(A, B, (255, 255, 255, 255))), L, C / L)
+
+    im = Image.new("RGBA", (L * S, L * S), (0, 0, 0, 0))
+    rr(ImageDraw.Draw(im), 4, 12, outline=(255, 255, 255, 255), width=round(4.4 * S))
+    nove("anello_oro", giu(im), L, C / L)
+
+
 def fai_filo_corto():
     """Le etichette e i filtri (Sergio, 23 nov, scopo 7 di docs/ui-catalogo.md): un filo
     sottile intorno alla parola, sul fondo scuro della card minimale, al posto delle
@@ -622,6 +664,85 @@ def fai_freccina():
         d.ellipse(((cx - h) * S, (cy - h) * S, (cx + h) * S, (cy + h) * S), fill=(0xF4, 0xEC, 0xE1, 255))
     intero("freccina", np.asarray(im), 96)
     # (le monete del foglio monete_* non sono piaciute a Sergio: si rifanno con WB-072)
+
+
+def fai_croce():
+    # la X che chiude le finestre (Sergio, 27 nov: «una bella x fatta bene», senza lastra
+    # ma col rilievo dei pulsanti): contorno d'inchiostro spesso, faccia di ferro chiara con
+    # la luce in alto, l'ombra nera sotto come la lastra. croce_premuta: scesa sull'ombra
+    S, W, H = 8, 40, 46             # misure del disegno (la X sta in 40 x 40, 6 sotto per l'ombra)
+
+    def tratti(dy, spess, colore, im):
+        d = ImageDraw.Draw(im)
+        r = spess / 2
+        for (x0, y0), (x1, y1) in (((10, 10), (30, 30)), ((30, 10), (10, 30))):
+            d.line(((x0 * S, (y0 + dy) * S), (x1 * S, (y1 + dy) * S)), fill=colore, width=round(spess * S))
+            for cx, cy in ((x0, y0 + dy), (x1, y1 + dy)):
+                d.ellipse(((cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S), fill=colore)
+
+    def croce(giu):
+        im = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
+        if not giu:
+            tratti(4, 15, (0, 0, 0, 255), im)
+        dy = 3 if giu else 0
+        tratti(dy, 15, (0x0B, 0x08, 0x0D, 255), im)
+        # la faccia: dal bianco caldo in alto al ferro in basso
+        faccia = Image.new("L", im.size, 0)
+        tratti(dy, 8, 255, faccia)
+        y = np.linspace(0, 1, H * S)[:, None]
+        top, mid, bot = np.array([255, 246, 230.]), np.array([227, 216, 198.]), np.array([169, 157, 140.])
+        k = np.clip(((y * H) - (10 + dy - 4)) / 28, 0, 1)[..., None]
+        col = np.where(k < 0.55, top + (mid - top) * (k / 0.55), mid + (bot - mid) * ((k - 0.55) / 0.45))
+        col = np.broadcast_to(col, (H * S, W * S, 3))
+        if giu:
+            col = col * 0.9
+        f = np.dstack([col, np.asarray(faccia)]).astype(np.uint8)
+        im.alpha_composite(Image.fromarray(f, "RGBA"))
+        # il filo di luce sulle due metà in alto
+        luce = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(luce)
+        for a, b in (((11.5, 10.5 + dy), (19, 18 + dy)), ((28.5, 10.5 + dy), (22, 17 + dy))):
+            d.line(((a[0] * S, a[1] * S), (b[0] * S, b[1] * S)), fill=(255, 255, 255, 215), width=round(2.2 * S))
+        im.alpha_composite(luce)
+        return np.asarray(im)
+
+    intero("croce", croce(False), 112)
+    intero("croce_premuta", croce(True), 112)
+
+
+def fai_interruttore():
+    # l'interruttore fra due modi della stessa azione (Sergio, 27 nov: «mi piaceva lo switch
+    # che avevi fatto in anteprima»): una pista scura con contorno d'inchiostro e l'ombra
+    # nera dei pulsanti, divisa a meta'; la meta' scelta nel ferro rovente del principale.
+    # Due pezzi interi, 300 x 46 sullo schermo (+3 d'ombra), al doppio: interruttore_sx
+    # (scelta la sinistra) e interruttore_dx
+    S, W, H, R, B, O = 2, 300, 46, 12, 3, 3
+    INK, FONDO, ACCESO = (0x0B, 0x08, 0x0D, 255), (0x24, 0x1C, 0x2B, 255), (0x6C, 0x2B, 0x19, 255)
+    for lato in ("sx", "dx"):
+        im = Image.new("RGBA", (W * S, (H + O) * S), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle((0, O * S, W * S - 1, (H + O) * S - 1), R * S, fill=(0, 0, 0, 255))
+        d.rounded_rectangle((0, 0, W * S - 1, H * S - 1), R * S, fill=INK)
+        dentro = (B * S, B * S, (W - B) * S - 1, (H - B) * S - 1)
+        d.rounded_rectangle(dentro, (R - B) * S, fill=FONDO)
+        # la meta' scelta: la stessa forma tagliata a meta'
+        mezza = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        ImageDraw.Draw(mezza).rounded_rectangle(dentro, (R - B) * S, fill=ACCESO)
+        m = np.asarray(mezza).copy()
+        if lato == "sx":
+            m[:, W * S // 2:] = 0
+        else:
+            m[:, :W * S // 2] = 0
+        im.alpha_composite(Image.fromarray(m, "RGBA"))
+        # il filo di luce in alto sulla meta' accesa, come sulla lastra
+        x0, x1 = (B + 4, W // 2 - 4) if lato == "sx" else (W // 2 + 4, W - B - 4)
+        d = ImageDraw.Draw(im)
+        d.line((x0 * S, (B + 2) * S, x1 * S, (B + 2) * S), fill=(0xA0, 0x4A, 0x2E, 255), width=2 * S)
+        # il taglio in mezzo
+        d.rectangle(((W // 2 - 1.5) * S, 0, (W // 2 + 1.5) * S, H * S - 1), fill=INK)
+        nome = "interruttore_" + lato
+        im.save(os.path.join(OUT, nome + ".png"), optimize=True)
+        MISURE[nome] = im.size
 
 
 def griglia(percorso, per_riga, minimo=1500):
@@ -758,14 +879,9 @@ MENU_INTERI = [
     # il piedistallo dell'apprendista nel cielo del Limbo (WB-090, Sergio 24 nov: la 2B, la
     # roccia coi due sassolini; al posto della grata di WB-050 e dello zainetto di WB-048)
     ("piedistallo", "piedistallo_roccia_2", 399, "WB-090"),
-    # le caselle dei pezzi, dritte (WB-078, Sergio 18 nov: al posto di quelle di WB-044 in
-    # ogni posto): la cornice, la linguetta del tipo in alto a sinistra col suo simbolo,
-    # la fascia INDOSSATO in basso; i simboli rifatti in WB-079 dalle icone dei nostri pezzi
-    ("casella", "cornice", 324, "WB-078"),
-    ("casella_scelta", "cornice_scelta", 324, "WB-078"),
-    ("casella_vuota", "cornice_vuota", 324, "WB-078"),
-    ("linguetta", "linguetta", 112, "WB-078"),
-    ("fascia_indossato", "fascia_indossato", 64, "WB-078"),
+    # i simboli dei tipi dei pezzi (WB-079, dalle icone dei nostri pezzi: i filtri dello
+    # ZAINO); le caselle di WB-078 hanno lasciato il posto alle card dei pezzi (27 nov,
+    # fai_cornice_pezzo)
     ("tipo_elmo", "tipo_elmo", 80, "WB-079"),
     ("tipo_corazza", "tipo_corazza", 80, "WB-079"),
     ("tipo_mantello", "tipo_mantello", 80, "WB-079"),
@@ -773,8 +889,6 @@ MENU_INTERI = [
     ("tipo_guanti", "tipo_guanti", 80, "WB-079"),
     # livelli, segni (WB-044)
     ("chiodo", "chiodo", 40, "WB-044"),
-    ("livello_ferro", "livello_ferro", 80, "WB-044"),
-    ("livello_oro", "livello_oro", 80, "WB-044"),
     ("sconto", "sconto", 64, "WB-044"),
     ("podio_1", "podio_1", 420, "WB-044"),
     ("podio_2", "podio_2", 352, "WB-044"),
@@ -786,9 +900,6 @@ MENU_INTERI = [
     ("ic_torneo", "ic_torneo", 128, "WB-047"),
     ("ic_maglio", "ic_maglio", 140, "WB-047"),
     ("ic_notte", "ic_notte", 108, "WB-047"),
-    ("barrato", "barrato", 34, "WB-047"),
-    # il cartello ARMERIA che scende dal taglio delle schede dello zaino (WB-080)
-    ("cartello_armeria", "cartello_armeria", 180, "WB-080"),
 ]
 # dove si scrive su un pezzo, misurato sul disegno (margini sinistra, alto, destra, basso),
 # quando la misura automatica (spazio) non lo trova

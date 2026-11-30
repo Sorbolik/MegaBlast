@@ -37,7 +37,8 @@
 --
 -- A mission (fields, all data except where stated):
 --   id, titolo, goal_text (the first line, until the first thing is done), highlight
---     (the control the goal_text highlights, as in the lines below)
+--     (the control the goal_text highlights, as in the lines below), disegno (the drawing of
+--     its big vignette when it isn't the highlight's, battle/vignette.lua DRAW: "leva")
 --   lezione = true: a lesson outside the Addestramento (the Fabbro's, in the
 --     Forgia): it plays like the cortile's (time waits, no crates, retries)
 --   tipo: what kind of level it is (corsa, bersagli, duello, squadra, orda,
@@ -125,6 +126,11 @@
 --       battle/characters/favilla/animations.lua) for secondi (default 1.5)
 --   scintilla = { x =, y = }: a spark in the air, taken when your body touches it
 --     over that height there (counter "scintille"): the medal of a full jump
+--   chiave = { x =, y = }: a key on the map (Limbo, level 2, Sergio 29 Nov), taken only passing
+--     over it, walking or jumping: never while on the Rampino's rope, nor until you touch the
+--     ground again after it (the rope can climb through the edge into its niche). On the
+--     lever's maps it turns with the map. Winning with the key and the map upside down at the
+--     end is the level's secret (M.secret): nobody tells the player
 --   nascosti = { 2 }: robots that aren't there (the game wants at least two)
 --   collaudo = { carattere, piano, senza }: how tools/arena/collaudo.lua tests it
 --   righe = { { testo, quando, fino, highlight, stops, subito, mostra, faccia } }:
@@ -201,6 +207,10 @@ local CRATE_ABOVE = 280
 -- the spark is a glow this wide around its point (battle/favilla.lua draws it
 -- the same size): it is taken when your hit circle touches it
 local SPARK_R = 13
+-- the key (l.chiave): how far around its point it is taken (battle/key.lua draws it about this
+-- size); a body moving more than KEY_JUMP in one tick was moved (a flip, the rope's landing):
+-- only where it is now counts, not the way
+local KEY_R, KEY_JUMP = 14, 30
 local RETRY_TEXT = "Ritenta! Con calma, prendi confidenza con i comandi: {mira}"
 
 -- Which weapon someone just used: the attack event -> weapon name
@@ -269,8 +279,8 @@ local function install(l, cap, map)
 	end
 end
 
--- step: where the level is in the campaign that counts (from the Forgia on,
--- 1..campaign.PLANNED_LEVELS); chapter_n: its chapter among those (1 = Forgia)
+-- step: where the level is in the campaign that counts (from the Forgia on);
+-- chapter_n: its chapter among those (1 = Forgia); chapter_i: its place in the chapter
 local step, chapter_n = 0, 0
 for _, cap in ipairs(campaign.CAPITOLI) do
 	if not cap.aspetta then chapter_n = chapter_n + 1 end
@@ -279,44 +289,63 @@ for _, cap in ipairs(campaign.CAPITOLI) do
 		install(l, cap)
 		if not cap.aspetta then
 			step = step + 1
-			l.step, l.chapter_n = step, chapter_n
+			l.step, l.chapter_n, l.chapter_i = step, chapter_n, i
 		end
 		NEXT_ID[l.id] = cap.missioni[i + 1] and cap.missioni[i + 1].id
 	end
 end
 
 -- The campaign is hard (Sergio, 14 Nov): its bots wear the pieces of the
--- chapter's family (themed: each girone its family, in the order of
--- sim/gear.lua), at the level of the campaign's line: from level 1 at the
--- start of the Forgia to the last at the end, as if you had raised one piece.
--- How many pieces grows too, one at the start, the whole family at the end;
--- each bot of the level starts from a different slot, so they wear
--- different pieces. nth: the bot's place among the enemies (1, 2...). Nil
--- in the Cortile (it teaches: fixed stats).
+-- circle's family. Their level is a sawtooth like their grades (Sergio, 29 Nov):
+-- it goes up in each circle towards its keeper and starts a bit higher in the
+-- next (campaign.CIRCLES, at most 20); how many pieces too. Each bot of the
+-- level starts from a different slot, so they wear different pieces. nth: the
+-- bot's place among the enemies (1, 2...). Nil in the Cortile (it teaches:
+-- fixed stats).
+local function circle(l)
+	local c = campaign.CIRCLES
+	return c[math.min(l.chapter_n, #c)]
+end
+
+local function along(range, k)
+	return math.floor(range[1] + (range[2] - range[1]) * k + 0.5)
+end
+
+-- the pieces' level and how many, at level l
 function M.campaign_level(l)
-	local n = math.max(2, campaign.PLANNED_LEVELS)
-	local level = 1 + math.floor((equip.LIVELLO_MAX - 1) * (l.step - 1) / (n - 1) + 0.5)
-	return math.min(equip.LIVELLO_MAX, level), (l.step - 1) / (n - 1)
+	local c = circle(l)
+	local k = math.min(1, ((l.chapter_i or 1) - 1) / math.max(1, c.levels - 1))
+	return math.min(equip.LIVELLO_MAX, along(c.gear, k)), along(c.pieces, k)
 end
 
 function M.bot_gear(l, nth)
 	if not l.step then return nil end
-	local level, share = M.campaign_level(l)
+	local level, count = M.campaign_level(l)
 	local slots = equip.CAMPAIGN_SLOTS
-	local count = math.min(slots, 1 + math.floor((slots - 1) * share + 0.5))
-	local family = equip.SETS[(l.chapter_n - 1) % #equip.SETS + 1].id
+	local family = circle(l).family
 	local gear, levels = {}, {}
-	for k = 0, count - 1 do
+	for k = 0, math.min(slots, count) - 1 do
 		local slot = equip.SLOTS[(l.step + (nth or 1) + k - 2) % slots + 1].id
 		gear[slot], levels[slot] = family, level
 	end
 	return gear, levels
 end
 
--- The stats of the player the campaign expects at level l: one piece
--- upgraded along the same line (Sergio, 14 Nov: "uppato un equip soltanto";
--- the stars are tuned on this player, tools/arena/collaudo.lua). nth: the
--- bots' stats instead (bot_gear). Nil before the Forgia
+-- the allies' kit: always the same (campaign.ALLIES)
+function M.ally_stats()
+	local a = campaign.ALLIES
+	local gear, levels = {}, {}
+	for k = 1, equip.CAMPAIGN_SLOTS do
+		local slot = equip.SLOTS[k].id
+		gear[slot], levels[slot] = a.family, a.level
+	end
+	return loadout.stats(game.base_stats(), { tree = {}, gear = gear }, levels)
+end
+
+-- The stats of the player the campaign expects at level l: one piece of the
+-- circle's family at the bots' level (Sergio, 14 Nov: "uppato un equip
+-- soltanto"; the stars are tuned on this player, tools/arena/collaudo.lua).
+-- nth: the bots' stats instead (bot_gear). Nil before the Forgia
 function M.expected_stats(l, nth)
 	if not l.step then return nil end
 	local gear, levels
@@ -325,7 +354,7 @@ function M.expected_stats(l, nth)
 	else
 		local level = M.campaign_level(l)
 		local slot = equip.SLOTS[(l.step - 1) % equip.CAMPAIGN_SLOTS + 1].id
-		gear, levels = { [slot] = equip.SETS[(l.chapter_n - 1) % #equip.SETS + 1].id }, { [slot] = level }
+		gear, levels = { [slot] = circle(l).family }, { [slot] = level }
 	end
 	return loadout.stats(game.base_stats(), { tree = {}, gear = gear }, levels)
 end
@@ -430,6 +459,10 @@ function M.match(r, seed, picks, help, own)
 		if l.step and q.bot and not q.insegna and i ~= PLAYER and (mine == nil or q.team ~= mine) then
 			nth = nth + 1
 			q.stats = over(M.expected_stats(l, nth), q.stats)
+		elseif l.step and q.bot and not q.insegna and i ~= PLAYER then
+			-- an ally: always the same grade and kit, the silent help doesn't touch it
+			q.bot = campaign.ALLIES.grade
+			q.stats = over(M.ally_stats(), q.stats)
 		end
 		-- Favilla who shows the moves never plays a turn of her own
 		if q.insegna then q.dummy = true end
@@ -529,7 +562,7 @@ function M.prepare(r, g, bots)
 	-- the goal_text until the first thing is done
 	-- (in the lessons it gives way to the hints as soon as you touch the controls)
 	if l.goal_text then
-		r.coda[1] = { testo = l.goal_text, yields = l.aspetta, highlight = l.highlight, apertura = true,
+		r.coda[1] = { testo = l.goal_text, yields = l.aspetta, highlight = l.highlight, disegno = l.disegno, apertura = true,
 			fino = { uno = { { usato = "primaria" }, { usato = "secondaria" }, { usato = "attrezzo" } } } }
 	end
 end
@@ -699,6 +732,8 @@ local function check_event(r, g, e)
 	if r.esito then return end
 	if goal(l, st, g, e) then
 		r.esito = "fatta"
+		-- (how the map was at the end: the key's secret, M.secret)
+		r.upside_down = g.hz ~= nil and g.hz.flip == 1
 		-- the hints aren't needed anymore (there's "Fatta!"); Favilla's «bravo» of the last step instead yes
 		clear_line(r)
 		if l.bravo then show_line(r, { testo = l.bravo, faccia = l.bravo_faccia or "ride" }) end
@@ -792,6 +827,8 @@ function M.event(r, g, e, bots)
 	end
 	if e.type == "damage" and e.amount > 0 and r.shot and e.robot ~= PLAYER then r.shot.preso = true end
 	if e.type == "crate_pick" and e.robot == PLAYER then r.prese[e.weapon] = true end
+	-- (the key: the rope's landing doesn't take it, even in the tick it ends)
+	if e.type == "hook_end" and e.robot == PLAYER then r.key_rope = true end
 	if e.type == "turn" then
 		if e.robot == PLAYER then st.turni = st.turni + 1 else st.bot_turns = st.bot_turns + 1 end
 		st.touched_cmds = {}
@@ -888,7 +925,7 @@ local function attempt_over(r, g)
 	local t = r.shot
 	if not t or r.esito then return end
 	local rb = g.robots[PLAYER]
-	local frozen = not (g.projectile or g:shards_flying() or #g.orbs > 0) and (rb.dead or rb.grounded
+	local frozen = not (g:shots_flying() or g:shards_flying() or #g.orbs > 0) and (rb.dead or rb.grounded
 		and not (rb.hooked or rb.hook_shot or rb.swing or rb.punch or rb.lunge or rb.mallet or rb.recoil or rb.cannon))
 	t.t = frozen and t.t + 1 or 0
 	if t.t < MISS_TICK then return end
@@ -920,7 +957,7 @@ end
 -- Ritenta and go back as you were
 local function hold_still(r, g, p)
 	local rb = g.robots[PLAYER]
-	local flying = g.projectile or g:shards_flying() or #g.orbs > 0
+	local flying = g:shots_flying() or g:shards_flying() or #g.orbs > 0
 	if rb.dead or not rb.grounded or flying then
 		r.stuck_ticks = 0
 		return
@@ -1006,7 +1043,7 @@ local NO_AIM = { parachute = true, shield = true, swap = true }
 
 -- nothing flying and rb still on the ground
 local function settled(g, rb)
-	if g.projectile or g.burst or g:shards_flying() or #g.orbs > 0 then return false end
+	if g:shots_flying() or g.burst or g:shards_flying() or #g.orbs > 0 then return false end
 	return rb.dead or rb.grounded and not (rb.hooked or rb.hook_shot or rb.swing or rb.punch
 		or rb.lunge or rb.mallet or rb.recoil or rb.cannon or rb.parachute)
 end
@@ -1168,6 +1205,41 @@ function M.demo(r)
 	return r ~= nil and r.demo ~= nil
 end
 
+-- the key on the map: on the lever's maps the map turns half a circle around its centre
+local function key_at(k, g)
+	if g.hz and g.hz.flip == 1 then return game.WORLD_W - k.x, g.terrain.h * g.terrain.cell - k.y end
+	return k.x, k.y
+end
+
+-- the key is taken passing over it (the hit circle from the last tick to this one), but not on
+-- the Rampino's rope nor until the ground after it
+local function take_key(r, g)
+	local k = r.l.chiave
+	if not k or r.chiave_presa or r.esito then return end
+	local me = g.robots[PLAYER]
+	local cx, cy = me.x, me.y + game.HURT_Y
+	local px, py = r.key_prev_x or cx, r.key_prev_y or cy
+	r.key_prev_x, r.key_prev_y = cx, cy
+	if me.hooked or me.dead then r.key_rope = true end
+	if r.key_rope then
+		if me.grounded and not me.hooked and not me.dead then r.key_rope = nil end
+		return
+	end
+	local dx, dy = cx - px, cy - py
+	local len2 = dx * dx + dy * dy
+	if len2 > KEY_JUMP * KEY_JUMP then px, py, dx, dy, len2 = cx, cy, 0, 0, 0 end
+	local kx, ky = key_at(k, g)
+	local t = 0
+	if len2 > 0 then t = math.max(0, math.min(1, ((kx - px) * dx + (ky - py) * dy) / len2)) end
+	local qx, qy = px + dx * t - kx, py + dy * t - ky
+	local reach = game.HURT_R + KEY_R
+	if qx * qx + qy * qy <= reach * reach then
+		r.chiave_presa = true
+		count(r.st, "chiavi")
+		g:emit({ type = "key", robot = PLAYER })
+	end
+end
+
 function M.tick(r, g)
 	local l, st = r.l, r.st
 	if l.without_time and g.current == PLAYER then without_time(r, g) end
@@ -1196,7 +1268,7 @@ function M.tick(r, g)
 	end
 	-- the cards of weapons that arrive without a crate: when the hit that did the
 	-- step has landed, and a moment later
-	local flying = g.projectile or g.burst or g:shards_flying() or #g.orbs > 0
+	local flying = g:shots_flying() or g.burst or g:shards_flying() or #g.orbs > 0
 	for i, c in ipairs(l.cards or {}) do
 		if not r.opened[i] and (c.dopo == 0 or st.steps_done[c.dopo]) then
 			-- (if nothing is flying, at once)
@@ -1256,6 +1328,7 @@ function M.tick(r, g)
 			g:emit({ type = "spark", robot = PLAYER })
 		end
 	end
+	take_key(r, g)
 	check_event(r, g, nil)
 	demonstrations(r, g)
 	-- Favilla uses what she shows, not only what the step allows
@@ -1333,6 +1406,18 @@ function M.guide(r)
 	f.grounded = h == 0
 	if f.vx ~= 0 then f.facing = f.vx < 0 and -1 or 1 else f.facing = f.facing or 1 end
 	return f
+end
+
+-- Where the key is now (l.chiave, turned with the map), or nil once taken
+function M.key(r, g)
+	local k = r and r.l.chiave
+	if not k or r.chiave_presa then return nil end
+	return key_at(k, g)
+end
+
+-- The level's secret (Sergio, 29 Nov): won with the key and with the map upside down at the end
+function M.secret(r)
+	return r.esito == "fatta" and r.chiave_presa == true and r.upside_down == true
 end
 
 -- The spark still to take (l.scintilla), or nil

@@ -28,6 +28,9 @@ in `controlla.lua`, in questa pagina e nel Copione.
 | `casse`, `cards` | `{ dopo = passo, arma, x }`: dopo quel passo (0: subito) cade la cassa lì, o si apre la carta dell'arma (`give`: e te la dà) |
 | `guida`, `scintilla` | Favilla comparsa nel cortile: da quale passo parte e il suo percorso `{ x, y, t, salto }` (corre mentre giochi); la scintilla della medaglia |
 | `dimostra` | Favilla vera che ti mostra le mosse facendole (sotto) |
+| `disegno` | il disegno della vignetta grande della frase d'apertura (`goal_text`) quando non è quello del suo `highlight` (`client/battle/vignette.lua`, `DRAW`: per esempio `leva`) |
+| `chiave` | una chiave sulla mappa `{ x, y }` (Limbo, livello 2): si prende solo passandoci sopra col corpo, camminando o saltando, mai sulla corda del Rampino né finché non tocchi terra dopo; sulle mappe con la leva gira con la mappa. Chi vince con la chiave e con la mappa sottosopra alla fine trova il segreto del livello (`missions.secret`, salvato nel profilo in `segreti`): nessuno lo dice al giocatore |
+| `regole` | altre opzioni della partita (`game.new`): `crate_every`; sulle mappe `lever` (la borchia dove parte la leva del Limbo) e `spawns` (i punti di partenza `{ x, from }` in ordine di turno, il primo è il tuo; quelli che mancano restano della mappa) |
 | `globi`, `globi_tempo`, `globi_lenti`, `vita`, `punti`, `al_posto`, `secondi`, `al_tempo`, `plans` | regole della partita (vedi l'intestazione di `missions.lua`; `globi_tempo`: i secondi risparmiati diventano globi; `globi_lenti`: nei primi tre turni i globi volano piano, per guardarli) |
 | `stelle`, `medaglia`, `collaudo` | stelle dei gironi (`stelle = { punti = { 120, 200 } }`: la prima è la vittoria, la seconda e la terza i punti fatti dal giocatore), medaglia delle lezioni, come lo prova il bot |
 | `bravo`, `bravo_faccia` | il «bravo» di Favilla quando l'ultimo passo è fatto (faccia: senza, `ride`) |

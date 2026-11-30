@@ -633,6 +633,69 @@ end, frame = function(d, t)
 	end
 end }
 
+-- the lever of the Limbo (sim/hazards.lua): you walk into it, it snaps, the whole map turns half a
+-- turn with you on it, then you hang upright where the map put you (the ring: where you land) and
+-- fall onto what was the ceiling. The real lever (WB-099) at its size in the match.
+local LEVER_PLATE, LEVER_HANDLE, LEVER_EYE = { 45, 45.4 }, { 67.5, 17.0 }, { 6.1, 8.4 }
+local LEVER_X, LEVER_TILT = 60, math.rad(35)
+local SLAB_X, SLAB_Y, SLAB_W, SLAB_H = 34, 26, 130, 10
+local DEVIL_H = 46
+local function art(name, w, h, parent)
+	local n = gui.new_box_node(vec(0, 0), vec(w, h))
+	gui.set_texture(n, "battaglia")
+	gui.play_flipbook(n, name)
+	gui.set_parent(n, parent)
+	return n
+end
+DRAW.leva = { loop = 5, build = function(d)
+	d.world = gui.new_box_node(vec(0, 0), vec(1, 1))
+	gui.set_visible(d.world, false)
+	gui.set_parent(d.world, d.stage)
+	box(0, FLOOR - 6, SW + 80, 12, GROUND, d.world)
+	box(SLAB_X, SLAB_Y, SLAB_W, SLAB_H, STEP, d.world)
+	d.lever = gui.new_box_node(vec(LEVER_X, FLOOR), vec(1, 1))
+	gui.set_visible(d.lever, false)
+	gui.set_parent(d.lever, d.world)
+	d.handle = gui.new_box_node(vec(0, 0), vec(1, 1))
+	gui.set_visible(d.handle, false)
+	gui.set_parent(d.handle, d.lever)
+	local h = art("leva_manico", LEVER_HANDLE[1], LEVER_HANDLE[2], d.handle)
+	at(h, LEVER_HANDLE[1] / 2 - LEVER_EYE[1], LEVER_EYE[2] - LEVER_HANDLE[2] / 2)
+	art("leva_piastra", LEVER_PLATE[1], LEVER_PLATE[2], d.lever)
+	d.ring = ui.ring_node(0, 0, 40, 3, c(1, 0.88, 0.5, 0.95), d.stage)
+	gui.set_size(d.ring, vec(40, 12))
+end, frame = function(d, t)
+	local st = d.st
+	st.facing, st.aim = 1, nil
+	-- the body touches the knob, which leans up and to the left of the plate
+	local stop = LEVER_X - 40
+	local turned = t >= 2.2
+	-- the devil turns with the map, then hangs upright where the map put it (game.lua mirror)
+	local parent = turned and d.stage or d.world
+	if d.on ~= parent then
+		gui.set_parent(d.s.root, parent)
+		d.on = parent
+	end
+	local tilt = t < 1.3 and LEVER_TILT or -LEVER_TILT
+	gui.set_rotation(d.handle, vmath.vector3(0, 0, 90 + math.deg(tilt)))
+	gui.set_rotation(d.world, vmath.vector3(0, 0, 180 * ease((t - 1.5) / 0.7)))
+	shown(d.ring, turned and t < 2.7)
+	local land = -SLAB_Y + SLAB_H / 2
+	at(d.ring, -stop, land)
+	if t < 1.3 then
+		st.x, st.y, st.grounded, st.moving = lerp(-110, stop, ease(t / 1.3)), FLOOR, true, 1
+	elseif not turned then
+		st.x, st.y, st.grounded, st.moving = stop, FLOOR, true, 0
+	else
+		-- time stops for a moment (the ring), then the fall
+		local top = -FLOOR - DEVIL_H
+		local k = clamp((t - 2.7) / 0.4)
+		st.x, st.moving = -stop, 0
+		st.y = lerp(top, land, k * k)
+		st.grounded = k >= 1
+	end
+end }
+
 -- their names, in order (for whoever shows them all: scenari/vignette.txt)
 M.DRAWINGS = {}
 for name in pairs(DRAW) do M.DRAWINGS[#M.DRAWINGS + 1] = name end

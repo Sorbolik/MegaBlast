@@ -579,13 +579,13 @@ M.girone_1 = {
 		goal_text = "Il cecchino sta sull'isola: per arrivarci servono i globi",
 		arena = { { 200, 0, 720, 150 }, { 1240, 120, 460, 50 } },
 		spawns = { { x = 500, from = 600 }, { x = 1520, from = 600 }, { x = 320, from = 600 }, { x = 1330, from = 600 } },
-		giocatori = { { team = 1 }, { team = 2, bot = 3, carattere = "cecchino" }, { team = 1, bot = 3, nome = "Favilla", battute = "favilla_compagna", pelle = "favilla" }, { team = 2, bot = 2 } },
+		giocatori = { { team = 1 }, { team = 2, bot = 3, carattere = "cecchino" }, { team = 1, bot = 6, nome = "Favilla", battute = "favilla_compagna", pelle = "favilla" }, { team = 2, bot = 2 } },
 		globi_tempo = true,
 		-- whoever falls comes back on their bank: the sniper on its island
 		al_posto = true,
 		-- the second enemy is half-done: with two full bots the normal bot won 43% (collaudo)
 		vita = { [4] = 50 },
-		stelle = { punti = { 730, 900 } },
+		stelle = { punti = { 590, 680 } },
 		obiettivo = { { win = true, testo = "Vinci la partita con Favilla" } },
 	},
 	-- Giù dal bordo: a duel on the Fabbro's pit against the bot that evolved to
@@ -598,7 +598,7 @@ M.girone_1 = {
 		mappa = "fossa",
 		giocatori = { { team = 1 }, { team = 2, bot = 3, carattere = "spingitore", nome = "Lo spingitore" } },
 		globi_tempo = true,
-		stelle = { punti = { 590, 720 } },
+		stelle = { punti = { 590, 620 } },
 		obiettivo = { { win = true, testo = "Vinci la partita" } },
 		righe = {
 			{ testo = "Chi cade nella lava è abbattuto subito: altri 50 punti a chi ce l'ha buttato",
@@ -615,7 +615,7 @@ M.girone_1 = {
 		globi_tempo = true,
 		-- the real bot that learned to shelter: the evolved specialist (sim/bot.lua, Sergio 15 Nov)
 		giocatori = { { team = 1 }, { team = 2, bot = 4, carattere = "sopravvissuto", nome = "Il codardo", battute = "codardo" } },
-		stelle = { punti = { 630, 790 } },
+		stelle = { punti = { 580, 670 } },
 		obiettivo = { { win = true, testo = "Vinci la partita" } },
 	},
 	{
@@ -633,7 +633,7 @@ M.girone_1 = {
 		-- 180 (docs/campagna_gironi.md): with 240 the normal bot won 30% (collaudo)
 		vita = { [2] = 180 },
 		globi_tempo = true,
-		stelle = { punti = { 720, 870 } },
+		stelle = { punti = { 520, 830 } },
 		obiettivo = { { win = true, testo = "Batti il Fabbro" } },
 	},
 	-- the end of the circle: a full 2 v 2 match, with Favilla at your side
@@ -650,11 +650,69 @@ M.girone_1 = {
 			{ team = 1 },
 			{ team = 2, bot = 5, carattere = "testa_calda", secondary = "mallet", nome = "Il Fabbro",
 				battute = "fabbro" },
-			{ team = 1, bot = 5, nome = "Favilla", battute = "favilla_compagna", pelle = "favilla" },
+			{ team = 1, bot = 6, nome = "Favilla", battute = "favilla_compagna", pelle = "favilla" },
 			{ team = 2, bot = 3, carattere = "cecchino" },
 		},
-		stelle = { punti = { 390, 560 } },
+		stelle = { punti = { 280, 560 } },
 		obiettivo = { { win = true, testo = "Vinci la partita con Favilla" } },
+	},
+}
+
+-- Circle I: the Limbo (docs/campagna_gironi.md; Sergio, 27 Nov 2026: the gravity no longer low but
+-- upside down, with the lever on the map, sim/hazards.lua). The first level only lets you get to
+-- know the lever: the Fabbro at your side says it once, at the start, then it is a normal match on
+-- points; when someone flies off he comments (battle/quips.lua, vola).
+M.girone_2 = {
+	{
+		id = "lasciate_ogne_speranza",
+		titolo = "Lasciate ogne speranza",
+		tipo = "squadra",
+		goal_text = "Nel Limbo c'è una leva: colpiscila o toccala e la mappa si capovolge. Tu e il Fabbro contro due anime",
+		mappa = "limbo",
+		-- the opening line has the drawing of the lever (battle/vignette.lua, DRAW.leva)
+		disegno = "leva",
+		-- a regular match (Sergio, 29 Nov): the draft, and the only scripted thing is the first lever,
+		-- on the stud a short walk to your right (the 14th, maps.lua limbo); you start on the step
+		-- before it, not on it
+		draft = true,
+		regole = { lever = 14, spawns = { { x = 390, from = 400 } } },
+		giocatori = {
+			{ team = 1 },
+			{ team = 2, bot = 3, nome = "Un'anima" },
+			{ team = 1, bot = 6, nome = "Il Fabbro", battute = "fabbro_limbo" },
+			{ team = 2, bot = 2, nome = "Un'anima" },
+		},
+		globi_tempo = true,
+		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 29 Nov)
+		stelle = { punti = { 270, 400 } },
+		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
+		righe = {
+			{ testo = "Qui nel Limbo la gravità è fuori di testa! Colpisci la leva, o toccala, e tutto si capovolge.",
+				quando = { turno = 1, di_turno = "tu" } },
+		},
+	},
+	-- a normal duel (Sergio, 29 Nov). In the niche under the arch in the middle of the map there is a
+	-- key: with the map upright you can't jump into it, with the map upside down you can; the
+	-- Rampino doesn't take it. Won with the key and the map upside down at the end, it opens the
+	-- secret door to level 4 on the Limbo's board (missions.secret): nobody says anything
+	{
+		id = "sottosopra",
+		titolo = "Sottosopra",
+		tipo = "duello",
+		goal_text = "Un'ombra che tira da lontanissimo: battila",
+		mappa = "limbo",
+		draft = true,
+		giocatori = {
+			{ team = 1 },
+			-- it likes the map upright (dritta: rights it a little more willingly), and in the last round it
+			-- leaves the lever alone, so the last word is yours (Sergio, 29 Nov; sim/bot.lua, lever)
+			{ team = 2, bot = 3, carattere = "cecchino", nome = "Un'ombra", pesi = { dritta = 10, leva_ultima = 1000 } },
+		},
+		chiave = { x = 960, y = 430 },
+		globi_tempo = true,
+		-- from the collaudo (luajit tools/arena/collaudo.lua 12 sottosopra, 29 Nov: the normal bot wins 67%)
+		stelle = { punti = { 580, 725 } },
+		obiettivo = { { win = true, testo = "Vinci il duello" } },
 	},
 }
 
