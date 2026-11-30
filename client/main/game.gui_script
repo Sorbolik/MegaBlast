@@ -6,6 +6,7 @@
 
 local game = require "sim.game"
 local ui = require "ui.ui"
+local audio = require "ui.audio"
 local gconfig = require "sim.config"
 local scoria = require "battle.scoria"
 local plate = require "battle.plate"
@@ -484,7 +485,7 @@ local function announce_turn(self, robot)
 		local big = self.announce_scale * 1.8
 		gui.set_scale(self.announcement, big * 1.6)
 		gui.animate(self.announcement, "scale", big, gui.EASING_OUTBACK, 0.3)
-		sound.play("#punto", { speed = 0.5 })
+		audio.play("annuncio", { speed = 0.5 })
 	else
 		gui.set_scale(self.announcement, self.announce_scale)
 	end
@@ -839,7 +840,7 @@ local function hide_node(_, node) gui.set_enabled(node, false) end
 local function explosion(self, x, y, r)
 	impact.explosion(self.fx, x, y, r)
 	if self.lights then self.lights:flash(x, y, r) end
-	sound.play("#boom", { gain = 0.7 + 0.3 * math.min(1, r / 40), speed = 1.25 - math.min(0.45, r / 90) + math.random() * 0.1 })
+	audio.play("esplosione", { gain = 0.7 + 0.3 * math.min(1, r / 40), speed = 1.3 - math.min(0.45, r / 90) })
 	phone.blast(r)
 
 	-- debris: pieces of rock and ember thrown upward
@@ -955,7 +956,7 @@ function RM.seal(self, e)
 	-- (the signatures are a pool of six, the shot's own explosion has one: three stars, or the rune goes)
 	for _ = 1, 3 do impact.sign(self.fx, "fx_stella", e.x, e.y, 26, RM.SIGN.paper, "fall") end
 	camera.shake(self.cam, 0, 1, 12)
-	sound.play("#punto", { speed = 0.75 + 0.12 * n })
+	audio.play("sigillo", { speed = 0.75 + 0.12 * n })
 	phone.tap()
 	show_message(self, TM.seal:format(n, e.of or n))
 end
@@ -981,7 +982,7 @@ function RM.flip(self, e)
 		v.x, v.y, v.px = rg.x, rg.y, nil
 	end
 	camera.shake(self.cam, 0, 1, 14)
-	sound.play("#boom", { gain = 0.6, speed = 0.7 })
+	audio.play("terra_scossa", { speed = 0.7 })
 	show_message(self, TM.flip)
 	if e.robot and self.robots[e.robot] then plate.announcement(self.robots[e.robot].plate, TM.flip_by) end
 end
@@ -1251,7 +1252,7 @@ function CP.open_room(self, m)
 	for i = 1, math.min(#m.vetrine, of) do
 		if i ~= m.you then list[#list + 1] = CP.vetrina.from_net(m.vetrine[i], TM.player, nil, TM.in_queue) end
 	end
-	if menu.lobby.players(self.sala, list) then sound.play("#punto") end
+	if menu.lobby.players(self.sala, list) then audio.play("sala_entra") end
 	menu.lobby.bot_in(self.sala, m.bot_in)
 end
 
@@ -1381,7 +1382,7 @@ local function handle_event(self, e)
 			impact.swap(self.fx, sp[1], sp[2] + game.DISEGNO_H / 2, { col.x, col.y, col.z })
 		end
 		self.cam_pause, self.pause_x, self.pause_y = CAMERA_HOLD, e.bx, e.by
-		sound.play("#globo", { speed = 1.5 })
+		audio.play("giano", { speed = 1.5 })
 	elseif e.type == "teleport" then
 		snap_robot(self, e.robot)
 	elseif e.type == "teleports" or e.type == "swap" then
@@ -1409,7 +1410,7 @@ local function handle_event(self, e)
 		hud.orbs(self.chrono, e.amount, where, slowed, my_own and function(i)
 			self.orbs_wait = math.max(0, self.orbs_wait - 1)
 			hud.round_flash(self.btn_tele)
-			sound.play("#globo", { speed = hud.ORB_TONES[math.min(i, #hud.ORB_TONES)] })
+			audio.play("globo", { speed = hud.ORB_TONES[math.min(i, #hud.ORB_TONES)] })
 		end)
 	elseif e.type == "trap" then
 		show_message(self, TM.trapped:format(who_name(self, e.robot)))
@@ -1451,7 +1452,7 @@ local function handle_event(self, e)
 	elseif e.type == "hook_end" and e.snap then
 		-- the rope ran out before arriving: it snaps with a crack and falls with its
 		-- hook, the enemy stays there (over the void it falls)
-		sound.play("#strappo")
+		audio.play("strappo")
 		plate.announcement(self.robots[e.robot].plate, TM.snapped)
 		if self.rope == e.robot then
 			self.rope = nil
@@ -1476,7 +1477,7 @@ local function handle_event(self, e)
 		RM.cannon.start(self.cannone, e.robot, v.x, v.y, e.angle, self.robots[e.robot].rig.color)
 	elseif e.type == "cannon_fire" then
 		RM.cannon.fire(self.cannone)
-		sound.play("#boom", { gain = 0.8, speed = 1.15 })
+		audio.play("cannonata", { speed = 1.15 })
 		camera.shake(self.cam, -math.cos(e.angle), -math.sin(e.angle), 10)
 	elseif e.type == "boomerang" or e.type == "vortex" then
 		self.last_shot, self.last_shot_t = e.type, self.clock
@@ -1601,7 +1602,7 @@ local function handle_event(self, e)
 	elseif e.type == "death" then
 		-- collapses and fades by itself; after 1.5 s it reappears elsewhere, in the same turn
 		scoria.die(self.robots[e.robot].rig)
-		sound.play("#ko", { gain = 0.9 })
+		audio.play("ko")
 		self.fermo = math.max(self.fermo, FEEL.idle_ko)
 		plate.set_enabled(self.robots[e.robot].plate, false)
 		-- without points (the lessons that don't talk about them) only what happened
@@ -1730,7 +1731,7 @@ local function open_podium(self)
 	CP.clear_field(self)
 	-- first the screen, then the mode: if new breaks, no mode is left without a screen
 	self.schermata = { mod = menu.podium, obj = menu.podium.new(res, giocatori, me, gain, self.profilo, number) }
-	self.schermata.obj.tick = function(i) sound.play("#punto", { speed = 1 + 0.08 * i }) end
+	self.schermata.obj.tick = function(i) audio.play("podio_tic", { speed = 1 + 0.08 * i }) end
 	self.schermata.obj.coin = CP.coin_sound
 	self.schermata.obj.xp = CP.xp_sound
 	self.mode = "schermata"
@@ -2310,7 +2311,7 @@ function CP.queue_wait(self, m)
 		-- someone arrived while you are around: a small jump and the tick
 		if q.n and n > q.n and self.mode ~= "connecting" then
 			menu.pill.flash(self.pill)
-			sound.play("#punto")
+			audio.play("coda_arriva")
 		end
 		q.n, q.of, q.last, q.bot_left = n, tonumber(m.of) or 0, m, tonumber(m.bot_in)
 	end
@@ -2321,7 +2322,7 @@ function CP.queue_found(self, m)
 	local q = self.queue
 	if not q.found then
 		q.found = { wait = CP.QUEUE_FOUND }
-		sound.play("#punto")
+		audio.play("partita_trovata")
 		menu.pill.flash(self.pill)
 	end
 	-- the draft arrives at every pick: the last one counts, with when it came
@@ -2780,16 +2781,16 @@ end
 -- Ossidiana lower
 function CP.coin_sound(kind, i)
 	local speed = kind == "ossidiana" and 0.75 * 2 ^ ((i - 1) / 12) or 2 ^ ((i - 1) / 12)
-	sound.play("#scaglia", { speed = speed })
+	audio.play("moneta", { speed = speed })
 end
 
 -- a spark of experience landing in the bar: a semitone higher at each one;
 -- the last one of a new level is the chord instead
 function CP.xp_sound(i, n, level_up)
 	if level_up then
-		sound.play("#livello")
+		audio.play("livello")
 	else
-		sound.play("#xp", { speed = 2 ^ ((i - 1) / 12) })
+		audio.play("xp", { speed = 2 ^ ((i - 1) / 12) })
 	end
 end
 
@@ -3394,7 +3395,7 @@ local function open_level_end(self)
 		record_prima = (won and self.mission_gain or {}).record_before,
 		avanti = won and (missions.after(r.l.id) ~= nil),
 		fallita = not won, gain = won and self.mission_gain or nil, prof = self.profilo, coin = CP.coin_sound, xp = CP.xp_sound,
-	}, function(v) sound.play("#punto", { speed = v }) end)
+	}, function(v) audio.play("fine_tic", { speed = v }) end)
 	if won then CP.verdict(self, self.verdict) end
 	self.mission_gain = nil
 end
@@ -3649,6 +3650,8 @@ local new_pad, pad_color, pad_press, pad_drag, pad_release = SP.new, SP.color, S
 local vibrate_touch = phone.tap
 
 CP.vibrate = vibrate_touch -- for the blocks above it (the zoom)
+-- (the setup function is at the 60 upvalues of LuaJIT: it reaches the sounds through CP)
+CP.audio = audio
 
 local function move_pad_drag(self, x, y)
 	local nx, ny = pad_drag(self.move_pad, x, y)
@@ -4299,7 +4302,7 @@ function CR.countdown(self, dt)
 				announce_turn(self, g.current)
 				CP.vibrate()
 			else
-				sound.play("#punto", { speed = 0.6 + 0.2 * (3 - n) })
+				audio.play("conto", { speed = 0.6 + 0.2 * (3 - n) })
 			end
 		end
 	end
@@ -4505,7 +4508,7 @@ local function render(self, dt)
 				self.fermo = math.max(self.fermo, FEEL.idle[tier])
 				-- sparks from the point of impact and the thud (the damage number is the score's: battle/score.lua)
 				impact.sparks(self.fx, v.x, v.y + game.DISEGNO_H / 2, dx, dy, tier)
-				sound.play("#colpo", { gain = 0.5 + 0.25 * tier, speed = 1.15 - 0.15 * tier + math.random() * 0.1 })
+				audio.play("colpo", { gain = 0.5 + 0.25 * tier, speed = 1.2 - 0.15 * tier })
 			end
 			v.hp, v.scudo = hp, rb.shield
 			plate.hp(r.plate, hp, rb.max_hp, rb.shield)
@@ -5260,8 +5263,8 @@ function init(self)
 	hud.stopwatch_ticks(self.chrono)
 	-- the framing of the shooter and the shot stays above the ring and the match time
 	camera.margins(self.cam, 120, 90, SIZES.ring_y + hud.OUTSIDE + 40)
-	-- the points at the top center; the ticking is the game object's "punto" sound
-	self.punti = score.new(TEAM_COLORS, function(v) sound.play("#punto", { speed = v }) end)
+	-- the points at the top center; the ticking is the "punti" moment (ui/audio.lua)
+	self.punti = score.new(TEAM_COLORS, function(v) CP.audio.play("punti", { speed = v }) end)
 	-- the messages ("Una cassa cade dal cielo!") just under the strip of the
 	-- vignettes (battle/vignette.lua, now in the top band, 6 px under the top), never behind it
 	-- and above the head of whoever plays (the bots comment over their heads)

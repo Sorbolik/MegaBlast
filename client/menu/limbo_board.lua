@@ -4,13 +4,15 @@
 -- campaign.lua) it tilts from almost flat, seen from the side, to almost from
 -- above: the game squashes the face in height (sq, 0.3 .. 1) and lays the wall
 -- along its curved front edge (drawn already curved, in tiles: in front, with
--- the slice straight, it is one round picture; squashed, each tile follows the edge). Its edge
+-- the slice straight, it is one round picture; squashed, each tile follows the edge),
+-- tall from the side and lower in front, where only its top shows. Its edge
 -- lights up in the colour of the circle. On the face, seen from above: the
 -- dotted line along the roads Codex drew, the levels as numbered dots with their
 -- names (Caronte, the keeper, in gold), the shop (bonus) and the two shortcuts,
--- and the two board-game pawns, the apprentice and the Smith of the story.
--- Touching an open level the pawns go there hopping along the road, the Smith
--- one step behind; touching the level where they stand plays it.
+-- and the two pawns, the heads of the apprentice and of the Smith of the story.
+-- Touching an open level the pawns hop straight from level to level along the road
+-- (an open shortcut taken), the Smith just after; touching the level where they
+-- stand plays it.
 --
 --   local board = require "menu.limbo_board"
 --   local L = board.new(c, parent, cap, accent)   -- the slice under parent (its centre at the parent's origin)
@@ -31,8 +33,13 @@ local KC = kit.C
 local F = PIECES.face
 -- the units of the slice: pixels of the face's picture, from the centre of its ellipse, y down
 local RX, RY = F.rx, F.ry
--- the wall: how tall (units), already curved for the slice in front (tools/grafica/tabellone.py)
-local WALL = PIECES.wall.height
+-- the wall (tools/grafica/tabellone.py): how much of it shows (units), from the side and in front
+local WALL, FRONT = PIECES.wall.height, PIECES.wall.front
+local INK = vmath.vector4(0.04, 0.03, 0.04, 1)
+-- how much of the wall shows at squash sq (0.3 from the side .. 1 in front)
+local function wall_height(sq)
+	return WALL - (WALL - FRONT) * (sq - 0.3) / 0.7
+end
 
 -- a point of the approved layout (the prototype: x 20..1320, centre 670, 215, ry 190)
 local function P(x, y) return { (x - 670) * RX / 650, (y - 215) * RY / 190 } end
@@ -86,20 +93,27 @@ do
 end
 -- the dots of the roads: how far apart (units)
 local GAP, GAP_SHORT = 21, 17
--- one hop of a pawn: its time, how high (units), how much it leans; the Smith
--- follows this many hops later, standing behind
-local HOP, LIFT, LEAN = 0.19, 13, 10
-local FOLLOW = 1.6
-local ME_OFF, SMITH_OFF = { 18, -34 }, { -20, -42 }
+-- the pawns go to a place straight, in one hop: its time (seconds: at least min, more
+-- per unit of the way, at most max), how high (units), and how much later the Smith leaves
+local DASH = { min = 0.16, per = 0.00035, max = 0.38, lift = 14, lift_per = 0.05, lift_max = 46, follow = 0.07 }
+local ME_OFF, SMITH_OFF = { 18, 16 }, { -24, 4 }
 -- how wide the face of the coins is on the screen (tools/grafica/tabellone.py)
 local COIN = { dot = 42, here = 56, keeper = 52, keeper_here = 66 }
 -- a coin under the mouse
 local HOVER = vmath.vector3(1.15, 1.15, 1)
--- the stars of a level under its coin: how big on the screen, and the ones not taken yet
-local STAR = 20
+-- the stars of a level not taken yet
 local STAR_OFF = vmath.vector4(0.2, 0.18, 0.22, 1)
 -- the pawns' width (pixels of the screen, the slice in front)
-local ME_W, SMITH_W = 31, 44
+local ME_W, SMITH_W = 58, 66
+-- the tags of the levels (screen pixels, the slice in front): text and star size, height with
+-- and without stars, padding, the gap between two; their rows (how high their middle is over
+-- the top of the face), and where they may go (from the middle of the slice: the
+-- columns of the screen are outside); the colour of the thread, open and closed
+local TAG = {
+	text = 16, star = 14, h = 42, h_name = 30, pad = 6, gap = 10,
+	rows = { 126, 172 }, left = -342, right = 500,
+	thread = vmath.vector4(0.93, 0.85, 0.66, 1), thread_off = vmath.vector4(0.55, 0.55, 0.57, 1),
+}
 -- text sizes on the screen when the slice is in front
 local NAME_SIZE, SHORT_SIZE = 19, 16
 -- (pixels of the screen per unit, with the slice in front: M.new)
@@ -139,13 +153,6 @@ local function won(c, l) return l and (c.stelle[l.id] or {})[1] ~= nil end
 local function short_open(c, cap, r)
 	local l = cap.missioni[r.a]
 	return l and c.segreti and c.segreti[l.id] == true or false
-end
-
--- the open shortcut that leaves from place a, or nil
-local function short_from(c, cap, a)
-	for _, r in ipairs(SHORTS) do
-		if r.a == a and short_open(c, cap, r) then return r end
-	end
 end
 
 local function index_of(key)
@@ -247,6 +254,110 @@ local function set_coin(L, key, state)
 	o.state = state
 end
 
+local function clamp01(v) return math.max(0, math.min(1, v)) end
+
+-- the tag of a level (Sergio, 30 Nov): number and name above the slice, hung on a straight
+-- thread down to its coin, with the stars the level gives under them (lit the ones taken);
+-- gold where the pawns stand, grey while closed; touching it is touching the level. M.set
+-- lays them out
+local function tag(L, p, i, state, l)
+	local name = p.keeper and T.board[p.key] or ("%d · %s"):format(i, T.board[p.key])
+	local n = l and #missions.criteria(l) or 0
+	local w = math.max(kit.label_width(name) - 40, n * (TAG.star + 4)) + 2 * TAG.pad
+	local h = n > 0 and TAG.h or TAG.h_name
+	local t = { p = p, w = w, h = h, open = state ~= "chiuso" }
+	-- (the thread first, behind the coins)
+	t.thread = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(0, 0, 0))
+	gui.set_parent(t.thread, L.threads)
+	gui.set_pivot(t.thread, gui.PIVOT_S)
+	gui.set_inherit_alpha(t.thread, true)
+	gui.set_color(t.thread, state == "qui" and KC.HOT or t.open and TAG.thread or TAG.thread_off)
+	t.n = empty(L.tags)
+	local g = { node = t.n, ox = 0, oy = 0 }
+	-- the words free, with the dark outline (Sergio, 30 Nov: no box), gold where you are
+	local color = state == "chiuso" and KC.MUTE or state == "qui" and KC.HOT or KC.SAND
+	local y = n > 0 and -h / 2 + TAG.pad - 2 + TAG.text / 2 or 0
+	local txt = kit.text(g, name, 0, (y + TAG.text * 0.42) / K, TAG.text / K, color, "middle", 1)
+	gui.set_outline(txt, INK)
+	gui.set_inherit_alpha(txt, true)
+	-- the stars the level gives, always: lit the ones taken, empty the others
+	if n > 0 then
+		local got = L.c.stelle[l.id] or {}
+		for k = 1, n do
+			local x = ((k - 1) - (n - 1) / 2) * (TAG.star + 4)
+			local star = ui.star(x / K, -(h / 2 - TAG.pad - TAG.star / 2 + 1) / K, TAG.star / K, got[k] and KC.STAR or STAR_OFF, t.n)
+			gui.set_inherit_alpha(star, true)
+		end
+	end
+	-- touched, the tag is the level (like its coin)
+	kit.zone(g, L.c.buttons, -w / 2 / K, -h / 2 / K, w / K, h / K, "luogo:" .. p.key)
+	L.tag_list[#L.tag_list + 1] = t
+end
+
+-- the tags above the slice (Sergio, 30 Nov: «gestisci le loro altezze in base agli spazi»), from
+-- left to right in the order of their coins: each straight above its coin (kept between the
+-- columns of the screen), on the lowest row where it touches no other tag, no thread crosses
+-- it and its own thread crosses no tag; where none is free there, moved aside as little as it can
+-- (screen pixels from the centre of the slice, rows: how high their middle is over the face)
+local function lay_tags(L)
+	local list = {}
+	for _, t in ipairs(L.tag_list) do list[#list + 1] = t end
+	table.sort(list, function(a, b)
+		if a.p.at[1] ~= b.p.at[1] then return a.p.at[1] < b.p.at[1] end
+		return a.p.key < b.p.key
+	end)
+	local placed = {}
+	-- (in screen pixels from the centre, y up, the slice in front: a tag at x on the row rise is
+	-- the box x0..x1, y0..y1; its thread goes from the bottom of the box down to its coin)
+	local top = RY * K
+	local function box(t, x, rise)
+		local half = t.w / 2 - 12
+		local b = { x0 = x - t.w / 2 - TAG.gap, x1 = x + t.w / 2 + TAG.gap, y0 = top + rise - t.h / 2, y1 = top + rise + t.h / 2 }
+		b.ax, b.ay = math.max(x - half, math.min(x + half, t.p.at[1] * K)), b.y0
+		b.cx, b.cy = t.p.at[1] * K, -t.p.at[2] * K
+		return b
+	end
+	-- does the thread of a cross the box of b
+	local function crosses(a, b)
+		local lo, hi = math.max(a.cy, b.y0), math.min(a.ay, b.y1)
+		if lo > hi then return false end
+		for _, y in ipairs({ lo, hi }) do
+			local x = a.cx + (a.ax - a.cx) * (y - a.cy) / math.max(1, a.ay - a.cy)
+			if x > b.x0 and x < b.x1 then return true end
+		end
+		local x_lo = a.cx + (a.ax - a.cx) * (lo - a.cy) / math.max(1, a.ay - a.cy)
+		local x_hi = a.cx + (a.ax - a.cx) * (hi - a.cy) / math.max(1, a.ay - a.cy)
+		return (x_lo - b.x0) * (x_hi - b.x0) < 0 or (x_lo - b.x1) * (x_hi - b.x1) < 0
+	end
+	local function free(t, x, rise)
+		local b = box(t, x, rise)
+		for _, q in ipairs(placed) do
+			if b.x0 < q.x1 and q.x0 < b.x1 and b.y0 < q.y1 and q.y0 < b.y1 then return false end
+			if crosses(q, b) or crosses(b, q) then return false end
+		end
+		return b
+	end
+	for _, t in ipairs(list) do
+		local x0 = math.max(TAG.left + t.w / 2, math.min(TAG.right - t.w / 2, t.p.at[1] * K))
+		local x, rise = x0, TAG.rows[#TAG.rows]
+		for d = 0, TAG.right - TAG.left, 8 do
+			local found
+			for _, side in ipairs({ 1, -1 }) do
+				local cx = x0 + side * d
+				if cx - t.w / 2 >= TAG.left and cx + t.w / 2 <= TAG.right then
+					for _, r in ipairs(TAG.rows) do
+						if free(t, cx, r) then x, rise, found = cx, r, true break end
+					end
+				end
+				if found or d == 0 then break end
+			end
+			if found then break end
+		end
+		placed[#placed + 1] = box(t, x, rise)
+		t.x, t.rise = x / K, rise
+	end
+end
+
 function M.new(c, parent, cap, accent, k)
 	K = k
 	local L = { c = c, cap = cap, items = {}, walls = {}, sq = 1, e = 1 }
@@ -254,31 +365,69 @@ function M.new(c, parent, cap, accent, k)
 	-- the light of the edge, behind everything, in the circle's colour
 	L.light = node(L.root, "limbo_luce", PIECES.limbo_luce.w * 2, PIECES.limbo_luce.h * 2)
 	gui.set_color(L.light, vmath.vector4(accent.x, accent.y, accent.z, 0))
-	-- the wall, tile after tile along the front edge, twice (drawn for the slice in front and
-	-- for the slice seen from the side), then the face over it
-	for _, set in ipairs(PIECES.wall.sets) do
-		local w = { sq = set.sq, tiles = {} }
-		local x0 = -set.w / 2
-		for k = 0, set.tiles - 1 do
-			local name = ("%s%02d"):format(set.prefix, k)
-			local m = PIECES[name]
-			local x = x0 + k * PIECES.wall.tile
-			-- (each tile has a margin taken from its neighbours on both sides: no seam)
-			local s = node(L.root, name, m.w, m.h, gui.PIVOT_NW)
-			w.tiles[#w.tiles + 1] = { n = s, x = x - PIECES.wall.margin, mid = x + PIECES.wall.tile / 2 }
+	-- the wall, tile after tile along the front edge, three times (drawn for the slice in
+	-- front, half way and seen from the side), then the face over it. Only its top shows: WALL
+	-- tall from the side, FRONT in front (the scroll prototype, Sergio 30 Nov), cut along the
+	-- edge by two clippers, the band under the centre line and the ellipse of the bottom edge,
+	-- each with its own copy of the tiles; behind them the ink of the outline
+	local function shape(pie, parent, clip, inverted)
+		local n = pie and gui.new_pie_node(vmath.vector3(0, 0, 0), vmath.vector3(0, 0, 0))
+			or gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(0, 0, 0))
+		gui.set_parent(n, parent)
+		gui.set_inherit_alpha(n, true)
+		gui.set_color(n, INK)
+		if pie then
+			gui.set_perimeter_vertices(n, 160)
+		else
+			-- (a band hangs from the centre line, its pivot at the top)
+			gui.set_pivot(n, gui.PIVOT_N)
 		end
-		-- (and whole: with the slice still at its squash, one picture, no seams)
-		local m = PIECES[set.prefix .. "intera"]
-		w.whole = node(L.root, set.prefix .. "intera", m.w, m.h, gui.PIVOT_NW)
-		gui.set_position(w.whole, vmath.vector3(x0, 4, 0))
+		if clip then
+			gui.set_clipping_mode(n, gui.CLIPPING_MODE_STENCIL)
+			gui.set_clipping_visible(n, false)
+			gui.set_clipping_inverted(n, inverted or false)
+		end
+		return n
+	end
+	-- (the two never overlap: while the slice fades, what is drawn twice would show. The
+	-- ellipse sits at the bottom edge, and what is under it is kept back to the origin)
+	L.ink_band = shape(false, L.root)
+	L.ink_cut = shape(false, L.root, true, true)
+	L.ink_round = shape(true, L.ink_cut)
+	L.clip_band = shape(false, L.root, true)
+	L.clip_round = shape(true, L.root, true)
+	L.clip_cut = shape(false, L.clip_round, true, true)
+	local cuts = PIECES.wall.cuts
+	for _, set in ipairs(PIECES.wall.sets) do
+		local w = { sq = set.sq, tiles = {}, wholes = {} }
+		local x0 = -set.w / 2
+		for _, clip in ipairs({ L.clip_band, L.clip_cut }) do
+			for k = 1, #cuts - 1 do
+				local name = ("%s%03d"):format(set.prefix, k - 1)
+				local m = PIECES[name]
+				-- (each tile has a margin taken from its neighbours on both sides: no seam)
+				local s = node(clip, name, m.w, m.h, gui.PIVOT_NW)
+				w.tiles[#w.tiles + 1] = { n = s, x = x0 + cuts[k] - PIECES.wall.margin, mid = x0 + (cuts[k] + cuts[k + 1]) / 2 }
+			end
+			-- (and whole: with the slice still at its squash, one picture, no seams)
+			if set.whole then
+				local m = PIECES[set.prefix .. "intera"]
+				local n = node(clip, set.prefix .. "intera", m.w, m.h, gui.PIVOT_NW)
+				gui.set_position(n, vmath.vector3(x0, 4, 0))
+				w.wholes[#w.wholes + 1] = n
+			end
+		end
 		L.walls[#L.walls + 1] = w
 	end
 	L.face = node(L.root, "limbo_faccia", PIECES.limbo_faccia.w, PIECES.limbo_faccia.h)
 	-- (the picture's middle is above the ellipse's: the face squashes around the ellipse)
 	L.face_dy = F.cy - PIECES.limbo_faccia.h / 2
 	L.face_dx = PIECES.limbo_faccia.w / 2 - F.cx
-	-- what goes on the face, from the back to the front
+	-- what goes on the face, from the back to the front (the threads of the tags first)
+	L.threads = empty(L.root)
 	L.top = empty(L.root)
+	L.tags = empty(L.root)
+	L.tag_list, L.tag_alpha = {}, 1
 	local function dots(pts, gap, piece, d, dim)
 		for _, s in ipairs(spaced(pts, gap, 18)) do
 			local m = node(L.top, piece, d, d)
@@ -301,25 +450,7 @@ function M.new(c, parent, cap, accent, k)
 		local coin = on_face(L, node(L.top, coin_name(p, i, state), 1, 1), p.at)
 		L.coins[p.key] = { n = coin, p = p, i = i, open = open }
 		set_coin(L, p.key, state)
-		-- (the face of the coin, units: the stars under it, then the name)
-		local r = (p.keeper and (state == "qui" and COIN.keeper_here or COIN.keeper) or state == "qui" and COIN.here or COIN.dot) / 2 / K
-		local below = r + 18 / K
-		-- the stars of the level, once opened (Sergio, 29 Nov): a small smile of stars hugging
-		-- the bottom of the coin, lit the ones taken (no padlocks: a closed coin is grey)
-		local l = cap.missioni[i]
-		if open and l then
-			local n = #missions.criteria(l)
-			local got = c.stelle[l.id] or {}
-			for k = 1, n do
-				local t = n > 1 and (k - 1) / (n - 1) * 2 - 1 or 0
-				local star = ui.star(0, 0, STAR / K, got[k] and KC.STAR or STAR_OFF, L.top)
-				gui.set_inherit_alpha(star, true)
-				gui.set_rotation(star, vmath.quat_rotation_z(math.rad(-t * 18)))
-				on_face(L, star, { p.at[1] + t * r * 0.78, p.at[2] }, -(r * 0.86 + (1 - t * t) * 4 / K))
-			end
-			below = r + (STAR + 12) / K
-		end
-		on_face(L, label(L.top, T.board[p.key], NAME_SIZE, open and KC.SAND or KC.MUTE, true), p.at, -below, 0.55, 0.9)
+		tag(L, p, i, state, cap.missioni[i])
 		local z = kit.zone({ node = L.top, ox = 0, oy = 0 }, c.buttons, -44 / K, -44 / K, 88 / K, 88 / K, "luogo:" .. p.key)
 		on_face(L, z.nodo, p.at)
 		-- the mouse over it (and the controller's light): the coin grows a little; touched, it
@@ -342,12 +473,12 @@ function M.new(c, parent, cap, accent, k)
 	stand(L.smith, spot[1] + SMITH_OFF[1], spot[2] + SMITH_OFF[2])
 	stand(L.me, spot[1] + ME_OFF[1], spot[2] + ME_OFF[2])
 	look_at(L.smith, 1)
+	lay_tags(L)
 	c.board = L
 	M.set(L, 1)
 	return L
 end
 
-local function clamp01(v) return math.max(0, math.min(1, v)) end
 
 -- the tilt: e 0 (far, from the side) .. 1 (in front, from above)
 function M.set(L, e)
@@ -359,6 +490,20 @@ function M.set(L, e)
 	local col = gui.get_color(L.light)
 	col.w = e * 0.95
 	gui.set_color(L.light, col)
+	-- the wall shown: its top band (WALL tall from the side, FRONT in front) and the ellipse of
+	-- its bottom edge, with the ink of the outline around
+	local h, ry = wall_height(sq), RY * sq
+	local ink = PIECES.wall.ink
+	local wide = 2 * RX + 2 * ink
+	gui.set_size(L.clip_band, vmath.vector3(2 * RX + 2, h, 0))
+	gui.set_size(L.ink_band, vmath.vector3(wide, h, 0))
+	gui.set_size(L.ink_cut, vmath.vector3(wide + 2, h, 0))
+	gui.set_size(L.clip_cut, vmath.vector3(wide + 2, h, 0))
+	gui.set_position(L.clip_round, vmath.vector3(0, -h, 0))
+	gui.set_position(L.clip_cut, vmath.vector3(0, h, 0))
+	gui.set_size(L.clip_round, vmath.vector3(2 * RX, 2 * ry, 0))
+	gui.set_position(L.ink_round, vmath.vector3(0, -h, 0))
+	gui.set_size(L.ink_round, vmath.vector3(wide, 2 * ry + 2 * ink, 0))
 	-- the wall drawn nearest to this squash; each of its tiles moves only by the difference,
 	-- as much as the front edge moves there
 	local near = L.walls[1]
@@ -366,8 +511,8 @@ function M.set(L, e)
 		if math.abs(w.sq - sq) < math.abs(near.sq - sq) then near = w end
 	end
 	for _, w in ipairs(L.walls) do
-		local whole = w == near and math.abs(w.sq - sq) < 0.002
-		gui.set_enabled(w.whole, whole)
+		local whole = w == near and #w.wholes > 0 and math.abs(w.sq - sq) < 0.002
+		for _, n in ipairs(w.wholes) do gui.set_enabled(n, whole) end
 		for _, s in ipairs(w.tiles) do
 			gui.set_enabled(s.n, w == near and not whole)
 			if w == near and not whole then
@@ -386,6 +531,27 @@ function M.set(L, e)
 			gui.set_color(it.n, cl)
 		end
 	end
+	-- the tags over the top of the face, each on its thread down to its coin; they fade
+	-- as soon as the slice tilts (and while the pawns fly: M.touch)
+	local ta = clamp01((e - 0.8) / 0.15) * L.tag_alpha
+	for _, t in ipairs(L.tag_list) do
+		local ty = RY * sq + t.rise / K
+		gui.set_position(t.n, vmath.vector3(t.x, ty, 0))
+		local cx, cy = t.p.at[1], -t.p.at[2] * sq
+		local half = (t.w / 2 - 12) / K
+		local ax, ay = math.max(t.x - half, math.min(t.x + half, cx)), ty - t.h / 2 / K
+		local dx, dy = ax - cx, ay - cy
+		gui.set_position(t.thread, vmath.vector3(cx, cy, 0))
+		gui.set_size(t.thread, vmath.vector3(2.5 / K, math.sqrt(dx * dx + dy * dy), 0))
+		gui.set_rotation(t.thread, vmath.quat_rotation_z(math.atan2(-dx, dy)))
+		for _, n in ipairs({ t.n, t.thread }) do
+			local cl = gui.get_color(n)
+			if cl.w ~= ta then
+				cl.w = ta
+				gui.set_color(n, cl)
+			end
+		end
+	end
 	if not L.walking then
 		for _, p in ipairs({ L.me, L.smith }) do
 			stand(p, p.x, p.y)
@@ -401,41 +567,28 @@ end
 -- how far the slice reaches above and below its centre (units) at squash sq: the
 -- top of the face (the things sticking out behind not counted) and the bottom of the wall
 function M.size(sq)
-	return RY * sq, RY * sq + WALL
+	return RY * sq, RY * sq + wall_height(sq)
 end
 
 -- ---------------------------------------------------------------- walking
 
-local function hop(p, x, y, time, lift, side, done)
-	look_at(p, x - p.x)
+-- a pawn flies straight to (x, y) in one hop, quicker the shorter the way; it
+-- squashes on landing
+local function dash(p, x, y, delay, done)
+	local dx, dy = x - p.x, y - p.y
+	local d = math.sqrt(dx * dx + dy * dy)
+	local time = math.min(DASH.max, DASH.min + d * DASH.per)
+	local lift = math.min(DASH.lift_max, DASH.lift + d * DASH.lift_per)
+	look_at(p, dx)
 	p.x, p.y = x, y
-	gui.animate(p.root, "position", vmath.vector3(x, -y * p.L.sq, 0), gui.EASING_INOUTSINE, time, 0, function()
-		gui.set_scale(p.body, vmath.vector3(1.12, 0.86, 1))
-		gui.animate(p.body, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.2)
+	gui.animate(p.root, "position", vmath.vector3(x, -y * p.L.sq, 0), gui.EASING_INOUTSINE, time, delay, function()
+		gui.set_scale(p.body, vmath.vector3(1.15, 0.85, 1))
+		gui.animate(p.body, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.16)
 		done()
 	end)
-	gui.animate(p.body, "position.y", lift, gui.EASING_OUTSINE, time / 2, 0, function()
+	gui.animate(p.body, "position.y", lift, gui.EASING_OUTSINE, time / 2, delay, function()
 		gui.animate(p.body, "position.y", 0, gui.EASING_INSINE, time / 2)
 	end)
-	gui.animate(p.body, "euler.z", side * LEAN, gui.EASING_OUTSINE, time / 2, 0, function()
-		gui.animate(p.body, "euler.z", 0, gui.EASING_INSINE, time / 2)
-	end)
-end
-
-local function walk(p, pts, off, delay, done)
-	local i = 0
-	local function step()
-		i = i + 1
-		if i > #pts then return done() end
-		local last = i == #pts
-		local x, y = pts[i][1] + (last and off[1] or 0), pts[i][2] + (last and off[2] or 0)
-		hop(p, x, y, last and HOP * 1.5 or HOP, last and LIFT * 1.7 or LIFT, i % 2 == 0 and 1 or -1, step)
-	end
-	if delay > 0 then
-		gui.animate(p.body, "size.x", 0, gui.EASING_LINEAR, delay, 0, step)
-	else
-		step()
-	end
 end
 
 -- a no: the apprentice shakes on the spot
@@ -478,42 +631,17 @@ function M.touch(c, key)
 		nope(L.me)
 		return nil
 	end
-	-- the road from here to there, as hops (an open shortcut on the way is taken)
-	local pts = {}
-	local dir = i > from and 1 or -1
-	local k = from
-	while k ~= i do
-		local lo = math.min(k, k + dir)
-		local sc = short_from(c, L.cap, dir > 0 and k or nil)
-		if dir < 0 then
-			for _, q in ipairs(SHORTS) do
-				if q.b == k and q.a >= i and short_open(c, L.cap, q) then sc = q end
-			end
-		end
-		local line, n = segment(lo), k + dir
-		if sc and (dir > 0 and sc.b <= i or dir < 0) then
-			line, n = sc.line, dir > 0 and sc.b or sc.a
-		end
-		local r = spaced(line, GAP * 1.6, 20)
-		-- (walked from its far end: a line runs from its lower place up)
-		local a = r[1]
-		local to = PLACES[n].at
-		local d1 = (a[1] - to[1]) * (a[1] - to[1]) + (a[2] - to[2]) * (a[2] - to[2])
-		local b = r[#r]
-		local d2 = (b[1] - to[1]) * (b[1] - to[1]) + (b[2] - to[2]) * (b[2] - to[2])
-		if d1 < d2 then
-			local rev = {}
-			for j = #r, 1, -1 do rev[#rev + 1] = r[j] end
-			r = rev
-		end
-		for _, s in ipairs(r) do pts[#pts + 1] = s end
-		pts[#pts + 1] = to
-		k = n
-	end
 	-- the coin touched lights up at once, the one left goes back to normal
 	set_coin(L, c.scelta.tavola, "aperto")
 	set_coin(L, key, "qui")
 	L.walking = true
+	-- (the tags fade while the pawns fly; the board is built again when they land)
+	for _, t in ipairs(L.tag_list) do
+		for _, n in ipairs({ t.n, t.thread }) do
+			gui.animate(n, "color.w", 0, gui.EASING_OUTSINE, 0.15)
+		end
+	end
+	L.tag_alpha = 0
 	local left = 2
 	local function arrived()
 		left = left - 1
@@ -523,8 +651,31 @@ function M.touch(c, key)
 		-- (GIOCA now plays this one: the screen is made again, but not from here, menu/campaign.lua)
 		c.dirty = true
 	end
-	walk(L.me, pts, ME_OFF, 0, arrived)
-	walk(L.smith, pts, SMITH_OFF, HOP * FOLLOW, arrived)
+	-- (the levels on the way, in the order of the road, Sergio 30 Nov: from 3 to 1 they pass
+	-- on 2; an open shortcut on the way is taken)
+	local stops, k = {}, from
+	while k ~= i do
+		local n = k + (i > from and 1 or -1)
+		for _, q in ipairs(SHORTS) do
+			if short_open(c, L.cap, q) then
+				if i > from and q.a == k and q.b <= i then n = q.b end
+				if i < from and q.b == k and q.a >= i then n = q.a end
+			end
+		end
+		stops[#stops + 1] = PLACES[n].at
+		k = n
+	end
+	local function hops(p, off, delay)
+		local j = 0
+		local function next_stop()
+			j = j + 1
+			if j > #stops then return arrived() end
+			dash(p, stops[j][1] + off[1], stops[j][2] + off[2], j == 1 and delay or 0, next_stop)
+		end
+		next_stop()
+	end
+	hops(L.me, ME_OFF, 0)
+	hops(L.smith, SMITH_OFF, DASH.follow)
 	return nil
 end
 
