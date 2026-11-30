@@ -11,6 +11,7 @@
 --   oggetti.update(o, g, view, clock)          -- every frame, no allocation
 --   oggetti.snap(o, x, y)                      -- a trap snapped shut there
 --   oggetti.where(o, kind, id)                 -- where a heal, placed item or pool was last drawn
+--   oggetti.reset(o)                           -- new match
 
 local game = require "sim.game"
 local config = require "sim.config"
@@ -177,6 +178,13 @@ local function mark(o, kind, id, x, y)
 		t[id] = p
 	end
 	p[1], p[2] = x, y
+end
+
+-- A new match: the ids start again, the old positions go
+function M.reset(o)
+	for _, t in pairs(o.at) do
+		for id in pairs(t) do t[id] = nil end
+	end
 end
 
 -- Where the heal / placed item / pool with that id was last drawn (nil if never),

@@ -22,6 +22,7 @@
 --   impact.swap(s, x, y, c)                      -- Giano's swap, c = { r, g, b }
 --   impact.ambient(s, dt, g, view)               -- burning robots, frost, pitch (every frame)
 --   impact.update(s, dt)                         -- every frame
+--   impact.mirror(s, w, h)                       -- the map turned half a turn
 --   impact.tier(damage)                          -- 1 small, 2 medium, 3 big
 --   impact.reset(s)                              -- new match
 local M = {}
@@ -301,6 +302,19 @@ function M.ambient(s, dt, g, view)
 			local q = emit(s.amb, "disc", pl.x + (rand() * 2 - 1) * pl.r * 0.85, pl.y + 3, (rand() * 2 - 1) * 8,
 				35 + rand() * 30, 0.35 + rand() * 0.2, 1.4, 2.6 + rand() * 1.6, FLAME, -0.1, 1.5)
 			q.peak = 0.3
+		end
+	end
+end
+
+-- The map turned half a turn (the Limbo lever): what is flying turns with it, like the
+-- craters, so a puff born just before stays where it was on the screen
+function M.mirror(s, w, h)
+	for _, p in ipairs({ s.back, s.amb, s.front }) do
+		for _, q in ipairs(p.list) do
+			if q.on then
+				q.x, q.y, q.vx, q.vy = w - q.x, h - q.y, -q.vx, -q.vy
+				if q.pull then q.px, q.py = w - q.px, h - q.py end
+			end
 		end
 	end
 end

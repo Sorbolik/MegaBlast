@@ -801,6 +801,7 @@ local function new_match(self, seed, map, opts)
 	self.trail_n = 0
 	for _, v in ipairs(self.old_shots) do v.trail_n = 0 end
 	if self.fx then impact.reset(self.fx) end
+	if self.oggetti then items.reset(self.oggetti) end
 	if self.lights then self.lights:reset() end
 	self.pose_dt = game.DT
 	reset_pose(self)
@@ -915,6 +916,7 @@ function RM.flip(self, e)
 	-- the map turned half a turn around its middle: so do the craters and the camera's point, and the
 	-- world is drawn turned back, then turns into place (battle/hazards.lua spin)
 	for _, k in ipairs(CR.list(self)) do k.x, k.y = W2 - k.x, H - k.y end
+	impact.mirror(self.fx, W2, H)
 	local c = self.cam
 	camera.jump(c, W2 - c.x, H - c.y, c.s)
 	RM.hazards.flip(self.pericoli, e, self.clock)
@@ -1395,6 +1397,7 @@ local function handle_event(self, e)
 		show_message(self, TM.trapped:format(who_name(self, e.robot)))
 		impact.signature(self.fx, "dust", e.x, e.y)
 		items.snap(self.oggetti, e.x, e.y)
+		items.where(self.oggetti, "placed", e.id)  -- snapped shut: no placed_gone follows, forget it
 	elseif e.type == "eagle" then
 		-- straight shot: a row of sparks from the barrel to the point hit, the recoil's puff
 		scoria.fire(self.robots[e.robot].rig, "missile")
