@@ -57,11 +57,16 @@ Come si muove (è la parte più importante per la sensazione di gioco):
 
 Due forme, che si cambiano dall'editor delle animazioni (`sim/body.lua`):
 
-- la **capsula per camminare** (largo 29,4, alto 39,2): urta il terreno, le
+- la **capsula per camminare** (larga 20, alta 46,2): urta il terreno, le
   casse e gli altri robot;
-- il **cerchio dei colpi** (raggio 20,49, centro a 19,6 dai piedi): lo toccano
-  proiettili, lame, pugni e globi. Per le esplosioni conta il quadrato attorno
-  al cerchio, più largo di `HURT_FAT` per lato.
+- la **sagoma dei colpi** (Sergio, 30 nov): un **cerchio sulla testa** (raggio 13,
+  centro a 42 dai piedi) e una **capsula sul corpo** (larga 34, alta 34 dai
+  piedi). La toccano proiettili, lame, pugni e globi; le esplosioni misurano
+  dalla sagoma, più larga di `HURT_FAT`. Un colpo preciso in testa (Cecchino,
+  Tonante, Falcetto al ritorno) è un **headshot**: danno × `C.HEADSHOT` (1,5) e
+  TESTA! sopra il colpito. Le chiavi e le scintille dei livelli si prendono
+  ancora col cerchio di prima (`GRAB_R` 23 a `HURT_Y` 23,5), così i livelli non cambiano.
+  Per vederla in battaglia: IMPOSTAZIONI, HITBOX IN BATTAGLIA.
 
 ## Colpi e proiettili
 
@@ -95,8 +100,8 @@ il salto prende il danno una volta sola.
 Ogni esplosione ha due raggi: il **cratere** (`r`) e il raggio del **danno e
 della spinta** (`damage_r`, sempre più grande). Per ogni robot nel raggio:
 
-- la distanza si misura dal centro dell'esplosione al **punto più vicino del
-  quadrato** attorno al cerchio dei colpi (non dal centro del robot);
+- la distanza si misura dal centro dell'esplosione al **punto più vicino della
+  sagoma dei colpi**, testa o corpo (non dal centro del robot);
 - `t = 1 − distanza / damage_r`;
 - danno = `damage_min + t × (damage − damage_min)`, metà se è il proprio;
 - spinta: la velocità del robot viene **sostituita** con

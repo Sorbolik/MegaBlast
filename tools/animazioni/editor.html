@@ -232,8 +232,10 @@ h2 { font: 600 12px/1 var(--f-testo); text-transform: uppercase; letter-spacing:
 			<label>largo <input type="number" class="hb" id="hb-largo" step="0.1" min="4"></label>
 			<label>alto <input type="number" class="hb" id="hb-alto" step="0.1" min="4"></label>
 			<label style="color: var(--colpi)"><input type="checkbox" id="vedi-colpi" checked> colpi</label>
-			<label>raggio <input type="number" class="hb" id="hb-raggio" step="0.1" min="2"></label>
+			<label>testa: raggio <input type="number" class="hb" id="hb-raggio" step="0.1" min="2"></label>
 			<label>centro <input type="number" class="hb" id="hb-centro" step="0.1" min="0"></label>
+			<label>corpo: largo <input type="number" class="hb" id="hb-clargo" step="0.1" min="4"></label>
+			<label>alto <input type="number" class="hb" id="hb-calto" step="0.1" min="4"></label>
 			<span id="hb-stato"></span>
 			<span id="hb-nota" style="color: var(--tenue)"></span>
 			<span class="spazio"></span>
@@ -335,7 +337,7 @@ h2 { font: 600 12px/1 var(--f-testo); text-transform: uppercase; letter-spacing:
 		<div id="tempo-scorri"><canvas id="tempo"></canvas></div>
 	</section>
 	<div id="aiuto" class="box" hidden>
-		<div class="aiuto">I pezzi stanno nel <b>secchio</b> sopra il palco: trascinane uno sul palco e va in scena dove lo lasci, da quel momento della clip; trascinalo dal palco al secchio e esce di scena (un clic sul secchio lo mette e lo toglie dov'è). Le manine sono pezzi liberi: si spostano e si girano come gli altri. Trascina un pezzo del diavoletto per ruotarlo; con <kbd>Maiusc</kbd> (o "Trascina: sposta") lo sposti in tutte le direzioni; con "Trascina: perno" clicchi sul pezzo nel punto attorno a cui deve girare e la crocetta va lì (tenendo premuto la sposti), per tutte le animazioni. Le hitbox (pixel del mondo, dai piedi) si cambiano con le maniglie quadrate o coi numeri: la capsula verde per camminare (terreno, spinte, casse), il cerchio viola per i colpi (proiettili, esplosioni, spada, pugno, affondo). Sono fisica: cambiano il gioco per tutti, anche online. Nelle clip con l'arma i cerchi blu sull'arma sono le <b>impugnature</b> (dove vanno i pugni, per ogni arma, in tutte le sue clip): trascinali, e con "Clip solo per quest'arma" un'arma ha la sua versione della clip. Ogni modifica mette una chiave al tempo dove sei; nel primo fotogramma sposta anche le altre chiavi del pezzo (si toglie con "dal primo fotogramma sposta tutta la clip"). Nella linea del tempo: clic per andare a un tempo (sul righello trascinando scorri), trascina le chiavi per spostarle, doppio clic su una riga per aggiungere una chiave, <kbd>Canc</kbd> la toglie. Più chiavi insieme: trascina un rettangolo sulle righe o <kbd>Maiusc</kbd>+clic su ognuna, poi le trascini tutte in blocco (anche la curva e <kbd>Canc</kbd> valgono per tutte); <kbd>Ctrl+C</kbd> le copia e <kbd>Ctrl+V</kbd> le incolla al tempo dove sei, anche in un'altra clip (senza chiavi scelte Ctrl+C copia la posa). L'arma si ingrandisce con "grandezza" o <kbd>Maiusc</kbd> + rotellina sopra di lei, per tutte le sue clip. <kbd>K</kbd> chiave sul canale scelto, <kbd>←</kbd> <kbd>→</kbd> (e ◀︎ ▶︎) vanno alla chiave prima o dopo, su qualsiasi canale; con <kbd>Maiusc</kbd> un fotogramma (1/60 s, la griglia su cui si posano le chiavi); <kbd>spazio</kbd> avvia.</div>
+		<div class="aiuto">I pezzi stanno nel <b>secchio</b> sopra il palco: trascinane uno sul palco e va in scena dove lo lasci, da quel momento della clip; trascinalo dal palco al secchio e esce di scena (un clic sul secchio lo mette e lo toglie dov'è). Le manine sono pezzi liberi: si spostano e si girano come gli altri. Trascina un pezzo del diavoletto per ruotarlo; con <kbd>Maiusc</kbd> (o "Trascina: sposta") lo sposti in tutte le direzioni; con "Trascina: perno" clicchi sul pezzo nel punto attorno a cui deve girare e la crocetta va lì (tenendo premuto la sposti), per tutte le animazioni. Le hitbox (pixel del mondo, dai piedi) si cambiano con le maniglie quadrate o coi numeri: la capsula verde per camminare (terreno, spinte, casse), in viola i colpi (proiettili, esplosioni, spada, pugno, affondo): il cerchio della testa, dove Cecchino, Tonante e Falcetto al ritorno fanno più danno, e la capsula del corpo. Sono fisica: cambiano il gioco per tutti, anche online. Nelle clip con l'arma i cerchi blu sull'arma sono le <b>impugnature</b> (dove vanno i pugni, per ogni arma, in tutte le sue clip): trascinali, e con "Clip solo per quest'arma" un'arma ha la sua versione della clip. Ogni modifica mette una chiave al tempo dove sei; nel primo fotogramma sposta anche le altre chiavi del pezzo (si toglie con "dal primo fotogramma sposta tutta la clip"). Nella linea del tempo: clic per andare a un tempo (sul righello trascinando scorri), trascina le chiavi per spostarle, doppio clic su una riga per aggiungere una chiave, <kbd>Canc</kbd> la toglie. Più chiavi insieme: trascina un rettangolo sulle righe o <kbd>Maiusc</kbd>+clic su ognuna, poi le trascini tutte in blocco (anche la curva e <kbd>Canc</kbd> valgono per tutte); <kbd>Ctrl+C</kbd> le copia e <kbd>Ctrl+V</kbd> le incolla al tempo dove sei, anche in un'altra clip (senza chiavi scelte Ctrl+C copia la posa). L'arma si ingrandisce con "grandezza" o <kbd>Maiusc</kbd> + rotellina sopra di lei, per tutte le sue clip. <kbd>K</kbd> chiave sul canale scelto, <kbd>←</kbd> <kbd>→</kbd> (e ◀︎ ▶︎) vanno alla chiave prima o dopo, su qualsiasi canale; con <kbd>Maiusc</kbd> un fotogramma (1/60 s, la griglia su cui si posano le chiavi); <kbd>spazio</kbd> avvia.</div>
 	</div>
 </div>
 <div id="messaggio" role="status"></div>
@@ -397,7 +399,7 @@ function leggiLua(src) {
 // coi nomi italiani, si aprono) e quando si scrivono
 const CAMPI = {
 	diavoletto: { height: "altezza", outline: "bordo", pieces: "pezzi", tint: "tinta", points: "punti", tail: "coda", tail_rest: "coda_riposo", chute_y: "paracadute_y" },
-	corpo: { walk: "cammina", width: "largo", height: "alto", hit: "colpi", radius: "raggio", center: "centro" },
+	corpo: { walk: "cammina", width: "largo", height: "alto", hit: "colpi", head: "testa", body: "corpo", radius: "raggio", center: "centro" },
 	pelli: { replace: "sostituisce", over: "sopra", skins: "pelli", category: "categoria", pieces: "pezzi", tint: "tinta", mode: "modo", tail: "coda", tail_rest: "coda_riposo", tail_root: "coda_radice" },
 	armi: { weapons: "armi", pieces: "pezzi", shots: "colpi", tint: "tinta" },
 	impugnature: { grip: "presa", pivot: "perno", shoulder: "spalla", scale: "scala" },
@@ -442,7 +444,7 @@ function scriviBozza(tipo, testo) {
 const copia = (v) => JSON.parse(JSON.stringify(v));
 
 // Le hitbox (sim/body.lua), in pixel del mondo dai piedi: la capsula per
-// camminare e il cerchio dei colpi, per personaggio
+// camminare e i colpi (un cerchio sulla testa, una capsula sul corpo), per personaggio
 const CORPI = leggiDati(DATI.corpo, CAMPI.corpo);
 const corpoDi = (p) => CORPI[p] || CORPI[DATI.attivo];
 let CORPO_GIOCO = corpoDi(pers);
@@ -450,7 +452,7 @@ let hb = copia(CORPO_GIOCO);
 // body.lua com'è, coi numeri nuovi solo nella riga del personaggio (le altre e i commenti restano)
 function corpoInLua(c, p = pers) {
 	const n = (v) => String(Math.round(v * 100) / 100);
-	const riga = `\t${p} = { walk = { width = ${n(c.cammina.largo)}, height = ${n(c.cammina.alto)} }, hit = { radius = ${n(c.colpi.raggio)}, center = ${n(c.colpi.centro)} } },`;
+	const riga = `\t${p} = { walk = { width = ${n(c.cammina.largo)}, height = ${n(c.cammina.alto)} }, hit = { head = { radius = ${n(c.colpi.testa.raggio)}, center = ${n(c.colpi.testa.centro)} }, body = { width = ${n(c.colpi.corpo.largo)}, height = ${n(c.colpi.corpo.alto)} } } },`;
 	const re = new RegExp(`^\\t${p} = \\{.*\\},?$`, "m");
 	return re.test(DATI.corpo) ? DATI.corpo.replace(re, riga) : DATI.corpo.replace(/\}\s*$/, riga + "\n}\n");
 }
@@ -830,7 +832,7 @@ function statoDi(p) {
 		const i = leggiBozza("impugnature", p);
 		if (i && preseInLua(copiaPrese(JSON.parse(i))) !== PRESE_DEL_GIOCO) { st.pr = copiaPrese(JSON.parse(i)); st.bozze.push("impugnature"); }
 		const c = leggiBozza("corpo", p);
-		if (c) { const v = JSON.parse(c); if (v.cammina && v.colpi && corpoInLua(v) !== CORPO_DEL_GIOCO) { st.hb = v; st.bozze.push("hitbox"); } }
+		if (c) { const v = JSON.parse(c); if (v.cammina && v.colpi && v.colpi.testa && corpoInLua(v) !== CORPO_DEL_GIOCO) { st.hb = v; st.bozze.push("hitbox"); } }
 	} catch (e) { /* bozza rotta: si parte dal gioco */ }
 	STATO[p] = st;
 	return st;
@@ -1364,9 +1366,13 @@ function disegna(dt) {
 	forma_hb("vedi-cammina", "--hitbox", () => {
 		g.arc(0, a - r, r, 0, Math.PI); g.arc(0, r, r, Math.PI, 2 * Math.PI); g.closePath();
 	}, [r, a * 0.2, "camminare"], [["largo", r, a / 2, "ew-resize"], ["alto", 0, a, "ns-resize"]]);
-	const cr = hb.colpi.raggio / K, cc = hb.colpi.centro / K;
+	const cr = hb.colpi.testa.raggio / K, cc = hb.colpi.testa.centro / K;
 	forma_hb("vedi-colpi", "--colpi", () => { g.arc(0, cc, cr, 0, 2 * Math.PI); },
-		[cr * 0.7, cc + cr * 0.75, "colpi"], [["raggio", -cr, cc, "ew-resize"], ["centro", 0, cc, "ns-resize"]]);
+		[cr * 0.7, cc + cr * 0.75, "testa"], [["raggio", -cr, cc, "ew-resize"], ["centro", 0, cc, "ns-resize"]]);
+	const br = hb.colpi.corpo.largo / 2 / K, ba = hb.colpi.corpo.alto / K;
+	forma_hb("vedi-colpi", "--colpi", () => {
+		g.arc(0, ba - br, br, 0, Math.PI); g.arc(0, br, br, Math.PI, 2 * Math.PI); g.closePath();
+	}, [-br * 1.9, ba * 0.2, "corpo"], [["clargo", -br, ba / 2, "ew-resize"], ["calto", 0, ba, "ns-resize"]]);
 
 	// sull'arma la presa (dove la impugna chi la tiene, un cerchio) e il perno
 	// (dove gira, una croce), da trascinare
@@ -1480,8 +1486,10 @@ function cambiaCorpo(id, v) {
 	if (!(t >= 0)) return;
 	if (id === "largo") c.cammina.largo = Math.max(4, Math.min(c.cammina.alto, t));
 	else if (id === "alto") c.cammina.alto = Math.max(c.cammina.largo, Math.min(150, t));
-	else if (id === "raggio") c.colpi.raggio = Math.max(2, Math.min(80, t));
-	else if (id === "centro") c.colpi.centro = Math.max(0, Math.min(150, t));
+	else if (id === "raggio") c.colpi.testa.raggio = Math.max(2, Math.min(80, t));
+	else if (id === "centro") c.colpi.testa.centro = Math.max(0, Math.min(150, t));
+	else if (id === "clargo") c.colpi.corpo.largo = Math.max(4, Math.min(c.colpi.corpo.alto, t));
+	else if (id === "calto") c.colpi.corpo.alto = Math.max(c.colpi.corpo.largo, Math.min(150, t));
 	scriviBozza("corpo", corpoInLua(hb) === CORPO_DEL_GIOCO ? null : JSON.stringify(hb));
 	aggiorna();
 }
@@ -1562,8 +1570,8 @@ palco.addEventListener("pointermove", (e) => {
 		// dal canvas alle unità del disegno (piedi in 0, 0) e poi ai pixel del mondo
 		const [u, v] = punto(inversa(schermo), px, py);
 		const id = presa.maniglia;
-		cambiaCorpo(id, id === "largo" ? 2 * Math.abs(u) * K : id === "alto" || id === "centro" ? v * K
-			: Math.hypot(u, v - hb.colpi.centro / K) * K);
+		cambiaCorpo(id, id === "largo" || id === "clargo" ? 2 * Math.abs(u) * K : id === "alto" || id === "calto" || id === "centro" ? v * K
+			: Math.hypot(u, v - hb.colpi.testa.centro / K) * K);
 		return;
 	}
 	let v;
@@ -2055,7 +2063,7 @@ function aggiorna() {
 	const prl = preseInLua(pr);
 	$("pr-stato").textContent = prl === PRESE_DEL_GIOCO ? "come nel gioco" : prl === preseSalvate ? "salvate" : "cambiate, da salvare";
 	if (document.activeElement !== $("arma-scala")) $("arma-scala").value = Math.round((pr[arma].scala || 1) * 100);
-	const nums = { largo: hb.cammina.largo, alto: hb.cammina.alto, raggio: hb.colpi.raggio, centro: hb.colpi.centro };
+	const nums = { largo: hb.cammina.largo, alto: hb.cammina.alto, raggio: hb.colpi.testa.raggio, centro: hb.colpi.testa.centro, clargo: hb.colpi.corpo.largo, calto: hb.colpi.corpo.alto };
 	for (const id in nums) if (document.activeElement !== $("hb-" + id)) $("hb-" + id).value = nums[id];
 	const cl = corpoInLua(hb);
 	const pl = perniInLua(pn);
@@ -2210,7 +2218,7 @@ function mettiMira(a) {
 	aggiorna();
 }
 $("mira").oninput = () => mettiMira(+$("mira").value * Math.PI / 180);
-["largo", "alto", "raggio", "centro"].forEach((id) => { $("hb-" + id).onchange = () => cambiaCorpo(id, parseFloat($("hb-" + id).value)); });
+["largo", "alto", "raggio", "centro", "clargo", "calto"].forEach((id) => { $("hb-" + id).onchange = () => cambiaCorpo(id, parseFloat($("hb-" + id).value)); });
 $("hb-gioco").onclick = () => {
 	hb = copia(CORPO_GIOCO);
 	scriviBozza("corpo", null);

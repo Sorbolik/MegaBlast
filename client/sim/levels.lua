@@ -559,7 +559,7 @@ M.girone_1 = {
 		mappa = "pavimento",
 		giocatori = { { team = 1 }, { team = 2, bot = 2 } },
 		globi_tempo = true,
-		stelle = { punti = { 430, 649 } },
+		stelle = { punti = { 532, 649 } },
 		obiettivo = { { win = true, testo = "Vinci la partita" } },
 		-- in the circles the game never stops: strip only, the Fabbro's face
 		righe = {
@@ -633,7 +633,7 @@ M.girone_1 = {
 		-- 180 (docs/campagna_gironi.md): with 240 the normal bot won 30% (collaudo)
 		vita = { [2] = 180 },
 		globi_tempo = true,
-		stelle = { punti = { 668, 670 } },
+		stelle = { punti = { 752, 834 } },
 		obiettivo = { { win = true, testo = "Batti il Fabbro" } },
 	},
 	-- the end of the circle: a full 2 v 2 match, with Favilla at your side
@@ -684,7 +684,7 @@ M.girone_2 = {
 		},
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 29 Nov)
-		stelle = { punti = { 270, 426 } },
+		stelle = { punti = { 270, 467 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 		righe = {
 			{ testo = "Qui nel Limbo la gravità è fuori di testa! Colpisci la leva, o toccala, e tutto si capovolge.",
@@ -766,7 +766,7 @@ M.girone_2 = {
 		-- the wall and walk through. Won with it, the ford to Caronte opens (Sergio, 30 Nov)
 		chiave = { x = 933, y = 849, murata = true },
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 30 Nov)
-		stelle = { punti = { 311, 404 } },
+		stelle = { punti = { 204, 295 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 	},
 	{

@@ -110,12 +110,75 @@ M.MUZZLE = 24.5          -- shots start at this distance from the robot's centre
 M.SWORD_PIVOT_Y = 17.5   -- height of the pivot (the shoulder) above the feet
 M.SWORD_DAMAGE = 25
 
--- Where a robot can be hit (projectiles, orbs, blades, explosions): a circle of
--- radius HURT_R, HURT_Y above the feet (sim/body.lua). For explosions the
--- square around the circle counts, HURT_FAT wider on each side.
-M.HURT_R = BODY_SCALE.hit.radius
-M.HURT_Y = BODY_SCALE.hit.center
+-- Where a robot can be hit (projectiles, orbs, blades, explosions), from
+-- sim/body.lua (Sergio, 30 Nov 2026: head and body, it was one circle as wide as
+-- the devil is tall): a circle on the head (radius HEAD_R, HEAD_Y above the
+-- feet) and a capsule on the body (radius BODY_R, its axis from BODY_R to
+-- BODY_TOP above the feet). Explosions measure from the shape, HURT_FAT wider.
+-- HURT_Y is the robot's centre for what isn't a hit (aims, pulls, effects, the
+-- keys and sparks of the levels, within GRAB_R): where the old hit circle had
+-- it, so those don't change with the hit shape.
+M.HEAD_R = BODY_SCALE.hit.head.radius
+M.HEAD_Y = BODY_SCALE.hit.head.center
+M.BODY_R = BODY_SCALE.hit.body.width / 2
+M.BODY_TOP = math.max(M.BODY_R, BODY_SCALE.hit.body.height - M.BODY_R)
+M.HURT_Y = 23.5
+M.GRAB_R = 23
 M.HURT_FAT = 0.1 * M.U
+
+-- The part of robot r nearest to (x, y): the centre and radius of its round
+-- (the head, or the body's capsule at that height), how far its edge is
+-- (negative inside) and whether it is the head.
+function M.hurt_near(r, x, y)
+	local dx = x - r.x
+	local hy = r.y + M.HEAD_Y
+	local dh = math.sqrt(dx * dx + (y - hy) * (y - hy)) - M.HEAD_R
+	local by = math.max(r.y + M.BODY_R, math.min(r.y + M.BODY_TOP, y))
+	local db = math.sqrt(dx * dx + (y - by) * (y - by)) - M.BODY_R
+	if dh < db then return r.x, hy, M.HEAD_R, dh, true end
+	return r.x, by, M.BODY_R, db, false
+end
+
+-- A robot hit by point (x, y), with a margin pad around it
+function M.hurt_at(r, x, y, pad)
+	local _, _, _, d = M.hurt_near(r, x, y)
+	return d <= (pad or 0)
+end
+
+-- A precise shot at (x, y) on robot r is on the head
+function M.head_at(r, x, y)
+	local _, _, _, _, head = M.hurt_near(r, x, y)
+	return head
+end
+
+-- squared distance from point (cx, cy) to segment (x0, y0) - (x1, y1)
+local function seg_dist2(x0, y0, x1, y1, cx, cy)
+	local ux, uy = x1 - x0, y1 - y0
+	local l2 = ux * ux + uy * uy
+	local k = l2 > 0 and math.max(0, math.min(1, ((cx - x0) * ux + (cy - y0) * uy) / l2)) or 0
+	local dx, dy = x0 + ux * k - cx, y0 + uy * k - cy
+	return dx * dx + dy * dy
+end
+
+-- A robot touched by segment (x0, y0) - (x1, y1), 2 * pad wide
+local function seg_hits_robot(r, x0, y0, x1, y1, pad)
+	local rr = M.HEAD_R + pad
+	if seg_dist2(x0, y0, x1, y1, r.x, r.y + M.HEAD_Y) <= rr * rr then return true end
+	-- the body's axis is vertical: the nearest points are an end of one of the
+	-- two segments, unless they cross
+	rr = M.BODY_R + pad
+	local b0, b1 = r.y + M.BODY_R, r.y + M.BODY_TOP
+	local r2 = rr * rr
+	if seg_dist2(x0, y0, x1, y1, r.x, b0) <= r2 or seg_dist2(x0, y0, x1, y1, r.x, b1) <= r2
+		or seg_dist2(r.x, b0, r.x, b1, x0, y0) <= r2 or seg_dist2(r.x, b0, r.x, b1, x1, y1) <= r2 then
+		return true
+	end
+	if (x0 - r.x) * (x1 - r.x) < 0 then
+		local y = y0 + (y1 - y0) * (r.x - x0) / (x1 - x0)
+		return y >= b0 and y <= b1
+	end
+	return false
+end
 
 -- Teleport (Passo d'Ombra): an orb that flies like the missile, bounces and
 -- rolls on terrain, and after
@@ -1581,18 +1644,18 @@ local function orb_touches(t, x, y)
 end
 local function point_solid(t, x, y) return t:solid(x, y) end
 
--- Body o (radius r) bounces on the round body of robot hit, like on a ball: it
--- rolls off heads and shoulders. If it is already inside (the robot walked into
+-- Body o (radius r) bounces on the round part of robot hit it touches (head or
+-- body, hurt_near), like on a ball: it rolls off heads and shoulders. If it is already inside (the robot walked into
 -- it) it goes back out first, straight out or sideways along the ground, where
 -- blocked(terrain, x, y) (the terrain point if not given) lets it. Coming in hard
 -- it moves the robot a tiny bit.
 function M:bounce_on_robot(o, hit, bounce, friction, r, blocked)
-	local cx, cy = hit.x, hit.y + M.HURT_Y
+	local cx, cy, part_r = M.hurt_near(hit, o.x, o.y)
 	local dx, dy = o.x - cx, o.y - cy
 	local d = math.sqrt(dx * dx + dy * dy)
 	if d < 1e-6 then dx, dy, d = 0, 1, 1 end
 	local sx, sy = dx / d, dy / d
-	local out = M.HURT_R + r + 0.01
+	local out = part_r + r + 0.01
 	if d < out then
 		blocked = blocked or point_solid
 		local t = self.terrain
@@ -1803,7 +1866,7 @@ function M:update_sniper(p)
 		local nx, ny = p.x + p.vx * M.DT / steps, p.y + p.vy * M.DT / steps
 		local hit = self:body_hits_robot(p, nx, ny, 0)
 		if hit then
-			self:sniper_hit(p, hit)
+			self:sniper_hit(p, hit, nx, ny)
 			self.projectile = nil
 			return
 		elseif self:spring(p, ny, 0) then
@@ -1828,8 +1891,17 @@ function M:update_sniper(p)
 	end
 end
 
--- The hit knocks the target in the direction it was going
-function M:sniper_hit(p, rb)
+-- Headshot (Sergio, 30 Nov 2026): a precise shot (Cecchino, Tonante, the
+-- Falcetto coming back) that lands at (x, y) on the head of rb does
+-- C.HEADSHOT times the damage. Returns the damage to deal.
+function M:headshot(rb, x, y, damage, by)
+	if not M.head_at(rb, x, y) then return damage end
+	self:emit({ type = "headshot", robot = by and by.id, target = rb.id, x = x, y = y })
+	return math.floor(damage * C.HEADSHOT + 0.5)
+end
+
+-- The hit, at (x, y), knocks the target in the direction it was going
+function M:sniper_hit(p, rb, x, y)
 	local sp = math.sqrt(p.vx * p.vx + p.vy * p.vy)
 	local k = self:knock_mul(rb, self.robots[p.owner])
 	local s = C.SNIPER
@@ -1838,7 +1910,7 @@ function M:sniper_hit(p, rb)
 	rb.grounded, rb.knocked, rb.fall_top = false, true, nil
 	self:emit({ type = "sniper_hit", robot = p.owner, target = rb.id, x = p.x, y = p.y })
 	local by = self.robots[p.owner]
-	if self:hurt(rb, C.SNIPER.damage, by) > 0 and by ~= rb then self:hit_status(rb, "sniper", by) end
+	if self:hurt(rb, self:headshot(rb, x, y, s.damage, by), by) > 0 and by ~= rb then self:hit_status(rb, "sniper", by) end
 end
 
 -- Sniper aim line: the first second of flight (like the real shot, tick by
@@ -1925,7 +1997,7 @@ function M:fire_eagle(angle)
 	rb.recoil_vx, rb.recoil_vy = -math.cos(angle) * s.recoil, -math.sin(angle) * s.recoil
 	rb.grounded, rb.knocked, rb.fall_top = false, false, nil
 	self:emit({ type = "eagle", robot = rb.id, x0 = x, y0 = y, x1 = ex, y1 = ey, target = hit and hit.id })
-	if hit then self:hurt(hit, s.damage, rb) end
+	if hit then self:hurt(hit, self:headshot(hit, ex, ey, s.damage, rb), rb) end
 end
 
 -- Catena del Patto (config.CHAIN) ---------------------------------------------
@@ -2251,11 +2323,8 @@ function M:update_cannon(rb)
 		rb.x, rb.y = nx, ny
 		for _, o in ipairs(self.robots) do
 			if o ~= rb and not o.dead and not c.hit[o.id] and not o.ghost then
-				-- the flyer's capsule touches the target's hit circle (sim/body.lua)
-				local dx = o.x - rb.x
-				local dy = o.y + M.HURT_Y - math.max(rb.y, math.min(rb.y + M.ROBOT_H, o.y + M.HURT_Y))
-				local reach = M.HURT_R + M.ROBOT_HALF_W
-				if dx * dx + dy * dy < reach * reach then
+				-- the flyer's capsule touches the target's hit shape (sim/body.lua)
+				if seg_hits_robot(o, rb.x, rb.y, rb.x, rb.y + M.ROBOT_H, M.ROBOT_HALF_W) then
 					c.hit[o.id] = true
 					local k = self:knock_mul(o, rb)
 					o.vx, o.vy = (c.vx < 0 and -1 or 1) * s.push * k, s.lift * k
@@ -2380,7 +2449,8 @@ function M:update_boomerang(p)
 			self:emit({ type = "boomerang_hit", robot = p.owner, target = o.id, x = p.x, y = p.y, back = p.back })
 			self:credit(o, owner)
 			-- the armour cracks on the way back only
-			if self:hurt(o, s.damage, owner) > 0 and p.back then self:hit_status(o, "boomerang", owner) end
+			local damage = p.back and self:headshot(o, p.x, p.y, s.damage, owner) or s.damage
+			if self:hurt(o, damage, owner) > 0 and p.back then self:hit_status(o, "boomerang", owner) end
 		end
 	end
 	if p.age > s.life or p.y < -50 or p.y > M.WORLD_H + 300 or p.x < -300 or p.x > M.WORLD_W + 300 then
@@ -2608,25 +2678,6 @@ local function aim_side(angle)
 	return a, dir
 end
 M.aim_side = aim_side
-
--- A robot hit by point (x, y), with a margin pad around it
-function M.hurt_at(r, x, y, pad)
-	pad = pad or 0
-	local dx, dy = x - r.x, y - (r.y + M.HURT_Y)
-	local rr = M.HURT_R + pad
-	return dx * dx + dy * dy <= rr * rr
-end
-
--- A robot touched by segment (x0, y0) - (x1, y1), 2 * pad wide
-local function seg_hits_robot(r, x0, y0, x1, y1, pad)
-	local cx, cy = r.x, r.y + M.HURT_Y
-	local ux, uy = x1 - x0, y1 - y0
-	local l2 = ux * ux + uy * uy
-	local k = l2 > 0 and math.max(0, math.min(1, ((cx - x0) * ux + (cy - y0) * uy) / l2)) or 0
-	local dx, dy = x0 + ux * k - cx, y0 + uy * k - cy
-	local rr = M.HURT_R + pad
-	return dx * dx + dy * dy <= rr * rr
-end
 
 function M:swing_sword(angle)
 	local rb = self.robots[self.current]
@@ -3437,12 +3488,17 @@ end
 -- shield) and the speed it leaves with, or nil if out of reach. It changes
 -- nothing: explode and the bot (sim/bot.lua) use it to predict a hit.
 function M:blast_on(rb, x, y, blast, owner)
-	-- towards the point of the square around the hit circle nearest the explosion
-	local hw = M.HURT_R + M.HURT_FAT
-	local y0, y1 = rb.y + M.HURT_Y - hw, rb.y + M.HURT_Y + hw
-	local dx = math.max(rb.x - hw, math.min(rb.x + hw, x)) - x
-	local dy = math.max(y0, math.min(y1, y)) - y
-	local d = math.sqrt(dx * dx + dy * dy)
+	-- towards the point of the hit shape (HURT_FAT wider) nearest the explosion
+	local cx, cy, _, d = M.hurt_near(rb, x, y)
+	d = d - M.HURT_FAT
+	local dx, dy = 0, 0
+	if d > 0 then
+		local ex, ey = cx - x, cy - y
+		local l = math.sqrt(ex * ex + ey * ey)
+		dx, dy = ex / l * d, ey / l * d
+	else
+		d = 0
+	end
 	if d >= blast.damage_r then return nil end
 	local f = 1 - d / blast.damage_r
 	local dmin = blast.damage_min or 0

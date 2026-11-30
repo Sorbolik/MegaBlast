@@ -889,7 +889,7 @@ end
 
 -- Grapple and Bellows as drawn, in a single table: the file is close to the
 -- 200 locals Lua allows
-local RM = { MAX_FLY = 3, fune = require "battle.rope", chain = require "battle.chain", cannon = require "battle.cannon", hazards = require "battle.hazards", focus = require "battle.turn_focus", layout = require "battle.hud_layout",
+local RM = { MAX_FLY = 3, fune = require "battle.rope", chain = require "battle.chain", cannon = require "battle.cannon", hazards = require "battle.hazards", hitbox = require "battle.hitbox", focus = require "battle.turn_focus", layout = require "battle.hud_layout",
 	-- the images of the new shots in flight (battle/weapons.lua, shots), by projectile kind
 	NEW_SHOTS = { boomerang = "falce", tar = "fiasco", drill = "punta", petard = "petardo_volo", janus = "giano", vortex = "voragine_volo" } }
 -- The weapons' own particles on a blast (battle/impact.lua, impact.signature), by the last shot fired
@@ -1513,6 +1513,10 @@ local function handle_event(self, e)
 		impact.signature(self.fx, "molten", e.x, e.y)
 		plate.announcement(self.robots[e.target].plate, TM.knocked)
 		self.shot_x, self.shot_y, self.shot_t = e.x, e.y, self.clock
+	elseif e.type == "headshot" then
+		-- a precise shot on the head: TESTA! over whoever took it (after the weapon's own shout)
+		plate.announcement(self.robots[e.target].plate, TM.headshot)
+		impact.signature(self.fx, "seal", e.x, e.y)
 	elseif e.type == "gust" then
 		RM.hazards.gust(self.pericoli)
 		show_message(self, TM.gust)
@@ -4777,6 +4781,9 @@ local function render(self, dt)
 	items.update(self.oggetti, g, self.view, self.clock)
 	impact.ambient(self.fx, dt, g, self.view)
 	RM.hazards.update(self.pericoli, g, self.clock)
+	-- the hit shapes over the robots: a test view (IMPOSTAZIONI, or imposta prova_hitbox si)
+	RM.hitbox.update(self.sagome, g, profile.setting(self.profilo, "hitbox") == "accese"
+		or (SIMULATE and sys.get_config_string("megablast.prova_hitbox", "") ~= ""))
 
 	-- crates: they fall swaying, lock and teeth pulse
 	for _, n in ipairs(self.crate_nodes) do
@@ -5208,6 +5215,7 @@ function init(self)
 	self.oggetti = items.new(TEAM_COLORS)
 	-- the map's hazards: the hail's shadows and stones, the storm's pill (battle/hazards.lua)
 	self.pericoli = RM.hazards.new()
+	self.sagome = RM.hitbox.new()
 
 	-- crates (at most CRATE_MAX are needed, plus the items that drop visible),
 	-- with a glow above while falling: Gabriella's chest (tools/grafica/cassa.py,
@@ -5272,6 +5280,7 @@ function init(self)
 	for _, n in ipairs(RM.hazards.nodes(self.pericoli)) do world[#world + 1] = n end
 	for _, n in ipairs(self.rm_nodes) do world[#world + 1] = n end
 	for _, n in ipairs(impact.nodes(self.fx)) do world[#world + 1] = n end
+	for _, n in ipairs(self.sagome.roots) do world[#world + 1] = n end
 	-- the plates: first all the bars, then the arrow, then all the texts (three
 	-- draw calls in all; the names and the announcements pass over the arrow)
 	for i = 1, game.MAX_PLAYERS do world[#world + 1] = self.robots[i].plate.bars end

@@ -1991,9 +1991,9 @@ local function blast_at(dx, owner)
 	local y = sky_spot(q, 640, 60)
 	place(r, 640, y)
 	local hp = r.hp
-	-- the right edge of the square around the hit circle
-	local edge = game.HURT_R + game.HURT_FAT
-	q:explode(640 + edge + dx, y + game.HURT_Y, owner, game.MISSILE_BLAST)
+	-- the right edge of the body (the hit shape, HURT_FAT wider)
+	local edge = game.BODY_R + game.HURT_FAT
+	q:explode(640 + edge + dx, y + game.BODY_R, owner, game.MISSILE_BLAST)
 	return r, hp - r.hp
 end
 local B = game.MISSILE_BLAST
@@ -2008,21 +2008,51 @@ check(dh == math.floor(B.damage_min + (B.damage - B.damage_min) * 0.5 + 0.5), "d
 local _, ds = blast_at(-1, 2)
 check(ds == math.floor(B.damage * 0.5 + 0.5), "half damage to oneself")
 
--- Where you get hit: a circle at mid height, not the box
+-- Where you get hit: a circle on the head and a capsule on the body, not the box
+do
 local hb = game.new(42, "pavimento")
 local hr = hb.robots[2]
-local hcy = hr.y + game.HURT_Y
-check(hb:hits_robot(hr.x + game.HURT_R - 0.5, hcy, 1, 0) and not hb:hits_robot(hr.x + game.HURT_R + 0.5, hcy, 1, 0),
-	"the target is a circle of radius HURT_R")
-check(not hb:hits_robot(hr.x + game.ROBOT_HALF_W, hr.y, 1, 0), "the bottom corner of the box doesn't count")
+local hcy = hr.y + game.BODY_R
+check(hb:hits_robot(hr.x + game.BODY_R - 0.5, hcy, 1, 0) and not hb:hits_robot(hr.x + game.BODY_R + 0.5, hcy, 1, 0),
+	"the body is BODY_R wide on each side")
+local hhy = hr.y + game.HEAD_Y
+check(hb:hits_robot(hr.x + game.HEAD_R - 0.5, hhy, 1, 0) and not hb:hits_robot(hr.x + game.HEAD_R + 0.5, hhy, 1, 0)
+	and hb:hits_robot(hr.x, hhy + game.HEAD_R - 0.5, 1, 0) and not hb:hits_robot(hr.x, hhy + game.HEAD_R + 0.5, 1, 0),
+	"the head is a circle of radius HEAD_R")
+check(game.head_at(hr, hr.x, hhy) and not game.head_at(hr, hr.x, hcy), "a shot knows head from body")
+check(not hb:hits_robot(hr.x + game.BODY_R, hr.y, 1, 0), "the bottom corner of the box doesn't count")
+
+-- Headshot: the Tonante on the head does HEADSHOT times the damage, on the body the usual
+local function eagle_at(dy)
+	local q = game.new(42, "pavimento")
+	run(q, 120)
+	local me, o = q.robots[1], q.robots[2]
+	local y = sky_spot(q, 640, 60)
+	place(o, 640, y)
+	-- the shot leaves from the middle of the drawing (muzzle): level with the point to hit
+	place(me, 440, y + dy - game.DISEGNO_H / 2)
+	q.current = 1
+	local hp, head = o.hp, false
+	q:pop_events()
+	q:fire_eagle(0)
+	for _, e in ipairs(q:pop_events()) do if e.type == "headshot" and e.target == o.id then head = true end end
+	return hp - o.hp, head
+end
+local e_body, e_body_head = eagle_at(game.BODY_R)
+local e_head, e_head_head = eagle_at(game.HEAD_Y)
+check(e_body > 0 and not e_body_head, "the Tonante on the body: no headshot")
+check(e_head_head and e_head == math.floor(e_body * require("sim.config").HEADSHOT + 0.5),
+	string.format("the Tonante on the head: a headshot, %d instead of %d", e_head, e_body))
+end
 
 -- Walking capsule and hit circle come from sim/body.lua, the active character's (the animation editor
 -- changes them); the drawing keeps its own size
 local bodies = require "sim.body"
 local body_shape = bodies[bodies.active]
 check(game.ROBOT_H == body_shape.walk.height and game.ROBOT_HALF_W * 2 == body_shape.walk.width
-	and game.HURT_R == body_shape.hit.radius and game.HURT_Y == body_shape.hit.center,
-	"capsule and hit circle from sim/body.lua")
+	and game.HEAD_R == body_shape.hit.head.radius and game.HEAD_Y == body_shape.hit.head.center
+	and game.BODY_R * 2 == body_shape.hit.body.width,
+	"capsule and hit shape from sim/body.lua")
 check(game.DISEGNO_H == game.REF_H * game.CORPO, "the drawing doesn't depend on sim/body.lua")
 
 -- Melee on the aim: target = position of the target relative to the feet (in U
@@ -2177,15 +2207,15 @@ local function orb_after(q, x, y, vx, vy, ticks)
 end
 local floor100 = function() return 100 end
 local wall = function(x) return x > 700 and 400 or 100 end
-local hy = 100 + game.HURT_Y
+local hy = 100 + game.BODY_R
 local q1 = orb_world(floor100, 600)
-local o1 = orb_after(q1, 600 - game.HURT_R - game.ORB_R + 1, hy, 0, -10, 120)
+local o1 = orb_after(q1, 600 - game.BODY_R - game.ORB_R + 1, hy, 0, -10, 120)
 check(o1.y < 100 + game.ORB_R + 2, string.format("orb beside a robot: it falls to the ground (%.0f)", o1.y))
 local q2 = orb_world(floor100, 600)
-local o2 = orb_after(q2, 601, hy + game.HURT_R + game.ORB_R + 3, 0, -50, 180)
+local o2 = orb_after(q2, 601, 100 + game.HEAD_Y + game.HEAD_R + game.ORB_R + 3, 0, -50, 180)
 check(o2.y < 100 + game.ORB_R + 2, string.format("orb on a robot's head: it doesn't stay up there (%.0f)", o2.y))
 local q3 = orb_world(wall, 700 - game.ROBOT_HALF_W - 1)
-local o3 = orb_after(q3, 698, hy + game.HURT_Y + 20, 0, -20, 180)
+local o3 = orb_after(q3, 698, 100 + game.HEAD_Y + game.HEAD_R + 20, 0, -20, 180)
 check(o3.y < 100 + game.ORB_R + 2, string.format("orb between a robot and a wall: it gets down (%.0f)", o3.y))
 local q4 = orb_world(floor100)
 local o4 = orb_after(q4, 600, 97, 40, 0, 60)
@@ -2202,7 +2232,7 @@ check(o7.x < 760, string.format("orb on a slope: it rolls down (%.0f)", o7.x))
 local q8, w8 = orb_world(floor100, 560)
 local o8 = orb_after(q8, 600, 100 + game.ORB_R + 0.5, 0, 0, 10)
 for _ = 1, 60 do w8.x = w8.x + 1; q8:update_orbs() end
-check(o8.x > w8.x + game.HURT_R * 0.8, "a robot walking into a resting orb pushes it along")
+check(o8.x > w8.x + game.BODY_R * 0.8, "a robot walking into a resting orb pushes it along")
 end
 
 -- Short jump: releasing the button at once rises much less
