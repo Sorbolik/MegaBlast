@@ -817,6 +817,8 @@ local function new_match(self, seed, map, opts)
 	-- the camera already starts on whoever's turn it is
 	local rb = self.g.robots[self.g.current]
 	camera.from_terrain(self.cam, self.g.terrain, game.DISEGNO_H + 40)
+	-- a level where you never move (the seven walls) starts from the farthest zoom (Sergio, 30 Nov)
+	if self.missione and self.missione.l.fermo then camera.far(self.cam) end
 	camera.jump(self.cam, rb.x, rb.y + game.DISEGNO_H / 2, camera.zoom(self.cam))
 	self.cam_pause = 0
 	self.fermo = 0
@@ -3111,6 +3113,13 @@ local function start_mission(self, id, picks)
 		self.ricetta.durata = self.g.match_left
 	end
 	missions.prepare(r, self.g, self.bots)
+	-- the robots that aren't there (nascosti) never show, not even for a frame
+	for i, rb in ipairs(self.g.robots) do
+		if rb.gone then
+			scoria.set_enabled(self.robots[i].rig, false)
+			plate.set_enabled(self.robots[i].plate, false)
+		end
+	end
 	-- the keepers and the opponents with their names, and who speaks
 	for i, p in ipairs(r.l.giocatori) do
 		if p.nome then self.names[i] = p.nome end
