@@ -122,7 +122,7 @@ local WHITE = vmath.vector4(1, 1, 1, 1)
 -- name under its health, with the turns left (no accents: the font lacks them)
 local STATUS_NAME = { { "burn", TM.status_name.burn }, { "slow", TM.status_name.slow }, { "cracked", TM.status_name.cracked } }
 local BAR_WEAPONS = { "missile", "grenade", "shards", "punch", "sniper", "boomerang", "tar", "drill", "sword", "eagle", "mallet",
-	"lunge", "bellows", "vortex", "cannon", "petard",
+	"lunge", "bellows", "vortex", "cannon", "petard", "chain",
 	"trap", "shield", "trampoline", "hook", "janus", "parachute" }
 -- border color of the four groups: primaries, secondaries, items, Grapple
 local BAR_COLORS = { ui.C.BRACE, ui.C.STEEL, ui.C.MINT, ui.C.COPPER }
@@ -137,6 +137,8 @@ for _, w in ipairs({ "missile", "sniper", "grenade", "shards", "punch", "sword",
 	"trap", "shield", "trampoline", "parachute" }) do
 	WEAPON_ICON[w] = w .. "_icona"
 end
+-- the Catena del Patto has no drawing yet (Codex, the Bottega's brief): the Rampino's for now
+WEAPON_ICON.chain = "hook_icona"
 -- melee weapons: no aim line
 local SLOT, SLOT_GAP, BAR_Y = 84, 10, 64
 -- on the phone the slots are smaller (narrow with five primaries, so they
@@ -889,7 +891,7 @@ end
 
 -- Grapple and Bellows as drawn, in a single table: the file is close to the
 -- 200 locals Lua allows
-local RM = { MAX_FLY = 3, fune = require "battle.rope", cannon = require "battle.cannon", hazards = require "battle.hazards", focus = require "battle.turn_focus", layout = require "battle.hud_layout",
+local RM = { MAX_FLY = 3, fune = require "battle.rope", chain = require "battle.chain", cannon = require "battle.cannon", hazards = require "battle.hazards", focus = require "battle.turn_focus", layout = require "battle.hud_layout",
 	-- the images of the new shots in flight (battle/weapons.lua, shots), by projectile kind
 	NEW_SHOTS = { boomerang = "falce", tar = "fiasco", drill = "punta", petard = "petardo_volo", janus = "giano", vortex = "voragine_volo" } }
 -- The weapons' own particles on a blast (battle/impact.lua, impact.signature), by the last shot fired
@@ -1445,8 +1447,24 @@ local function handle_event(self, e)
 	elseif e.type == "bellows_hit" then
 		self.shot_x, self.shot_y, self.shot_t = self.g.robots[e.robot].x, self.g.robots[e.robot].y + game.DISEGNO_H / 2, self.clock
 		plate.announcement(self.robots[e.target].plate, TM.blown)
-	elseif e.type == "lunge" then
+	elseif e.type == "lunge_go" then
 		scoria.lunge(self.robots[e.robot].rig)
+		-- the air tears around the body (battle/impact.lua)
+		local rb = self.g.robots[e.robot]
+		impact.signature(self.fx, "lunge_go", e.x, e.y + game.DISEGNO_H / 2, math.atan2(rb.lunge_vy or 0, rb.lunge_vx or 1))
+	elseif e.type == "lunge_end" then
+		impact.signature(self.fx, "lunge_end", e.x, e.y)
+	elseif e.type == "whip_end" then
+		impact.signature(self.fx, "whip_end", e.x, e.y + game.DISEGNO_H / 2, e.angle)
+	elseif e.type == "chain" then
+		-- the Catena del Patto: a bite on whoever is hit, iron sparks on a miss
+		scoria.fire(self.robots[e.robot].rig, "missile")
+		impact.signature(self.fx, e.target and "chain_hit" or "chain_snap", e.x1, e.y1)
+	elseif e.type == "chain_snap" then
+		impact.signature(self.fx, "chain_snap", e.x, e.y)
+	elseif e.type == "chain_drain" then
+		local a, b = self.g.robots[e.target], self.g.robots[e.robot]
+		impact.signature(self.fx, "chain_drain", a.x, a.y + game.HURT_Y, b.x, b.y + game.HURT_Y)
 	elseif e.type == "cannon" then
 		-- the Cannonata: into the cannon, the fuse, BOOM (battle/cannon.lua)
 		local v = self.view[e.robot]
@@ -2928,7 +2946,7 @@ start_local_match = function(self, picked)
 		-- prova_nuove N: N shots of the three new primaries too (Falcetto, Pozza di Pece, Trapano),
 		-- apart from prova_armi so the old scenarios' bar stays the same
 		local new_n = config_int("megablast.prova_nuove", 0)
-		-- prova_secondaria = eagle | mallet | lunge | bellows | vortex | cannon | petard: everyone has that secondary
+		-- prova_secondaria = eagle | mallet | lunge | bellows | vortex | cannon | petard | chain: everyone has that secondary
 		local secondary_weapon = config_string("megablast.prova_secondaria", "")
 		opts = {
 			players = opts.players,
@@ -4626,6 +4644,7 @@ local function render(self, dt)
 				st.facing = rb.lunge_vx < 0 and -1 or 1
 			end
 		end
+		RM.speed_fx(self, rb, st, dt)
 		-- Core Blade: during the slash the arm follows the blade's angle
 		if rb.swing ~= nil and not rb.dead then
 			weapon = "sword"
@@ -4636,7 +4655,7 @@ local function render(self, dt)
 			st.aim = dir > 0 and a or math.pi - a
 			st.facing = dir
 		end
-		scoria.set_weapon(r.rig, weapon)
+		scoria.set_weapon(r.rig, weapon == "chain" and "hook" or weapon)
 		scoria.empty_hands(r.rig, rb.disarmed == true)
 		-- the terrain, for the cape (battle/cloth.lua: graphics only)
 		if not self.solid_at then
@@ -4695,6 +4714,19 @@ local function render(self, dt)
 		scoria.hook(self.robots[who].rig, true)
 		self.rope_who = nil
 	end
+
+	-- the Catena del Patto: from each chained robot to its shooter (battle/chain.lua)
+	RM.chain.start(self.catena)
+	for i, rb in ipairs(g.robots) do
+		local p = rb.pact
+		if p and not rb.dead then
+			local a, b = self.view[i], self.view[p.by]
+			local x0, y0, x1, y1 = b.x, b.y + game.HURT_Y, a.x, a.y + game.HURT_Y
+			local dx, dy = x1 - x0, y1 - y0
+			RM.chain.draw(self.catena, x0, y0, x1, y1, math.sqrt(dx * dx + dy * dy) / gconfig.CHAIN.snap)
+		end
+	end
+	RM.chain.finish(self.catena)
 
 	-- the last shot fired, then the older ones still in flight (sim/game.lua flying)
 	local main = pb.has_p and g.projectile
@@ -5056,6 +5088,24 @@ local function arrange(self)
 	msg.post("/terreno#script", "schermo", { kx = screen.kx, ky = screen.ky })
 end
 
+-- Particles of speed every frame (battle/impact.lua): the Affondo's wind-up (air
+-- sucked into the spear tip) and dash (lines behind), the Voragine's whip
+function RM.speed_fx(self, rb, st, dt)
+	if rb.dead then return end
+	local cy = st.y + game.DISEGNO_H / 2
+	if rb.lunge and rb.lunge_vx then
+		local a = math.atan2(rb.lunge_vy, rb.lunge_vx)
+		if rb.lunge_wind then
+			local reach = gconfig.LUNGE.reach
+			impact.signature(self.fx, "lunge_charge", st.x + math.cos(a) * reach, cy + math.sin(a) * reach, a, dt)
+		else
+			impact.signature(self.fx, "lunge_trail", st.x, cy, a, dt)
+		end
+	elseif rb.whip then
+		impact.signature(self.fx, "whip_trail", st.x, cy, math.atan2(rb.whip.vy, rb.whip.vx), dt)
+	end
+end
+
 -- The Grapple's rope with the hook (battle/rope.lua) and the Cannonata;
 -- self.rm_nodes: their nodes, to put in the world (outside init, which already
 -- has almost all of the 60 upvalues Lua allows)
@@ -5064,6 +5114,9 @@ function RM.nodes(self)
 	-- the falling rope rests on the match's terrain
 	self.is_solid = function(x, y) return self.g ~= nil and self.g.terrain:solid(x, y) end
 	self.rm_nodes = RM.fune.nodes(self.fune)
+	-- the Catena del Patto's links (battle/chain.lua)
+	self.catena = RM.chain.new()
+	for _, n in ipairs(RM.chain.nodes(self.catena)) do self.rm_nodes[#self.rm_nodes + 1] = n end
 	-- the Cannonata: the big cannon and the ball's shells (battle/cannon.lua; its fx after impact.new)
 	self.cannone = RM.cannon.new(nil)
 	for _, n in ipairs(RM.cannon.nodes(self.cannone)) do self.rm_nodes[#self.rm_nodes + 1] = n end
