@@ -519,6 +519,24 @@ local function lever(b, g, w)
 	return hw.flip == 0 and up or -up
 end
 
+-- The Catena del Patto (sim/game.lua rb.pact): a chain that copy w puts on a robot or takes off
+-- it is worth a share of what it would drain at the end of the chained one's turn (PACT_WORTH:
+-- it can still be broken): a loss for the chained one's team, a gain for the other. So the bot
+-- fires it, and chained it goes far enough to break it.
+local PACT_WORTH = 0.8
+local function pacts(b, g, w)
+	local me = g.robots[b.id]
+	local s = 0
+	for i, c in ipairs(w.robots) do
+		local had, has = g.robots[i].pact ~= nil, c.pact ~= nil
+		if had ~= has and not c.dead then
+			local v = C.CHAIN.drain * PACT_WORTH * (has and -1 or 1)
+			s = s + (c.team == me.team and v or -v)
+		end
+	end
+	return s
+end
+
 -- What copy w is worth against the real match g, for the bot's robot
 local function value(b, g, w)
 	if b.pesi.rete then
@@ -541,6 +559,7 @@ local function value(b, g, w)
 		end
 	end
 	-- the second value: the hits alone (points and life), without crates and hazard
+	s = s + pacts(b, g, w)
 	return s + casse(b, g, w) + peril(b, g, w, PERIL_ATTACK) + lever(b, g, w), s
 end
 
