@@ -67,4 +67,9 @@ Drawing style, very strict (same hand as images 1 and 2):
 
 ## Consegna di Codex
 
+- `art/WB-111/colpo_lanciarune_1.png` e relativo `.txt` — due tentativi, selezionato il secondo.
+- `art/WB-111/colpo_lanciarune_2.png` e relativo `.txt` — un tentativo.
+
+Due fogli da 1536×1024, prompt originale con R1, R2, R3 in ordine. Ridimensionati in proporzione e centrati su tela magenta. Ogni foglio contiene quattro proposte separate e rivolte a destra, ciascuna con una fascia verde. Non si vedono scie, riquadri o scritte. Gli ingombri sono circa 312–439 px di lunghezza e 129–162 px di altezza. Il magenta campionato differisce da #FF00FF. Ritaglio, ricolorazione e resa in volo restano da verificare.
+
 ## Resoconto di Claude
