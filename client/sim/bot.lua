@@ -330,7 +330,7 @@ local function work(b, n)
 	b.lavoro = b.lavoro + n
 	-- overall, for the tests and for measuring
 	M.totale = (M.totale or 0) + n
-	if b.lavoro >= b.liv.lavoro and coroutine.running() then
+	if b.lavoro >= b.liv.lavoro and not b.no_wait and coroutine.running() then
 		coroutine.yield()
 	end
 end
@@ -1337,7 +1337,11 @@ local function pulls_lever(b, g, wpn, a, p)
 	local w = scratch(b, "lever", g)
 	local fire = { weapon = wpn, angle = a, power = p }
 	if game.TOOLS[wpn] then w:use_tool(wpn, fire) else w:attack(wpn, fire) end
+	-- called from M.input, outside the bot's own coroutine: it must not wait for the next tick,
+	-- even when whoever runs the game is itself inside a coroutine (the arena)
+	b.no_wait = true
 	until_quiet(b, w, 5 * 60)
+	b.no_wait = nil
 	return w.hz.n ~= g.hz.n
 end
 
