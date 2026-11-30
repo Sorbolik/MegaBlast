@@ -19,6 +19,7 @@ return {
 	teleport = { grip = { 2.8, -0.6 }, pivot = { -6.5, -0.6 }, shoulder = { 32, 110 } },
 	eagle = { grip = { 1.6, -1.2 }, pivot = { -7.7, -1.2 }, shoulder = { 32, 110 } },
 	hook = { grip = { 1.8, -3.8 }, pivot = { -4, -2.6 }, shoulder = { 32, 110 } },
+	chain = { grip = { -3, -0.5 }, pivot = { -7.5, 0 }, shoulder = { 32, 110 } },
 	mallet = { grip = { 6.5, 0 }, pivot = { -2.8, 0 }, shoulder = { 32, 110 } },
 	mestolo = { grip = { 0, 0 }, pivot = { -2, 0 }, shoulder = { 4, 157.1 } },
 	lunge = { grip = { 2, 0 }, pivot = { -7.3, 0 }, shoulder = { 32, 110 } },

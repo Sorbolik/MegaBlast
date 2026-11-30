@@ -45,6 +45,15 @@ https://claude.ai/artifact/W8SfXvxVNLSZDAx4Wc8QXJ
 - Regola "solo da fermi" proposta da Claude e **non adottata** (Sergio: il globo del teletrasporto non è immediato e, se hai già teletrasportato, mirare mentre cadi è una prova di abilità); resta pronta in `config.JANUS.need_ground`. Niente merito di uccisione e niente danno (Claude).
 - Per ora accanto al Rampino per tutti (stesso attrezzo-per-turno); chi lo sceglie al posto del Rampino (assetto o draft) è da decidere.
 
+## Affondo, Voragine e Tonante rifatti (30 nov, Sergio)
+
+- Affondo: prima di scattare carica all'indietro (36 px in 0,25 s) fermo in aria, attraversando chi ha dietro, che poi lo scatto colpisce.
+- Voragine: buco più grande (125) e risucchio a frusta entro 240 px: scaglia verso il centro attraverso il terreno (lo frena appena), più forte ai bordi, e oltre il centro si continua a volare. Vale anche per chi la lancia.
+- Tonante: rinculo più forte e poi il volo continua con la sua velocità, come col trampolino.
+- Numeri scelti da Claude, da tarare giocando (`client/sim/config.lua`).
+- Effetto dell'Affondo: "Strappo d'aria" (Sergio tra tre proposte): aria risucchiata verso la punta in carica, anello che si strappa al via, strisce dietro, polvere all'arrivo; a particelle nello stile China e ombra.
+- Arma ruba-vita: **Catena del Patto** (secondaria, Sergio tra quattro proposte): colpo dritto 400 px, 10 di danno, lega il nemico; a fine del suo turno, se la catena tiene, gli toglie 25 e li dà a chi l'ha lanciata. Si strappa oltre 350 px o se il legato colpisce chi l'ha lanciata. Non è uno stato (le secondarie non ne hanno): è un legame. Icona e arma in mano provvisorie (quelle del Rampino) finché Codex non le disegna con le armi della Bottega.
+
 ## Scartate
 
 - Secondaria scelta illimitata (31 ott, Sergio): con la Lama sempre in mano la scelta la batteva quasi sempre e la Lama non serviva più.

@@ -1,6 +1,6 @@
 # La Fornace del Fabbro (docs/commesse.md "La Fornace"): i pezzi del Banco degli Usurai
 # (Sergio, 26 nov: la Fornace sta nel Sabbione del girone VII) dai disegni di Codex
-# (art/WB-097: cielo 2, lontano 1, medio 1, argine e pinnacolo 2, bancone 1, mucchi e vetro 2;
+# (art/WB-097: argine e pinnacolo 2, bancone 1, mucchi e vetro 2;
 # art/WB-098: trave e corde 2, usuraio del banco 1) e quelli rimasti delle schede di prima
 # (art/WB-092: goccia, schizzo e catena; art/WB-093: gli stampi vuoti e il mestolo 1;
 # art/WB-094: i coperchi; art/WB-094: fiammata 1, medaglia del jackpot 1; art/WB-095: le
@@ -15,8 +15,7 @@
 #   client/menu/fornace.atlas         l'atlante (fuori da /ui/: ha le mipmap, perché la
 #                                     fucina si vede a tanti zoom)
 #   client/menu/forge_pieces.lua      le misure in pixel di ogni pezzo (generato)
-#   client/paintings/fornace/*.png|jpg   cielo, lontano e medio: grandi, caricati solo
-#                                     quando la Fornace è aperta
+# (Lo sfondo, client/paintings/fornace, lo disegna tools/grafica/fornace_sfondo.py.)
 #   art/armi/mestolo.png, mestolo_icona.png   il Mestolo per tools/grafica/armi.py
 # Il ritaglio dal verde: lo sfondo è solo il verde attaccato al bordo (e i buchi chiusi di
 # verde pieno, dentro gli anelli), così le placche verde mare e il vapore chiaro restano.
@@ -39,7 +38,6 @@ A98 = os.path.join(RADICE, "art", "WB-098")
 OUT = os.path.join(RADICE, "client", "assets", "fornace")
 ATLAS = os.path.join(RADICE, "client", "menu", "fornace.atlas")
 LUA = os.path.join(RADICE, "client", "menu", "forge_pieces.lua")
-PAINT = os.path.join(RADICE, "client", "paintings", "fornace")
 ARMI = os.path.join(RADICE, "art", "armi")
 
 # pixel per unità del mondo della fucina: lo zoom più vicino (1,6) per due
@@ -232,38 +230,6 @@ def fai_sabbione():
         salva(f"fiocco_{i + 1}", mv.crop(b), 24)
 
 
-def chiave_morbida(percorso):
-    # i dipinti hanno foschia e bordi sfumati nel verde: l'alfa dalla quantità di verde,
-    # e il colore liberato dal verde che c'era dietro (il verde di fondo misurato sul
-    # foglio); dove è quasi trasparente il colore del pieno più vicino
-    src = np.asarray(Image.open(percorso).convert("RGB")).astype(float)
-    r, g, b = src[..., 0], src[..., 1], src[..., 2]
-    m = g - np.maximum(r, b)
-    fondo = src[m > 200].mean(0)
-    mk = fondo[1] - max(fondo[0], fondo[2])
-    a = np.clip(1 - (m - 4) / (mk * 0.55 - 4), 0, 1)
-    o = np.empty_like(src)
-    for c in range(3):
-        o[..., c] = (src[..., c] - (1 - a) * fondo[c]) / np.maximum(a, 1e-3)
-    o = np.clip(o, 0, 255)
-    # niente verde rimasto (la foschia verdina sulla rupe): mai più verde della media di
-    # rosso e blu
-    o[..., 1] = np.minimum(o[..., 1], (o[..., 0] + o[..., 2]) / 2)
-    pieno = a > 0.6
-    idx = ndi.distance_transform_edt(~pieno, return_distances=False, return_indices=True)
-    for c in range(3):
-        o[..., c] = np.where(pieno, o[..., c], o[..., c][idx[0], idx[1]])
-    a = np.where(a < 0.03, 0, a)
-    return Image.fromarray(np.dstack([o, a * 255]).clip(0, 255).astype(np.uint8), "RGBA")
-
-
-def fai_sfondi():
-    os.makedirs(PAINT, exist_ok=True)
-    Image.open(os.path.join(A97, "sabbione_cielo_2.png")).convert("RGB").save(os.path.join(PAINT, "cielo.jpg"), quality=88)
-    for nome, src in (("lontano", "sabbione_lontano_1"), ("medio", "sabbione_medio_1")):
-        chiave_morbida(os.path.join(A97, src + ".png")).save(os.path.join(PAINT, nome + ".png"), optimize=True)
-
-
 def fai_wb097():
     fai_sabbione()
 
@@ -297,7 +263,6 @@ def main():
     fai_fucina()
     fai_wb097()
     fai_wb098()
-    fai_sfondi()
     fai_mestolo()
     nomi = sorted(MISURE)
     with open(ATLAS, "w") as f:

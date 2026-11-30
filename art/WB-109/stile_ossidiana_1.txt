@@ -1,0 +1,23 @@
+We make a 2D comic game set in a cartoon hell: a small red devil apprentice (image 1) fights other little devils. Image 2 shows four of today's weapons at the right size relative to each other; the grey circle is where the devil's hand holds each one. Redraw these same four weapons in a completely new theme, painted in exactly the same drawing style as the devil of image 1.
+
+Layout on one sheet: row 1 the Rune Launcher, row 2 the Maul, row 3 the Fire Egg on the left and the Void Orb on the right. Long weapons lie horizontal, seen from the side, pointing RIGHT; keep the lengths of image 2 relative to each other (Rune Launcher about 700 px long, Maul about 1150 px long, Egg about 260 px tall, Orb about 260 px wide) and keep the grip where the grey circle is in image 2.
+
+Theme: LAVA AND OBSIDIAN. Nothing is built or grown: every weapon is a raw chunk of the volcano, shaped by breaking it. Black volcanic glass with sharp flat facets like a cut gem, cooled grey crust, and molten lava showing in the seams. No metal, no wood, no leather. Sharp, angular, crystalline silhouettes: the opposite of round.
+
+1. Rune Launcher: a long hexagonal crystal of black obsidian held like a bazooka, hollow, the open end toward the right broken into jagged shards like a crown, molten orange lava glowing inside the mouth and running in three thin seams along the barrel; a rough grey rock spur under it used as the grip, with the green ribbon knotted on it.
+2. Maul: a long thin shaft of grey basalt columns, at the end a huge rough boulder of black obsidian as the hammer head, flat broken face toward the right, split by one wide lava seam; small crystals growing on top; the green ribbon knotted near the bottom end.
+3. Fire Egg: a geode shaped like an egg: grey rock crust outside, cracked open on one side showing orange and yellow crystals inside, a wisp of flame from the top; the green ribbon tied around its middle.
+4. Void Orb: a faceted sphere of black obsidian cut like a gem, a hard white highlight on one upper left facet, one facet missing: through the hole a violet starry void with two or three white star specks; three small shards float close around it; the green ribbon tied to one shard.
+
+Drawing style, very strict (same hand as image 1):
+- Black ink outline: thick on the outer silhouette, thinner on the inner lines, tapering at the ends, slightly wobbly like a brush, never a uniform vector stroke.
+- Each material is one flat base colour plus ONE hard-edged darker shadow shape on the lower right side and at most one small hard-edged lighter highlight on the upper left. Chunky, soft, slightly asymmetric comic shapes.
+- No gradients, no airbrush, no texture noise, no glow halos, no blur, no sparkles, no motion lines.
+- The team colour is one small cloth ribbon knotted on each object, pure green #00FF00 with shadow #00B400. No other green anywhere.
+- Background: flat pure magenta #FF00FF everywhere, no halo around the objects, no ground shadow. Objects never touch each other.
+- The grey circle of image 2 only marks where the hand goes: do NOT draw it, and do not draw any knob, ball or disc in its place. No hands, no arms.
+- No text, numbers, letters, labels, arrows, frames, cell borders or signatures.
+- Colours: obsidian #15121A, obsidian facet #2A2533, obsidian sheen #4A4459; dark basalt #3D4047, basalt #5E636E, basalt light #8B919C; dark ember #C2410C, lava orange #FF7A1A, hot yellow #FFD15A; void violet #5B3591, void light #A77CF0; white #FFFFFF; black #000000. Team ribbon pure green #00FF00 with shadow #00B400.
+
+Riferimenti in ordine: art/WB-107/riferimenti/R1_diavoletto_stile.png, art/WB-107/riferimenti/R3_misure_di_oggi.png
+ImageGen, un tentativo. PNG nativo 1536×1024. Quattro oggetti separati in ordine, ciascuno con nastro verde, senza il cerchio grigio della mano. Il magenta campionato (#FD03FC) differisce da #FF00FF. Misure relative e impugnature rispetto a R2 da verificare in gioco.

@@ -1,0 +1,23 @@
+We make a 2D comic game set in a cartoon hell: a small red devil apprentice (image 1) fights other little devils. Image 2 shows four of today's weapons at the right size relative to each other; the grey circle is where the devil's hand holds each one. Redraw these same four weapons in a completely new theme, painted in exactly the same drawing style as the devil of image 1.
+
+Layout on one sheet: row 1 the Rune Launcher, row 2 the Maul, row 3 the Fire Egg on the left and the Void Orb on the right. Long weapons lie horizontal, seen from the side, pointing RIGHT; keep the lengths of image 2 relative to each other (Rune Launcher about 700 px long, Maul about 1150 px long, Egg about 260 px tall, Orb about 260 px wide) and keep the grip where the grey circle is in image 2.
+
+Theme: THE LITTLE DEVIL'S TOYS. Everything looks like a home-made toy built by a naughty kid: painted wood, tin cans, corks, springs, string, bottle caps, wind-up keys, patches. Cheerful but mischievous. Bright flat colours, rounder and chunkier than anything else.
+
+1. Rune Launcher: a toy pop-gun bazooka: a fat tube of red painted wood with two yellow tin bands, a funnel-shaped tin muzzle toward the right painted like a grinning devil face with two little cork horns, a cork ball on a string peeking out of the muzzle, a wooden peg grip under the tube with the green ribbon knotted on it, a wind-up key at the back end.
+2. Maul: a carnival strength-test mallet: a striped red and cream wooden handle, a big barrel-shaped head of painted wood with yellow tin caps on both faces and a star dented into the striking face toward the right; the green ribbon knotted near the bottom end.
+3. Fire Egg: a wind-up tin toy egg, painted orange with a yellow zig-zag stripe and a row of dots, a big wind-up key in its back, a firecracker fuse on top with a small flame; the green ribbon tied around its middle.
+4. Void Orb: a child's marble as big as a ball: dark blue glass with a violet swirl and two or three white star specks inside, a hard white highlight on the upper left, held in a little net of knotted string; the green ribbon tied to the net.
+
+Drawing style, very strict (same hand as image 1):
+- Black ink outline: thick on the outer silhouette, thinner on the inner lines, tapering at the ends, slightly wobbly like a brush, never a uniform vector stroke.
+- Each material is one flat base colour plus ONE hard-edged darker shadow shape on the lower right side and at most one small hard-edged lighter highlight on the upper left. Chunky, soft, slightly asymmetric comic shapes.
+- No gradients, no airbrush, no texture noise, no glow halos, no blur, no sparkles, no motion lines.
+- The team colour is one small cloth ribbon knotted on each object, pure green #00FF00 with shadow #00B400. No other green anywhere.
+- Background: flat pure magenta #FF00FF everywhere, no halo around the objects, no ground shadow. Objects never touch each other.
+- The grey circle of image 2 only marks where the hand goes: do NOT draw it, and do not draw any knob, ball or disc in its place. No hands, no arms.
+- No text, numbers, letters, labels, arrows, frames, cell borders or signatures.
+- Colours: dark red #9C1F1F, red #D8362F, light red #F0685A; dark yellow #C98A12, yellow #F5C518, light yellow #FFE680; dark cream #D6C39A, cream #F4E9CF; dark wood #6B4223, wood #93613A; cork #C99A66; dark tin #6E7A86, tin #A9B6C2; dark blue #1B2550, blue #2F3F8F; void violet #5B3591, void light #A77CF0; orange #FF7A1A; white #FFFFFF; black #000000. Team ribbon pure green #00FF00 with shadow #00B400.
+
+Riferimenti in ordine: art/WB-107/riferimenti/R1_diavoletto_stile.png, art/WB-107/riferimenti/R3_misure_di_oggi.png
+ImageGen, un tentativo. PNG nativo 1536×1024. Quattro oggetti separati in ordine, ciascuno con nastro verde, senza il cerchio grigio della mano. Il magenta campionato (#FD02FB) differisce da #FF00FF. Misure relative e impugnature rispetto a R2 da verificare in gioco.

@@ -80,6 +80,15 @@ images {
   image: "/assets/weapons/hook_icona.png"
 }
 images {
+  image: "/assets/weapons/chain.png"
+}
+images {
+  image: "/assets/weapons/chain_tinta.png"
+}
+images {
+  image: "/assets/weapons/chain_icona.png"
+}
+images {
   image: "/assets/weapons/mallet.png"
 }
 images {
@@ -204,9 +213,6 @@ images {
 }
 images {
   image: "/assets/weapons/guscio_su.png"
-}
-images {
-  image: "/assets/weapons/guscio_su_tinta.png"
 }
 images {
   image: "/assets/weapons/guscio_giu.png"
