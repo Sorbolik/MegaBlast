@@ -52,7 +52,7 @@ local PLACES = {
 	{ key = "spiriti", at = P(1010, 119) },
 	{ key = "caronte", at = P(1150, 224), keeper = true },
 }
--- the shop of the Smith, off the castle (its level is still to come)
+-- the shop of the Smith, off the castle: the girone's gift (menu/gift.lua)
 local SHOP = { key = "bottega" }
 -- the shortcuts: the secret door from the lever to the stream and the ford from the stream to
 -- Caronte, each open once the secret of the level it leaves from is found (missions.secret:
@@ -459,8 +459,21 @@ function M.new(c, parent, cap, accent, k)
 			gui.animate(coin, "scale", on and HOVER or vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.15)
 		end }
 	end
+	-- the BOTTEGA: the girone's gift (menu/gift.lua). Lit only while the gift waits (the
+	-- level that opens it won, nothing taken yet: c.regali, sim/wallet.lua board_gift)
 	local m = PIECES.pallino_bottega
-	on_face(L, node(L.top, "pallino_bottega", m.w / 2 / K, m.h / 2 / K), SHOP.at)
+	local shop = on_face(L, node(L.top, "pallino_bottega", m.w / 2 / K, m.h / 2 / K), SHOP.at)
+	L.shop = shop
+	if c.regali.limbo == "open" then
+		gui.animate(shop, "scale", vmath.vector3(1.1, 1.1, 1), gui.EASING_INOUTSINE, 0.9, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+	else
+		gui.set_color(shop, vmath.vector4(0.5, 0.5, 0.5, 1))
+	end
+	local sz = kit.zone({ node = L.top, ox = 0, oy = 0 }, c.buttons, -44 / K, -44 / K, 88 / K, 88 / K, "bottega:limbo")
+	on_face(L, sz.nodo, SHOP.at)
+	sz.piastra = { node = shop, on_light = function(on)
+		gui.animate(shop, "scale", on and HOVER or vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.15)
+	end }
 	on_face(L, label(L.top, T.board.bottega, NAME_SIZE, KC.HOT, true), SHOP.at, -(COIN.dot / 2 + 18) / K, 0.55, 0.9)
 	for _, r in ipairs(SHORTS) do
 		on_face(L, label(L.top, T.board[r.key], SHORT_SIZE, KC.ICE, true), r.lab, 0, 0.55, 0.9)
@@ -676,6 +689,17 @@ function M.touch(c, key)
 	end
 	hops(L.me, ME_OFF, 0)
 	hops(L.smith, SMITH_OFF, DASH.follow)
+	return nil
+end
+
+-- the BOTTEGA touched: its gift, if it waits; if not the coin shakes
+function M.shop(c, id)
+	local L = c.board
+	if not L or L.walking or L.e < 0.98 then return nil end
+	if c.regali[id] == "open" then return { bottega = id } end
+	gui.animate(L.shop, "euler.z", 14, gui.EASING_INOUTSINE, 0.1, 0, function()
+		gui.animate(L.shop, "euler.z", 0, gui.EASING_OUTELASTIC, 0.4)
+	end)
 	return nil
 end
 
