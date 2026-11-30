@@ -179,8 +179,8 @@ M.PUNCH_HOP = 15 * M.U      -- the attacker rises a little with the uppercut
 -- come back by hitting an enemy with the Lama (config.SECONDARY_SHOTS; Sergio,
 -- 31 October 2026).
 M.SECONDARY = { sword = true, eagle = true, mallet = true, lunge = true, bellows = true,
-	vortex = true, cannon = true, petard = true }
-M.DRAFT_SECONDARIES = { "eagle", "mallet", "lunge", "bellows", "vortex", "cannon", "petard" }
+	vortex = true, cannon = true, petard = true, chain = true }
+M.DRAFT_SECONDARIES = { "eagle", "mallet", "lunge", "bellows", "vortex", "cannon", "petard", "chain" }
 -- weapons (and the Giano) that fly as self.projectile: firing one while another
 -- shot still flies moves the old one to self.flying, where it goes on until it
 -- bursts (it used to be replaced, and vanished without exploding: Sergio, 26 Nov)
@@ -663,6 +663,8 @@ function M:hurt(rb, amount, by, reason, weapon)
 	if amount <= 0 then return 0 end
 	local foe = by and enemies(by, rb)
 	if by and by ~= rb then rb.last_hit, rb.last_hit_tick = by.id, self.tick end
+	-- the chained one who hits its shooter breaks the chain (Catena del Patto)
+	if by and by.pact and by.pact.by == rb.id then self:snap_pact(by) end
 	if rb.status.cracked then amount = math.floor(amount * C.STATUS.cracked.damage + 0.5) end
 	if rb.shield then
 		-- the shield absorbs first
@@ -1924,6 +1926,59 @@ function M:fire_eagle(angle)
 	rb.grounded, rb.knocked, rb.fall_top = false, false, nil
 	self:emit({ type = "eagle", robot = rb.id, x0 = x, y0 = y, x1 = ex, y1 = ey, target = hit and hit.id })
 	if hit then self:hurt(hit, s.damage, rb) end
+end
+
+-- Catena del Patto (config.CHAIN) ---------------------------------------------
+-- The shot chains an enemy hit to the shooter (rb.pact = { by = shooter id });
+-- the chain is checked every tick (update_pacts) and drains at the end of the
+-- chained one's turn (end_turn).
+
+function M:fire_chain(angle)
+	local rb = self.robots[self.current]
+	local x, y = muzzle(rb, angle)
+	local ex, ey, hit = self:ray(x, y, angle, C.CHAIN.range, rb)
+	hazards.line(self, x, y, ex, ey, rb.id)
+	rb.facing = math.cos(angle) < 0 and -1 or 1
+	local chained = hit and enemies(rb, hit) and not hit.dead
+	self:emit({ type = "chain", robot = rb.id, x0 = x, y0 = y, x1 = ex, y1 = ey, target = hit and hit.id, chained = chained or nil })
+	if hit then self:hurt(hit, C.CHAIN.damage, rb, nil, "chain") end
+	if chained and not hit.dead then
+		if hit.pact then self:snap_pact(hit) end
+		hit.pact = { by = rb.id }
+	end
+end
+
+-- The chain on rb breaks (rb.pact gone)
+function M:snap_pact(rb)
+	local by = self.robots[rb.pact.by]
+	rb.pact = nil
+	self:emit({ type = "chain_snap", robot = by.id, target = rb.id, x = rb.x, y = rb.y + M.HURT_Y })
+end
+
+-- Every tick: a chain snaps if one of the two is dead or they are too far apart
+function M:update_pacts()
+	local far = C.CHAIN.snap * C.CHAIN.snap
+	for _, rb in ipairs(self.robots) do
+		local p = rb.pact
+		if p then
+			local by = self.robots[p.by]
+			local dx, dy = rb.x - by.x, rb.y - by.y
+			if rb.dead or by.dead or dx * dx + dy * dy > far then self:snap_pact(rb) end
+		end
+	end
+end
+
+-- At the end of the chained one's turn the chain takes life to the shooter
+function M:drain_pact(rb)
+	local by = self.robots[rb.pact.by]
+	rb.pact = nil
+	local before = rb.hp
+	self:hurt(rb, C.CHAIN.drain, by, nil, "chain")
+	local taken = math.max(0, math.min(before, before - rb.hp))
+	local gain = math.min(taken, by.max_hp - by.hp)
+	if by.dead then gain = 0 end
+	by.hp = by.hp + gain
+	self:emit({ type = "chain_drain", robot = by.id, target = rb.id, amount = gain, taken = taken })
 end
 
 -- One tick of the Tonante's recoil, in place of the robot's normal physics:
@@ -3233,9 +3288,9 @@ function M:preview(angle, power, count, every, pts, weapon)
 		gravity = self.gravity * M.SHARD_GRAVITY
 	elseif weapon == "sniper" then
 		return self:sniper_preview(x, y, angle, count, pts)
-	elseif weapon == "eagle" or weapon == "hook" or weapon == "bellows" or weapon == "boomerang" then
+	elseif weapon == "eagle" or weapon == "hook" or weapon == "bellows" or weapon == "boomerang" or weapon == "chain" then
 		local range = weapon == "bellows" and M.bellows_range(rb)
-			or (weapon == "eagle" and C.EAGLE or weapon == "hook" and C.HOOK or C.BOOMERANG).range
+			or (weapon == "eagle" and C.EAGLE or weapon == "hook" and C.HOOK or weapon == "chain" and C.CHAIN or C.BOOMERANG).range
 		return self:ray_preview(x, y, angle, range, count, pts)
 	elseif weapon == "cannon" then
 		-- the flight of the Cannonata: from the robot's centre, like the real thing
@@ -3585,6 +3640,8 @@ function M:attack(weapon, fire)
 		self:start_cannon(fire.angle, fire.power)
 	elseif weapon == "petard" then
 		self:throw_grenade(fire.angle, fire.power, "petard")
+	elseif weapon == "chain" then
+		self:fire_chain(fire.angle)
 	else
 		if weapon == "punch" then
 			self:start_punch(fire.angle)
@@ -3718,6 +3775,7 @@ end
 function M:end_turn()
 	self:apply_heals()
 	local rb = self.robots[self.current]
+	if rb.pact and not rb.dead then self:drain_pact(rb) end
 	self:age_status(rb)
 	-- the trap lets go at the end of the trapped robot's own turn
 	if rb.trapped then
@@ -3771,6 +3829,7 @@ function M:advance(input, can_move)
 		if rb.dead then rb.cannon, rb.whip, rb.lunge_wind = nil, nil, nil end
 		if rb.hook_shot then self:update_hook_shot(rb) end
 	end
+	self:update_pacts()
 	if #self.flying > 0 then self:update_flying() end
 	if self.projectile then self:update_projectile() end
 	if self.burst then self:update_burst() end

@@ -1388,6 +1388,8 @@ do
 		"the secondaries fan")
 	local e = draft.new(9, config.MODES["2v2"])
 	local s1, s2 = e.offer2[1], e.offer2[2]
+	-- (not the Cannonata: in its windup nothing else can be used, the Lama check below would fail)
+	if s2 == "cannon" then s2 = e.offer2[3] end
 	check(not draft.done(e, 1) and draft.pick(e, 1, s1) and not draft.done(e, 1), "the secondary alone isn't enough")
 	check(not draft.confirm(e, 1) and not e.ready[1], "PRONTO doesn't count while a weapon is missing")
 	check(draft.pick(e, 1, e.offer[1]) and draft.done(e, 1), "primary and secondary: done")

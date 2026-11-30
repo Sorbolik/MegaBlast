@@ -224,6 +224,15 @@ C.VORTEX = { blast = { r = 125, damage_r = 145, damage = 30, damage_min = 10, im
 -- windup: seconds standing still before the flight (Sergio 22 nov: the user jumps
 -- into the cannon and the fuse burns; client/battle/cannon.lua draws it).
 C.CANNON = { speed = 640, min_power = 0.35, gravity = 0.8, damage = 40, push = 320, lift = 160, windup = 0.95 }
+-- Catena del Patto (secondary, chain; Sergio, 30 November 2026: "un'arma che
+-- ruba vita con una bella meccanica"): a straight instant shot up to range that
+-- stops at the first robot or terrain. An enemy hit takes damage and stays
+-- chained to the shooter (rb.pact). At the end of the chained one's own next
+-- turn, if the chain still holds, drain is taken from them and given to the
+-- shooter. It snaps if the two get further than snap apart (centre to centre,
+-- at any moment: run, get thrown) or if the chained one hits the shooter.
+-- Not a status effect: a link between two robots.
+C.CHAIN = { damage = 10, range = 400, drain = 25, snap = 350 }
 -- Petardo (secondary, petard): a small bomb thrown like the Uovo that bounces and
 -- blows up on touching a robot (not the thrower in the first moments) or after
 -- fuse ticks: damage, no crater, and everyone within radius (the thrower too, for

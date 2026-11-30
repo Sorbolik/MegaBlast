@@ -808,6 +808,8 @@ local function moves_from_spot(b, g, spot, weapon_list, moves)
 				end
 			elseif wpn == "eagle" then
 				if dist < C.EAGLE.range then add(wpn, straight, 1, "tutto") end
+			elseif wpn == "chain" then
+				if dist < C.CHAIN.range then add(wpn, straight, 1, "tutto") end
 			elseif wpn == "lunge" then
 				if dist < C.LUNGE.speed * C.LUNGE.ticks / 60 + C.LUNGE.reach then
 					add(wpn, straight, 1, "tutto")
