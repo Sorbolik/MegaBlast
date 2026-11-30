@@ -21,6 +21,7 @@
 -- brings the window in
 
 local ui = require "ui.ui"
+local audio = require "ui.audio"
 local kit = require "ui.kit"
 local coins = require "ui.coins"
 local screen = require "ui.screen"
@@ -221,7 +222,7 @@ function M.run(s, kind, sel)
 		local before = equip.tier(wallet.level(p, sel[1], sel[2]))
 		local level = profile.act(p, { k = "potenzia", set = sel[1], slot = sel[2], frammenti = kind == "frammenti" or nil })
 		if level then
-			sound.play("#scaglia")
+			audio.play("potenzia")
 			if equip.tier(level) > before then
 				s.step = { slot_name = gear_ui.slot_of(sel[2]).name, set_name = equip.BY_ID[sel[1]].name, level = level,
 					lit = wallet.sign(p, sel[1], sel[2]), icon_before = gear_ui.icon(sel[1], sel[2], level - 1),
@@ -233,7 +234,7 @@ function M.run(s, kind, sel)
 	else
 		local sn = wallet.sign_next(p, sel[1], sel[2])
 		if profile.act(p, { k = "firma", set = sel[1], slot = sel[2] }) then
-			sound.play("#martello")
+			audio.play("firma")
 			s.just, s.sign_cost = "sign", sn and sn.cost
 		end
 	end

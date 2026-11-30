@@ -1,4 +1,4 @@
 sound: "/assets/sounds/toc.ogg"
 looping: 0
-group: "master"
+group: "interfaccia"
 gain: 0.9
