@@ -74,17 +74,16 @@ local PAD = 14
 -- wall at forge.BACK_X in the view too)
 local WALL_X, WALL_W = 790, 1800
 local CLOSE = { x = 50, y = 36, s = 2.2 }
--- the paintings (client/paintings/fornace, tools/grafica/fornace.py): the sky
--- fixed behind the frame, the far and the middle layers in the world, a little
--- slower than it when the camera moves (the far one more). Coming close (the pour)
--- they zoom only up to their own pixels (Codex's 1536 over their width, or what the
--- whole wall already shows): never enlarged, they stay as far as a backdrop, kept
--- covering the view (place_layer)
+-- the paintings (client/paintings/fornace, tools/grafica/fornace_sfondo.py: the valley of
+-- the furnaces, in layers like the maps' backgrounds; Sergio, 30 Nov): the sky fixed behind
+-- the frame, the far and the middle layers in the world, a little slower than it when the
+-- camera moves (the far one more). Coming close (the pour) they zoom only up to their own
+-- pixels (1536 over their width, or what the whole wall already shows): never enlarged,
+-- they stay as far as a backdrop, kept covering the view (place_layer)
 local FAR = { x = -264, y = -187, w = 2120, k = 0.6 }
 local MID = { x = -172, y = -158, w = 1936, k = 0.3 }
--- how much of its zoom a layer has to lose before it fully covers the view, and how far
--- from its limit (in the zoom's logarithm) its zoom starts slowing
-local COVER_IN, ZOOM_SOFT = 0.4, 0.25
+-- how much of its zoom a layer has to lose before it fully covers the view
+local COVER_IN = 0.4
 -- the Sabbione: the river's embankment in front, its sand on the rules' floor (the
 -- dark of the band under it), the apprentice on a stone ledge, the rock wall on the
 -- right is the back wall (forge.BACK_X), drawn from the floor up out of the view
@@ -260,11 +259,7 @@ local function place_layer(fx, node, L, most)
 	local v, c = fx.view, fx.cam
 	local dim = fx.layer_px and fx.layer_px[node]
 	if not dim then return end
-	-- (its zoom slows down into its limit: stopped at once, the layer stood still under a
-	-- world still zooming)
-	local cap = math.max(dim.w / L.w, most)
-	local q = math.log(c.s / cap)
-	local s = q <= -ZOOM_SOFT and c.s or q >= ZOOM_SOFT and cap or cap * math.exp(q - (q + ZOOM_SOFT) * (q + ZOOM_SOFT) / (4 * ZOOM_SOFT))
+	local s = math.min(c.s, math.max(dim.w / L.w, most))
 	local z = s / c.s
 	local w, h = L.w * s, L.w * dim.h / dim.w * s
 	-- on the screen, around the camera's middle

@@ -171,7 +171,14 @@ sei e cosa sono le cose:
   **Dal 30 nov una perla va nel vaso a ogni tiro, anche a segno** (Sergio: «ogni colpo, che sia
   mancato o meno, il pezzo di vetro va nel barattolo»): sono le 30 Scaglie di ogni goccia, che prima
   a segno finivano nel mucchio; ora nel mucchio va solo il premio del calderone. Le regole non cambiano.
-- **La sponda** è la parete di roccia a destra, dietro cui cade il Flegetonte.
+- **La sponda** è la parete di roccia a destra.
+- **Lo sfondo è la valle delle fornaci** (Sergio, 30 nov: «voglio un paesaggio», «minimalissimo, ma che
+  racchiuda meglio l'essenza di questo minigioco», «con la tecnica degli strati multipli come per le
+  mappe»): colline scure nella tinta del girone VII e piccole fornaci a cupola con la bocca accesa ai
+  due lati, il centro vuoto per la goccia e i premi. Lo disegna `tools/grafica/fornace_sfondo.py`
+  (cielo fermo e due gruppi di piani che seguono la camera a velocità diverse), senza Codex. Prima
+  c'erano le dune, le rocce e la cascata del Flegetonte di WB-097. Scartati lo stesso giorno: la
+  bocca della fornace, il tesoro dello strozzino, il libro dei debiti, il fiume d'oro, il Sabbione nudo.
 - **La fascia bassa** (si vede solo con tutto il muro sullo schermo): l'argine del fiume, e davanti
   il **bancone dei cambiavalute** su due cavalletti, col bottino **della colata** in mucchi (le
   Scaglie dei calderoni, i frammenti famiglia per famiglia, più grandi man mano) e il vaso con le perle
