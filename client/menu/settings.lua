@@ -46,6 +46,8 @@ local CHOICES = {
 	choice_of("levette", { "sinistra", "destra" }),
 	choice_of("vibrazione", { "spenta", "accesa" }),
 	choice_of("fps", { "spento", "acceso" }),
+	-- the hit shapes over the robots in battle (battle/hitbox.lua)
+	choice_of("hitbox", { "spente", "accese" }),
 	-- the end-game test profile (menu/profile.lua, endgame): its own save
 	choice_of("profilo", { "vero", "prova" }),
 	-- (its third value on a row of its own: three do not fit at 16 px)
@@ -57,8 +59,8 @@ local KC = kit.C
 -- title and its help line inside: two columns of cards KEY_W wide from KEYS_X,
 -- KEY_GAP apart, a row every KEY_ROW
 local NAME_W = 196
--- (a row every ROW: eight rows above the bottom line)
-local ROW = 62
+-- (a row every ROW: nine rows above the bottom line)
+local ROW = 55
 local PANEL_Y, PANEL_H = 108, #CHOICES * ROW + 6
 local KEYS_PANEL_X, KEYS_PANEL_W = 608, 640
 local KEYS_X, KEY_W, KEY_H, KEY_GAP = KEYS_PANEL_X + 16, 298, 54, 12
