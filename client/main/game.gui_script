@@ -833,8 +833,8 @@ local EULER = vmath.vector3(0, 0, 0)
 local BRACE = vmath.vector4(1, 0.478, 0.102, 1)
 
 -- Explosion: particles (battle/impact.lua), the light's flash, the sound, the jolt.
-local function explosion(self, x, y, r)
-	impact.explosion(self.fx, x, y, r)
+local function explosion(self, x, y, r, fire)
+	impact.explosion(self.fx, x, y, r, fire)
 	if self.lights then self.lights:flash(x, y, r) end
 	sound.play("#boom", { gain = 0.7 + 0.3 * math.min(1, r / 40), speed = 1.25 - math.min(0.45, r / 90) + math.random() * 0.1 })
 	phone.blast(r)
@@ -936,8 +936,7 @@ function RM.blast_signature(self, e)
 	-- only a shot fired a moment ago (a missile lost in the water leaves no blast)
 	local w = self.last_shot_t and self.clock - self.last_shot_t < 8 and self.last_shot
 	self.last_shot = nil
-	local name = RM.BLAST_SIGNATURE[w]
-	if name then impact.signature(self.fx, name, e.x, e.y, e.r) end
+	return RM.BLAST_SIGNATURE[w]
 end
 
 -- The character sheet (Sergio, 31 Oct) in a single table: tags, lineup,
@@ -1270,8 +1269,9 @@ local function handle_event(self, e)
 			math.max(cx1, math.floor((e.x + e.r) / game.CELL) + CR.OX + 1), math.max(cy1, row_max + 1))
 		-- the Trapano's tunnel ("carve") digs without the blast
 		if e.type == "explosion" then
-			explosion(self, e.x, e.y, e.r)
-			RM.blast_signature(self, e)
+			local sig = RM.blast_signature(self, e)
+			explosion(self, e.x, e.y, e.r, sig == "vortex" and impact.VOID or nil)
+			if sig then impact.signature(self.fx, sig, e.x, e.y, e.r) end
 			self.cam_pause, self.pause_x, self.pause_y = CAMERA_HOLD, e.x, e.y
 		end
 	elseif e.type == "phoenix" then
@@ -1304,7 +1304,10 @@ local function handle_event(self, e)
 		self.cam_pause, self.pause_x, self.pause_y = CAMERA_HOLD, e.bx, e.by
 		sound.play("#globo", { speed = 1.5 })
 	elseif e.type == "teleport" then
+		-- sucked into a point where it was, a violet burst where it arrives
+		impact.signature(self.fx, "tele_out", e.from_x, e.from_y + game.DISEGNO_H / 2)
 		snap_robot(self, e.robot)
+		impact.signature(self.fx, "tele_in", e.x, e.y + game.DISEGNO_H / 2)
 	elseif e.type == "teleports" or e.type == "swap" then
 		-- swapping the second attack gives an orb, which flies like the time ones
 		e.amount = e.amount or 1
@@ -1357,6 +1360,9 @@ local function handle_event(self, e)
 			local x0, y0 = RM.rope_hand(self, e.robot)
 			RM.fune.fall(self.fune, x0, y0, e.x1, e.y1)
 		end
+		if e.target or e.anchor then
+			impact.signature(self.fx, "hook_hit", e.x1, e.y1, math.atan2(e.y0 - e.y1, e.x0 - e.x1))
+		end
 		if e.target then
 			self.shot_x, self.shot_y, self.shot_t = e.x0, e.y0, self.clock
 			plate.announcement(self.robots[e.target].plate, TM.hooked)
@@ -1371,6 +1377,7 @@ local function handle_event(self, e)
 			local x0, y0 = RM.rope_hand(self, e.by)
 			local v = self.view[e.robot]
 			RM.fune.fall(self.fune, x0, y0, v.x, v.y + game.DISEGNO_H / 2)
+			impact.signature(self.fx, "hook_snap", (x0 + v.x) / 2, (y0 + v.y + game.DISEGNO_H / 2) / 2)
 		end
 	elseif e.type == "bellows" then
 		-- the gust: the bellows squash and a fan of air leaves the nozzle
@@ -1456,12 +1463,15 @@ local function handle_event(self, e)
 		score.last_lap(self.punti)
 	elseif e.type == "parachute" then
 		show_message(self, TM.parachute)
+		local v = self.view[e.robot or self.g.current]
+		if v then impact.signature(self.fx, "parachute", v.x, v.y + game.DISEGNO_H) end
 	elseif e.type == "status" then
 		plate.announcement(self.robots[e.robot].plate, TM.status_shout[e.kind])
 	elseif e.type == "heal_spawn" then
 		show_message(self, TM.heal_circle)
 	elseif e.type == "heal" then
 		plate.announcement(self.robots[e.robot].plate, "+" .. e.amount)
+		impact.signature(self.fx, "heal", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 2)
 	elseif e.type == "recharge" then
 		-- the Blade hit an enemy: a secondary shot comes back
 		plate.announcement(self.robots[e.robot].plate, "+1 " .. (hud.NAMES[e.weapon] or string.upper(e.weapon)))
@@ -1476,6 +1486,7 @@ local function handle_event(self, e)
 		-- the new weapon goes in hand
 		if profile.new_weapon(self.profilo, e.weapon) then profile.save(self.profilo) end
 		CP.give(self, e.robot, e.weapon, self.mode == "local" and e.robot == 1 and self.missione)
+		impact.signature(self.fx, "crate", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 3)
 	elseif e.type == "sword_hit" then
 		local o = self.g.robots[e.target]
 		if o then impact.signature(self.fx, "slash", o.x, o.y + game.HURT_Y) end
@@ -1507,6 +1518,7 @@ local function handle_event(self, e)
 	elseif e.type == "death" then
 		-- collapses and fades by itself; after 1.5 s it reappears elsewhere, in the same turn
 		scoria.die(self.robots[e.robot].rig)
+		impact.signature(self.fx, "ko", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 2)
 		sound.play("#ko", { gain = 0.9 })
 		self.fermo = math.max(self.fermo, FEEL.idle_ko)
 		plate.set_enabled(self.robots[e.robot].plate, false)
@@ -1532,6 +1544,7 @@ local function handle_event(self, e)
 		scoria.set_enabled(self.robots[e.robot].rig, true)
 		plate.set_enabled(self.robots[e.robot].plate, true)
 		snap_robot(self, e.robot)
+		impact.signature(self.fx, "respawn", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 2)
 	elseif e.type == "over" then
 		-- prova_vince 1: the first robot's team wins (scenari/podio_forgia.txt)
 		if SIMULATE and config_int("megablast.prova_vince", 0) > 0 then e.winner = self.g.robots[1].team end
@@ -3827,9 +3840,14 @@ CP.hand = { FRAME = 1.16,
 	-- the shared PER TURNO badge once used ("0"): grey
 	BADGE = vmath.vector4(0.45, 0.42, 0.4, 1) }
 -- panel and icon of a button, in ash or lit
+local ASH_C = vmath.vector4()
+-- (keeping the panel's alpha: the teleport's panel is itself a root that fades on the
+-- others' turn, and setting its color lit it up again, the only button at full light)
 function CP.hand.ash(panel, icon, off)
 	local A = CP.hand.ASH
-	gui.set_color(panel, off and A.PANEL or ui.C.PANEL)
+	local c = off and A.PANEL or ui.C.PANEL
+	ASH_C.x, ASH_C.y, ASH_C.z, ASH_C.w = c.x, c.y, c.z, gui.get_color(panel).w
+	gui.set_color(panel, ASH_C)
 	if icon then
 		if off then gui.set_material(icon, "lampo") else gui.reset_material(icon) end
 		gui.set_color(icon, off and A.ICON or WHITE)

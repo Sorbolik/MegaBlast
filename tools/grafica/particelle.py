@@ -94,7 +94,22 @@ def carta(w=48, h=26):
     finisci(bianco(m), w + 4, h + 4, "part_carta_piena")
 
 
+def anello(w=40, h=56, spessore=0.26):
+    # l'anello di una catena, visto di piatto: ovale col buco (la Catena del Patto)
+    W, H = (w + 4) * SS, (h + 4) * SS
+    m = Image.new("L", (W, H), 0)
+    dr = ImageDraw.Draw(m)
+    dr.ellipse((2 * SS, 2 * SS, W - 2 * SS - 1, H - 2 * SS - 1), fill=255)
+    t = w * spessore * SS
+    dr.ellipse((2 * SS + t, 2 * SS + t, W - 2 * SS - 1 - t, H - 2 * SS - 1 - t), fill=0)
+    luce = Image.new("L", (W, H), OMBRA)
+    ImageDraw.Draw(luce).ellipse((0, 0, W * 0.82, H * 0.8), fill=255)
+    finisci(bianco(m, luce), w + 4, h + 4, "part_anello")
+    finisci(bianco(m), w + 4, h + 4, "part_anello_pieno")
+
+
 if __name__ == "__main__":
+    anello()
     disco()
     scintilla()
     sasso()

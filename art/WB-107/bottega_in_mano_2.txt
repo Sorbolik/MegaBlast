@@ -1,0 +1,21 @@
+We make a 2D comic game set in a cartoon hell: a small red devil apprentice (image 1) fights with weapons forged by his master, the Smith (image 2), in his workshop. Image 3 shows four of today's weapons at the right size relative to each other; the grey circle is where the devil's hand holds each one. Redraw these same four weapons as if the Smith had forged them, painted in exactly the same drawing style as the devil of image 1.
+
+Layout on one sheet: row 1 the Rune Launcher, row 2 the Maul, row 3 the Fire Egg on the left and the Void Orb on the right. Long weapons lie horizontal, seen from the side, pointing RIGHT; keep the lengths of image 3 relative to each other (Rune Launcher about 700 px long, Maul about 1150 px long, Egg about 260 px tall, Orb about 260 px wide) and keep the grip where the grey circle is in image 3. No hands, no arms: only the objects.
+
+1. Rune Launcher: a short thick tube of hammered dark iron with a few flat hammer facets, three brass bands with round rivets, a small grip wrapped in dark leather under the tube, the muzzle forged as a horned gargoyle head of iron with its jaw wide open toward the right and two short bone-white horns; angular rune grooves carved along the barrel glow ember orange like hot cracks in the metal, and a glowing orange rune stone sits in the gargoyle's mouth. A small green cloth ribbon is knotted around the grip.
+2. Maul: a long oak handle with a dark leather wrap at the bottom end and a green cloth ribbon knotted on the wrap; the head is a heavy block of hammered dark iron shaped like a small anvil, with two brass bands and rivets, the flat striking face toward the right, one ember-orange crack glowing in the striking face.
+3. Fire Egg: a cast-iron egg like a small forge bomb, upright, wider at the bottom, a riveted brass band around the belly, zig-zag cracks glowing ember orange and hot yellow, a short fuse of twisted iron wire on top with a small flame. A small green cloth ribbon is tied around the brass band.
+4. Void Orb: a heavy sphere of black obsidian with a hard-edged white highlight on the upper left, held in a cage of two crossing brass bands with rivets; on the front a deep violet crack opens like an eye on an empty starry void with two or three tiny white star specks. No glow around it. A small green cloth ribbon is tied to the brass cage.
+
+Drawing style, very strict (same hand as image 1):
+- Black ink outline: thick on the outer silhouette, thinner on the inner lines, tapering at the ends, slightly wobbly like a brush, never a uniform vector stroke.
+- Each material is one flat base colour plus ONE hard-edged darker shadow shape on the lower right side and at most one small hard-edged lighter highlight on the upper left. Chunky, soft, slightly asymmetric comic shapes.
+- From image 2 take ONLY the materials and their colours (hammered iron, brass, leather, oak, ember cracks); do NOT copy its fine hatching, scratches or realistic texture.
+- No gradients, no airbrush, no texture noise, no glow halos, no blur, no sparkles, no motion lines.
+- Colours: dark iron #2C2F37, iron #474C57, iron highlight #7C8494; dark brass #9A6A1C, brass #D19A3A, brass highlight #F2CF7A; dark leather #3E2716, leather #5E3F24; dark oak #6B4223, oak #93613A; bone shadow #C9B48E, bone #EFE3C8; obsidian #15121A, obsidian sheen #3A3446; void violet #5B3591, void light #A77CF0; dark ember #C2410C, ember orange #FF7A1A, hot yellow #FFD15A; team ribbon pure green #00FF00 with shadow #00B400; white #FFFFFF; black #000000.
+- Background: flat pure magenta #FF00FF everywhere, no halo around the objects, no ground shadow. Objects never touch each other.
+- No text, numbers, letters, labels, arrows or signatures.
+
+Riferimenti in ordine: art/WB-107/riferimenti/R1_diavoletto_stile.png, art/WB-107/riferimenti/R2_fabbro_materiali.png, art/WB-107/riferimenti/R3_misure_di_oggi.png
+ImageGen. Un tentativo. PNG nativo 1536×1024. Quattro oggetti separati e nastri verdi visibili. Magenta campionato #FC03F9.
+Il fondo differisce da #FF00FF esatto.

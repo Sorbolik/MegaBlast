@@ -53,8 +53,11 @@ local TAR = { rgb(29, 23, 28), rgb(77, 63, 75) }
 local MOLTEN = { rgb(255, 243, 176), rgb(255, 183, 3), rgb(242, 100, 25) }
 local LOW_FLAME = { rgb(255, 183, 3), rgb(184, 50, 14) }
 local VOID = { rgb(240, 230, 255), rgb(167, 124, 240), rgb(91, 53, 145), rgb(43, 24, 66) }
+M.VOID = VOID
 local VOID_PULL = { rgb(91, 53, 145), rgb(43, 24, 66) }
 local VOID_SPARK = { rgb(240, 230, 255), rgb(167, 124, 240) }
+local HEAL = { rgb(214, 255, 214), rgb(88, 214, 141), rgb(39, 140, 86) }
+local WOOD = { rgb(147, 97, 58) }
 local WIND = { rgb(244, 236, 225), rgb(185, 176, 169) }
 local PAPER = { { rgb(255, 183, 3) }, { rgb(242, 100, 25) }, { rgb(56, 182, 255) }, { rgb(244, 236, 225) }, { rgb(232, 71, 106) } }
 
@@ -358,14 +361,15 @@ end
 
 -- An explosion: flash, fireball, stones, smoke and embers. Bigger radius, more of
 -- everything but with a ceiling, so a big one doesn't swallow the screen.
-function M.explosion(s, x, y, r)
+-- (fire: the colours of the fireball, M.VOID for the Voragine; embers only with real fire)
+function M.explosion(s, x, y, r, fire)
 	local big = min(1.6, max(0.5, r / 30))
 	local rad = min(48, max(12, r * 1.2))
 	flash(s, x, y, rad * 0.85)
-	fireball(s, x, y, rad, math.floor(8 + 6 * big))
+	fireball(s, x, y, rad, math.floor(8 + 6 * big), fire)
 	stones(s, x, y, math.floor(5 + 4 * big), 280 + r * 4)
 	smoke(s, x, y, rad, math.floor(3 + 3 * big))
-	embers(s, x, y, math.floor(3 + 3 * big))
+	if not fire then embers(s, x, y, math.floor(3 + 3 * big)) end
 end
 
 -- the weapons' own particles: impact.signature(s, name, x, y, a, b)
@@ -597,6 +601,81 @@ function SIG.thunder(s, x, y, x1, y1)
 end
 
 -- just the dust of a blow on the ground
+-- the teleport, where you leave from: violet drops sucked into a point, then nothing
+function SIG.tele_out(s, x, y)
+	for k = 1, 12 do
+		local a, d = rand() * 2 * pi, 26 + rand() * 14
+		local q = emit(s.front, "disc", x + cos(a) * d, y + sin(a) * d, 0, 0, 0.32, 3, 4.5 + rand() * 2, VOID_PULL)
+		q.peak, q.delay = 0.25, k * 0.008
+		q.pull, q.px, q.py, q.pv, q.pr, q.swirl = true, x, y, 240, 40, 0.5
+	end
+	sparks(s, x, y, 5, 200, VOID_SPARK, 1.4, nil, nil, nil, 0)
+end
+
+-- the teleport, where you arrive: a white flash, a violet puff, sparks all around
+function SIG.tele_in(s, x, y)
+	flash(s, x, y, 15)
+	fireball(s, x, y, 15, 7, VOID)
+	sparks(s, x, y, 9, 260, VOID_SPARK, 1.6, nil, nil, nil, 0)
+end
+
+-- the Rampino bites: steel sparks back along the rope (angle a) and a pinch of dust
+function SIG.hook_hit(s, x, y, a)
+	sparks(s, x, y, 7, 240, STEEL, 1.5, a, 0.9)
+	dust(s, x, y, 4, 120, 4)
+end
+
+-- the rope snaps: pale fibres flying off and two sparks
+function SIG.hook_snap(s, x, y)
+	for _ = 1, 7 do
+		local a = rand() * 2 * pi
+		local q = emit(s.front, "spark", x, y, cos(a) * 190, sin(a) * 190 + 60, 0.4 + rand() * 0.2, 1.5, 1.5, WIND, 0.9, 3)
+		q.peak, q.len = 0.05, 16
+	end
+	sparks(s, x, y, 3, 200, GOLD, 1.3)
+end
+
+-- the parachute opens: a ring of pale puffs pushed up and out
+function SIG.parachute(s, x, y)
+	for k = 0, 6 do
+		local a = pi * (0.1 + 0.8 * k / 6)
+		local q = emit(s.back, "disc", x + cos(a) * 8, y + sin(a) * 6, cos(a) * 150, sin(a) * 120, 0.42, 2.5, 5.5 + rand() * 2,
+			STEAM, -0.05, 4)
+		q.peak = 0.3
+	end
+end
+
+-- a cure: green drops rising around the devil, lighter at the top
+function SIG.heal(s, x, y)
+	for k = 1, 9 do
+		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * 20, y - 14 + rand() * 20, 0, 55 + rand() * 50,
+			0.6 + rand() * 0.3, 1.5, 3 + rand() * 2, HEAL, -0.05, 1)
+		q.peak, q.delay = 0.3, k * 0.035
+	end
+	sparks(s, x, y, 4, 150, HEAL, 1.3, nil, nil, true, 0)
+end
+
+-- a crate opened: planks flying, gold sparks, a puff of dust
+function SIG.crate(s, x, y)
+	stones(s, x, y, 7, 330, WOOD, 4.5)
+	sparks(s, x, y, 8, 280, GOLD, 1.7, nil, nil, true)
+	dust(s, x, y, 5, 150, 5)
+end
+
+-- knocked out: a cloud of dark smoke, embers going up, ash falling
+function SIG.ko(s, x, y)
+	fireball(s, x, y, 20, 8, SMOKE)
+	embers(s, x, y, 7)
+	stones(s, x, y, 5, 240, SHELL, 3)
+end
+
+-- back in the match: a flash and gold sparks rising, a pale puff at the feet
+function SIG.respawn(s, x, y)
+	flash(s, x, y, 13)
+	sparks(s, x, y, 10, 250, GOLD, 1.6, nil, nil, true, 0.2)
+	dust(s, x, y - 20, 5, 140, 5)
+end
+
 function SIG.dust(s, x, y)
 	dust(s, x, y, 8, 180, 6)
 end

@@ -94,3 +94,5 @@ Drawing style, very strict (same hand as image 1):
 ## Consegna di Codex
 
 ## Resoconto di Claude
+
+(Claude, 30 nov) Guardati i quattro fogli. In gioco: `bottega_in_mano_1` (tutte e quattro le armi, nastro compreso) e `bottega_icone_1` (tolti i riquadri neri delle celle). Scartati `bottega_in_mano_2` (la crepa della Voragine si legge meno) e `bottega_icone_2` (un disco color osso su Lanciarune, Uovo e Voragine: il cerchio grigio di R3 preso per un pomello). Difetto rimasto: anche l'icona del Lanciarune scelta ha quel pomello color osso sotto la canna; da rifare nella scheda di tutte le armi. Ritaglio senza ricalco né riduzione dei colori (`tools/grafica/bottega.py`), poi `tools/grafica/armi.py`; Uovo e Voragine in mano un po' più grandi perché col nastro la palla restava più piccola di prima. Scenari `bottega.txt` e `scoppi.txt`.
