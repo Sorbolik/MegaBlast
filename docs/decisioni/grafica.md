@@ -59,6 +59,7 @@ Il personaggio ha il suo file: [personaggio.md](personaggio.md). La UI:
 - Editor di mappe nel gioco, generazione procedurale come contenuto (29 ott).
 - API di OpenAI per generare immagini (28 ott).
 - Scenario.gg Pro (45 $/mese) prima che lo stile sia fisso (25 ott).
+- Armi in altri stili (30 nov, WB-109): Roba d'Inferno (creature vive), Giocattoli del diavoletto, Lava e ossidiana. Sergio li ha visti accanto alla Bottega e ha scelto la Bottega; Inferno e Giocattoli litigano col rosso e il giallo delle squadre, Ossidiana è troppo scura da piccola.
 
 ## Aperte
 

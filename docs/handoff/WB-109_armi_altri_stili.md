@@ -128,3 +128,5 @@ Drawing style, very strict (same hand as image 1):
 ## Consegna di Codex
 
 ## Resoconto di Claude
+
+(Claude, 30 nov) Tre fogli puliti, senza pomelli né riquadri; Lava e ossidiana ha un leggero alone attorno alla lava. Mostrati a Sergio accanto alla Bottega e alle armi di oggi: ha scelto di restare sulla Bottega («restiamo sulla bottega»). Nessuno dei tre va nel gioco; restano in `art/WB-109/` come archivio.
