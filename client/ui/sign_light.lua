@@ -18,6 +18,7 @@
 --   sign_light.delete(sl)
 
 local ui = require "ui.ui"
+local audio = require "ui.audio"
 local kit = require "ui.kit"
 local coins = require "ui.coins"
 local screen = require "ui.screen"
@@ -180,8 +181,8 @@ function M.update(sl, dt)
 		pop(sl.o.bar.studs[sl.o.lit], 2.2, 0.45)
 		chips(sl, sl.to, 12, 70, FROST)
 		chips(sl, sl.to, 6, 40, KC.OBSIDIAN)
-		sound.play("#xp", { speed = 1.6 })
-		sound.play("#livello", { speed = 1.5, gain = 0.6 })
+		audio.play("firma_xp", { speed = 1.6 })
+		audio.play("firma_livello", { speed = 1.5 })
 		-- the piece takes the frost
 		if sl.o.icon then pop(sl.o.icon, 1.18, 0.5) end
 	end
@@ -231,7 +232,7 @@ function M.update(sl, dt)
 				gui.animate(c.node, "color", KC.SAND, gui.EASING_OUTQUAD, 0.5, 0.1)
 				pop(c.node, 1.2, 0.3)
 			end
-			sound.play("#scaglia", { speed = 1.4 })
+			audio.play("firma_moneta", { speed = 1.4 })
 		end
 	end
 	return t < M.END

@@ -1,0 +1,91 @@
+# Suoni e musiche
+
+Il piano del suono, approvato da Sergio il 30 nov («Mi piacciono le consigliate nei suoni
+della fucina, procediamo») sulla pagina https://claude.ai/artifact/GQaHsvw2qoJzFapipP1scE ,
+che ha anche la lista completa dei momenti sonori (circa 100, con la priorità) e gli
+esempi da ascoltare.
+
+## Identità: A, Forgia a fumetto
+
+Metallico, esagerato, ironico, caldo. Incudine, mantice, catene e braci suonati come in un
+cartone animato: attacco netto, coda corta, piccole esagerazioni. Si deve capire cosa
+succede anche a occhi chiusi, e i suoni devono essere dello stesso mondo dei disegni
+(Filo di brace).
+
+- **Quello che conferma è caldo** (metallo battuto, brace); **quello che annulla o chiude è
+  freddo** (vetro, ghiaccio).
+- Ogni famiglia d'armi ha il suo materiale anche nel suono (quando si equipaggia, quando spara).
+- Niente parole vere nelle voci: battute dei bot, Favilla e Fabbro farfugliano a sillabe
+  inventate, una voce per personaggio.
+- Scartate: B "Inferno giocattolo" (piacevole nei menu, ma le esplosioni perdono forza e il
+  fuoco sembra finto) e C "Ferro e brace" (epica e pesante: sul telefono i bassi si perdono,
+  stanca nelle partite corte, non ha l'ironia dei disegni).
+
+## Da dove vengono
+
+- **Effetti**: librerie gratuite con licenza commerciale libera (Kenney CC0, Sonniss GDC Game
+  Audio Bundle, Freesound solo CC0) più generatori AI per i suoni particolari (Voragine,
+  Giano, leva del Limbo...), con la licenza commerciale del piano usato. Ogni file nuovo
+  scrive da dove viene in `client/assets/README.md`.
+- **Musica**: un compositore, per ultima, quando gli effetti hanno fissato lo stile; prima
+  si fanno prove con l'AI solo come riferimenti da dargli.
+- Ordine: prima i P1 (si sentono in ogni partita: turno, salto, passi, spari, esplosione,
+  colpo, KO, tocco dei pulsanti, equipaggiare, vittoria e sconfitta), poi P2 e P3 a ondate
+  per area.
+
+## Nel gioco: `client/ui/audio.lua`
+
+Il gioco nomina il **momento**, mai il file: `audio.play("esplosione", { gain =, speed = })`.
+Nel modulo ogni momento dice quale suono suona (un componente `.sound` dell'oggetto `game`
+di `client/main/main.collection`), il suo volume, quanto cambiano a caso tono e volume ogni
+volta (`var`, ±6% al massimo; 0 dove chi chiama suona una scala, come i punti che salgono) e
+quante copie possono suonare insieme (`max`, di base 4; 12 suoni in tutto).
+
+Oggi molti momenti usano come segnaposto uno dei 18 suoni vecchi. Un suono nuovo per un
+momento è un componente `.sound` nuovo in `main.collection` e una riga in `M.MOMENTS`: chi
+chiama non cambia.
+
+Gruppi (il campo `group` dei `.sound`): `effetti` (battaglia), `interfaccia` (menu e premi),
+poi `musica` e `voci`. Il volume di un gruppo: `audio.volume("effetti", 0.8)`; i cursori
+nelle IMPOSTAZIONI arrivano con i primi suoni nuovi ([impostazioni.md](impostazioni.md)).
+Con l'app in secondo piano `client/main/phone.lua` abbassa `master`, che tace tutto.
+
+Formati: effetti in OGG mono, corti; musica in OGG stereo a qualità media, caricata solo
+quando serve. Budget indicativo: 3-4 MB di effetti, 1-2 MB per brano.
+
+Da fare quando arriva la musica: abbassarla da sola sotto un'esplosione grossa, un KO o una
+vignetta grande. Quando arrivano gli effetti nel mondo: volume e lato (sinistra o destra)
+che seguono la camera.
+
+## Suoni fatti finora e da dove vengono
+
+Prima ondata dei P1 (30 nov), 19 file fatti da `python3 tools/suoni/forgia.py CARTELLA` con
+i pacchetti di Kenney (kenney.nl, licenza **CC0**: nessun obbligo, nemmeno di citarli):
+Impact Sounds, RPG Audio, Interface Sounds. Gli zip sono nella cartella del progetto
+(`suoni/kenney/`), non nel repository. Ogni suono è una ricetta di strati (file, ritardo,
+volume, tono) scritta in `forgia.py`: per ritoccarne uno si cambia la ricetta e si rilancia.
+
+| Momento | File | Fatto con |
+|---|---|---|
+| Il tuo turno (e il VIA) | `turno` | campana pesante + metallo pesante |
+| Conto 3-2-1 | `conto` | metallo leggero + click |
+| Passi | `passo1`...`passo5` | passi su cemento, più acuti |
+| Salto | `salto` | stoffa, solo il primo fruscio |
+| Atterraggio | `atterra` | impatto morbido + passo pesante |
+| Arma presa in mano | `equipaggia` | fibbia di metallo + coltello sfoderato |
+| Non si può | `rifiuto` | legno leggero, più basso |
+| Colpo sul corpo | `botta1`...`botta3` | latta + pugno |
+| Terreno che crolla | `crollo` | piccone su roccia |
+| Cassa presa | `cassa` | tavola + click di metallo |
+| Tocco di una piastra dei menu | `tocco` | metallo leggero acuto + click |
+| Indietro, esci, chiudi | `indietro` | vetro, più basso |
+| Partita trovata | `trovata` | due campane, la seconda una quarta sopra |
+
+Restano sintetizzati da zero (`tools/suoni/genera.sh` e gli altri script lì) i suoni di prima:
+punti, esplosione, KO, monete, martello, foto dello scatto.
+
+Mancano ancora nei P1: spari delle armi, esplosione e KO nuovi, carica della forza, ultimi
+5 secondi del turno, stacchetti di vittoria e sconfitta (servono altri pacchetti o l'AI).
+
+Il motore tiene di base 32 componenti suono: `[sound] max_component_count` in
+`client/game.project` è a 128.

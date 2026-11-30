@@ -297,7 +297,7 @@ return {
 		board = {
 			porta = "LA PORTA", leva = "LA LEVA", muri = "SETTE MURI", ruscello = "RUSCELLO",
 			spiriti = "SPIRITI MAGNI", caronte = "CARONTE",
-			bottega = "BOTTEGA · BONUS", segreta = "PORTA SEGRETA", guado = "IL GUADO",
+			bottega = "BOTTEGA · REGALO", segreta = "PORTA SEGRETA", guado = "IL GUADO",
 		},
 		board_coming = "IN ARRIVO",
 	},
@@ -777,6 +777,26 @@ return {
 		back_to_pieces = "TORNA AI PEZZI",
 		-- a loadout still closed: from which level
 		loadout_locked = "DAL LIV %d",
+	},
+
+	-- menu/gift.lua: the gift of a girone's BOTTEGA, one of three pieces
+	gift = {
+		title = "BOTTEGA",
+		sub = "LIMBO  ·  IL REGALO DEL FABBRO",
+		back = "CAMPAGNA",
+		smith = "IL FABBRO",
+		-- the Smith's lines: nothing chosen, a piece tried on, no piece left to give
+		say_pick = { "Sette muri giù.", "Scegli un pezzo:", "te lo regalo io." },
+		say_try = { "Bella scelta.", "Provalo pure, poi", "dimmi se è lui." },
+		nothing_left = { "Del Vuoto hai già tutto.", "Tieni un Buono:", "prendi quello che vuoi." },
+		hint_voucher = "Prendi il Buono del Fabbro",
+		hint_one = "ne prendi uno solo, gli altri due restano al Fabbro",
+		take = "PRENDI",
+		yours = "È TUO",
+		in_backpack = "Lo trovi nello ZAINO, già addosso",
+		voucher = "Un Buono del Fabbro: lo spendi in armeria",
+		closed = "La Bottega del Limbo ha chiuso",
+		one_each = "un regalo per girone",
 	},
 
 	-- menu/backpack.lua: the ZAINO (from the apprentice), INVENTARIO and SIGILLI

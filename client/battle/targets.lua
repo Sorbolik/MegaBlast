@@ -21,10 +21,12 @@ local BREATH, BREATH_SPEED = 0.03, 2.2
 -- the split: how far the halves fly, how far they fall, how much they spin, in how long
 local FLY_X, FALL_Y, SPIN, SPLIT_TIME = 46, 70, 55, 0.7
 -- the ring that pulses around a whole seal, so it reads as a target (Sergio, 30 Nov): from this
--- size over the seal's width to the next, fading as it grows, every PULSE seconds. A plain ring of
--- the game's own (ui.ring_node, like the lever's landing rings) until Codex draws one (WB-105)
-local RING_D, RING_GROW, RING_W, PULSE = 1.25, 0.45, 3, 1.1
+-- size over the seal's width to the next, fading as it grows, every PULSE seconds. Drawn by the
+-- game (Sergio, 30 Nov: no Codex brief): a band of ember outlined in ink on both edges (the ink
+-- ring INK wider each side), like the game's black outlines
+local RING_D, RING_GROW, RING_W, INK, PULSE = 1.25, 0.45, 3.5, 1.6, 1.1
 local RING_COLOR = vmath.vector4(1, 0.54, 0.12, 1)
+local INK_COLOR = vmath.vector4(0.08, 0.06, 0.05, 1)
 local V = vmath.vector3()
 local ONE = vmath.vector3(1, 1, 1)
 local WHITE = vmath.vector4(1, 1, 1, 1)
@@ -59,9 +61,15 @@ local function seal(t, i)
 	gui.set_visible(root, false)
 	gui.set_parent(root, t.world)
 	if t.under then gui.move_below(root, t.under) end
-	local ring = ui.ring_node(0, 0, W * RING_D, RING_W, RING_COLOR, root)
+	local ring = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(1, 1, 0))
 	gui.set_adjust_mode(ring, gui.ADJUST_FIT)
-	s = { root = root, ring = ring, whole = box("sigillo", W, H, root),
+	gui.set_visible(ring, false)
+	gui.set_parent(ring, root)
+	local ink = ui.ring_node(0, 0, W * RING_D + 2 * INK, RING_W + 2 * INK, INK_COLOR, ring)
+	local ember = ui.ring_node(0, 0, W * RING_D, RING_W, RING_COLOR, ring)
+	gui.set_adjust_mode(ink, gui.ADJUST_FIT)
+	gui.set_adjust_mode(ember, gui.ADJUST_FIT)
+	s = { root = root, ring = ring, ink = ink, ember = ember, whole = box("sigillo", W, H, root),
 		left = box("sigillo_sx", HALF_L[1], HALF_L[2], root), right = box("sigillo_dx", HALF_R[1], HALF_R[2], root) }
 	gui.set_enabled(s.left, false)
 	gui.set_enabled(s.right, false)
@@ -110,8 +118,9 @@ function M.update(t, clock, list, turned)
 			local r = 1 + RING_GROW * k
 			V.x, V.y, V.z = r, r, 1
 			gui.set_scale(s.ring, V)
-			RING_COLOR.w = 0.9 * (1 - k)
-			gui.set_color(s.ring, RING_COLOR)
+			RING_COLOR.w, INK_COLOR.w = 1 - k, 1 - k
+			gui.set_color(s.ember, RING_COLOR)
+			gui.set_color(s.ink, INK_COLOR)
 			V.x, V.y, V.z = 0, 0, turned and 180 or 0
 			gui.set_euler(s.root, V)
 		end
