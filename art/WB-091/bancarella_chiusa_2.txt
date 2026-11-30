@@ -1,0 +1,7 @@
+Image 1 is an icon of our game: a tiny wooden market stall with a striped orange and ivory awning, an iron anvil with a gold coin on it, a wooden counter, thick black ink outline, flat colors. Image 2 shows it in the home screen, next to the BOTTEGA button.
+
+Redraw EXACTLY the same stall, same shapes, same proportions, same colors, same ink outline, same awning, posts, anvil, coin and counter, with ONE change: the back of the stall is closed by a wall of vertical dark wooden planks (dark brown #4A2C1C with a slightly darker shadow and thin black ink lines between the planks), filling all the space between the two posts, from under the awning down to the counter, behind the anvil. Nothing of the background must show through the stall any more. The anvil stays in front of the planks, clearly readable.
+One icon, centered, filling about 80% of the square, on plain green (#00FF00) so it can be cut out. No letters, no shadow on the ground, no glow outside the ink.
+
+Riferimenti in ordine: art/WB-091/riferimenti/R1_bancarella_di_oggi.png, art/WB-091/riferimenti/R2_porte_della_home.png
+ImageGen, un tentativo. Ridimensionato in proporzione da 1254×1254 a 1024×1024. Sul retro le assi coprono gli spazi dietro l'incudine. Rispetto a R1 cambiano leggermente profili e campiture. Verde campionato #04F909, diverso da #00FF00.
