@@ -1,0 +1,4 @@
+sound: "/assets/sounds/volo_falcetto.ogg"
+looping: 1
+group: "effetti"
+gain: 0.35

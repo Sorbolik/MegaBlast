@@ -61,9 +61,11 @@ che seguono la camera.
 
 Prima ondata dei P1 (30 nov), 19 file fatti da `python3 tools/suoni/forgia.py CARTELLA` con
 i pacchetti di Kenney (kenney.nl, licenza **CC0**: nessun obbligo, nemmeno di citarli):
-Impact Sounds, RPG Audio, Interface Sounds. Gli zip sono nella cartella del progetto
+Impact Sounds, RPG Audio, Interface Sounds; la seconda (1 dic) anche Sci-fi Sounds e Music
+Jingles. Gli zip sono nella cartella del progetto
 (`suoni/kenney/`), non nel repository. Ogni suono è una ricetta di strati (file, ritardo,
-volume, tono) scritta in `forgia.py`: per ritoccarne uno si cambia la ricetta e si rilancia.
+volume, tono, a volte solo un pezzo del file) scritta in `forgia.py`: per ritoccarne uno si
+cambia la ricetta e si rilancia.
 
 | Momento | File | Fatto con |
 |---|---|---|
@@ -80,12 +82,37 @@ volume, tono) scritta in `forgia.py`: per ritoccarne uno si cambia la ricetta e 
 | Tocco di una piastra dei menu | `tocco` | click morbido + un filo di metallo, volume basso (1 dic, Sergio: il primo era «troppo invasivo») |
 | Indietro, esci, chiudi | `indietro` | vetro, più basso |
 | Partita trovata | `trovata` | due campane, la seconda una quarta sopra |
+| Esplosione (anche Cannonata e la leva) | `esplo1`...`esplo3` | scoppio sci-fi + botto basso + sassi |
+| KO | `ko` | campana pesante calata + tonfo + botto basso |
+| Sparo del Lanciarune e della Trivella | `sparo` | botto basso corto + laser grosso calato + ferro |
+| Lanci (Uovo, Giano, globo, Falcetto, Vortice, Maglio, Pugno) | `lancio` | fruscio di stoffa corto |
+| Schegge | `schegge` | tre laser piccoli in fila + vetro |
+| Cecchino e Tonante | `cecchino` | scoppio corto acuto + metallo pesante |
+| Rimbalzo del Cecchino | `rimbalzo` | metallo sci-fi |
+| Mantice | `mantice` | soffio di propulsore + cigolio |
+| Lama che fende (e il Falcetto che torna) | `fendente` | coltello che taglia |
+| Lama o Falcetto che prendono | `lama` | coltello + piastra |
+| Pugno che prende | `pugno` | pugno pesante + campana bassa |
+| Maglio che batte | `maglio` | legno pesante + metallo |
+| Affondo | `affondo` | stoffa, strappo acuto |
+| Catena del Patto | `catena` | monete che sbattono + fibbia |
+| Rampino | `rampino` | fibbia + laser retrò basso |
+| Pece | `pece` | slime + vetro |
+| Petardo | `petardo` | scoppio piccolo + piastra |
+| Cura | `cura` | tre colpetti di metallo che salgono (do-mi-sol) + campana + luccichio |
+| Carica della forza | `carica` | tic + filo di metallo, più acuto a ogni tacca del 5% |
+| Ultimi 5 secondi per agire | `ultimi` | tic d'orologio + metallo, più acuto a ogni secondo |
+| Vittoria, sconfitta | `vittoria`, `sconfitta` | stacchetti di tamburo d'acciaio (STEEL02 che sale, STEEL07 che scende) |
+| In volo (anelli): Lanciarune, Uovo/Pece/Petardo, Falcetto, Vortice, Trivella | `volo_runa`, `volo_miccia`, `volo_falcetto`, `volo_vortice`, `volo_trapano` | propulsore, propulsore acuto (miccia), motore circolare, motore basso, motore piccolo |
+
+I suoni in volo sono `.sound` con `looping: 1`: il gioco ogni frame dice quali devono suonare
+(`audio.hold`, dai colpi in volo della simulazione) e il modulo accende e spegne.
 
 Restano sintetizzati da zero (`tools/suoni/genera.sh` e gli altri script lì) i suoni di prima:
-punti, esplosione, KO, monete, martello, foto dello scatto.
+punti, monete, martello, globo, strappo, foto dello scatto.
 
-Mancano ancora nei P1: spari delle armi, esplosione e KO nuovi, carica della forza, ultimi
-5 secondi del turno, stacchetti di vittoria e sconfitta (servono altri pacchetti o l'AI).
+Con la seconda ondata i P1 ci sono tutti. Poi: i P2 (menu, premi, Fornace) e i cursori del
+volume.
 
 Il motore tiene di base 32 componenti suono: `[sound] max_component_count` in
 `client/game.project` è a 128.

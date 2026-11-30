@@ -1,0 +1,4 @@
+sound: "/assets/sounds/petardo.ogg"
+looping: 0
+group: "effetti"
+gain: 0.7
