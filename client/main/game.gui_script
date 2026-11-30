@@ -133,12 +133,10 @@ end
 -- icons of the bar and of the draft (weapons atlas, tools/grafica/armi.py)
 local WEAPON_ICON = {}
 for _, w in ipairs({ "missile", "sniper", "grenade", "shards", "punch", "sword", "eagle", "mallet", "lunge", "bellows", "hook",
-	"boomerang", "tar", "drill", "vortex", "cannon", "petard",
+	"boomerang", "tar", "drill", "vortex", "cannon", "petard", "chain",
 	"trap", "shield", "trampoline", "parachute" }) do
 	WEAPON_ICON[w] = w .. "_icona"
 end
--- the Catena del Patto has no drawing yet (Codex, the Bottega's brief): the Rampino's for now
-WEAPON_ICON.chain = "hook_icona"
 -- melee weapons: no aim line
 local SLOT, SLOT_GAP, BAR_Y = 84, 10, 64
 -- on the phone the slots are smaller (narrow with five primaries, so they
@@ -4655,7 +4653,7 @@ local function render(self, dt)
 			st.aim = dir > 0 and a or math.pi - a
 			st.facing = dir
 		end
-		scoria.set_weapon(r.rig, weapon == "chain" and "hook" or weapon)
+		scoria.set_weapon(r.rig, weapon)
 		scoria.empty_hands(r.rig, rb.disarmed == true)
 		-- the terrain, for the cape (battle/cloth.lua: graphics only)
 		if not self.solid_at then
