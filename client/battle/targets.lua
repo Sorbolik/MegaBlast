@@ -22,7 +22,7 @@ local BREATH, BREATH_SPEED = 0.03, 2.2
 local FLY_X, FALL_Y, SPIN, SPLIT_TIME = 46, 70, 55, 0.7
 -- the ring that pulses around a whole seal, so it reads as a target (Sergio, 30 Nov): from this
 -- size over the seal's width to the next, fading as it grows, every PULSE seconds. A plain ring of
--- the game's own (ui.ring_node, like the lever's landing rings) until Codex draws one (WB-104)
+-- the game's own (ui.ring_node, like the lever's landing rings) until Codex draws one (WB-105)
 local RING_D, RING_GROW, RING_W, PULSE = 1.25, 0.45, 3, 1.1
 local RING_COLOR = vmath.vector4(1, 0.54, 0.12, 1)
 local V = vmath.vector3()

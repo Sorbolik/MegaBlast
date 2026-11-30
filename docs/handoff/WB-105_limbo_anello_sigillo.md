@@ -1,9 +1,9 @@
-# WB-104 · Il Limbo: l'anello che pulsa attorno ai sigilli
+# WB-105 · Il Limbo: l'anello che pulsa attorno ai sigilli
 
 - **Stato:** APPROVATA
 - **Data:** 2026-11-30
-- **Ramo della scheda:** `claude/project-thread-gla240` (Codex la esegue da qui: `git fetch origin claude/project-thread-gla240`, non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-104`
-- **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-104` senza chiedere conferma (il repository è privato).
+- **Ramo della scheda:** `claude/project-thread-gla240` (Codex la esegue da qui: `git fetch origin claude/project-thread-gla240`, non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-105`
+- **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-105` senza chiedere conferma (il repository è privato).
 
 ## Obiettivo
 
@@ -19,9 +19,9 @@ foglio l'anello va grande **almeno 600 px** (si rimpicciolisce, mai si ingrandis
 
 | Codice | File | Cos'è |
 |---|---|---|
-| R1 | `art/WB-104/riferimenti/R1_cassa.png` | la cassa del gioco: lo stile (contorno nero spesso, colori pieni, una luce e un'ombra piatte) |
-| R2 | `art/WB-104/riferimenti/R2_sigillo.png` | il sigillo di WB-103: l'anello gli sta attorno, stessi colori di brace |
-| R3 | `art/WB-104/riferimenti/R3_livello.jpg` | il livello oggi: quanto sono piccoli i sigilli sulla mappa, non lo stile |
+| R1 | `art/WB-105/riferimenti/R1_cassa.png` | la cassa del gioco: lo stile (contorno nero spesso, colori pieni, una luce e un'ombra piatte) |
+| R2 | `art/WB-105/riferimenti/R2_sigillo.png` | il sigillo di WB-103: l'anello gli sta attorno, stessi colori di brace |
+| R3 | `art/WB-105/riferimenti/R3_livello.jpg` | il livello oggi: quanto sono piccoli i sigilli sulla mappa, non lo stile |
 
 ## Immagini da generare
 
@@ -31,7 +31,7 @@ Ogni prompt è completo e va usato così com'è. Allega i riferimenti nell'ordin
 |---|---|---|---|---|
 | `anello` | un anello di brace vuoto in mezzo | R1, R2, R3 | 1024×1024 | 2 |
 
-Le varianti si chiamano `anello_1.png` e `anello_2.png`, in `art/WB-104/`. Per ogni foglio Codex scrive un `.txt` con lo stesso nome: cosa ha fatto e cosa non è riuscito a rispettare.
+Le varianti si chiamano `anello_1.png` e `anello_2.png`, in `art/WB-105/`. Per ogni foglio Codex scrive un `.txt` con lo stesso nome: cosa ha fatto e cosa non è riuscito a rispettare.
 
 ### `anello`
 
