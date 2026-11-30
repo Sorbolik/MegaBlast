@@ -116,6 +116,9 @@ C.SNIPER = { damage = 42, push = 280, lift = 80, drag = 0.7, drop = 1, drop_ramp
 -- (Sergio, 26 October 2026), without gravity or air control, and it slides
 -- along the terrain it meets. Then you fall from standstill.
 C.EAGLE = { damage = 38, range = 600, recoil = 300, recoil_ticks = 22 }
+-- Headshot: how many times the damage a precise shot on the head does (Cecchino,
+-- Tonante, the Falcetto coming back; game.lua headshot, the head is in sim/body.lua)
+C.HEADSHOT = 1.5
 -- Maglio: two-handed hammer that swings around the shoulder like the Lama,
 -- from from (high behind the head) to to (below the feet) in ticks ticks,
 -- reach long from the shoulder; the arc rotates with the aim (from and to are

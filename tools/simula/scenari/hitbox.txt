@@ -1,0 +1,22 @@
+# Le hitbox sopra i diavoletti (battle/hitbox.lua, sim/body.lua): il cerchio della
+# testa e la capsula del corpo, accese con prova_hitbox (nel gioco: IMPOSTAZIONI,
+# HITBOX IN BATTAGLIA). Poi l'headshot: il Tonante in testa al robot 200 px a
+# destra fa una volta e mezza il danno e sopra di lui esce TESTA!
+imposta prova_secondaria eagle
+imposta prova_vicino 200
+imposta prova_hitbox si
+imposta zoom 2
+
+aspetta 2
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 5
+aspetta 0.5
+zoom 01_hitbox
+premi 3                             # Tonante
+aspetta 0.4
+mira 150 79 0.5 02_mira_alla_testa  # in su: l altro sta sulla rampa, la testa a 42 px dai piedi
+aspetta_evento headshot 2
+aspetta 0.15
+foto 03_testa
+aspetta 1.5
+foto 04_dopo

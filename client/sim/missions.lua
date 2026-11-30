@@ -1350,13 +1350,13 @@ local function counted_shots(r, g)
 	end
 end
 
--- the key is taken passing over it (the hit circle from the last tick to this one), but not on
+-- the key is taken passing over it (the grab circle, game.GRAB_R, from the last tick to this one), but not on
 -- the Rampino's rope nor until the ground after it
 local function take_key(r, g)
 	local k = r.l.chiave
 	if not k or r.chiave_presa or r.esito then return end
 	local me = g.robots[PLAYER]
-	local cx, cy = me.x, me.y + game.HURT_Y
+	local cx, cy = me.x, me.y + game.GRAB_Y
 	local px, py = r.key_prev_x or cx, r.key_prev_y or cy
 	r.key_prev_x, r.key_prev_y = cx, cy
 	if me.hooked or me.dead then r.key_rope = true end
@@ -1371,7 +1371,7 @@ local function take_key(r, g)
 	local t = 0
 	if len2 > 0 then t = math.max(0, math.min(1, ((kx - px) * dx + (ky - py) * dy) / len2)) end
 	local qx, qy = px + dx * t - kx, py + dy * t - ky
-	local reach = game.HURT_R + KEY_R
+	local reach = game.GRAB_R + KEY_R
 	if qx * qx + qy * qy <= reach * reach then
 		r.chiave_presa = true
 		count(r.st, "chiavi")
@@ -1453,8 +1453,8 @@ function M.tick(r, g)
 	local sp = l.scintilla
 	if sp and not r.scintilla_presa then
 		local me = g.robots[PLAYER]
-		-- the body's hit circle from the last tick to this one, so a fast jump can't skip it
-		local cx, cy = me.x, me.y + game.HURT_Y
+		-- the body's grab circle from the last tick to this one, so a fast jump can't skip it
+		local cx, cy = me.x, me.y + game.GRAB_Y
 		local px, py = r.spark_prev_x or cx, r.spark_prev_y or cy
 		r.spark_prev_x, r.spark_prev_y = cx, cy
 		local dx, dy = cx - px, cy - py
@@ -1462,7 +1462,7 @@ function M.tick(r, g)
 		local len2 = dx * dx + dy * dy
 		if len2 > 0 then t = math.max(0, math.min(1, ((sp.x - px) * dx + (sp.y - py) * dy) / len2)) end
 		local qx, qy = px + dx * t - sp.x, py + dy * t - sp.y
-		local reach = game.HURT_R + SPARK_R
+		local reach = game.GRAB_R + SPARK_R
 		if not me.dead and qx * qx + qy * qy <= reach * reach then
 			r.scintilla_presa = true
 			count(st, "scintille")
