@@ -18,7 +18,7 @@ Lo stile e le regole sono nella bibbia grafica "MegaBlast – Bibbia grafica: Le
 | `maps/miniature/` | Le cartoline delle mappe della campagna per SCEGLI LA MAPPA in allenamento (504 × 284, atlante `client/ui/maps.atlas`), fatte da `tools/grafica/miniature_mappe.py` con le immagini di `client/paintings/`: da rifare quando cambia una mappa dipinta o se ne aggiunge una |
 | `icona/` | L'icona classica del gioco su Android (36-192 px, `[android] app_icon_*` di `game.project`): Favilla nel disco di carta sul fondo Ruggine, fatta da `tools/grafica/icona.py` insieme all'icona adattiva in `client/vibra/res/android/res/` |
 | `ui/` | Le forme bianche dell'interfaccia (`forma`, `bordo` 9-slice e `alone`; una sagoma per famiglia di comandi: `eroe_*` il pulsante principale, `slot_arma_*` le armi della barra, `badge_*` la pillola dei colpi, `gettone_*` ottagono e `oggetto_*` esagono; stelle e rotellina), fatte da `tools/grafica/ui.py` e colorate da `client/ui/ui.lua`; `favilla.png`, la testa di Favilla nel disco di carta dell'ingresso, ritagliata dal disegno di Sergio (`art/personaggi/favilla.png`) da `tools/grafica/ingresso.py` |
-| `sounds/` | `punto.wav`, il tic dei punti che salgono nel gettone (fatto da `tools/suoni/punto.py`; il gioco lo suona sempre più acuto) |
+| `sounds/` | `punto.wav`, il tic dei punti che salgono nel gettone (fatto da `tools/suoni/punto.py`; il gioco lo suona sempre più acuto); i suoni della Forgia a fumetto fatti dai pacchetti CC0 di Kenney con `tools/suoni/forgia.py` (elenco e fonti in [docs/suoni.md](../../docs/suoni.md)) |
 | `font/` | Lilita One (licenza OFL in `OFL_LilitaOne.txt`), il font dell'interfaccia (`client/ui/title.font`): provvisorio, la scelta finale è di Gabriella |
 
 ## In battaglia
