@@ -217,6 +217,25 @@ do
 	check(b.hp == hp - config.PETARD.damage or b.hp == hp, "the Petardo does its damage or misses")
 end
 
+-- Petardo's push: always upwards, straight up and strongest right under the feet
+do
+	local pc = config.PETARD
+	local vx, vy = game.petard_push(500, 300, 500, 298)
+	check(vx == 0 and vy > pc.push, "under the feet: straight up, stronger than push")
+	local lx, ly = game.petard_push(500, 300, 470, 300)
+	local rx, ry = game.petard_push(500, 300, 530, 300)
+	check(lx > 0 and rx < 0 and ly > 0 and ry > 0 and math.abs(lx + rx) < 1e-6, "to the side: up and away from the blast")
+	check(ly < vy and ly > lx, "to the side: weaker and still more up than sideways")
+	-- above the head it still pushes up, never down
+	local hx, hy = game.petard_push(500, 300, 505, 300 + game.HURT_Y + 20)
+	check(hx and hy > 0, "a blast above the head pushes up too")
+	check(game.petard_push(500, 300, 500 + pc.radius + 1, 300) == nil, "out of reach: nothing")
+	-- the further to the side, the more it leans
+	local ax, ay = game.petard_push(500, 300, 480, 300)
+	local bx, by = game.petard_push(500, 300, 450, 300)
+	check(ax / ay < bx / by, "it leans more the further to the side")
+end
+
 -- Catena del Patto: chains the enemy hit, drains at the end of its turn, snaps
 do
 	local cc = config.CHAIN
