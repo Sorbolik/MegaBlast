@@ -1,0 +1,27 @@
+# Il ruscello (Limbo, livello 4): la chiave murata nel pilastro sopra il ponte (Sergio, 30 nov).
+# Finché il muro è intero la chiave non c'è; qui il muro è già rotto (prova_chiave: il primo robot
+# sta sul ponte 110 px a sinistra della chiave), la chiave si vede e passandoci attraverso si prende.
+imposta prova_missione ruscello
+imposta prova_chiave 110
+imposta zoom 3
+aspetta 5
+tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
+aspetta_stato modo=scelta 10
+aspetta 0.5
+tocca 640 360                       # alle armi
+aspetta 0.4
+tocca 815 410                       # primaria
+aspetta 0.3
+tocca 559 410                       # secondaria
+aspetta 0.3
+tocca_bordo 175 52 basso destra      # GIOCA
+aspetta_stato modo=local 12
+aspetta 4
+tocca 910 294                       # VAI
+aspetta 2
+foto 01_chiave_nel_muro_rotto
+cammina destra 933 6
+aspetta 0.1
+foto 02_presa
+aspetta 1
+foto 03_dopo

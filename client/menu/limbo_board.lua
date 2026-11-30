@@ -54,8 +54,9 @@ local PLACES = {
 }
 -- the shop of the Smith, off the castle (its level is still to come)
 local SHOP = { key = "bottega" }
--- the shortcuts: the secret door from the lever to the stream (open once level 2's secret is
--- found, missions.secret: nothing says how), the ford from the stream to Caronte (still to come)
+-- the shortcuts: the secret door from the lever to the stream and the ford from the stream to
+-- Caronte, each open once the secret of the level it leaves from is found (missions.secret:
+-- nothing says how)
 local SHORTS = {
 	{ key = "segreta", a = 2, b = 4, lab = P(590, 313) },
 	{ key = "guado", a = 4, b = 6, lab = P(900, 285) },
@@ -150,7 +151,7 @@ local function won(c, l) return l and (c.stelle[l.id] or {})[1] ~= nil end
 
 -- a shortcut is open: the secret of the level it starts from was found
 local function short_open(c, cap, r)
-	local l = r.key == "segreta" and cap.missioni[r.a]
+	local l = cap.missioni[r.a]
 	return l and c.segreti and c.segreti[l.id] == true or false
 end
 

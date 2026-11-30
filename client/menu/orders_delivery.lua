@@ -23,6 +23,7 @@
 
 local kit = require "ui.kit"
 local ui = require "ui.ui"
+local audio = require "ui.audio"
 local coins = require "ui.coins"
 local screen = require "ui.screen"
 local orders = require "sim.orders"
@@ -124,12 +125,12 @@ local function events(a, s, quiet)
 	for i, at in ipairs(s.blows) do
 		if once("blow" .. i, at) and n and not quiet then
 			local last = i == #s.blows
-			sound.play("#martello", { speed = last and 0.85 or 1 + 0.08 * (i - 1) })
+			audio.play("commessa_colpo", { speed = last and 0.85 or 1 + 0.08 * (i - 1) })
 			M.sparks(n, n.ax, n.ay - 6, last and 18 or 12, 200)
 		end
 	end
 	if once("reveal", s.reveal) and n and not quiet then
-		sound.play("#scaglia")
+		audio.play("commessa_premio")
 	end
 end
 

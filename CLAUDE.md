@@ -258,6 +258,12 @@ gioco, cosa si vede, cosa provare sul telefono. Niente nomi di file o funzioni.
 Se la PR non tocca il gioco, dillo in una riga (per esempio "Solo strumenti:
 nel gioco non cambia niente").
 
+## Suoni
+
+Identità, fonti e ordine dei suoni in [docs/suoni.md](docs/suoni.md) (Sergio, 30 nov: A "Forgia a fumetto").
+Il gioco suona solo con `audio.play("<momento>")` (`client/ui/audio.lua`), mai `sound.play` diretto: un
+momento nuovo è una riga in `M.MOMENTS` (e il suo `.sound` in `client/main/main.collection`).
+
 ## Bot e arena
 
 Il bot (`client/sim/bot.lua`) preme gli stessi tasti di un giocatore e pensa
