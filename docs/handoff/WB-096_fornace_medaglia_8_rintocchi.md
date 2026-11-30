@@ -48,3 +48,11 @@ Nothing else: no ribbon, no letters, no numbers, no shadow on the ground, no glo
 ## Decisione
 
 Approvata da Claude il 25 nov sulla richiesta di Sergio («fai sia medaglia da 6 che da 8 e da 10 ... poi te la faccio con Codex»). Il gioco è già pronto: la medaglia si dà quando c'è il suo disegno (`orders.FORGE_BADGES`, `art = true`).
+
+
+## Consegna di Codex
+
+- `art/WB-096/medaglia_8_1.png` e relativo `.txt`. Due tentativi. Il primo mostrava sette stampi ed è stato scartato.
+- `art/WB-096/medaglia_8_2.png` e relativo `.txt`. Un tentativo.
+
+Entrambe le varianti sono state generate con il prompt originale e R1, R2 in ordine. Ritaglio centrale da 1536×1024 a 1024×1024, senza ridimensionamento. Ho verificato una medaglia in acciaio azzurrato con bordo a borchie, larga oltre 600 px, con otto stampi e otto punti di impatto in diagonale. Le scintille fra gli impatti hanno raggi di forma variabile. Nessuna scritta, numero, nastro o alone esterno visibile. Il verde campionato in alto a sinistra è #06F907 nella prima variante e #08F90B nella seconda. Scontorno e leggibilità a 64 e 130 px in gioco da verificare.
