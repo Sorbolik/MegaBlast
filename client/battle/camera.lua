@@ -149,6 +149,11 @@ function M.level(c, n)
 	c.level_n, c.requested_level = n, n
 end
 
+-- this play space only, from the farthest zoom (the next one goes back to the chosen level)
+function M.far(c)
+	c.requested_level = 3
+end
+
 local function resolve(c)
 	local n = c.requested_level
 	if not n then return end

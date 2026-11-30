@@ -1,0 +1,27 @@
+# Il livello 3 del Limbo, "I sette muri" (Sergio, 29 nov): non ti muovi, niente tempo, solo il
+# Lanciarune e dieci colpi. Quattro sigilli si raggiungono solo a mappa dritta, tre solo a mappa
+# capovolta: in mezzo si colpisce la leva, che resta sulla sua borchia (più grande da colpire, il colpo
+# ci scoppia sopra). Sul telefono non c'è la levetta del movimento; i colpi sono sulla carta.
+# Rompere un sigillo: scoppio, runa grande, stelle, «Sigillo rotto! 1 su 7».
+imposta prova_missione sette_muri
+imposta zoom 3
+aspetta 5
+tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
+aspetta_stato modo=local 12
+aspetta 3
+foto 01_apertura
+tocca 290 218                       # VAI
+aspetta 1
+foto 02_dritta
+fermo 1
+mira 100 -128 1                     # un sigillo
+aspetta 0.4
+foto 03_sigillo_rotto
+aspetta 3
+mira 167 67 1 mira_leva
+aspetta_evento flip 6
+aspetta 2.5
+foto 04_capovolta
+aspetta 2
+foto 05_di_nuovo_il_tuo_colpo
+fermo 1

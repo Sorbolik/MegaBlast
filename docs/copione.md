@@ -30,7 +30,8 @@ in `controlla.lua`, in questa pagina e nel Copione.
 | `dimostra` | Favilla vera che ti mostra le mosse facendole (sotto) |
 | `disegno` | il disegno della vignetta grande della frase d'apertura (`goal_text`) quando non è quello del suo `highlight` (`client/battle/vignette.lua`, `DRAW`: per esempio `leva`) |
 | `chiave` | una chiave sulla mappa `{ x, y }` (Limbo, livello 2): si prende solo passandoci sopra col corpo, camminando o saltando, mai sulla corda del Rampino né finché non tocchi terra dopo; sulle mappe con la leva gira con la mappa. Chi vince con la chiave e con la mappa sottosopra alla fine trova il segreto del livello (`missions.secret`, salvato nel profilo in `segreti`): nessuno lo dice al giocatore |
-| `regole` | altre opzioni della partita (`game.new`): `crate_every`; sulle mappe `lever` (la borchia dove parte la leva del Limbo) e `spawns` (i punti di partenza `{ x, from }` in ordine di turno, il primo è il tuo; quelli che mancano restano della mappa) |
+| `bersagli`, `colpi`, `fermo`, `solo` | i sigilli da rompere `{ x, y }` (Limbo, livello 3: si rompono col colpo che ci passa o con lo scoppio, e girano con la mappa), quanti tiri hai (finiti senza obiettivo: fallita; senza tempo, dopo ogni tiro l'arma torna), se non ti muovi mai (e niente ti fa male; sul telefono sparisce la levetta del movimento), l'unica arma; i colpi rimasti si leggono sulla pillola della sua carta |
+| `regole` | altre opzioni della partita (`game.new`): `crate_every`; sulle mappe `lever` (la borchia dove parte la leva del Limbo), `lever_fixed` (la leva resta su quella borchia anche dopo il giro), `lever_wide` (il pomo si colpisce da più lontano e il colpo ci scoppia sopra) e `spawns` (i punti di partenza `{ x, from }` in ordine di turno, il primo è il tuo; quelli che mancano restano della mappa) |
 | `globi`, `globi_tempo`, `globi_lenti`, `vita`, `punti`, `al_posto`, `secondi`, `al_tempo`, `plans` | regole della partita (vedi l'intestazione di `missions.lua`; `globi_tempo`: i secondi risparmiati diventano globi; `globi_lenti`: nei primi tre turni i globi volano piano, per guardarli) |
 | `stelle`, `medaglia`, `collaudo` | stelle dei gironi (`stelle = { punti = { 120, 200 } }`: la prima è la vittoria, la seconda e la terza i punti fatti dal giocatore), medaglia delle lezioni, come lo prova il bot |
 | `bravo`, `bravo_faccia` | il «bravo» di Favilla quando l'ultimo passo è fatto (faccia: senza, `ride`) |
@@ -44,6 +45,7 @@ in `controlla.lua`, in questa pagina e nel Copione.
 | `hit = robot`, `con = arma` | colpisci quel robot (con quell'arma) |
 | `down = robot` o `"nemico"`, `come = "vuoto"`, `times` | abbatti (nel vuoto, N volte) |
 | `usa = "globi"`, `"rampino"`, `"pogo"`, `"kickback"`, `"paracadute"`, `"baratto"` | usi quella mossa |
+| `rompi = N` | hai rotto N `bersagli` del livello |
 | `win = true` | la tua squadra vince |
 
 Nelle lezioni: `only` (cosa si può usare finché il passo non è fatto), `zoom`.
