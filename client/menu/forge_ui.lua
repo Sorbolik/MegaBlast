@@ -31,6 +31,7 @@
 
 local kit = require "ui.kit"
 local ui = require "ui.ui"
+local audio = require "ui.audio"
 local coins = require "ui.coins"
 local screen = require "ui.screen"
 local scoria = require "battle.scoria"
@@ -1261,7 +1262,7 @@ local function launch(a)
 	fx.off = { bx - path[1][1], by - path[1][2] }
 	gui.set_enabled(fx.molten, false)
 	gui.set_enabled(fx.drop, true)
-	sound.play("#colpo")
+	audio.play("fornace_goccia")
 	fx.phase, fx.t = "fly", 0
 end
 
@@ -1308,7 +1309,7 @@ local function jackpot(a, r)
 			gui.set_scale(e, vmath.vector3(0.2, 0.2, 1))
 			gui.animate(e, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.15)
 			lamps[#lamps + 1] = e
-			sound.play("#scaglia")
+			audio.play("fornace_lampada")
 		end)
 	end
 	later(fx, BANG_AT, function()
@@ -1317,7 +1318,7 @@ local function jackpot(a, r)
 		say(fx, T.say_jackpot, "usuraio_paga")
 		veil(fx, WARM, 0.7, 0.12)
 		fx.shake = SHAKE * 3
-		sound.play("#martello")
+		audio.play("fornace_colpo")
 		local cx = (screen.x0 + screen.x1) / 2
 		banner(a, T.jackpot, 400, 120, GOLD, JACKPOT_T - BANG_AT + 0.6)
 		later(fx, 0.15, function() shout(a, T.wall_full, 300, KC.HOT, JACKPOT_T - BANG_AT + 0.4, 34) end)
@@ -1382,7 +1383,7 @@ local function land(a)
 		fx.freeze, fx.shake = FREEZE, SHAKE
 		fill_mould(fx, m)
 		fx.shake = SHAKE * 1.6
-		sound.play("#martello")
+		audio.play("fornace_colpo")
 		-- the page's «fiammata»: the screen dark for the moment the drop goes in, then a
 		-- warm flash as the column bursts, and CENTRO! big at the top
 		veil(fx, KC.INK, 0.35, FREEZE + 0.25)
@@ -1402,7 +1403,7 @@ local function land(a)
 			gui.animate(n, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.3)
 			gui.animate(n, "position.y", sy + 70, gui.EASING_OUTQUAD, 1.1)
 			gui.animate(n, "color.w", 0, gui.EASING_INQUAD, 0.3, 0.9, function() gui.delete_node(n) end)
-			sound.play("#scaglia")
+			audio.play("fornace_moneta")
 		end
 		-- the usurer cries, the loot goes on the bench (it sags a little more)
 		later(fx, LID_AT + 0.3, function()
@@ -1451,7 +1452,7 @@ missed = function(a, x, y)
 	end
 	say(fx, near and best < 1 and T.say_near or T.say_miss)
 	later(fx, HOP_T, function()
-		sound.play("#punto")
+		audio.play("fornace_salto")
 		bench(fx, fx.got)
 		local bx, by = to_screen(fx, fx.jar_at[1], fx.jar_at[2])
 		local n = empty(fx.hud, bx, by + 30)
@@ -1565,7 +1566,7 @@ local function fragment_home(fx, set, n, x, y)
 	gui.animate(nd, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.15)
 	gui.animate(nd, "position.x", tx, gui.EASING_OUTQUAD, coins.FLIGHT * 1.4, 0.1)
 	gui.animate(nd, "position.y", ty, gui.EASING_INQUAD, coins.FLIGHT * 1.4, 0.1, function()
-		sound.play("#scaglia")
+		audio.play("fornace_moneta")
 		local g = { node = nd, ox = 0, oy = 0 }
 		kit.text(g, "+" .. n .. " " .. set.name, 26 + 2, 8 + 2, 20, KC.INK, "start")
 		kit.text(g, "+" .. n .. " " .. set.name, 26, 8, 20, color_of(set.id), "start")
@@ -1599,11 +1600,11 @@ function pay(a, after)
 			-- the heap bursts: embers, a warm flash, a shake
 			sparks(fx, fx.hud, q.x, q.y + 10, 26, 1.4, 420, 10, 760, { GOLD, EMBER, GOLD })
 			fx.shake = SHAKE * 0.8
-			sound.play("#martello")
+			audio.play("fornace_colpo")
 			if j.coins then
 				coins.fly(fx.purse, "scaglia", in_purse(fx, q.x, q.y + (j.beads and 30 or 10)),
 					math.min(28, math.max(6, math.floor(j.coins / 8))), j.coins,
-					function(i) if i % 2 == 1 then sound.play("#scaglia") end end)
+					function(i) if i % 2 == 1 then audio.play("fornace_moneta") end end)
 			else
 				fragment_home(fx, j.set, j.n, q.x, q.y + 10)
 			end
@@ -1624,7 +1625,7 @@ function pay(a, after)
 		later(fx, t + coins.FLIGHT * 0.6, function()
 			veil(fx, WARM, 0.45, 0.25)
 			banner(a, T.paid:format(coins.format(total)), 470, 64, GOLD, 1.3)
-			sound.play("#scaglia")
+			audio.play("fornace_moneta")
 		end)
 	end
 	-- the bench straightens up as it empties
@@ -1884,7 +1885,7 @@ function M.update(a, dt)
 				if gm.node then
 					gui.delete_node(gm.node)
 					gm.node = nil
-					if i % 4 == 1 then sound.play("#punto") end
+					if i % 4 == 1 then audio.play("fornace_gemma") end
 				end
 			elseif u >= 0 and gm.node then
 				local e = u * 0.35 + 0.65 * u * u
@@ -1907,7 +1908,7 @@ function M.update(a, dt)
 			-- it melts: the splash in the ladle, the molten drop stays in it
 			local x, y = bowl(fx)
 			splash(fx, x, y - 2, 26)
-			sound.play("#scaglia")
+			audio.play("fornace_fusione")
 			fx.phase, fx.t = "shots", 0
 			fx.pop_from = 1
 			throws_row(a)
@@ -1979,14 +1980,14 @@ function M.update(a, dt)
 			if hits and hits[fx.hit_i] and i0 >= hits[fx.hit_i] then
 				local h = fx.path[hits[fx.hit_i] + 1] or q0
 				splash(fx, h[1], h[2], 22)
-				sound.play("#martello")
+				audio.play("fornace_rintocco")
 				fx.hit_i = fx.hit_i + 1
 			end
 			-- on the back wall: a toc, and back
 			local walls = fx.path.walls
 			fx.wall_i = fx.wall_i or 1
 			if walls and walls[fx.wall_i] and i0 >= walls[fx.wall_i] then
-				sound.play("#toc")
+				audio.play("fornace_muro")
 				fx.shake = math.max(fx.shake or 0, SHAKE * 0.5)
 				fx.wall_i = fx.wall_i + 1
 			end
@@ -2155,10 +2156,10 @@ function M.cmd(a, kind, x)
 		elseif what == "a" and a.melt then
 			a.melt.a = set
 		elseif what == "scaglie" and a.melt and a.melt.da then
-			if profile.act(p, { k = "fondi", da = a.melt.da }) then sound.play("#scaglia") end
+			if profile.act(p, { k = "fondi", da = a.melt.da }) then audio.play("fondi") end
 			if orders.fragments(p, a.melt.da) == 0 then a.melt = {} end
 		elseif what == "famiglia" and a.melt and a.melt.da and a.melt.a then
-			if profile.act(p, { k = "fondi", da = a.melt.da, a = a.melt.a }) then sound.play("#scaglia") end
+			if profile.act(p, { k = "fondi", da = a.melt.da, a = a.melt.a }) then audio.play("fondi") end
 			if orders.fragments(p, a.melt.da) < forge.MELT_IN then a.melt.a = nil end
 		end
 		return true
