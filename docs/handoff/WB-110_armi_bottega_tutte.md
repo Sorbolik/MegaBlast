@@ -244,4 +244,10 @@ Drawing style, very strict (same hand as images 1 and 2):
 
 ## Consegna di Codex
 
+Quindici PNG da 1536×1024 con i rispettivi .txt, in art/WB-110/: `bottega_lunghe_1.png`, `bottega_lame_1.png`, `bottega_lame_2.png`, `bottega_corte_1.png`, `bottega_corte_2.png`, `bottega_attrezzi_1.png`, `bottega_attrezzi_2.png`, `bottega_colpi_1.png`, `bottega_colpi_2.png`, `bottega_icone_1_1.png`, `bottega_icone_1_2.png`, `bottega_icone_2_1.png`, `bottega_icone_2_2.png`, `bottega_icone_3_1.png`, `bottega_icone_3_2.png`.
+
+ImageGen, prompt originali e riferimenti in ordine. Dove necessario ho ridimensionato in proporzione e centrato su magenta. Un tentativo per foglio, salvo bottega_colpi_1 (tre, scelto il primo) e bottega_colpi_2 (due, scelto il secondo). ImageGen ha bloccato in moderazione di uscita bottega_lunghe_2 (moderation_blocked). Quel PNG è assente.
+
+Controllati numero, ordine, separazione e assenza di scritte e riquadri. Nessun verde visibile nelle icone. A 40 px in nero alcuni oggetti circolari condividono la sagoma. La prima palla del Cecchino conserva la fascia in ottone. Nella seconda la fascia è verde con rivetti. Alcuni nastri appaiono avvolti a fascia. Il magenta si discosta da #FF00FF. Le proporzioni, le impugnature, l'allineamento dei gusci e la resa in gioco restano da verificare.
+
 ## Resoconto di Claude
