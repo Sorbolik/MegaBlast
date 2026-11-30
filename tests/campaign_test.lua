@@ -895,6 +895,21 @@ do
 	end, nil, 60 * 120)
 	check(out2 == "fallita" and r2.st.conta.colpi == 10, "sette_muri: ten misses, the level fails")
 	check(missions.goal(r2) == nil, "sette_muri: and the goal line goes")
+	-- a shot that hits a seal bursts on it, an older one too; one beside it flies on
+	local r3 = missions.new("sette_muri")
+	local seed, map_name, opts = missions.match(r3, 3)
+	local g3 = game.new(seed, map_name, opts)
+	missions.prepare(r3, g3)
+	local s1, s2 = r3.l.bersagli[1], r3.l.bersagli[2]
+	g3.projectile = { kind = "missile", x = s1.x + 5, y = s1.y, vx = 10, vy = 0, owner = 1, age = 5 }
+	g3.flying = { { kind = "missile", x = s2.x, y = s2.y - 5, vx = 10, vy = 0, owner = 1, age = 5 },
+		{ kind = "missile", x = 700, y = 900, vx = 10, vy = 0, owner = 1, age = 5 } }
+	g3.events = {}
+	missions.tick(r3, g3)
+	local blasts = 0
+	for _, e in ipairs(g3.events) do if e.type == "explosion" then blasts = blasts + 1 end end
+	check(r3.rotti[1] and r3.rotti[2] and g3.projectile == nil, "sette_muri: a direct hit bursts on the seal")
+	check(#g3.flying == 1 and g3.flying[1].x == 700 and blasts == 2, "sette_muri: an older shot too, the others fly on")
 end
 
 print(failures == 0 and "\nall tests passed" or ("\n" .. failures .. " tests failed"))

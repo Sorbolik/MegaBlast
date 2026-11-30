@@ -838,8 +838,9 @@ local function on_map(k, g)
 	return k.x, k.y
 end
 
--- The targets (l.bersagli) within reach of (x, y) break
+-- The targets (l.bersagli) within reach of (x, y) break; true if one did
 break_targets = function(r, g, x, y, reach)
+	local hit = false
 	for i, t in ipairs(r.l.bersagli) do
 		if not r.rotti[i] then
 			local tx, ty = on_map(t, g)
@@ -848,9 +849,11 @@ break_targets = function(r, g, x, y, reach)
 				r.rotti[i] = true
 				count(r.st, "bersagli")
 				g:emit({ type = "target", robot = PLAYER, i = i, x = tx, y = ty, n = r.st.conta.bersagli, of = #r.l.bersagli })
+				hit = true
 			end
 		end
 	end
+	return hit
 end
 
 function M.event(r, g, e, bots)
@@ -1259,10 +1262,29 @@ local function only_one(w)
 end
 
 -- the shots in flight break the targets they pass by (the blasts: M.event)
+-- A shot that hits a target bursts on it (Sergio, 30 nov: it doesn't go through); a blast
+-- near one breaks it too (M.event), and that shot goes on as it was
+local function burst(g, p)
+	g:explode(p.x, p.y, p.owner, nil, p.kind == "missile" and "missile" or nil)
+end
+
 local function shots_on_targets(r, g)
 	local p = g.projectile
-	if p then break_targets(r, g, p.x, p.y, TARGET_R) end
-	for _, q in ipairs(g.flying) do break_targets(r, g, q.x, q.y, TARGET_R) end
+	if p and break_targets(r, g, p.x, p.y, TARGET_R) then
+		burst(g, p)
+		g.projectile = nil
+	end
+	local list, n = g.flying, 0
+	for i = 1, #list do
+		local q = list[i]
+		if break_targets(r, g, q.x, q.y, TARGET_R) then
+			burst(g, q)
+		else
+			n = n + 1
+			list[n] = q
+		end
+	end
+	for i = #list, n + 1, -1 do list[i] = nil end
 end
 
 -- l.colpi: once everything is still after a shot, the attack comes back (without time the turn
