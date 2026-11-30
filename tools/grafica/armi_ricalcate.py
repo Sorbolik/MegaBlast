@@ -1,4 +1,4 @@
-# Ritaglia le armi, gli oggetti e gli effetti disegnati da Codex (WB-063...066, WB-068) dai fogli già ricalcati a
+# Ritaglia gli oggetti posati disegnati da Codex (WB-065, WB-068) dai fogli già ricalcati a
 # vettori e le salva una per una in art/armi/<nome>.png (trasparenti, alla misura
 # del ricalco: il gioco le rimpicciolisce, non le ingrandisce mai).
 #
@@ -24,31 +24,19 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, "..", "..")
 OUT = os.path.join(RADICE, "art", "armi")
 
-# foglio ricalcato -> i nomi dei pezzi, in ordine di lettura
+# foglio ricalcato -> i nomi dei pezzi, in ordine di lettura. Restano solo i pezzi
+# posati nel mondo (tools/grafica/attrezzi.py, il paracadute di tools/grafica/diavoletto.py):
+# armi, colpi e icone sono della Bottega (WB-107, WB-110, tools/grafica/bottega.py), gli
+# scoppi sono particelle (client/battle/impact.lua). None: un pezzo del foglio che non
+# serve più (non si scrive, così non copre quello della Bottega)
 FOGLI = {
-    "primarie_lunghe_1": ["missile", "sniper", "drill", "shards"],
-    "primarie_corte_1": ["grenade", "punch", "boomerang", "tar"],
-    "primarie_colpi_1": ["razzo", "palla", "scheggia", "uovo_1", "uovo_2", "uovo_3"],
-    "primarie_icone_1": ["missile_icona", "grenade_icona", "shards_icona", "punch_icona",
-                         "sniper_icona", "boomerang_icona", "tar_icona", "drill_icona"],
-    "secondarie_lunghe_1": ["sword", "lunge", "mallet", "eagle"],
-    "secondarie_corte_2": ["bellows", "vortex", "cannon", "petard"],
-    "secondarie_icone_2": ["sword_icona", "eagle_icona", "mallet_icona", "lunge_icona",
-                           "bellows_icona", "vortex_icona", "cannon_icona", "petard_icona"],
-    "oggetti_pezzi_2": ["hook", "janus", "teleport", "parachute", "trampoline", "trap",
-                        "shield", "uncino"],
-    "oggetti_icone_1": ["hook_icona", "janus_icona", "teleport_icona", "parachute_icona",
-                        "trampoline_icona", "trap_icona", "shield_icona"],
+    "oggetti_pezzi_2": [None, None, None, "parachute", "trampoline", "trap", "shield", None],
     "molla_e_tagliola_1": ["molla", "tagliola_chiusa"],
-    "effetti_1": ["fx_runa", "fx_stella", "fx_fendente", "fx_vento",
-                  "fx_fumo", "fx_anello_fumo", "fx_risucchio", "fx_bolla",
-                  "fx_guscio", "fx_coccio", "fx_gocce", "fx_coriandolo",
-                  "fx_crepa", "fx_cenere", "fx_fiamma", "fx_scintilla"],
 }
 MARGINE = 6
 # fogli a griglia (colonne, righe): ogni cella è un pezzo, anche se fatto di più parti
 # staccate (le gocce, i fiocchi sopra la cenere)
-GRIGLIA = {"effetti_1": (4, 4)}
+GRIGLIA = {}
 
 
 def sfondo(a):
@@ -105,6 +93,8 @@ def pezzi(png, nomi):
     ordine = [z for riga in righe for z in sorted(riga, key=lambda z: z[0][1].start)]
     alfa = (~fuori).astype(np.uint8) * 255
     for (sl, i), nome in zip(ordine, nomi):
+        if nome is None:
+            continue
         y0 = max(sl[0].start - MARGINE, 0)
         y1 = min(sl[0].stop + MARGINE, a.shape[0])
         x0 = max(sl[1].start - MARGINE, 0)

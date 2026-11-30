@@ -1,0 +1,45 @@
+# Gli effetti a particelle degli oggetti (Sergio, 30 nov: «tutto il resto»): trampolino
+# posato e rimbalzo, paracadute aperto e atterraggio, scudo che si apre, trappola posata.
+# Tutto nel primo turno dell'allenamento (prova_armi 1), foto da vicino subito dopo ogni
+# evento. Oggetti dal basso: Trappola 1180 154, Scudo 222, Trampolino 290, Paracadute 358;
+# usato uno, quelli sopra scendono di un posto.
+imposta prova_armi 1
+
+aspetta 3
+tocca 222 148                      # ALLENAMENTO
+aspetta 2
+tocca 1075 55                      # GIOCA
+aspetta_stato modo=local turno=1 fase=aim 10
+aspetta 1
+tocca 1180 290                      # Trampolino
+aspetta 0.3
+mira 30 20 0.3
+aspetta_evento place 3
+aspetta 0.05
+zoom 01_trampolino_posato 2.5
+cammina destra 262 4                 # ci va sopra: rimbalza
+aspetta_evento bounce 3
+aspetta 0.06
+zoom 02_rimbalzo 2.5
+aspetta 0.3
+tocca 1180 290                      # Paracadute in aria
+aspetta_evento parachute 1
+aspetta 0.06
+zoom 03_paracadute 2.5
+aspetta_evento parachute_land 8
+aspetta 0.06
+zoom 04_atterraggio 2.5
+aspetta 0.5
+tocca 1180 222                      # Scudo
+aspetta_evento shield 2
+aspetta 0.06
+zoom 05_scudo_a 2.5
+aspetta 0.15
+zoom 06_scudo_b 2.5
+aspetta 0.3
+tocca 1180 154                      # Trappola
+aspetta_evento place 2
+aspetta 0.05
+zoom 07_trappola_posata 2.5
+aspetta 0.5
+foto 08_dopo

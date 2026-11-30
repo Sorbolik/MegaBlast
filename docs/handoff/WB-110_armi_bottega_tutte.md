@@ -1,6 +1,6 @@
 # WB-110 · Tutte le armi, i colpi e le miniature nello stile della Bottega del Fabbro
 
-- **Stato:** APPROVATA (Claude, 30 nov: Sergio, visti i quattro stili di WB-107 e WB-109: «restiamo sulla bottega, dajeeee procediamo», «forse sono troppo dettagliate?»; solo immagini nuove, reversibile)
+- **Stato:** IMPLEMENTATA (Claude, 30 nov: in gioco tutte le armi, i colpi e le icone; scelte le varianti qui sotto)
 - **Data:** 2026-11-30
 - **Ramo della scheda:** `claude/project-thread-p0feey` (eseguila da questo ramo: `git fetch origin claude/project-thread-p0feey`; non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-110`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-110` senza chiedere conferma (il repository è privato).
@@ -244,4 +244,35 @@ Drawing style, very strict (same hand as images 1 and 2):
 
 ## Consegna di Codex
 
+Quindici PNG da 1536×1024 con i rispettivi .txt, in art/WB-110/: `bottega_lunghe_1.png`, `bottega_lame_1.png`, `bottega_lame_2.png`, `bottega_corte_1.png`, `bottega_corte_2.png`, `bottega_attrezzi_1.png`, `bottega_attrezzi_2.png`, `bottega_colpi_1.png`, `bottega_colpi_2.png`, `bottega_icone_1_1.png`, `bottega_icone_1_2.png`, `bottega_icone_2_1.png`, `bottega_icone_2_2.png`, `bottega_icone_3_1.png`, `bottega_icone_3_2.png`.
+
+ImageGen, prompt originali e riferimenti in ordine. Dove necessario ho ridimensionato in proporzione e centrato su magenta. Un tentativo per foglio, salvo bottega_colpi_1 (tre, scelto il primo) e bottega_colpi_2 (due, scelto il secondo). ImageGen ha bloccato in moderazione di uscita bottega_lunghe_2 (moderation_blocked). Quel PNG è assente.
+
+Controllati numero, ordine, separazione e assenza di scritte e riquadri. Nessun verde visibile nelle icone. A 40 px in nero alcuni oggetti circolari condividono la sagoma. La prima palla del Cecchino conserva la fascia in ottone. Nella seconda la fascia è verde con rivetti. Alcuni nastri appaiono avvolti a fascia. Il magenta si discosta da #FF00FF. Le proporzioni, le impugnature, l'allineamento dei gusci e la resa in gioco restano da verificare.
+
 ## Resoconto di Claude
+
+Guardate tutte e 15 le immagini. Lo stile è quello della Bottega, più semplice di WB-107 come chiesto: stessa china, ottone, ferro, legno e osso, il nastro verde annodato.
+
+Varianti scelte (Claude):
+- `bottega_lunghe_1` (l'unica: la seconda è stata bloccata da ImageGen);
+- `bottega_lame_2` (il Pugno col bracciale d'ottone);
+- `bottega_corte_1`;
+- `bottega_attrezzi_2` (la catena più piatta e ordinata);
+- `bottega_colpi_2` (runa, palla del Cecchino e Cannonata tutte con la fascia della squadra);
+- `bottega_icone_1_1`, `bottega_icone_2_1`, `bottega_icone_3_1` (il Cecchino col cannocchiale, la tagliola più netta).
+
+In gioco: `tools/grafica/bottega.py` taglia i fogli in `art/armi/` (solo il magenta tolto, niente ricalco), `tools/grafica/armi.py` le mette alla misura. Sono in gioco:
+- in mano: tutte le armi, compresa la Catena del Patto, che prima usava il disegno del Rampino; ha la sua presa nei tre personaggi, da ritoccare nell'editor;
+- i colpi in volo: runa, palla, scheggia e Uovo, che ora è quello della Bottega;
+- la palla della Cannonata coi due gusci, messi nel riquadro della palla;
+- tutte le icone della barra, compresi il Lanciarune rifatto senza il pomello d'osso e lo scambio, che prima era disegnato a vettori.
+
+Difetti visti:
+- lo Sciame ha le due punte sul tamburo che sembrano orecchie di gatto;
+- la palla intera della Cannonata ha la fascia verde e i gusci no, quindi quando si rompe la fascia sparisce.
+
+Non sono così gravi da rifare il foglio.
+
+Tolti `art/armi/fx_*` e `uovo_*` (non si usano più) e `tools/grafica/palla_cannonata.py`. `tools/grafica/armi_ricalcate.py` ora scrive solo i pezzi posati nel mondo. Simulazione: scenario `armi_bottega.txt`.
+

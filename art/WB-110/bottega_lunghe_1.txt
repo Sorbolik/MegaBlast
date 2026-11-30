@@ -1,0 +1,21 @@
+We make a 2D comic game set in a cartoon hell: a small red devil apprentice (image 1) fights with weapons forged by his master, the Smith, in his workshop. Image 2 shows four weapons already redrawn in the approved style, "the Smith's workshop": match it exactly (same hand, same materials, same colours), only a little simpler. Image 3 shows today's versions of the objects to redraw now. Redraw these four long weapons, one per row, top to bottom, each about 1100 px long or as long as in image 3 relative to the others. Long objects lie horizontal, seen from the side, pointing RIGHT. Keep each object's proportions, length relative to the others and grip position as in image 3.
+
+1. Sniper rifle: a very long thin barrel of dark iron with one brass band and a square iron muzzle block, a short hammered iron body with a brass scope on top (one round lens), a stock carved from one big bone, an oak grip under the body. Ribbon knotted on the barrel.
+2. Swarm launcher: a round iron drum like a small forge wheel with a dark hub and two short iron spikes on top, three short iron barrels fanning out toward the right with ember-orange glowing mouths, a short oak handle at the back and a small crank under the drum. Ribbon knotted on the handle.
+3. Drill: a big cone-shaped drill bit of bone-white horn spiralling to a brass tip toward the right, held in a brass collar, an oak handle at the back and an oak grip under the collar. Ribbon knotted on the handle.
+4. Thunderer: a short blunderbuss: a hammered iron body with a small round glass bulb on top, a short iron barrel that opens into a wide brass trumpet mouth toward the right, an oak grip underneath. Ribbon knotted on the body.
+
+Drawing style, very strict (same hand as images 1 and 2):
+- Black ink outline: thick on the outer silhouette, thinner on the inner lines, tapering at the ends, slightly wobbly like a brush, never a uniform vector stroke.
+- Each material is one flat base colour plus ONE hard-edged darker shadow shape on the lower right side and at most one small hard-edged lighter highlight on the upper left. Chunky, soft, slightly asymmetric comic shapes.
+- SIMPLER than image 2: these are seen very small in the game. Few big shapes; at most two brass bands per object and at most three rivets per band; one ember crack per object at most; no scratches, no wood grain lines, no tiny ornaments. Nothing smaller than a twentieth of the object.
+- Materials only from the Smith's workshop: hammered dark iron, brass, dark leather, oak, bone, ember glowing in cracks.
+- No gradients, no airbrush, no texture noise, no glow halos, no blur, no sparkles, no motion lines.
+- The team colour is one small cloth ribbon knotted on each object, pure green #00FF00 with shadow #00B400 (the game recolours it). No other green anywhere.
+- Colours: dark iron #2C2F37, iron #474C57, iron highlight #7C8494; dark brass #9A6A1C, brass #D19A3A, brass highlight #F2CF7A; dark leather #3E2716, leather #5E3F24; dark oak #6B4223, oak #93613A; bone shadow #C9B48E, bone #EFE3C8; obsidian #15121A, obsidian sheen #3A3446; void violet #5B3591, void light #A77CF0; clay #C0643A, dark clay #8E4526; blood red #E0384A, dark blood #8E1F2D; dark ember #C2410C, ember orange #FF7A1A, hot yellow #FFD15A; white #FFFFFF; black #000000.
+- Background: flat pure magenta #FF00FF everywhere, no halo around the objects, no ground shadow. Objects never touch each other.
+- Image 3 only shows today's shapes, sizes and where each object is held: do NOT copy its flat sticker style or its green bands. No hands, no arms, no grip markers, no extra knobs or balls.
+- No text, numbers, letters, labels, arrows, frames, cell borders or signatures.
+
+Riferimenti in ordine: art/WB-107/riferimenti/R1_diavoletto_stile.png, art/WB-107/bottega_in_mano_1.png, art/WB-110/riferimenti/R3_lunghe_di_oggi.png
+ImageGen. Un tentativo. Forme e ordine controllati visivamente. PNG finale 1536×1024. Magenta diverso da #FF00FF. Misure e resa in gioco da verificare.
