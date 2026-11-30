@@ -13,7 +13,8 @@
 -- The place is the Banco degli Usurai (Sergio, 26 Nov; art WB-097): the Sabbione of
 -- circle VII under the rain of fire. The moulds are the usurer's (WB-093, with the crest
 -- of the family he took the gold from; Sergio, 26 Nov): every one we fill steals his
--- ingot. A drop that misses falls in the sand and is a glass bead for the Smith's jar;
+-- ingot. Every drop leaves a glass bead for the Smith's jar (one that misses from the
+-- sand, one in a mould from the mould; Sergio, 30 Nov);
 -- under the sand, in the band seen only from far, the bench with the loot of the pour,
 -- sagging as it grows, broken by the jackpot (the «bancarotta»), paid into the wallet
 -- only at INCASSA. The usurer, robbed, sits at its end and talks now and then.
@@ -81,6 +82,9 @@ local CLOSE = { x = 50, y = 36, s = 2.2 }
 -- covering the view (place_layer)
 local FAR = { x = -264, y = -187, w = 2120, k = 0.6 }
 local MID = { x = -172, y = -158, w = 1936, k = 0.3 }
+-- how much of its zoom a layer has to lose before it fully covers the view, and how far
+-- from its limit (in the zoom's logarithm) its zoom starts slowing
+local COVER_IN, ZOOM_SOFT = 0.4, 0.25
 -- the Sabbione: the river's embankment in front, its sand on the rules' floor (the
 -- dark of the band under it), the apprentice on a stone ledge, the rock wall on the
 -- right is the back wall (forge.BACK_X), drawn from the floor up out of the view
@@ -267,11 +271,17 @@ local function place_layer(fx, node, L, most)
 	local left = v.cx + (L.x + (c.x - WALL_X) * L.k - c.x) * s
 	local bottom = v.cy + (L.y - c.y) * s
 	if z < 1 then
+		-- (the cover comes in little by little as the layer stops zooming: put on all at
+		-- once it moved the layer up to 100 pixels in a frame; Sergio, 30 Nov: «scatta»)
 		local l0, r0, b0 = v.cx - v.w / 2, v.cx + v.w / 2, v.cy - v.h / 2
-		if left > l0 then left = l0 end
-		if left + w < r0 then left = r0 - w end
-		if bottom > b0 then bottom = b0 end
-		if bottom + h < b0 + v.h * 0.6 then bottom = b0 + v.h * 0.6 - h end
+		local l, b = left, bottom
+		if l > l0 then l = l0 end
+		if l + w < r0 then l = r0 - w end
+		if b > b0 then b = b0 end
+		if b + h < b0 + v.h * 0.6 then b = b0 + v.h * 0.6 - h end
+		local k = clamp((1 - z) / COVER_IN)
+		k = k * k * (3 - 2 * k)
+		left, bottom = lerp(left, l, k), lerp(bottom, b, k)
 	end
 	-- (on a mirrored wall the layer's origin is its right edge on the screen)
 	local x = (fx.mir or 1) < 0 and c.x - (left + w - v.cx) / c.s or c.x + (left - v.cx) / c.s
@@ -672,8 +682,9 @@ end
 -- The money-changers' bench (Sergio, 26 Nov: «si accumulasse tutto sul tavolo ... ti
 -- arrivino nel portafoglio solo alla fine»): the loot of this pour in heaps, the jar
 -- with its glass beads; the wallet gets it all at INCASSA (pay). got: the pour's loot
--- (nil: an empty bench); pop: the heap that has just grown ("scaglie" or a family), it jumps
-local function bench(fx, got, pop)
+-- (nil: an empty bench); pop: the heap that has just grown ("scaglie" or a family), it jumps;
+-- flying: the last drop's bead is still on its way to the jar
+local function bench(fx, got, pop, flying)
 	if fx.bench then gui.delete_node(fx.bench) end
 	for _, k in ipairs(fx.bench_tags or {}) do
 		if fx.tags[k] then gui.delete_node(fx.tags[k]); fx.tags[k] = nil end
@@ -705,11 +716,11 @@ local function bench(fx, got, pop)
 		gui.set_rotation(q, vmath.vector3(0, 0, math.deg(math.atan(slope))))
 		fx.planks[i + 1] = q
 	end
-	-- the jar at the end, the beads of the drops that missed in this pour in it
+	-- the jar at the end, a bead in it for every drop of this pour
 	local jh, jx, jy = on(JAR.x)
 	jy = jy + t * 0.5 - 3
 	fx.jar = piece(jh, "vaso", jx, jy, JAR.w, gui.PIVOT_S)
-	local beads = got.vetri or 0
+	local beads = (got.vetri or 0) - (flying and 1 or 0)
 	fx.beads = {}
 	for i = 1, math.min(beads, 16) do
 		local row, col = math.floor((i - 1) / 4), (i - 1) % 4
@@ -1251,11 +1262,12 @@ local function launch(a)
 	fx.result, fx.path, fx.wall, fx.hit_i, fx.wall_i = r, path, wall, 1, 1
 	local got = fx.got
 	if got then
+		-- every drop leaves its glass bead for the jar (forge.MISS), in a mould too: only
+		-- the mould's own prize goes to its heap (Sergio, 30 Nov)
+		got.vetri = got.vetri + 1
 		if r.esito == "stampo" then
 			got.hits = got.hits + 1
-			got.sacchi = got.sacchi + (r.scaglie or 0) + (r.base or 0)
-		else
-			got.vetri = got.vetri + 1
+			got.sacchi = got.sacchi + (r.scaglie or 0)
 		end
 		if r.set then got.fr[r.set] = (got.fr[r.set] or 0) + r.n end
 		if r.bonus then got.bonus = true end
@@ -1270,7 +1282,7 @@ local function launch(a)
 	fx.phase, fx.t = "fly", 0
 end
 
-local missed, after_throw, recap, pay
+local missed, after_throw, recap, pay, bead
 
 -- The whole wall filled (the page's «jackpot del muro pieno»): once the last flame has
 -- burned the moulds light up one after another like a row of lamps, a flash, the
@@ -1410,9 +1422,11 @@ local function land(a)
 			audio.play("fornace_moneta")
 		end
 		-- the usurer cries, the loot goes on the bench (it sags a little more)
+		-- (and the drop's glass bead hops from the mould into the jar, like one that missed)
 		later(fx, LID_AT + 0.3, function()
 			say(fx, T.say_hit)
-			bench(fx, fx.got, r.set or "scaglie")
+			bench(fx, fx.got, r.set or "scaglie", true)
+			bead(fx, m.x, mould_top(m))
 		end)
 		if r.lucky then shout(a, T.lucky_hit, 470, KC.HOT, 1.1) end
 		if r.sponda then
@@ -1429,6 +1443,26 @@ end
 -- jar at the end of the bench (MISS, paid at INCASSA); the usurer laughs (relieved
 -- when it nearly went in)
 local HOP_T = 0.75
+bead = function(fx, x, y)
+	local b = piece(fx.splash, "perla", x, y, 18)
+	local tx, ty = fx.jar_at[1], fx.jar_at[2] - 6
+	local g = 900
+	fx.parts = fx.parts or {}
+	fx.parts[#fx.parts + 1] = { node = b, x = x, y = y, vx = (tx - x) / HOP_T, vy = (ty - y) / HOP_T + 0.5 * g * HOP_T,
+		g = g, t = 0, life = HOP_T, keep = true }
+	later(fx, HOP_T, function()
+		audio.play("fornace_salto")
+		bench(fx, fx.got)
+		local bx, by = to_screen(fx, fx.jar_at[1], fx.jar_at[2])
+		local n = empty(fx.hud, bx, by + 30)
+		local tg = { node = n, ox = 0, oy = 0 }
+		kit.text(tg, T.miss, 2, 2, 20, KC.INK, "middle", 1)
+		kit.text(tg, T.miss, 0, 0, 20, KC.SAND, "middle", 1)
+		gui.animate(n, "position.y", by + 80, gui.EASING_OUTQUAD, 1)
+		gui.animate(n, "color.w", 0, gui.EASING_INQUAD, 0.3, 0.7, function() gui.delete_node(n) end)
+	end)
+end
+
 missed = function(a, x, y)
 	local fx = a.fx
 	local r = fx.result
@@ -1437,12 +1471,7 @@ missed = function(a, x, y)
 	fx.phase, fx.t = "after", 0
 	x = math.max(-80, math.min(forge.BACK_X - 20, x))
 	y = on_sand and FLOOR_TOP + 2 or y
-	local b = piece(fx.splash, "perla", x, y, 18)
-	local tx, ty = fx.jar_at[1], fx.jar_at[2] - 6
-	local g = 900
-	fx.parts = fx.parts or {}
-	fx.parts[#fx.parts + 1] = { node = b, x = x, y = y, vx = (tx - x) / HOP_T, vy = (ty - y) / HOP_T + 0.5 * g * HOP_T,
-		g = g, t = 0, life = HOP_T, keep = true }
+	bead(fx, x, y)
 	-- the mould it passed nearest
 	local near, best = nil, math.huge
 	for _, m in ipairs(fx.wall) do
@@ -1455,17 +1484,6 @@ missed = function(a, x, y)
 		end
 	end
 	say(fx, near and best < 1 and T.say_near or T.say_miss)
-	later(fx, HOP_T, function()
-		audio.play("fornace_salto")
-		bench(fx, fx.got)
-		local bx, by = to_screen(fx, fx.jar_at[1], fx.jar_at[2])
-		local n = empty(fx.hud, bx, by + 30)
-		local tg = { node = n, ox = 0, oy = 0 }
-		kit.text(tg, T.miss, 2, 2, 20, KC.INK, "middle", 1)
-		kit.text(tg, T.miss, 0, 0, 20, KC.SAND, "middle", 1)
-		gui.animate(n, "position.y", by + 80, gui.EASING_OUTQUAD, 1)
-		gui.animate(n, "color.w", 0, gui.EASING_INQUAD, 0.3, 0.7, function() gui.delete_node(n) end)
-	end)
 	fx.hold = HOP_T
 	after_throw(a)
 end

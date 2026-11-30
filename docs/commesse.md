@@ -168,6 +168,9 @@ sei e cosa sono le cose:
   turno (gli usurai contano i debiti coi nodi). Dà dei punti fissi per ricordare dove hai mirato.
 - **Il secchio non c'è più**: la goccia che manca i calderoni cade nella sabbia e diventa **vetro**; la
   perla salta nel **vaso** in fondo al bancone e vale 30 (`forge.MISS`, come prima).
+  **Dal 30 nov una perla va nel vaso a ogni tiro, anche a segno** (Sergio: «ogni colpo, che sia
+  mancato o meno, il pezzo di vetro va nel barattolo»): sono le 30 Scaglie di ogni goccia, che prima
+  a segno finivano nel mucchio; ora nel mucchio va solo il premio del calderone. Le regole non cambiano.
 - **La sponda** è la parete di roccia a destra, dietro cui cade il Flegetonte.
 - **La fascia bassa** (si vede solo con tutto il muro sullo schermo): l'argine del fiume, e davanti
   il **bancone dei cambiavalute** su due cavalletti, col bottino **della colata** in mucchi (le
