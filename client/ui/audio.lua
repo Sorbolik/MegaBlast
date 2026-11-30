@@ -25,14 +25,25 @@ local M = {}
 M.MAX_VOICES = 12
 M.MAX_COPIES = 4
 
--- moment = { sound component, gain, random pitch/gain, copies at most }
+-- moment = { sound component (or a list: one at random each time, never the same
+-- twice in a row), gain, random pitch/gain, copies at most }
 M.MOMENTS = {
 	-- turn
-	conto = { s = "punto" },                        -- 3-2-1 before your turn
+	turno = { s = "turno" },                        -- your turn starts (and the VIA after 3-2-1)
+	conto = { s = "conto" },                        -- 3-2-1 before your turn (a scale)
 	annuncio = { s = "punto" },                     -- a big announcement on the battlefield
 	-- battle
 	esplosione = { s = "boom", var = 0.05 },
-	colpo = { s = "colpo", var = 0.05 },            -- a blow on a body
+	colpo = { s = { "botta1", "botta2", "botta3" }, var = 0.05 }, -- a blow on a body
+	crollo = { s = "crollo", var = 0.05, max = 2 }, -- the ground collapses
+	cassa = { s = "cassa", var = 0.04 },            -- a crate picked up
+	-- the devil (battle/scoria.lua)
+	passo = { s = { "passo1", "passo2", "passo3", "passo4", "passo5" }, var = 0.06, max = 6 },
+	salto = { s = "salto", var = 0.06 },
+	atterra = { s = "atterra", var = 0.05 },
+	-- the battle's controls
+	equipaggia = { s = "equipaggia", var = 0.04 },  -- a weapon taken in hand
+	rifiuto = { s = "rifiuto", var = 0.04 },        -- a weapon or move that can't be used now
 	cannonata = { s = "boom", gain = 0.8, var = 0.04 },
 	ko = { s = "ko", gain = 0.9 },
 	terra_scossa = { s = "boom", gain = 0.6 },     -- the lever's map turn lands
@@ -56,9 +67,11 @@ M.MOMENTS = {
 	foto_riga = { s = "scatto_riga" },
 	-- online
 	coda_arriva = { s = "punto" },                  -- someone joins the queue
-	partita_trovata = { s = "punto" },
+	partita_trovata = { s = "trovata" },
 	sala_entra = { s = "punto" },                   -- a player joins the private room
 	-- menus
+	tocco = { s = "tocco", var = 0.06 },            -- a plate of the kit touched (ui/kit.lua)
+	indietro = { s = "indietro", var = 0.05 },      -- back, close: cold glass
 	compra = { s = "scaglia", var = 0.04 },
 	potenzia = { s = "scaglia", var = 0.04 },
 	firma = { s = "martello", var = 0.04 },
@@ -118,7 +131,13 @@ function M.play(name, opts)
 	local gain = (m.gain or 1) * (opts and opts.gain or 1) * jitter(var * 2)
 	local speed = (opts and opts.speed or 1) * jitter(var)
 	list[#list + 1] = now
-	sound.play("#" .. m.s, { gain = math.min(1, gain), speed = speed }, function()
+	local s = m.s
+	if type(s) == "table" then
+		local i = math.random(#s - 1)
+		if m.last and i >= m.last then i = i + 1 end
+		m.last, s = i, s[i]
+	end
+	sound.play("#" .. s, { gain = math.min(1, gain), speed = speed }, function()
 		table.remove(list, 1)
 	end)
 end
@@ -126,7 +145,8 @@ end
 -- stops every copy of the moment's sound (its count goes down with the callbacks)
 function M.stop(name)
 	local m = M.MOMENTS[name]
-	if m then sound.stop("#" .. m.s) end
+	if not m then return end
+	for _, s in ipairs(type(m.s) == "table" and m.s or { m.s }) do sound.stop("#" .. s) end
 end
 
 function M.volume(group, v)

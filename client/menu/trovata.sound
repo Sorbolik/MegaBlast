@@ -1,0 +1,4 @@
+sound: "/assets/sounds/trovata.ogg"
+looping: 0
+group: "interfaccia"
+gain: 0.8
