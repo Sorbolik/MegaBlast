@@ -1536,6 +1536,7 @@ local function handle_event(self, e)
 		show_message(self, TM.bridge_shaking)
 	elseif e.type == "collapse" then
 		show_message(self, TM.collapse)
+		audio.play("crollo")
 	elseif e.type == "wings" then
 		show_message(self, TM.wings)
 	elseif e.type == "boulders" then
@@ -1566,6 +1567,7 @@ local function handle_event(self, e)
 		show_message(self, e.item and TM.item_drop:format(TM.weapon_found[e.item]) or TM.crate)
 	elseif e.type == "crate_pick" then
 		local found = (self.mode == "online" and e.robot == self.me) and TM.you_found or TM.found
+		audio.play("cassa")
 		show_message(self, found:format(who_name(self, e.robot), TM.weapon_found[e.weapon]))
 		-- no card (Sergio, 4 Nov: «sono brutte e nessuno le legge»): the icon
 		-- flies to its button like a shot the Blade gives back, and in the lessons
@@ -1600,7 +1602,10 @@ local function handle_event(self, e)
 			self.hand_of = who
 		end
 		PAD.release_controls(self)
-		if announce_turn(self, e.robot) and not self.missione then CP.vibrate() end
+		if announce_turn(self, e.robot) and not self.missione then
+			CP.vibrate()
+			audio.play("turno")
+		end
 	elseif e.type == "death" then
 		-- collapses and fades by itself; after 1.5 s it reappears elsewhere, in the same turn
 		scoria.die(self.robots[e.robot].rig)
@@ -4284,6 +4289,7 @@ function CR.countdown(self, dt)
 				gui.animate(self.count_root, "color.w", 0, gui.EASING_INCUBIC, 0.5, 0.35)
 				announce_turn(self, g.current)
 				CP.vibrate()
+				audio.play("turno")
 			else
 				audio.play("conto", { speed = 0.6 + 0.2 * (3 - n) })
 			end
@@ -4640,6 +4646,8 @@ local function render(self, dt)
 		-- the Cannonata: curled up, into the cannon, the ball (battle/cannon.lua)
 		RM.cannon.rig(self.cannone, i, rb, st, dt)
 		if st.rannicchia or st.nascosto or st.palla then scoria.empty_hands(r.rig, true) end
+		-- steps, jump and landing are heard only on the battlefield (ui/audio.lua)
+		st.sounds = not st.nascosto and not st.palla
 		scoria.update(r.rig, dt, st)
 		-- while the world spins (the Limbo's lever) the devils stay upright, turning about their middle
 		if self.spin ~= 0 or r.spun then
@@ -5689,12 +5697,14 @@ local function choose_slot(self, w)
 			end
 		end
 		vibrate_touch()
+		audio.play("rifiuto")
 	elseif w == "teleport" then
 		-- the teleport is taken like a weapon, but has its own button
 		self.tele_armed = true
 	elseif game.TOOLS[w] and not game.THROWN[w] then
 		if my_turn(self) and g:can_use(w) then self.fire = { angle = 0, power = 1, weapon = w } end
 	else
+		if self.weapon ~= w then audio.play("equipaggia") end
 		self.weapon = w
 		self.tele_armed = false
 	end
