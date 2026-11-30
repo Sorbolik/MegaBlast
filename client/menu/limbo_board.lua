@@ -519,7 +519,8 @@ function M.touch(c, key)
 		if left > 0 then return end
 		L.walking = false
 		c.scelta.tavola = key
-		c.rebuild(c)
+		-- (GIOCA now plays this one: the screen is made again, but not from here, menu/campaign.lua)
+		c.dirty = true
 	end
 	walk(L.me, pts, ME_OFF, 0, arrived)
 	walk(L.smith, pts, SMITH_OFF, HOP * FOLLOW, arrived)
