@@ -127,4 +127,12 @@ Drawing style, very strict (same hand as image 1):
 
 ## Consegna di Codex
 
+- `art/WB-109/stile_inferno_1.png` e relativo `.txt`.
+- `art/WB-109/stile_giocattoli_1.png` e relativo `.txt`.
+- `art/WB-109/stile_ossidiana_1.png` e relativo `.txt`.
+
+Tre PNG nativi da 1536×1024, un tentativo per tema con ImageGen. Prompt originali e riferimenti R1, R2 in ordine. Controllati i quattro oggetti separati per foglio, l'ordine, i nastri verdi e l'assenza di scritte, riquadri e pomelli al posto del cerchio grigio della mano. Le forme e i materiali distinguono i tre temi.
+
+Il magenta si discosta da #FF00FF e la corrispondenza esatta della palette non è verificata. Le lunghezze relative, i punti di impugnatura e la resa in gioco restano da verificare.
+
 ## Resoconto di Claude

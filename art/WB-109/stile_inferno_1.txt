@@ -1,0 +1,23 @@
+We make a 2D comic game set in a cartoon hell: a small red devil apprentice (image 1) fights other little devils. Image 2 shows four of today's weapons at the right size relative to each other; the grey circle is where the devil's hand holds each one. Redraw these same four weapons in a completely new theme, painted in exactly the same drawing style as the devil of image 1.
+
+Layout on one sheet: row 1 the Rune Launcher, row 2 the Maul, row 3 the Fire Egg on the left and the Void Orb on the right. Long weapons lie horizontal, seen from the side, pointing RIGHT; keep the lengths of image 2 relative to each other (Rune Launcher about 700 px long, Maul about 1150 px long, Egg about 260 px tall, Orb about 260 px wide) and keep the grip where the grey circle is in image 2.
+
+Theme: LIVING THINGS OF HELL. Nothing is forged: every weapon is a creature or a piece of one, grown not built. Bone, horn, leathery hide, teeth, a wet eye, lava rock. No metal, no rivets, no bands.
+
+1. Rune Launcher: a fat lizard-like hell beast held like a bazooka: warty dark red hide, a bony spine ridge on top, its mouth wide open toward the right with big uneven bone teeth and a glowing orange ember in the throat, two curled horns, a short tail curling at the back end, a stubby leg under the belly used as the grip, with the green ribbon knotted on it.
+2. Maul: a giant thigh bone as the handle, at the end a huge horned beast skull as the hammer head, forehead toward the right, cracked, one eye socket glowing ember orange; sinew cord wrapped where bone and skull join; the green ribbon knotted near the bottom end.
+3. Fire Egg: a real monster egg, leathery dark purple shell with pale spots, cracking open: through the zig-zag crack an orange eye looks out and a tiny flame licks from the top; the green ribbon tied around its middle.
+4. Void Orb: a round sleeping bat-like imp curled into a ball, dark violet fur, wings wrapped around itself, one big eye half open showing a starry void with two or three white star specks; the green ribbon tied to one ear.
+
+Drawing style, very strict (same hand as image 1):
+- Black ink outline: thick on the outer silhouette, thinner on the inner lines, tapering at the ends, slightly wobbly like a brush, never a uniform vector stroke.
+- Each material is one flat base colour plus ONE hard-edged darker shadow shape on the lower right side and at most one small hard-edged lighter highlight on the upper left. Chunky, soft, slightly asymmetric comic shapes.
+- No gradients, no airbrush, no texture noise, no glow halos, no blur, no sparkles, no motion lines.
+- The team colour is one small cloth ribbon knotted on each object, pure green #00FF00 with shadow #00B400. No other green anywhere.
+- Background: flat pure magenta #FF00FF everywhere, no halo around the objects, no ground shadow. Objects never touch each other.
+- The grey circle of image 2 only marks where the hand goes: do NOT draw it, and do not draw any knob, ball or disc in its place. No hands, no arms.
+- No text, numbers, letters, labels, arrows, frames, cell borders or signatures.
+- Colours: dark hide #6B1E1E, hide #A8322B, hide light #D8563F; dark bone #C9B48E, bone #EFE3C8; dark purple #2E1F3D, purple #4B2F66, lilac #8E6BC0; void violet #5B3591, void light #A77CF0; sinew #8A5A44; dark ember #C2410C, ember orange #FF7A1A, hot yellow #FFD15A; white #FFFFFF; black #000000. Team ribbon pure green #00FF00 with shadow #00B400.
+
+Riferimenti in ordine: art/WB-107/riferimenti/R1_diavoletto_stile.png, art/WB-107/riferimenti/R3_misure_di_oggi.png
+ImageGen, un tentativo. PNG nativo 1536×1024. Quattro oggetti separati in ordine, ciascuno con nastro verde, senza il cerchio grigio della mano. Il magenta campionato (#FD03FC) differisce da #FF00FF. Misure relative e impugnature rispetto a R2 da verificare in gioco.
