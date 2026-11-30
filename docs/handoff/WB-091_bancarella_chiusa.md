@@ -52,4 +52,9 @@ Approvata da Claude (24 nov), reversibile: si sceglie la variante migliore e va 
 
 ## Consegna di Codex
 
+- `art/WB-091/bancarella_chiusa_1.png` e relativo `.txt`.
+- `art/WB-091/bancarella_chiusa_2.png` e relativo `.txt`.
+
+Due PNG da 1024×1024, un tentativo per variante con ImageGen, prompt originale e riferimenti R1, R2 in ordine. Ridimensionati in proporzione. Controllato che le assi verticali chiudano il retro tra i pali e che incudine e moneta restino leggibili. In entrambe le immagini tenda, pali, banco e incudine riprendono R1 con lievi variazioni di forma e colore. Nessuna scritta. Il verde si discosta da #00FF00. Scontorno e resa sulla home restano da verificare.
+
 ## Resoconto di Claude
