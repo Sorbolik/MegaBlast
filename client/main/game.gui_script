@@ -30,6 +30,7 @@ local menu = { podium = require "menu.podium", armory = require "menu.armory", p
 	settings = require "menu.settings", board = require "menu.board", queue = require "menu.queue",
 	lineup = require "menu.lineup", profile_tabs = require "menu.profile_tabs", lobby = require "menu.lobby",
 	story = require "menu.story", private = require "menu.private", backpack = require "menu.backpack",
+	gift = require "menu.gift",
 	hud_editor = require "menu.hud_editor",
 	-- not screens, here so as not to add local variables (limit of 200): the
 	-- server's events and their rules (start online)
@@ -3219,7 +3220,9 @@ local function open_campaign(self)
 	-- a chapter of the story not seen yet comes first (ui/story.lua)
 	if CP.story(self, nil, function() open_campaign(self) end) then return end
 	open_screen(self, menu.campaign, self.chosen_campaign, self.profilo.stelle,
-		#CP.tale.read_again(self.profilo) > 0, self.profilo.point_records, self.profilo.segreti)
+		#CP.tale.read_again(self.profilo) > 0, self.profilo.point_records, self.profilo.segreti,
+		-- (the gifts of the gironi's BOTTEGA still waiting: menu/gift.lua)
+		{ limbo = require("sim.wallet").board_gift(self.profilo, "limbo") and "open" or nil })
 end
 
 -- The campaign's story (ui/story.lua, menu/story.lua): the chapter due now
@@ -6485,6 +6488,18 @@ function PAD.on_input(self, action_id, action)
 			CP.rewatch(self, end_of.rivedi, end_of.da)
 		elseif end_of == "disposizione" then
 			CP.iris(self, function() CP.layout_open(self) end)
+		elseif type(end_of) == "table" and end_of.bottega then
+			-- the BOTTEGA on a girone's board: its gift (menu/gift.lua)
+			CP.iris(self, function()
+				close_screen(self)
+				open_screen(self, menu.gift, self.profilo, end_of.bottega, TEAM_COLORS[1])
+			end)
+		elseif end_of == "indietro" and self.schermata.mod == menu.gift then
+			-- out of the gift (taken or not): back on the board
+			CP.iris(self, function()
+				close_screen(self)
+				open_campaign(self)
+			end)
 		elseif type(end_of) == "table" and end_of.missione then
 			self.ritorno = "campagna"
 			CP.enter_mission(self, end_of.missione, end_of.da)

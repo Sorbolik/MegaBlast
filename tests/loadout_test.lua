@@ -337,6 +337,40 @@ check(loadout.open(1, 1) and not loadout.open(2, 14) and loadout.open(2, 15) and
 check(awards.mvp({ { robot = 1, points = 80 }, { robot = 2, points = 120 } }) == 2
 	and awards.mvp({ { robot = 1, points = 0 } }) == nil, "MVP: most points, nobody without points")
 
+-- the gift of the Limbo's BOTTEGA (Sergio, 30 Nov): after the seven walls, one of three pieces
+-- of the girone's family at its enemies' top level, once
+do
+	local wallet = require "sim.wallet"
+	local progress = require "sim.progress"
+	local campaign = require "sim.campaign"
+	local g = wallet.BOARD_GIFTS.limbo
+	check(g.set == campaign.CIRCLES[2].family and g.piece_level == campaign.CIRCLES[2].gear[2],
+		"the Limbo's gift: the girone's family at its enemies' top level")
+	local q = profile.new()
+	local gift, why = wallet.board_gift(q, "limbo")
+	check(gift == nil and why == "closed", "the gift is closed until the seven walls are won")
+	check(progress.act(q, { k = "regalo", girone = "limbo", slot = "mask" }) == nil, "and can't be taken")
+	q.stelle.sette_muri = { true, false, false }
+	gift = wallet.board_gift(q, "limbo")
+	check(gift and #gift.slots == 3 and gift.slots[1] == "mask" and gift.slots[2] == "chest" and gift.slots[3] == "legs",
+		"won: three pieces to pick from")
+	check(progress.act(q, { k = "regalo", girone = "limbo", slot = "gloves" }) == nil, "a piece not among the three isn't given")
+	check(progress.act(q, { k = "regalo", girone = "limbo", slot = "chest" }) == true, "the piece picked is given")
+	check(wallet.owns(q, "vuoto", "chest") and wallet.level(q, "vuoto", "chest") == g.piece_level and not wallet.owns(q, "vuoto", "mask"),
+		"only that one, at the gift's level")
+	gift, why = wallet.board_gift(q, "limbo")
+	check(gift == nil and why == "taken" and progress.act(q, { k = "regalo", girone = "limbo", slot = "mask" }) == nil, "once only")
+	check(profile.import(q).regali.bottega_limbo == true, "the gift taken comes along when the profile is copied")
+	-- owned pieces leave their place to the next ones; with none left, a voucher
+	q = profile.new()
+	q.stelle.sette_muri = { true, false, false }
+	q.posseduti.vuoto_mask = true
+	gift = wallet.board_gift(q, "limbo")
+	check(gift.slots[1] == "chest" and gift.slots[3] == "cloak", "a piece already owned isn't offered")
+	for _, sl in ipairs(wallet.GIFT_SLOTS) do q.posseduti["vuoto_" .. sl] = true end
+	local before = q.buoni
+	check(progress.act(q, { k = "regalo", girone = "limbo" }) == true and q.buoni == before + 1, "everything owned: a voucher")
+end
 if failures > 0 then
 	print(failures .. " tests failed")
 	os.exit(1)

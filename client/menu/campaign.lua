@@ -6,10 +6,10 @@
 -- (chapter.serve): closed, it says how many are missing. Style in ui/ui.lua.
 --
 --   local campagna = require "menu.campaign"
---   local c = campagna.new(scelta, stelle, storia, records, segreti)  -- records = id -> most points made; segreti = id -> true (missions.secret); scelta = { chapter } (the last one opened); stelle = id -> { true, false, true };
+--   local c = campagna.new(scelta, stelle, storia, records, segreti, regali)  -- regali = girone -> "open" while its BOTTEGA's gift waits (sim/wallet.lua, board_gift); records = id -> most points made; segreti = id -> true (missions.secret); scelta = { chapter } (the last one opened); stelle = id -> { true, false, true };
 --     storia: some of the story was seen (ui/story.lua): LA STORIA, top right, reads it again
 --   local fine = campagna.on_input(c, action_id, action)
---     -- "indietro", { missione = id, da } to play it (da: where its picture is), "storia", or nil
+--     -- "indietro", { missione = id, da } to play it (da: where its picture is), { bottega = girone } (its gift), "storia", or nil
 --   campagna.destroy(c)
 
 local ui = require "ui.ui"
@@ -583,8 +583,8 @@ local function build(c)
 	kit.button(c.buttons, c.action, "gioca", { main = true, spento = act.off })
 end
 
-function M.new(choice, stars, story, records, secrets)
-	local c = { scelta = choice, stelle = stars or {}, storia = story, records = records or {}, segreti = secrets or {} }
+function M.new(choice, stars, story, records, secrets, gifts)
+	local c = { scelta = choice, stelle = stars or {}, storia = story, records = records or {}, segreti = secrets or {}, regali = gifts or {} }
 	-- the first time, the last chapter opened
 	if not choice.chapter then
 		for _, cap in ipairs(tab_chapters()) do
@@ -662,6 +662,7 @@ local function handle(c, action_id, action)
 	if ui_action == "gioca" then return c.play and not moving(c) and { missione = c.play, da = c.from[c.play] } or nil end
 	if kind == "missione" then return { missione = value, da = c.from[value] } end
 	if kind == "luogo" then return board.touch(c, value) end
+	if kind == "bottega" then return board.shop(c, value) end
 	if kind == "girone" then
 		-- another circle calls the stack there
 		c.target = tonumber(value)
