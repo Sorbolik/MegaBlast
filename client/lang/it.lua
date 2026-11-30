@@ -733,7 +733,7 @@ return {
 		weapons = {
 			missile = "Lanciarune", grenade = "Uovo", shards = "Schegge", punch = "Pugno", sniper = "Cecchino",
 			sword = "Lama", eagle = "Tonante", mallet = "Maglio", lunge = "Affondo", bellows = "Mantice",
-			boomerang = "Falcetto", tar = "Pece", drill = "Trapano", vortex = "Voragine", cannon = "Cannonata", petard = "Petardo",
+			boomerang = "Falcetto", tar = "Pece", drill = "Trapano", vortex = "Voragine", cannon = "Cannonata", petard = "Petardo", chain = "Catena del Patto",
 		},
 		-- CRONOLOGIA PARTITE (os.date formats)
 		today = "oggi %H:%M",
@@ -943,7 +943,7 @@ return {
 		weapons = {
 			missile = "LANCIARUNE", grenade = "UOVO DI FIAMMA", shards = "SCIAME DI SCHEGGE", punch = "PUGNO DEL TITANO",
 			sniper = "CECCHINO", sword = "LAMA", eagle = "TONANTE", mallet = "MAGLIO", lunge = "AFFONDO", bellows = "MANTICE",
-			boomerang = "FALCETTO", tar = "POZZA DI PECE", drill = "TRAPANO", vortex = "VORAGINE", cannon = "CANNONATA", petard = "PETARDO",
+			boomerang = "FALCETTO", tar = "POZZA DI PECE", drill = "TRAPANO", vortex = "VORAGINE", cannon = "CANNONATA", petard = "PETARDO", chain = "CATENA DEL PATTO",
 			hook = "RAMPINO", janus = "GIANO", teleport = "TELETRASPORTO", parachute = "PARACADUTE", trampoline = "TRAMPOLINO",
 		},
 		-- the turn's phases on the clock
@@ -1074,6 +1074,7 @@ return {
 			vortex = "Una sfera nera: dove scoppia apre un buco grande e tira dentro chi e vicino",
 			cannon = "Ti lanci come una palla di cannone: chi trovi sulla strada prende l'urto",
 			petard = "Una bomba che rimbalza e spinge via, senza scavare",
+			chain = "Ti lega al nemico: se a fine del suo turno e ancora vicino, gli rubi vita",
 			hook = "Aggancia un bordo e ti arrampichi; su un nemico, lo tiri da te",
 			janus = "La moneta a due facce: il primo che tocca, amico o nemico, si scambia di posto con te",
 			parachute = "Aprilo in aria: scendi piano e atterri senza farti male",
@@ -1146,12 +1147,12 @@ return {
 		weapon_found = { missile = "il Lanciarune", grenade = "l'Uovo di Fiamma", shards = "lo Sciame di Schegge",
 			punch = "il Pugno del Titano", sniper = "il Cecchino", eagle = "il Tonante", mallet = "il Maglio",
 			lunge = "l'Affondo", bellows = "il Mantice", boomerang = "il Falcetto", tar = "la Pozza di Pece",
-			drill = "il Trapano", vortex = "la Voragine", cannon = "la Cannonata", petard = "il Petardo", hook = "il Rampino", janus = "il Giano", parachute = "un Paracadute",
+			drill = "il Trapano", vortex = "la Voragine", cannon = "la Cannonata", petard = "il Petardo", chain = "la Catena del Patto", hook = "il Rampino", janus = "il Giano", parachute = "un Paracadute",
 			trap = "una Trappola", shield = "uno Scudo", trampoline = "un Trampolino" },
 		-- the weapons in the match-start draft, and their effect (no accents)
 		draft_names = { grenade = "Uovo di Fiamma", shards = "Sciame di Schegge", punch = "Pugno del Titano",
 			sniper = "Cecchino", eagle = "Tonante", mallet = "Maglio", lunge = "Affondo", bellows = "Mantice", hook = "Rampino",
-			boomerang = "Falcetto", tar = "Pozza di Pece", drill = "Trapano", vortex = "Voragine", cannon = "Cannonata", petard = "Petardo" },
+			boomerang = "Falcetto", tar = "Pozza di Pece", drill = "Trapano", vortex = "Voragine", cannon = "Cannonata", petard = "Petardo", chain = "Catena del Patto" },
 		draft_effects = {
 			grenade = "Rimbalza e scoppia dopo 5 s: cratere grande",
 			shards = "Raffica di 8 schegge: rallenta",
@@ -1167,6 +1168,7 @@ return {
 			vortex = "Apre un buco grande e tira dentro chi e vicino",
 			cannon = "Ti lanci in aria: chi trovi sulla strada prende l'urto",
 			petard = "Bomba che rimbalza e spinge via, senza scavare",
+			chain = "Lega il nemico: se resta vicino, a fine turno gli rubi vita",
 			hook = "Tira a te il nemico (da lontano lo molla a meta strada), o ti porta sulla piattaforma colpita",
 		},
 		go = "VIA!",

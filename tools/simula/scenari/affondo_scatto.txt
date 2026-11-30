@@ -1,0 +1,24 @@
+# Affondo con la carica (Strappo d'aria): aria risucchiata verso la punta mentre carica
+# all'indietro, anello d'aria che si strappa al via, strisce dietro nello scatto, polvere
+# all'arrivo. Il nemico è dietro: la carica lo attraversa e lo scatto lo colpisce.
+imposta prova_secondaria lunge
+imposta prova_vicino -30
+imposta zoom 2
+
+aspetta 2
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 5
+aspetta 1
+premi 3                             # Affondo
+aspetta 0.3
+mira 150 0 0.1
+aspetta_evento lunge 2
+aspetta 0.12
+foto 01_carica
+aspetta_evento lunge_go 2
+aspetta 0.03
+foto 02_via
+aspetta 0.1
+foto 03_scatto
+aspetta 0.25
+foto 04_arrivo

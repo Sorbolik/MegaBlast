@@ -51,6 +51,8 @@ https://claude.ai/artifact/W8SfXvxVNLSZDAx4Wc8QXJ
 - Voragine: buco più grande (125) e risucchio a frusta entro 240 px: scaglia verso il centro attraverso il terreno (lo frena appena), più forte ai bordi, e oltre il centro si continua a volare. Vale anche per chi la lancia.
 - Tonante: rinculo più forte e poi il volo continua con la sua velocità, come col trampolino.
 - Numeri scelti da Claude, da tarare giocando (`client/sim/config.lua`).
+- Effetto dell'Affondo: "Strappo d'aria" (Sergio tra tre proposte): aria risucchiata verso la punta in carica, anello che si strappa al via, strisce dietro, polvere all'arrivo; a particelle nello stile China e ombra.
+- Arma ruba-vita: **Catena del Patto** (secondaria, Sergio tra quattro proposte): colpo dritto 400 px, 10 di danno, lega il nemico; a fine del suo turno, se la catena tiene, gli toglie 25 e li dà a chi l'ha lanciata. Si strappa oltre 350 px o se il legato colpisce chi l'ha lanciata. Non è uno stato (le secondarie non ne hanno): è un legame. Icona e arma in mano provvisorie (quelle del Rampino) finché Codex non le disegna con le armi della Bottega.
 
 ## Scartate
 

@@ -2770,6 +2770,7 @@ function M:update_lunge(rb)
 		rb.vx, rb.vy = rb.lunge_vx * keep, rb.lunge_vy * keep
 		rb.lunge, rb.lunge_hit, rb.lunge_vx, rb.lunge_vy = nil, nil, nil, nil
 		rb.fall_top = nil
+		self:emit({ type = "lunge_end", robot = rb.id, x = rb.x, y = rb.y })
 	end
 	if M.fallen(rb) then self:kill(rb, "fell") end
 end
@@ -3406,7 +3407,7 @@ function M:update_whip(rb)
 		rb.sprung = rb.vx
 		-- the thrower whipped by its own Voragine steers as after a jump
 		rb.knocked = not w.own
-		self:emit({ type = "whip_end", robot = rb.id, x = rb.x, y = rb.y })
+		self:emit({ type = "whip_end", robot = rb.id, x = rb.x, y = rb.y, angle = math.atan2(rb.vy, rb.vx) })
 	end
 	if M.fallen(rb) then
 		rb.whip = nil
