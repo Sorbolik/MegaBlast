@@ -239,8 +239,15 @@ C.CHAIN = { damage = 10, range = 400, drain = 25, snap = 350 }
 -- Petardo (secondary, petard): a small bomb thrown like the Uovo that bounces and
 -- blows up on touching a robot (not the thrower in the first moments) or after
 -- fuse ticks: damage, no crater, and everyone within radius (the thrower too, for
--- jumping) is pushed away from the centre at push, plus lift.
-C.PETARD = { damage = 28, radius = 60, push = 450, lift = 120, fuse = 90 }
+-- jumping) is pushed, always upwards (Sergio, 30 Nov: "l'angolo con cui ti spinge
+-- è sempre verso l'alto, e migliora quando lo prendi proprio sotto i piedi").
+-- The radius is measured from the body's axis (feet to chest); the push leans
+-- away from the blast by the side offset, up to tilt degrees from straight up
+-- at the edge, and is push at the axis down to push * edge at the radius. Under
+-- the feet (not above the knees) it is up to sweet times stronger, fading out by
+-- sweet_w px to the side.
+C.PETARD = { damage = 28, radius = 60, push = 400, edge = 0.55, tilt = 40, knees = 10, sweet = 1.2, sweet_w = 24,
+	fuse = 90 }
 
 -- Tactical items: usable at any moment of your own turn, repositioning
 -- included, and they don't count as attacks. Speeds in pixels per second.

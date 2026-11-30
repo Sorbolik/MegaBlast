@@ -54,6 +54,11 @@ https://claude.ai/artifact/W8SfXvxVNLSZDAx4Wc8QXJ
 - Effetto dell'Affondo: "Strappo d'aria" (Sergio tra tre proposte): aria risucchiata verso la punta in carica, anello che si strappa al via, strisce dietro, polvere all'arrivo; a particelle nello stile China e ombra.
 - Arma ruba-vita: **Catena del Patto** (secondaria, Sergio tra quattro proposte): colpo dritto 400 px, 10 di danno, lega il nemico; a fine del suo turno, se la catena tiene, gli toglie 25 e li dà a chi l'ha lanciata. Si strappa oltre 350 px o se il legato colpisce chi l'ha lanciata. Non è uno stato (le secondarie non ne hanno): è un legame. Icona e arma in mano provvisorie (quelle del Rampino) finché Codex non le disegna con le armi della Bottega.
 
+## Petardo rifatto: spinge sempre in su (30 nov, Sergio)
+
+- Sergio: «ti spinge in aria in maniera veramente poco intuitiva e poco prevedibile, dobbiamo fare che l'angolo con cui ti spinge è sempre verso l'alto, e migliora quando lo prendi proprio sotto i piedi». Prima la spinta andava dal centro dello scoppio al petto: di lato al petto quasi orizzontale, sopra la testa verso il basso.
+- Ora la distanza si misura dall'asse del corpo (piedi-petto) e la spinta va sempre in su: dritta sotto i piedi, inclinata via dallo scoppio quanto più è di lato (fino a 40° al bordo del raggio), da 400 px/s sull'asse a 220 al bordo; sotto i piedi (non sopra le ginocchia) fino a 1,2 volte, cioè 480 px/s, che sfuma entro 24 px di lato. Numeri di Claude, da ritarare giocando (`config.PETARD`).
+
 ## Scartate
 
 - Secondaria scelta illimitata (31 ott, Sergio): con la Lama sempre in mano la scelta la batteva quasi sempre e la Lama non serviva più.

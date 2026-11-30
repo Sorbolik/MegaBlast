@@ -2350,8 +2350,29 @@ end
 -- Petardo (config.PETARD) -------------------------------------------------------
 -- Thrown like the Uovo (throw_grenade); it blows up on touching a robot or when
 -- the fuse ends. No crater: damage to whoever is within radius (not the
--- thrower) and a push away from the centre, less the further they are, for
--- everyone including the thrower.
+-- thrower) and a push always upwards for everyone including the thrower:
+-- petard_push says how.
+
+-- The Petardo's push on a robot with feet at (x, y) from a blast at (bx, by), or
+-- nil if out of reach: the distance is from the body's axis (feet to chest), the
+-- push leans away from the blast by how far to the side it is (straight up right
+-- under the feet, tilt at the edge), weakens with distance (edge at the radius)
+-- and is stronger right under the feet (sweet, fading out by sweet_w to the side).
+function M.petard_push(x, y, bx, by)
+	local s = C.PETARD
+	local dx = x - bx
+	-- the nearest point of the axis, between the feet and the chest
+	local ay = math.max(y, math.min(y + M.HURT_Y, by))
+	local dy = ay - by
+	local d = math.sqrt(dx * dx + dy * dy)
+	if d > s.radius then return nil end
+	local f = 1 - (1 - s.edge) * d / s.radius
+	local side = math.max(-1, math.min(1, dx / s.radius))
+	-- under the feet (not above the knees) it is stronger, fading out by sweet_w to the side
+	if by <= y + s.knees then f = f * (1 + (s.sweet - 1) * math.max(0, 1 - math.abs(dx) / s.sweet_w)) end
+	local t = math.rad(s.tilt) * side
+	return math.sin(t) * s.push * f, math.cos(t) * s.push * f
+end
 
 function M:petard_blast(p)
 	local s = C.PETARD
@@ -2359,13 +2380,10 @@ function M:petard_blast(p)
 	self:emit({ type = "petard_blast", x = p.x, y = p.y, r = s.radius })
 	for _, rb in ipairs(self.robots) do
 		if not rb.dead then
-			local dx, dy = rb.x - p.x, rb.y + M.HURT_Y - p.y
-			local d = math.sqrt(dx * dx + dy * dy)
-			if d <= s.radius then
-				local f = (1 - 0.5 * d / s.radius) * self:knock_mul(rb, owner)
-				local ux, uy = 0, 1
-				if d > 0.5 then ux, uy = dx / d, dy / d end
-				rb.vx, rb.vy = ux * s.push * f, (uy * s.push + s.lift) * f
+			local vx, vy = M.petard_push(rb.x, rb.y, p.x, p.y)
+			if vx then
+				local k = self:knock_mul(rb, owner)
+				rb.vx, rb.vy = vx * k, vy * k
 				rb.hooked = nil
 				rb.grounded, rb.knocked, rb.fall_top = false, true, nil
 				if rb ~= owner then
