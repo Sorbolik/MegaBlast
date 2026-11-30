@@ -1,9 +1,10 @@
 # Gli attrezzi in battaglia: a vettori (vettori.py) il cubo di ferro in cui cadono
 # trappola, scudo e trampolino (sopra il gioco mette l'icona dell'attrezzo) e la bolla
 # dello scudo addosso; di Codex, ricalcate in art/armi/, la tagliola posata e quella
-# scattata, la Molla con la sua freccia (WB-065, WB-068) e le firme delle armi (WB-066).
+# scattata, la Molla con la sua freccia (WB-065, WB-068). Le esplosioni sono particelle
+# (particelle.py).
 # Le parti "luce" sono bianche: il gioco le tinge col colore della squadra.
-# Scrive client/assets/fx/attrezzo_*.png e le firme fx_*.png (vanno in client/battle/battle.atlas).
+# Scrive client/assets/fx/attrezzo_*.png (vanno in client/battle/battle.atlas).
 #
 # python3 tools/grafica/attrezzi.py   (serve cairosvg: pip install cairosvg)
 import math
@@ -145,28 +146,6 @@ def main():
     tagliola_ricalcata()
     molla_ricalcata()
     chiusa_ricalcata()
-    firme()
-
-
-# le firme delle armi (WB-066, art/armi/fx_*.png): bianche col contorno nero, il gioco
-# le tinge e le anima (client/battle/impact.lua, impact.sign); al massimo FIRMA_PX
-# di lato, che è più di quanto si vedono anche con lo zoom più vicino
-FIRMA_PX = 192
-# quelle che il gioco usa (client/main/game.gui_script): fumo, crepa, cenere, fiamma e
-# scintilla restano in art/armi/ per i segni degli stati
-FIRME = ["fx_runa", "fx_stella", "fx_fendente", "fx_vento", "fx_anello_fumo", "fx_risucchio", "fx_bolla",
-         "fx_guscio", "fx_coccio", "fx_gocce", "fx_coriandolo"]
-
-
-def firme():
-    from PIL import Image
-    cartella = os.path.join(RADICE, "art", "armi")
-    for nome in FIRME:
-        im = Image.open(os.path.join(cartella, nome + ".png")).convert("RGBA")
-        k = FIRMA_PX / max(im.size)
-        im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).save(os.path.join(OUT, nome + ".png"),
-                                                                                 optimize=True)
-        print(nome, "firma")
 
 
 if __name__ == "__main__":
