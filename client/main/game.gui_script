@@ -130,6 +130,8 @@ local function bar_group(w)
 	if w == "hook" or w == "janus" then return 4 end
 	return game.SECONDARY[w] and 2 or (game.TOOLS[w] and 3 or 1)
 end
+-- the teleport orb in flight rolls as if this round (world units): about a turn every 75
+local ORB_ROLL_R = 12
 -- icons of the bar and of the draft (weapons atlas, tools/grafica/armi.py)
 local WEAPON_ICON = {}
 for _, w in ipairs({ "missile", "sniper", "grenade", "shards", "punch", "sword", "eagle", "mallet", "lunge", "bellows", "hook",
@@ -4826,11 +4828,16 @@ local function render(self, dt)
 			local o0 = find_orb(pa, ob.id) or ob
 			local x, y = o0.x + (ob.x - o0.x) * k, o0.y + (ob.y - o0.y) * k
 			set_pos(node.root, x, y)
+			-- it rolls the way it flies (Sergio, 30 Nov: always facing the same way it looked
+			-- wrong): the turn follows how far it went sideways, like a ball rolling in the air
+			EULER.z = -math.deg(x / ORB_ROLL_R)
+			gui.set_euler(node.root, EULER)
 			CP.notch(self, x, y)
 			gui.set_color(node.light, self.colors[g.current])
 			gui.set_color(node.glow, self.colors[g.current])
 		end
 	end
+	EULER.z = 0
 
 	CP.notches_end(self, self.colors[g.current])
 	CP.strip_covers(self)
