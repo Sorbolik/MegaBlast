@@ -126,7 +126,7 @@ function M.client_badge(id, grade, x, y, d, parent)
 	return root_node
 end
 
--- A Forge's medal (the jackpot's, WB-094; the knocks', WB-095): the medal itself, d
+-- A Forge's medal (the jackpot's, WB-094; the knocks', WB-095 and WB-096): the medal itself, d
 -- wide (fornace_jackpot: medaglia_jackpot, fornace_rintocchi_6: medaglia_rintocchi_6)
 function M.forge_badge(id, x, y, d, parent)
 	local name = "medaglia_" .. id:sub(#"fornace_" + 1)

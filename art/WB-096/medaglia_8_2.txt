@@ -1,0 +1,10 @@
+Image 1 shows two medals of our cartoon game: on the left the bronze medal of 6 bounces, on the right the silver medal of 10 bounces. In the middle of each, in relief, a drop of molten obsidian bounces down a diagonal row of iron moulds (like those of image 2), its path a zigzag line of small sparks, a small starburst of short gold rays at every bounce, short rays all around behind. Thick slightly irregular black ink outline, flat colors, one flat highlight.
+
+Draw ONE more medal of the SAME family, the medal of 8 bounces, on plain green (#00FF00), centered, as big as most of the image (at least 600 px wide): round, with the same raised rim and the same ring of round studs as the bronze medal of image 1, in BLUED STEEL (#8FA8C2, highlight #D3E1EE, shadow #4E6278), studs a little lighter. In the middle, in relief, exactly as in image 1: the drop of molten obsidian at the top left, a diagonal row of EIGHT iron moulds going down to the right, each with a colored dot, the zigzag of sparks with EIGHT bounces, a small starburst of gold rays at every bounce, short pale rays behind.
+Nothing else: no ribbon, no letters, no numbers, no shadow on the ground, no glow halo around the medal.
+
+Riferimenti in ordine
+1. art/WB-096/riferimenti/R1_medaglie_6_e_10.png
+2. art/WB-096/riferimenti/R2_stampi.png
+
+ImageGen, tentativi per la variante: 1. Ritaglio centrale a 1024×1024, senza ridimensionamento. Otto stampi e otto punti d'impatto visibili. Verde campionato in alto a sinistra: #08F90B. Scontorno e resa in gioco da verificare.
