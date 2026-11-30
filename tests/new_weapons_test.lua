@@ -236,23 +236,32 @@ do
 	check(ax / ay < bx / by, "it leans more the further to the side")
 end
 
--- Catena del Patto: chains the enemy hit, drains at the end of its turn, snaps
+-- Catena del Patto: bites and chains the enemy hit, drains it a second at a time
+-- in its turn, a last tap at the end of it, snaps
 do
 	local cc = config.CHAIN
 	local q, a, b = arena("chain", 600, 800)
 	local hp = b.hp
+	a.hp = a.hp - 40
+	local ahp = a.hp
 	fire(q, "chain", 0, 1)
 	check(hp - b.hp == cc.damage and b.pact and b.pact.by == a.id, "the Catena hits and chains the enemy")
+	check(a.hp - ahp == cc.damage, "the bite heals the shooter by what it took")
 	check(q.used.secondary and next(b.status) == nil, "secondary, no status effects")
-	-- the shooter's turn ends: nothing; the chained one's turn ends: it drains
-	a.hp = a.hp - 40
-	local ahp, bhp = a.hp, b.hp
+	-- the shooter's turn: nothing is taken
+	run(q, 2 * game.TICKS_PER_SECOND)
+	ahp = a.hp
+	local bhp = b.hp
 	q.current = a.id
 	q:end_turn()
-	check(b.pact and b.hp == bhp, "at the end of the shooter's turn nothing is taken")
-	check(q.current == b.id, "then it's the chained one's turn")
+	check(b.pact and b.hp == bhp and a.hp == ahp, "in and at the end of the shooter's turn nothing is taken")
+	check(q.current == b.id and q.phase == "aim", "then it's the chained one's turn")
+	-- the chained one's turn: rate a second, given to the shooter
+	run(q, 3 * game.TICKS_PER_SECOND)
+	check(bhp - b.hp == 3 * cc.rate and a.hp - ahp == 3 * cc.rate, "in its turn the chain drains config.CHAIN.rate a second")
 	q:end_turn()
-	check(not b.pact and bhp - b.hp == cc.drain and a.hp - ahp == cc.drain, "at the end of its turn the chain takes life to the shooter")
+	check(not b.pact and bhp - b.hp == 3 * cc.rate + cc.final and a.hp - ahp == 3 * cc.rate + cc.final,
+		"at the end of its turn a last tap, then the chain lets go")
 	-- too far apart: it snaps
 	local q2, a2, b2 = arena("chain", 600, 800)
 	fire(q2, "chain", 0, 1)

@@ -59,6 +59,12 @@ https://claude.ai/artifact/W8SfXvxVNLSZDAx4Wc8QXJ
 - Sergio: «ti spinge in aria in maniera veramente poco intuitiva e poco prevedibile, dobbiamo fare che l'angolo con cui ti spinge è sempre verso l'alto, e migliora quando lo prendi proprio sotto i piedi». Prima la spinta andava dal centro dello scoppio al petto: di lato al petto quasi orizzontale, sopra la testa verso il basso.
 - Ora la distanza si misura dall'asse del corpo (piedi-petto) e la spinta va sempre in su: dritta sotto i piedi, inclinata via dallo scoppio quanto più è di lato (fino a 40° al bordo del raggio), da 400 px/s sull'asse a 220 al bordo; sotto i piedi (non sopra le ginocchia) fino a 1,2 volte, cioè 480 px/s, che sfuma entro 24 px di lato. Numeri di Claude, da ritarare giocando (`config.PETARD`).
 
+## Catena del Patto: morso e risucchio nel turno (30 nov, Sergio)
+
+- Sergio: «vorrei che il suo effetto sia quello che quando ti attacca ti toglie un po' di vita e ne cura un po' a me, ma nel tuo turno deve toglierti vita al secondo e caricarla a me nel tempo finché non esci dal range e un colpetto finale a fine turno nel caso in cui non si fosse già usciti».
+- All'aggancio toglie 10 e li dà a chi l'ha lanciata; nel turno del legato, mentre mira, toglie 2 al secondo e li passa a chi l'ha lanciata; a fine di quel turno, se la catena tiene ancora, un ultimo morso di 8 e poi lascia. Si strappa oltre 350 px o se il legato colpisce chi l'ha lanciata, come prima. Numeri di Claude (`config.CHAIN`), da ritarare giocando: chi resta fermo tutto il turno (25 s) perde 58 punti di vita.
+- Resta secondaria per ora (Sergio: «me l'ero immaginata come una primaria, non cambiare subito questo, ci devo riflettere»): analisi nella PR.
+
 ## Scartate
 
 - Secondaria scelta illimitata (31 ott, Sergio): con la Lama sempre in mano la scelta la batteva quasi sempre e la Lama non serviva più.

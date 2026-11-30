@@ -229,13 +229,18 @@ C.VORTEX = { blast = { r = 125, damage_r = 145, damage = 30, damage_min = 10, im
 C.CANNON = { speed = 640, min_power = 0.35, gravity = 0.8, damage = 40, push = 320, lift = 160, windup = 0.95 }
 -- Catena del Patto (secondary, chain; Sergio, 30 November 2026: "un'arma che
 -- ruba vita con una bella meccanica"): a straight instant shot up to range that
--- stops at the first robot or terrain. An enemy hit takes damage and stays
--- chained to the shooter (rb.pact). At the end of the chained one's own next
--- turn, if the chain still holds, drain is taken from them and given to the
--- shooter. It snaps if the two get further than snap apart (centre to centre,
--- at any moment: run, get thrown) or if the chained one hits the shooter.
--- Not a status effect: a link between two robots.
-C.CHAIN = { damage = 10, range = 400, drain = 25, snap = 350 }
+-- stops at the first robot or terrain. An enemy hit loses damage and the
+-- shooter gets back what was taken, and it stays chained to the shooter
+-- (rb.pact). During the chained one's own next turn, while the chain holds, it
+-- takes rate a second (every tick of aiming, given every second) and gives it to
+-- the shooter, and at the end of that turn a last tap of final, then it lets go
+-- (Sergio, 30 Nov: "quando ti attacca ti toglie un po' di vita e ne cura un po' a
+-- me, ma nel tuo turno deve toglierti vita al secondo e caricarla a me nel tempo
+-- finché non esci dal range e un colpetto finale a fine turno"). It snaps if the
+-- two get further than snap apart (centre to centre, at any moment: run, get
+-- thrown) or if the chained one hits the shooter. Not a status effect: a link
+-- between two robots. worth: what the bot expects a chain to drain.
+C.CHAIN = { damage = 10, range = 400, rate = 2, final = 8, snap = 350, worth = 20 }
 -- Petardo (secondary, petard): a small bomb thrown like the Uovo that bounces and
 -- blows up on touching a robot (not the thrower in the first moments) or after
 -- fuse ticks: damage, no crater, and everyone within radius (the thrower too, for

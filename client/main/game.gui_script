@@ -1467,7 +1467,9 @@ local function handle_event(self, e)
 		impact.signature(self.fx, "chain_snap", e.x, e.y)
 	elseif e.type == "chain_drain" then
 		local a, b = self.g.robots[e.target], self.g.robots[e.robot]
-		impact.signature(self.fx, "chain_drain", a.x, a.y + game.HURT_Y, b.x, b.y + game.HURT_Y)
+		-- every second of the chained one's turn a sip, the bite and the last tap a gush
+		impact.signature(self.fx, e.kind == "tick" and "chain_sip" or "chain_drain", a.x, a.y + game.HURT_Y, b.x,
+			b.y + game.HURT_Y)
 	elseif e.type == "cannon" then
 		-- the Cannonata: into the cannon, the fuse, BOOM (battle/cannon.lua)
 		local v = self.view[e.robot]
