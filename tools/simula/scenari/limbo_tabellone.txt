@@ -36,6 +36,6 @@ tocca 718 360                       # 4 · RUSCELLO, chiuso: no
 aspetta 0.15
 foto 07_no
 aspetta 0.6
-tocca 340 550                       # il cartellino «2 · LA LEVA» in alto: le pedine vanno al 2
+tocca 340 647                       # il cartellino «2 · LA LEVA» in alto: le pedine vanno al 2
 aspetta 1.2
 foto 08_dal_cartellino

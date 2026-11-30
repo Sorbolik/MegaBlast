@@ -109,8 +109,8 @@ local ME_W, SMITH_W = 58, 66
 -- the top of the face), and where they may go (from the middle of the slice: the
 -- columns of the screen are outside); the colour of the thread, open and closed
 local TAG = {
-	text = 16, star = 14, h = 48, h_name = 32, pad = 9, gap = 8,
-	rows = { 40, 96, 152 }, left = -342, right = 500,
+	text = 16, star = 14, h = 42, h_name = 30, pad = 6, gap = 10,
+	rows = { 126, 172 }, left = -342, right = 500,
 	thread = vmath.vector4(0.93, 0.85, 0.66, 1), thread_off = vmath.vector4(0.55, 0.55, 0.57, 1),
 }
 -- text sizes on the screen when the slice is in front
