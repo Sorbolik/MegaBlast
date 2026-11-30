@@ -1,6 +1,6 @@
 # WB-104 · Le teste delle pedine: l'apprendista e il Fabbro
 
-- **Stato:** APPROVATA (Sergio, 30 nov 2026: «Falla sta fantomatica scheda 104 che la passo a codex», dopo aver visto le teste ritagliate nel gioco)
+- **Stato:** IMPLEMENTATA (30 nov, PR #457). APPROVATA (Sergio, 30 nov 2026: «Falla sta fantomatica scheda 104 che la passo a codex», dopo aver visto le teste ritagliate nel gioco)
 - **Data:** 2026-11-30
 - **Ramo della scheda:** `claude/project-thread-b3szk0` (Codex la esegue da qui: `git fetch origin claude/project-thread-b3szk0`, non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-104`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-104` senza chiedere conferma (il repository è privato).
@@ -101,5 +101,8 @@ Un tentativo per immagine con ImageGen, prompt originali e riferimenti nell'ordi
 
 ## Resoconto di Claude
 
-Quando arrivano: `tools/grafica/tabellone.py` prende le teste da `art/WB-104/` al posto del ritaglio delle pedine
-(in `PEDINE`, il riquadro e il poligono non servono più), poi si rifà la simulazione (`limbo_tabellone.txt`).
+Usate `testa_apprendista_1` e `testa_fabbro_1`: la seconda dell'apprendista è quasi uguale, la seconda del Fabbro ha la
+barba più lunga e si allontana dalla pedina approvata. Tagliate dal verde con `ritaglia` di `tools/grafica/fornace.py`
+(nessuna frangia verde, controllate su bianco), rimpicciolite a 116 e 132 px (il doppio di 58 e 66), mai ingrandite,
+nell'atlante `tabellone` con le mipmap. `tools/grafica/tabellone.py` ora le prende da qui: il ritaglio della bozza dalle
+pedine è tolto. Simulazione `limbo_tabellone.txt` OK, guardate davanti, inclinato e nel salto.
