@@ -1,0 +1,56 @@
+# Le esplosioni a particelle «China e ombra» (Sergio, 30 nov): ogni arma col suo scoppio,
+# foto da vicino subito dopo l'impatto e un attimo dopo. Il bot gioca il suo turno in mezzo.
+imposta prova_armi 2
+imposta prova_nuove 2
+imposta prova_secondaria vortex
+imposta prova_vicino 200
+imposta zoom 2
+
+aspetta 3
+tocca 222 148                      # ALLENAMENTO
+aspetta 2
+tocca 1075 55                      # GIOCA
+aspetta_stato modo=local turno=1 fase=aim 10
+aspetta 1
+
+tocca 506 62                        # Lanciarune
+mira 140 -10 0.5
+aspetta_evento explosion 4
+aspetta 0.05
+zoom 01_lanciarune_a 2.5
+aspetta 0.15
+zoom 02_lanciarune_b 2.5
+aspetta 0.3
+zoom 03_lanciarune_c 2.5
+
+aspetta_stato turno=1 fase=aim 40
+aspetta 1
+tocca 868 62                        # Voragine
+mira 140 30 0.5
+aspetta_evento explosion 6
+aspetta 0.2
+zoom 04_voragine_a 2
+aspetta 0.3
+zoom 05_voragine_b 2
+aspetta 0.25
+zoom 06_voragine_c 2
+
+aspetta_stato turno=1 fase=aim 40
+aspetta 1
+tocca 412 62                        # Uovo di Fiamma
+mira 120 20 0.5
+aspetta_evento explosion 9
+aspetta 0.08
+zoom 07_uovo_a 2.5
+aspetta 0.3
+zoom 08_uovo_b 2.5
+
+aspetta_stato turno=1 fase=aim 40
+aspetta 1
+tocca 774 62                        # Lama, il nemico a 200 px: il colpo a vuoto e poi il Pugno
+tocca 225 62                        # Pugno del Titano
+mira 140 0 0.4
+aspetta 0.35
+zoom 09_pugno 2.5
+aspetta 2
+foto 10_fine
