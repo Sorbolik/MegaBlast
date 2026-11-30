@@ -1,0 +1,15 @@
+# Il colpo del Lanciarune in volo (WB-111, la gemma di brace): tre zoom mentre sale e scende.
+imposta prova_vignette no
+aspetta 2
+tocca 222 148                      # PARTITA DI PROVA
+aspetta_stato modo=local turno=1 fase=aim 5
+aspetta 1
+mira 150 100 0.6
+aspetta_evento fire 2
+aspetta 0.2
+foto 01_razzo_sale
+aspetta 0.35
+foto 02_razzo_in_cima
+aspetta 0.35
+foto 03_razzo_scende
+aspetta_evento explosion 8

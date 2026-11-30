@@ -91,7 +91,7 @@ PEZZI = {
 }
 # i colpi in volo: nome -> (pezzo ricalcato, scatola)
 COLPI = {
-    "razzo": ("razzo", (-6.5, -4.5, 6.5, 4.5)),
+    "razzo": ("razzo", (-8.5, -4.7, 8.5, 4.7)),
     "palla": ("palla", (-4, -4, 4, 4)),
     "uovo": ("grenade", (-5.5, -7.5, 5.5, 7.5)),
     "scheggia": ("scheggia", (-4.5, -3, 5, 3)),
