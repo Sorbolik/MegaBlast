@@ -408,7 +408,7 @@ KINDS.boulders = {
 			local y = g.terrain:ground_below(s.x, g.terrain.h * g.terrain.cell - 1) or 0
 			follow({ x = s.x, y = y, dir = s.dir, v = B.v0 })
 		end
-		local reach = B.r + g.HURT_R
+		local reach = B.r + g.BODY_R
 		return function(rb)
 			for _, p in ipairs(path) do
 				if math.abs(rb.x - p[1]) < reach and math.abs(rb.y - p[2]) < B.r * 2 then return B.damage end
