@@ -256,7 +256,11 @@ local function place_layer(fx, node, L, most)
 	local v, c = fx.view, fx.cam
 	local dim = fx.layer_px and fx.layer_px[node]
 	if not dim then return end
-	local s = math.min(c.s, math.max(dim.w / L.w, most))
+	-- (its zoom slows down into its limit: stopped at once, the layer stood still under a
+	-- world still zooming)
+	local cap = math.max(dim.w / L.w, most)
+	local q = math.log(c.s / cap)
+	local s = q <= -ZOOM_SOFT and c.s or q >= ZOOM_SOFT and cap or cap * math.exp(q - (q + ZOOM_SOFT) * (q + ZOOM_SOFT) / (4 * ZOOM_SOFT))
 	local z = s / c.s
 	local w, h = L.w * s, L.w * dim.h / dim.w * s
 	-- on the screen, around the camera's middle
