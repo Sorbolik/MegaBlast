@@ -316,7 +316,7 @@ local function quiet(w)
 	end
 	for _, rb in ipairs(w.robots) do
 		if not rb.dead and (not rb.grounded or rb.swing or rb.punch or rb.lunge or rb.recoil or rb.hooked or rb.hook_shot or rb.mallet
-			or rb.cannon) then
+			or rb.cannon or rb.whip) then
 			return false
 		end
 	end
@@ -519,6 +519,24 @@ local function lever(b, g, w)
 	return hw.flip == 0 and up or -up
 end
 
+-- The Catena del Patto (sim/game.lua rb.pact): a chain that copy w puts on a robot or takes off
+-- it is worth a share of what it would drain at the end of the chained one's turn (PACT_WORTH:
+-- it can still be broken): a loss for the chained one's team, a gain for the other. So the bot
+-- fires it, and chained it goes far enough to break it.
+local PACT_WORTH = 0.8
+local function pacts(b, g, w)
+	local me = g.robots[b.id]
+	local s = 0
+	for i, c in ipairs(w.robots) do
+		local had, has = g.robots[i].pact ~= nil, c.pact ~= nil
+		if had ~= has and not c.dead then
+			local v = C.CHAIN.drain * PACT_WORTH * (has and -1 or 1)
+			s = s + (c.team == me.team and v or -v)
+		end
+	end
+	return s
+end
+
 -- What copy w is worth against the real match g, for the bot's robot
 local function value(b, g, w)
 	if b.pesi.rete then
@@ -541,6 +559,7 @@ local function value(b, g, w)
 		end
 	end
 	-- the second value: the hits alone (points and life), without crates and hazard
+	s = s + pacts(b, g, w)
 	return s + casse(b, g, w) + peril(b, g, w, PERIL_ATTACK) + lever(b, g, w), s
 end
 
@@ -808,6 +827,8 @@ local function moves_from_spot(b, g, spot, weapon_list, moves)
 				end
 			elseif wpn == "eagle" then
 				if dist < C.EAGLE.range then add(wpn, straight, 1, "tutto") end
+			elseif wpn == "chain" then
+				if dist < C.CHAIN.range then add(wpn, straight, 1, "tutto") end
 			elseif wpn == "lunge" then
 				if dist < C.LUNGE.speed * C.LUNGE.ticks / 60 + C.LUNGE.reach then
 					add(wpn, straight, 1, "tutto")
@@ -1346,7 +1367,7 @@ end
 -- In the air above the void, on its own turn: the parachute (and towards
 -- the nearest ground). Returns the input, or nil if not needed.
 local function rescue(b, g, rb)
-	if rb.grounded or rb.vy > -30 or rb.lunge or rb.recoil or rb.hooked then return nil end
+	if rb.grounded or rb.vy > -30 or rb.lunge or rb.recoil or rb.hooked or rb.whip then return nil end
 	local t = g.terrain
 	if t:ground_below(rb.x, rb.y) then
 		if not rb.parachute then return nil end

@@ -600,7 +600,105 @@ function SIG.thunder(s, x, y, x1, y1)
 	after = 0
 end
 
--- just the dust of a blow on the ground
+-- how many particles a frame of dt makes at rate a second (the fraction by chance)
+local function per_frame(rate, dt)
+	local n = rate * (dt or 0)
+	local f = math.floor(n)
+	if rand() < n - f then f = f + 1 end
+	return f
+end
+
+local BLOOD = { rgb(255, 160, 168), rgb(224, 56, 74), rgb(120, 20, 32) }
+local IRON = { rgb(96, 84, 92), rgb(58, 50, 58) }
+
+-- the Affondo's wind-up (every frame, x, y the spear tip, b = dt): air sucked
+-- into the tip from all around, faster near it
+function SIG.lunge_charge(s, x, y, a, dt)
+	for _ = 1, per_frame(70, dt) do
+		local b, d = rand() * 2 * pi, 34 + rand() * 26
+		local q = emit(s.front, "spark", x + cos(b) * d, y + sin(b) * d, -cos(b) * 200, -sin(b) * 200, 0.35, 1.1, 1.1, STEEL)
+		q.peak, q.len = 0.1, 14 + rand() * 10
+		q.pull, q.px, q.py, q.pv, q.pr, q.swirl = true, x, y, 170, d, 0
+	end
+end
+
+-- the Affondo goes (a: the dash direction): a ring of air that tears open around
+-- the body, flattened along the dash, and lines left behind
+function SIG.lunge_go(s, x, y, a)
+	local ca, sa = cos(a), sin(a)
+	for k = 0, 15 do
+		local b = k / 16 * 2 * pi
+		-- radial, squeezed along the dash: an ellipse seen edge on
+		local u, w = cos(b) * 0.45, sin(b)
+		local vx, vy = (u * ca - w * sa) * 300, (u * sa + w * ca) * 300
+		local q = emit(s.back, "disc", x, y, vx, vy, 0.32, 1.8, 3.6 + rand(), WIND, 0, 6)
+		q.peak = 0.3
+	end
+	streaks(s, x - ca * 10, y - sa * 10, 7, a + pi, 640, 48, 4, 14)
+	flash(s, x, y, 10)
+end
+
+-- the dash (every frame, b = dt): speed lines left behind along the body
+function SIG.lunge_trail(s, x, y, a, dt)
+	local ca, sa = cos(a), sin(a)
+	for _ = 1, per_frame(110, dt) do
+		local j = (rand() * 2 - 1) * 24
+		local q = emit(s.front, "spark", x - ca * 12 - sa * j, y - sa * 12 + ca * j, -ca * (300 + rand() * 220),
+			-sa * (300 + rand() * 220), 0.16 + rand() * 0.08, 1.1, 1.1, rand() < 0.5 and STEEL or WIND)
+		q.peak, q.len = 0.05, 30 + rand() * 24
+	end
+end
+
+-- the dash ends: a puff of dust (on the ground it runs to both sides)
+function SIG.lunge_end(s, x, y)
+	dust(s, x, y, 8, 160, 5)
+end
+
+-- flung by the Voragine (every frame, a: where it flies, b = dt): violet dust
+-- and lines of the void left behind
+function SIG.whip_trail(s, x, y, a, dt)
+	local ca, sa = cos(a), sin(a)
+	for _ = 1, per_frame(55, dt) do
+		local j = (rand() * 2 - 1) * 16
+		local q = emit(s.back, "disc", x - sa * j, y + ca * j, -ca * 60, -sa * 60, 0.35, 2, 3.5 + rand(), VOID_PULL, 0, 4)
+		q.peak = 0.3
+	end
+	for _ = 1, per_frame(40, dt) do
+		local j = (rand() * 2 - 1) * 20
+		local q = emit(s.front, "spark", x - sa * j, y + ca * j, -ca * 420, -sa * 420, 0.18, 1.1, 1.1, VOID_SPARK)
+		q.peak, q.len = 0.05, 36
+	end
+end
+
+-- the Voragine lets go: a little burst of the void toward where it flies on
+function SIG.whip_end(s, x, y, a)
+	sparks(s, x, y, 7, 300, VOID_SPARK, 1.4, a, 0.5, nil, 0)
+end
+
+-- the Catena del Patto bites: drops of blood and a flash
+function SIG.chain_hit(s, x, y)
+	flash(s, x, y, 12)
+	drops(s, x, y, 7, 260, BLOOD, 2.2, 1.4)
+end
+
+-- the chain breaks: links fly off, iron sparks
+function SIG.chain_snap(s, x, y)
+	stones(s, x, y, 6, 320, IRON, 2.6)
+	sparks(s, x, y, 6, 260, STEEL, 1.3)
+end
+
+-- the chain drains: drops of blood leave the chained one (x, y) and run to the
+-- shooter (a, b), one after the other, turning a little
+function SIG.chain_drain(s, x, y, a, b)
+	drops(s, x, y, 6, 200, BLOOD, 2.4, 1.2)
+	for k = 1, 24 do
+		local q = emit(s.front, "disc", x + (rand() - 0.5) * 16, y + (rand() - 0.5) * 16, 0, 0, 2.2, 2.2 + rand() * 0.8,
+			2.6 + rand(), BLOOD)
+		q.peak, q.delay = 0.1, k * 0.04
+		q.pull, q.px, q.py, q.pv, q.pr, q.swirl = true, a, b, 230, 60, 0.2
+	end
+end
+
 -- the teleport, where you leave from: violet drops sucked into a point, then nothing
 function SIG.tele_out(s, x, y)
 	for k = 1, 12 do
@@ -676,6 +774,7 @@ function SIG.respawn(s, x, y)
 	dust(s, x, y - 20, 5, 140, 5)
 end
 
+-- just the dust of a blow on the ground
 function SIG.dust(s, x, y)
 	dust(s, x, y, 8, 180, 6)
 end

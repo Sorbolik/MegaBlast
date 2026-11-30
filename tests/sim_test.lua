@@ -907,8 +907,10 @@ do
 		d:step({ fire = { angle = math.rad(deg), power = 1, weapon = "eagle" } })
 		run(d, config.EAGLE.recoil_ticks)
 		local dist = math.sqrt((from_pt.x - x0) ^ 2 + (from_pt.y - y0) ^ 2)
-		check(math.abs(dist - push) <= 2 and not from_pt.recoil and from_pt.vx == 0 and from_pt.vy == 0,
-			"recoil of " .. math.floor(push) .. " px shooting at " .. deg .. " degrees (" .. math.floor(dist) .. ")")
+		local r = config.EAGLE.recoil
+		check(math.abs(dist - push) <= 2 and not from_pt.recoil
+			and math.abs(from_pt.vx + math.cos(math.rad(deg)) * r) < 1 and math.abs(from_pt.vy + math.sin(math.rad(deg)) * r) < 1,
+			"recoil of " .. math.floor(push) .. " px shooting at " .. deg .. " degrees (" .. math.floor(dist) .. "), then the flight keeps its speed")
 	end
 
 	-- from the ground, shooting horizontally, you slide on the terrain the same distance
@@ -1214,7 +1216,7 @@ do
 	local x1 = la.x
 	l:step({ fire = { angle = 0, power = 1, weapon = "lunge" } })
 	check(la.lunge == config.LUNGE.ticks and la.lunge_vx > 0, "the Affondo starts")
-	run(l, config.LUNGE.ticks)
+	run(l, config.LUNGE.back_ticks + config.LUNGE.ticks)
 	check(la.lunge == nil and la.x > lb.x + 10, "and goes past the robot in front")
 	check(hp - lb.hp == config.LUNGE.damage and next(lb.status) == nil, "hitting it once, without effects")
 	check(la.vx > 0 and la.vx < config.LUNGE.speed, "at the end some momentum remains")
@@ -1224,7 +1226,7 @@ do
 	local wa = w.robots[1]
 	local y1 = wa.y
 	w:step({ fire = { angle = math.rad(-90), power = 1, weapon = "lunge" } })
-	run(w, 2)
+	run(w, config.LUNGE.back_ticks + 8)
 	check(wa.lunge == nil and wa.y >= y1 - 2, "terrain stops the Affondo")
 	-- small steps and bumps don't stop it: it climbs them and goes on
 	local v = game.new(42, "pavimento", { secondary = "lunge" })
@@ -1236,8 +1238,8 @@ do
 	place(va, 440, 220)
 	vb.x = -1000
 	v:step({ fire = { angle = 0, power = 1, weapon = "lunge" } })
-	run(v, config.LUNGE.ticks)
-	check(va.x > 440 + 0.9 * config.LUNGE.speed * config.LUNGE.ticks / 60, "it climbs the bump and does the whole dash")
+	run(v, config.LUNGE.back_ticks + config.LUNGE.ticks)
+	check(va.x > 440 - config.LUNGE.back + 0.9 * config.LUNGE.speed * config.LUNGE.ticks / 60, "it climbs the bump and does the whole dash")
 	-- a high wall stops it
 	local wl = game.new(42, "pavimento", { secondary = "lunge" })
 	run(wl, 60)
@@ -1248,7 +1250,7 @@ do
 	wl.terrain:rect(500, 220, 10, 100, 1)
 	place(wla, 440, 220)
 	wl:step({ fire = { angle = 0, power = 1, weapon = "lunge" } })
-	run(wl, config.LUNGE.ticks)
+	run(wl, config.LUNGE.back_ticks + config.LUNGE.ticks)
 	check(wla.x < 500 and wla.x > 480, "against a high wall it stops")
 	-- the spear also hits whoever is just past the end of the dash
 	local q = game.new(42, "pavimento", { secondary = "lunge" })
@@ -1257,12 +1259,29 @@ do
 	q.terrain:rect(300, 200, 680, 300, 0)
 	q.terrain:rect(300, 200, 680, 20, 1)
 	place(qa, 400, 220)
-	local fin = 400 + config.LUNGE.speed * config.LUNGE.ticks / 60
+	local fin = 400 - config.LUNGE.back + config.LUNGE.speed * config.LUNGE.ticks / 60
 	place(qb, fin + 2 * game.ROBOT_HALF_W + 12, 220)
 	hp = qb.hp
 	q:step({ fire = { angle = 0, power = 1, weapon = "lunge" } })
-	run(q, config.LUNGE.ticks)
+	run(q, config.LUNGE.back_ticks + config.LUNGE.ticks)
 	check(hp - qb.hp == config.LUNGE.damage, "the spear catches whoever is just past the end of the dash")
+	-- the wind-up: it pulls back still in the air, through whoever is behind,
+	-- and the dash then hits them too
+	local k = game.new(42, "pavimento", { secondary = "lunge" })
+	run(k, 60)
+	local ka, kb = k.robots[1], k.robots[2]
+	sy = sky_spot(k, 640, 120)
+	place(ka, 640, sy)
+	place(kb, 640 - 2 * game.ROBOT_HALF_W - 6, sy)
+	hp = kb.hp
+	local ky = ka.y
+	k:step({ fire = { angle = 0, power = 1, weapon = "lunge" } })
+	run(k, config.LUNGE.back_ticks - 2)
+	check(ka.lunge_wind and math.abs(ka.x - (640 - config.LUNGE.back)) < 3 and math.abs(ka.y - ky) < 0.5,
+		"the wind-up pulls back through the robot behind, without falling (" .. math.floor(ka.x) .. ")")
+	check(kb.hp == hp, "the wind-up hits nobody")
+	run(k, 1 + config.LUNGE.ticks)
+	check(hp - kb.hp == config.LUNGE.damage and ka.x > 640, "then the dash hits whoever was behind")
 	-- Affondo and Lama are both secondaries: one per turn
 	check(not w:can_use("sword") and w:can_use("missile"), "after the Affondo no Lama in the same turn")
 end
@@ -1369,6 +1388,8 @@ do
 		"the secondaries fan")
 	local e = draft.new(9, config.MODES["2v2"])
 	local s1, s2 = e.offer2[1], e.offer2[2]
+	-- (not the Cannonata: in its windup nothing else can be used, the Lama check below would fail)
+	if s2 == "cannon" then s2 = e.offer2[3] end
 	check(not draft.done(e, 1) and draft.pick(e, 1, s1) and not draft.done(e, 1), "the secondary alone isn't enough")
 	check(not draft.confirm(e, 1) and not e.ready[1], "PRONTO doesn't count while a weapon is missing")
 	check(draft.pick(e, 1, e.offer[1]) and draft.done(e, 1), "primary and secondary: done")

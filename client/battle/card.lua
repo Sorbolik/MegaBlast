@@ -48,6 +48,7 @@ M.DATI = {
 	vortex = { tipo = "secondaria", bars = { 2, 4, 4 } },
 	cannon = { tipo = "secondaria", bars = { 3, 5, 5 } },
 	petard = { tipo = "secondaria", bars = { 1, 3, 5 } },
+	chain = { tipo = "secondaria", bars = { 2, 3, 1 } },
 	hook = { tipo = "movimento" },
 	parachute = { tipo = "oggetto", in_air = true },
 	trap = { tipo = "oggetto" },
