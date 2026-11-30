@@ -33,7 +33,7 @@ return {
 		guscio_giu = { img = "guscio_giu", tint = nil, x = 0.00, y = 0.00, w = 24.00, h = 24.78 },
 	},
 	shots = {
-		razzo = { img = "razzo", tint = "razzo_tinta", x = 0.00, y = 0.00, w = 14.70, h = 18.00 },
+		razzo = { img = "razzo", tint = "razzo_tinta", x = 0.00, y = 0.00, w = 27.20, h = 14.99 },
 		palla = { img = "palla", tint = "palla_tinta", x = 0.00, y = 0.00, w = 12.80, h = 13.16 },
 		uovo = { img = "uovo", tint = "uovo_tinta", x = 0.00, y = 0.00, w = 17.60, h = 24.89 },
 		scheggia = { img = "scheggia", tint = "scheggia_tinta", x = 0.40, y = 0.00, w = 15.20, h = 5.23 },

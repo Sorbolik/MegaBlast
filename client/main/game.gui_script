@@ -132,6 +132,9 @@ local function bar_group(w)
 end
 -- the teleport orb in flight rolls as if this round (world units): about a turn every 75
 local ORB_ROLL_R = 12
+-- how far behind the Lanciarune gem's center its trail starts (world units: about the
+-- back of the iron claw, weapons.lua shots.razzo is 27 long)
+local RAZZO_TAIL = 11
 -- icons of the bar and of the draft (weapons atlas, tools/grafica/armi.py)
 local WEAPON_ICON = {}
 for _, w in ipairs({ "missile", "sniper", "grenade", "shards", "punch", "sword", "eagle", "mallet", "lunge", "bellows", "hook",
@@ -4410,11 +4413,17 @@ function RM.draw_shot(self, v, prev, cur, kind, fuse, owner, k, dt)
 			gui.set_scale(v.projectile, VK)
 			v.sniper_shape = false
 		end
-		impact.trail(self.fx, dt, x, y, 40)
+		-- the Lanciarune gem is long: the trail leaves from its back, not over it
+		local tx, ty = x, y
+		if not sniper and not newer then
+			local a = math.rad(SNIPER_EULER.z)
+			tx, ty = x - math.cos(a) * RAZZO_TAIL, y - math.sin(a) * RAZZO_TAIL
+		end
+		impact.trail(self.fx, dt, tx, ty, 40)
 		local n = #v.trail
 		v.trail_i = v.trail_i % n + 1
 		local tp = v.trail_pos[v.trail_i]
-		tp.x, tp.y = x, y
+		tp.x, tp.y = tx, ty
 		v.trail_n = math.min(n, v.trail_n + 1)
 		for j = 1, n do
 			local node = v.trail[j]

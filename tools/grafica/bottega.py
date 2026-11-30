@@ -24,7 +24,8 @@ MAGENTA = np.array([252.0, 4.0, 249.0])
 # solo la prima (la seconda Codex non l'ha potuta fare), lame 2 (il pugno col bracciale
 # d'ottone), corte 1, attrezzi 2 (la catena più piatta), colpi 2 (tutti con la fascia
 # della squadra), icone tutte della prima (il cecchino col cannocchiale, la tagliola più
-# netta). Dell'icona del Lanciarune di WB-107 c'era il pomello d'osso: si prende la nuova.
+# netta). Il razzo del Lanciarune è la gemma di brace di WB-111 (Sergio, 30 nov), dal
+# secondo foglio (quella con l'artiglio di ferro). Dell'icona del Lanciarune di WB-107 c'era il pomello d'osso: si prende la nuova.
 FOGLI = {
     "WB-107/bottega_in_mano_1": ["missile", "mallet", "grenade", "vortex"],
     "WB-107/bottega_icone_1": [None, "mallet_icona", "grenade_icona", "vortex_icona"],
@@ -32,13 +33,14 @@ FOGLI = {
     "WB-110/bottega_lame_2": ["sword", "lunge", "boomerang", "punch"],
     "WB-110/bottega_corte_1": ["tar", "petard", "bellows", "cannon"],
     "WB-110/bottega_attrezzi_2": ["hook", "uncino", "teleport", "janus", "chain"],
-    "WB-110/bottega_colpi_2": ["razzo", "palla", "scheggia", "palla_cannonata", "guscio_su", "guscio_giu"],
+    "WB-110/bottega_colpi_2": [None, "palla", "scheggia", "palla_cannonata", "guscio_su", "guscio_giu"],
     "WB-110/bottega_icone_1_1": ["sniper_icona", "shards_icona", "punch_icona", "boomerang_icona",
                                  "tar_icona", "drill_icona", "sword_icona", "eagle_icona"],
     "WB-110/bottega_icone_2_1": ["lunge_icona", "bellows_icona", "cannon_icona", "petard_icona",
                                  "hook_icona", "teleport_icona", "janus_icona", "chain_icona"],
     "WB-110/bottega_icone_3_1": ["missile_icona", "trap_icona", "shield_icona",
                                  "trampoline_icona", "parachute_icona", "scambio_icona"],
+    "WB-111/colpo_lanciarune_2": ["razzo", None, None, None],
 }
 
 # dove due pezzi quasi si toccano (fra loro c'è solo una colonna di magenta): (y da dove

@@ -67,4 +67,18 @@ Drawing style, very strict (same hand as images 1 and 2):
 
 ## Consegna di Codex
 
+- `art/WB-111/colpo_lanciarune_1.png` e relativo `.txt` — due tentativi, selezionato il secondo.
+- `art/WB-111/colpo_lanciarune_2.png` e relativo `.txt` — un tentativo.
+
+Due fogli da 1536×1024, prompt originale con R1, R2, R3 in ordine. Ridimensionati in proporzione e centrati su tela magenta. Ogni foglio contiene quattro proposte separate e rivolte a destra, ciascuna con una fascia verde. Non si vedono scie, riquadri o scritte. Gli ingombri sono circa 312–439 px di lunghezza e 129–162 px di altezza. Il magenta campionato differisce da #FF00FF. Ritaglio, ricolorazione e resa in volo restano da verificare.
+
 ## Resoconto di Claude
+
+Scelta di Sergio (30 nov): la Gemma di Brace. Si prende quella del secondo foglio
+(`colpo_lanciarune_2`, l'artiglio di ferro a C come nella sua scelta), tagliata da
+`tools/grafica/bottega.py` come `razzo` al posto di quello di WB-110 e messa alla misura
+del gioco da `tools/grafica/armi.py` (27 x 15 unità in volo, punta in avanti). La fascia
+verde prende il colore della squadra. La scia ora parte dal retro della gemma e non le
+passa più sopra. Le altre tre proposte restano nei fogli e non si usano. Scenario
+`tools/simula/scenari/razzo_volo.txt`: la gemma si legge bene mentre sale, in cima e
+mentre scende.
