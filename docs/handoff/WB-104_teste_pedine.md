@@ -94,6 +94,11 @@ Approvata da Sergio il 30 nov 2026.
 
 ## Consegna di Codex
 
+- `art/WB-104/testa_apprendista_1.png` e `testa_apprendista_2.png`, con i rispettivi `.txt`.
+- `art/WB-104/testa_fabbro_1.png` e `testa_fabbro_2.png`, con i rispettivi `.txt`.
+
+Un tentativo per immagine con ImageGen, prompt originali e riferimenti nell'ordine indicato. I quattro PNG sono stati ridimensionati in proporzione da 1254×1254 a 1024×1024. Le teste sono intere, con contorno spesso, senza collo, corpo, base o scritte. L'Apprendista conserva corna piccole e fiammella, il Fabbro corna grandi e baffi. Le teste sono riconoscibili in anteprime da 58/66 px e a metà. Le campiture presentano lievi variazioni tonali. Il verde generato differisce da #00FF00. Lo scontorno e la resa sulla moneta del gioco restano da verificare.
+
 ## Resoconto di Claude
 
 Quando arrivano: `tools/grafica/tabellone.py` prende le teste da `art/WB-104/` al posto del ritaglio delle pedine
