@@ -1,5 +1,5 @@
 # Il Limbo sulla mappa dei gironi (WB-102 di Codex, Sergio 28-29 nov): taglia dal verde la faccia
-# del girone vista dall'alto, la parete, le teste del Fabbro e dell'apprendista (dalle pedine di WB-101/102),
+# del girone vista dall'alto, la parete, le teste del Fabbro e dell'apprendista (WB-104),
 # disegna i segnaposto del gioco (pallini dei livelli, puntini delle strade, luce del bordo) e scrive
 #   client/assets/tabellone/<nome>.png   i pezzi (mai ingranditi)
 #   client/menu/tabellone.atlas          l'atlante (fuori da /ui: con le mipmap, si vede netto anche piccolo)
@@ -41,19 +41,12 @@ WALL, FRONT, TESSERA, MARGINE, PENDENZA = 110, 55, 20, 0, 0.025
 BORDO_PARETE = 4
 SCHIACCIATE = (("", 1.0, True), ("mezzo_", 0.65, False), ("lato_", 0.3, True))
 FACCIA_W = 1300
-# pedine: le teste dell'apprendista e del Fabbro (Sergio 30 nov: solo le teste, contorno grande),
-# per ora ritagliate dalle pedine di Codex (WB-101, WB-102) finché Codex non le disegna:
-# nome -> (foglio, riquadro della testa, il poligono che la tiene nel riquadro, larghezza sullo
-# schermo quando il girone è davanti)
+# pedine: le teste dell'apprendista e del Fabbro di Codex (WB-104, Sergio 30 nov: solo le teste,
+# contorno grande): nome -> (foglio, larghezza sullo schermo quando il girone è davanti)
 PEDINE = {
-    "pedina_apprendista": (os.path.join(ART, "WB-101", "pedina_apprendista_1.png"), (280, 40, 740, 440),
-                           [(0, 0), (460, 0), (460, 330), (330, 382), (230, 390), (120, 382), (0, 330)], 58),
-    "pedina_fabbro": (os.path.join(ART, "WB-102", "pedina_fabbro_1.png"), (300, 20, 800, 460),
-                      [(60, 0), (470, 0), (470, 135), (375, 140), (370, 250), (320, 292), (255, 302),
-                       (175, 290), (125, 245), (60, 140)], 66),
+    "pedina_apprendista": (os.path.join(ART, "WB-104", "testa_apprendista_1.png"), 58),
+    "pedina_fabbro": (os.path.join(ART, "WB-104", "testa_fabbro_1.png"), 66),
 }
-# il contorno d'inchiostro intorno alla testa, in pixel del foglio
-ANELLO = 20
 INK = (10, 8, 11, 255)
 FONT = os.path.join(RADICE, "client", "assets", "font", "LilitaOne-Regular.ttf")
 CORONA = os.path.join(RADICE, "client", "assets", "fucina", "corona.png")
@@ -130,32 +123,6 @@ def tagli(w, rx):
     return xs
 
 
-def testa(foglio, riquadro, poligono):
-    """La testa ritagliata dal foglio di Codex (verde tolto, solo il pezzo più grande dentro il
-    poligono) con intorno il contorno d'inchiostro largo ANELLO, tondo."""
-    from scipy import ndimage as nd
-    im = Image.open(foglio).convert("RGBA").crop(riquadro)
-    a = np.asarray(im).astype(int)
-    verde = (a[..., 1] > 140) & (a[..., 0] < 140) & (a[..., 2] < 140) & (a[..., 1] - a[..., 0] > 60)
-    m = Image.new("L", im.size, 0)
-    ImageDraw.Draw(m).polygon(poligono, fill=255)
-    pieno = (~verde) & (np.asarray(m) > 0)
-    lab, n = nd.label(pieno)
-    pieno = lab == (1 + int(np.argmax(nd.sum(pieno, lab, range(1, n + 1)))))
-    pieno = nd.binary_fill_holes(pieno)
-    pad = ANELLO + 6
-    pieno = np.pad(pieno, pad)
-    anello = np.clip(ANELLO + 1 - nd.distance_transform_edt(~pieno), 0, 1)
-    rgb = np.pad(np.asarray(im), ((pad, pad), (pad, pad), (0, 0))).copy()
-    rgb[..., 3] = np.where(pieno, 255, 0)
-    fondo = np.zeros_like(rgb)
-    fondo[..., :3] = INK[:3]
-    fondo[..., 3] = (anello * 255).astype(np.uint8)
-    out = Image.fromarray(fondo)
-    out.alpha_composite(Image.fromarray(rgb))
-    return out.crop(out.getbbox())
-
-
 def disco(d, colore, bordo=INK, spessore=None):
     s = 4 * d
     im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
@@ -221,8 +188,8 @@ def main():
         if intera:
             salva("limbo_parete_%sintera" % prefisso, curva, misure)
         pareti.append((prefisso, sq, curva, intera))
-    for nome, (foglio, riquadro, poligono, largo) in PEDINE.items():
-        salva(nome, testa(foglio, riquadro, poligono), misure, largo)
+    for nome, (foglio, largo) in PEDINE.items():
+        salva(nome, stretto(ritaglia(foglio)), misure, largo)
     # i puntini delle strade (Claude: bozze finché non ci sono i disegni di Codex)
     corona = Image.open(CORONA).convert("RGBA")
     for n in range(1, LIVELLI + 1):

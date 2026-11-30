@@ -10,8 +10,9 @@
 -- dotted line along the roads Codex drew, the levels as numbered dots with their
 -- names (Caronte, the keeper, in gold), the shop (bonus) and the two shortcuts,
 -- and the two pawns, the heads of the apprentice and of the Smith of the story.
--- Touching an open level the pawns fly straight there in one hop, the Smith just
--- after; touching the level where they stand plays it.
+-- Touching an open level the pawns hop straight from level to level along the road
+-- (an open shortcut taken), the Smith just after; touching the level where they
+-- stand plays it.
 --
 --   local board = require "menu.limbo_board"
 --   local L = board.new(c, parent, cap, accent)   -- the slice under parent (its centre at the parent's origin)
@@ -605,9 +606,31 @@ function M.touch(c, key)
 		c.scelta.tavola = key
 		c.rebuild(c)
 	end
-	local to = PLACES[i].at
-	dash(L.me, to[1] + ME_OFF[1], to[2] + ME_OFF[2], 0, arrived)
-	dash(L.smith, to[1] + SMITH_OFF[1], to[2] + SMITH_OFF[2], DASH.follow, arrived)
+	-- (the levels on the way, in the order of the road, Sergio 30 Nov: from 3 to 1 they pass
+	-- on 2; an open shortcut on the way is taken)
+	local stops, k = {}, from
+	while k ~= i do
+		local n = k + (i > from and 1 or -1)
+		for _, q in ipairs(SHORTS) do
+			if short_open(c, L.cap, q) then
+				if i > from and q.a == k and q.b <= i then n = q.b end
+				if i < from and q.b == k and q.a >= i then n = q.a end
+			end
+		end
+		stops[#stops + 1] = PLACES[n].at
+		k = n
+	end
+	local function hops(p, off, delay)
+		local j = 0
+		local function next_stop()
+			j = j + 1
+			if j > #stops then return arrived() end
+			dash(p, stops[j][1] + off[1], stops[j][2] + off[2], j == 1 and delay or 0, next_stop)
+		end
+		next_stop()
+	end
+	hops(L.me, ME_OFF, 0)
+	hops(L.smith, SMITH_OFF, DASH.follow)
 	return nil
 end
 

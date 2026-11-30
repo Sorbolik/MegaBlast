@@ -5,7 +5,8 @@
 # la Lussuria viene davanti e si inclina; lasciato, si ferma sul girone più vicino. La parete
 # si vede alta di lato e bassa davanti (solo la parte alta, come nella pagina dello scorrimento).
 # Le pedine sono le teste dell'apprendista e del Fabbro (Sergio 30 nov); toccando un luogo
-# aperto ci volano dritte con un salto solo, il Fabbro subito dopo;
+# aperto ci saltano dritte di livello in livello lungo la strada (dal 3 all'1 passano dal 2),
+# il Fabbro subito dopo;
 # toccando un luogo chiuso l'apprendista fa no e la moneta grigia trema. Sotto le monete
 # aperte, le stelle del livello (spente finché non le fai).
 # (tocca e trascina: Y dal basso dello schermo)
@@ -26,10 +27,10 @@ foto 03_lussuria
 trascina 640 420 640 120 0.5        # di nuovo su: torna il Limbo
 aspetta 1.2
 foto 04_di_nuovo_limbo
-tocca 344 281                       # 1 · LA PORTA: le pedine ci volano dritte con un salto
-aspetta 0.08
+tocca 344 281                       # 1 · LA PORTA: dal 3 saltano sul 2 e poi sull'1
+aspetta 0.3
 foto 05_salto
-aspetta 0.6
+aspetta 1
 foto 06_alla_porta
 tocca 400 453                       # 3 · SETTE MURI, chiuso: no
 aspetta 0.15
