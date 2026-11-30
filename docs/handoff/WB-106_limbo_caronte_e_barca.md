@@ -78,4 +78,11 @@ ritaglio a tre pose e non un personaggio a pezzi sullo stampino (non deve cammin
 
 ## Consegna di Codex
 
+- `art/WB-106/caronte_pose_1.png` e `caronte_pose_2.png`, con i rispettivi `.txt`.
+- `art/WB-106/barca_e_remo_1.png` e `barca_e_remo_2.png`, con i rispettivi `.txt`.
+
+Quattro PNG da 1536×1024 con i prompt originali e R1, R2, R3 in ordine. Tre tentativi per ciascun foglio, selezionato il primo. Ho ridotto i soli margini verdi laterali e ridimensionato in proporzione.
+
+Controllati separazione, assenza di scritte, tre pose rivolte a sinistra a mani vuote, barca intera con prua a ricciolo e remo con pala a sinistra. Le pose misurano circa 454–743 px di altezza, sopra i 240 px previsti in gioco ma sotto gli 800 px del prompt. Le barche misurano circa 1282–1333 px e i remi circa 1503 px, sopra i rispettivi minimi del prompt. Il verde si discosta da #00FF00. L'allineamento del remo alle mani e la resa in battaglia restano da verificare.
+
 ## Resoconto di Claude
