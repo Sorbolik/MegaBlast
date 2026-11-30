@@ -240,9 +240,6 @@ local PODIUM_WAIT = 1.5
 -- standing still for that long: the match and its ticks are the same.
 local FEEL = { idle = { 0.04, 0.07, 0.11 }, idle_ko = 0.16, shake_base = 3, shake_max = 28, punch = { 0, 0.015, 0.035 } }
 -- explosion debris: few and big, they fly and fade
-local DEBRIS, DEBRIS_PER_SHOT, DEBRIS_LIFE = 15, 5, 0.9
-local STONE = vmath.vector4(0.16, 0.13, 0.15, 1)
-local DARK_EMBER = vmath.vector4(0.85, 0.3, 0.08, 1)
 -- The buttons stuck to the edges are written for 16:9: arrange() moves them
 -- onto the real screen edges.
 -- zoom button, at the top right
@@ -833,31 +830,15 @@ end
 
 local EULER = vmath.vector3(0, 0, 0)
 
--- Explosion: particles (battle/impact.lua) and, on top, rock and ember debris.
--- The nodes are few and reused in rotation, so none are created during the match.
 local BRACE = vmath.vector4(1, 0.478, 0.102, 1)
-local function hide_node(_, node) gui.set_enabled(node, false) end
 
-local function explosion(self, x, y, r)
-	impact.explosion(self.fx, x, y, r)
+-- Explosion: particles (battle/impact.lua), the light's flash, the sound, the jolt.
+local function explosion(self, x, y, r, fire)
+	impact.explosion(self.fx, x, y, r, fire)
 	if self.lights then self.lights:flash(x, y, r) end
 	audio.play("esplosione", { gain = 0.7 + 0.3 * math.min(1, r / 40), speed = 1.3 - math.min(0.45, r / 90) })
 	phone.blast(r)
 
-	-- debris: pieces of rock and ember thrown upward
-	for j = 1, DEBRIS_PER_SHOT do
-		self.debris_i = self.debris_i % #self.debris + 1
-		local d = self.debris[self.debris_i]
-		local a = math.pi / 2 + (math.random() * 2 - 1) * 1.1
-		local v = r * (5 + math.random() * 5)
-		d.x, d.y, d.vx, d.vy = x, y, math.cos(a) * v, math.sin(a) * v
-		d.a, d.va, d.t = math.random() * 360, (math.random() * 2 - 1) * 720, 0
-		local side_of = r * (0.16 + math.random() * 0.14)
-		gui.set_size(d.node, vmath.vector3(side_of, side_of, 0))
-		local c = j % 2 == 0 and DARK_EMBER or STONE
-		d.col.x, d.col.y, d.col.z = c.x, c.y, c.z
-		gui.set_enabled(d.node, true)
-	end
 	-- the screen jolts even if nobody is hit; we remember where a hit comes from
 	-- to push whoever is hit
 	camera.shake(self.cam, math.random() - 0.5, -1, 3 + r * 0.2)
@@ -878,23 +859,6 @@ local function light_up(self, dt)
 	self.lights:update(dt, f, game.MAX_PLAYERS)
 end
 
-local function move_debris(self, dt)
-	for _, d in ipairs(self.debris) do
-		if d.t < DEBRIS_LIFE then
-			d.t = d.t + dt
-			d.vy = d.vy - game.GRAVITY * dt
-			d.x, d.y, d.a = d.x + d.vx * dt, d.y + d.vy * dt, d.a + d.va * dt
-			d.col.w = math.min(1, (DEBRIS_LIFE - d.t) / 0.3)
-			POS.x, POS.y = d.x, d.y
-			gui.set_position(d.node, POS)
-			EULER.z = d.a
-			gui.set_euler(d.node, EULER)
-			gui.set_color(d.node, d.col)
-			if d.t >= DEBRIS_LIFE then gui.set_enabled(d.node, false) end
-		end
-	end
-end
-
 -- Where the hit that took robot i's health comes from: the explosion or the
 -- punch of a moment ago, otherwise whoever's turn it is (the sword)
 local function shot_from(self, i)
@@ -902,18 +866,6 @@ local function shot_from(self, i)
 	local v = self.view[self.g.current]
 	if self.g.current == i then return v.x - 1, v.y end
 	return v.x, v.y + game.DISEGNO_H / 2
-end
-
--- Titan's Fist shockwave: a ring of embers spreading out
-local function shock(self, x, y)
-	local n = self.shock
-	gui.set_enabled(n, true)
-	gui.cancel_animations(n)
-	gui.set_position(n, vmath.vector3(x, y, 0))
-	gui.set_size(n, vmath.vector3(20 * K, 20 * K, 0))
-	gui.set_color(n, BRACE)
-	gui.animate(n, "size", vmath.vector3(90 * K, 90 * K, 0), gui.EASING_OUTQUAD, 0.35)
-	gui.animate(n, "color.w", 0, gui.EASING_INQUAD, 0.35, 0, hide_node)
 end
 
 local function who_name(self, robot)
@@ -936,26 +888,19 @@ end
 
 -- Grapple and Bellows as drawn, in a single table: the file is close to the
 -- 200 locals Lua allows
-local RM = { MAX_FLY = 3, fune = require "battle.rope", cannon = require "battle.cannon", hazards = require "battle.hazards", focus = require "battle.turn_focus", layout = require "battle.hud_layout", GUSTS = 5,
+local RM = { MAX_FLY = 3, fune = require "battle.rope", cannon = require "battle.cannon", hazards = require "battle.hazards", focus = require "battle.turn_focus", layout = require "battle.hud_layout",
 	-- the images of the new shots in flight (battle/weapons.lua, shots), by projectile kind
 	NEW_SHOTS = { boomerang = "falce", tar = "fiasco", drill = "punta", petard = "petardo_volo", janus = "giano", vortex = "voragine_volo" } }
--- The weapons' signatures (WB-066): one drawing on the impact, tinted
--- (battle/impact.lua, impact.sign). The explosion's comes from the last shot fired.
-RM.SIGN = {
-	brace = { 1, 0.48, 0.1 }, white = { 1, 0.97, 0.92 }, steel = { 0.72, 0.84, 0.95 },
-	shell = { 0.3, 0.25, 0.3 }, clay = { 0.78, 0.41, 0.23 }, pitch = { 0.36, 0.28, 0.4 },
-	paper = { 0.95, 0.79, 0.3 }, void = { 0.55, 0.4, 0.9 },
-}
+-- The weapons' own particles on a blast (battle/impact.lua, impact.signature), by the last shot fired
+RM.BLAST_SIGNATURE = { fire = "rune", grenade = "egg", vortex = "vortex", shards = "shard" }
 -- A seal of the Limbo's seven walls broken (sim/missions.lua bersagli): a burst of embers and
--- sparks, the rune that blows up, stars falling, a thump, a note higher at each one, the count
+-- sparks, the rune's star of sparks, a thump, a note higher at each one, the count
 function RM.seal(self, e)
 	local n = e.n or 1
 	impact.explosion(self.fx, e.x, e.y, 45)
 	impact.sparks(self.fx, e.x, e.y, -1, 1, 3)
 	impact.sparks(self.fx, e.x, e.y, 1, 1, 3)
-	impact.sign(self.fx, "fx_runa", e.x, e.y, 190, RM.SIGN.brace, "pop")
-	-- (the signatures are a pool of six, the shot's own explosion has one: three stars, or the rune goes)
-	for _ = 1, 3 do impact.sign(self.fx, "fx_stella", e.x, e.y, 26, RM.SIGN.paper, "fall") end
+	impact.signature(self.fx, "seal", e.x, e.y)
 	camera.shake(self.cam, 0, 1, 12)
 	audio.play("sigillo", { speed = 0.75 + 0.12 * n })
 	phone.tap()
@@ -991,13 +936,7 @@ function RM.blast_signature(self, e)
 	-- only a shot fired a moment ago (a missile lost in the water leaves no blast)
 	local w = self.last_shot_t and self.clock - self.last_shot_t < 8 and self.last_shot
 	self.last_shot = nil
-	if w == "fire" then
-		impact.sign(self.fx, "fx_runa", e.x, e.y, e.r * 1.6, RM.SIGN.brace, "pop")
-	elseif w == "grenade" then
-		for _ = 1, 3 do impact.sign(self.fx, "fx_guscio", e.x, e.y, e.r * 0.4, RM.SIGN.shell, "fall") end
-	elseif w == "vortex" then
-		impact.sign(self.fx, "fx_risucchio", e.x, e.y, e.r * 2, RM.SIGN.void, "shrink")
-	end
+	return RM.BLAST_SIGNATURE[w]
 end
 
 -- The character sheet (Sergio, 31 Oct) in a single table: tags, lineup,
@@ -1311,27 +1250,6 @@ function RM.rope_hand(self, who)
 	return v.x + self.g.robots[who].facing * game.MUZZLE * 0.5, v.y + game.SWORD_PIVOT_Y
 end
 
--- The Bellows' gust: RM.GUSTS lines of air fanning out from the nozzle,
--- stretching and fading, as long as its reach (config.BELLOWS)
-function RM.gust(self, x, y, angle)
-	local b = gconfig.BELLOWS
-	for i = 1, RM.GUSTS do
-		local n = self.gusts[i]
-		local a = angle + b.cone * 0.8 * ((i - 1) / (RM.GUSTS - 1) * 2 - 1)
-		local l = b.range * (i % 2 == 1 and 0.85 or 0.65)
-		gui.set_enabled(n, true)
-		gui.cancel_animations(n)
-		gui.set_euler(n, vmath.vector3(0, 0, math.deg(a)))
-		gui.set_position(n, vmath.vector3(x + math.cos(a) * 6, y + math.sin(a) * 6, 0))
-		gui.set_size(n, vmath.vector3(10, 3 * K, 0))
-		gui.set_color(n, vmath.vector4(1, 1, 1, 0.85))
-		local d = 0.22 + i % 2 * 0.06
-		gui.animate(n, "position", vmath.vector3(x + math.cos(a) * l * 0.6, y + math.sin(a) * l * 0.6, 0), gui.EASING_OUTQUAD, d)
-		gui.animate(n, "size", vmath.vector3(l * 0.7, 1.5 * K, 0), gui.EASING_OUTQUAD, d)
-		gui.animate(n, "color.w", 0, gui.EASING_INQUAD, d, 0, hide_node)
-	end
-end
-
 local function handle_event(self, e)
 	if SIMULATE then print("SIMULA evento " .. e.type) end
 	if self.conta then CP.conta.event(self.conta, self.g, e) end
@@ -1351,8 +1269,9 @@ local function handle_event(self, e)
 			math.max(cx1, math.floor((e.x + e.r) / game.CELL) + CR.OX + 1), math.max(cy1, row_max + 1))
 		-- the Trapano's tunnel ("carve") digs without the blast
 		if e.type == "explosion" then
-			explosion(self, e.x, e.y, e.r)
-			RM.blast_signature(self, e)
+			local sig = RM.blast_signature(self, e)
+			explosion(self, e.x, e.y, e.r, sig == "vortex" and impact.VOID or nil)
+			if sig then impact.signature(self.fx, sig, e.x, e.y, e.r) end
 			self.cam_pause, self.pause_x, self.pause_y = CAMERA_HOLD, e.x, e.y
 		end
 	elseif e.type == "phoenix" then
@@ -1385,7 +1304,10 @@ local function handle_event(self, e)
 		self.cam_pause, self.pause_x, self.pause_y = CAMERA_HOLD, e.bx, e.by
 		audio.play("giano", { speed = 1.5 })
 	elseif e.type == "teleport" then
+		-- sucked into a point where it was, a violet burst where it arrives
+		impact.signature(self.fx, "tele_out", e.from_x, e.from_y + game.DISEGNO_H / 2)
 		snap_robot(self, e.robot)
+		impact.signature(self.fx, "tele_in", e.x, e.y + game.DISEGNO_H / 2)
 	elseif e.type == "teleports" or e.type == "swap" then
 		-- swapping the second attack gives an orb, which flies like the time ones
 		e.amount = e.amount or 1
@@ -1415,20 +1337,12 @@ local function handle_event(self, e)
 		end)
 	elseif e.type == "trap" then
 		show_message(self, TM.trapped:format(who_name(self, e.robot)))
-		shock(self, e.x, e.y)
+		impact.signature(self.fx, "dust", e.x, e.y)
 		items.snap(self.oggetti, e.x, e.y)
 	elseif e.type == "eagle" then
-		-- straight shot: the white trace from the barrel to the point hit, fading in
-		-- a quarter of a second
+		-- straight shot: a row of sparks from the barrel to the point hit, the recoil's puff
 		scoria.fire(self.robots[e.robot].rig, "missile")
-		local n, dx, dy = self.tracer, e.x1 - e.x0, e.y1 - e.y0
-		gui.set_enabled(n, true)
-		gui.cancel_animations(n)
-		gui.set_position(n, vmath.vector3((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, 0))
-		gui.set_size(n, vmath.vector3(math.sqrt(dx * dx + dy * dy), 2.5 * K, 0))
-		gui.set_euler(n, vmath.vector3(0, 0, math.deg(math.atan2(dy, dx))))
-		gui.set_color(n, WHITE)
-		gui.animate(n, "color.w", 0, gui.EASING_INQUAD, 0.25, 0, hide_node)
+		impact.signature(self.fx, "thunder", e.x0, e.y0, e.x1, e.y1)
 		if e.target then
 			-- the shot comes from the barrel: the push on whoever is hit goes from there
 			self.shot_x, self.shot_y, self.shot_t = e.x0, e.y0, self.clock
@@ -1446,6 +1360,9 @@ local function handle_event(self, e)
 			local x0, y0 = RM.rope_hand(self, e.robot)
 			RM.fune.fall(self.fune, x0, y0, e.x1, e.y1)
 		end
+		if e.target or e.anchor then
+			impact.signature(self.fx, "hook_hit", e.x1, e.y1, math.atan2(e.y0 - e.y1, e.x0 - e.x1))
+		end
 		if e.target then
 			self.shot_x, self.shot_y, self.shot_t = e.x0, e.y0, self.clock
 			plate.announcement(self.robots[e.target].plate, TM.hooked)
@@ -1460,13 +1377,12 @@ local function handle_event(self, e)
 			local x0, y0 = RM.rope_hand(self, e.by)
 			local v = self.view[e.robot]
 			RM.fune.fall(self.fune, x0, y0, v.x, v.y + game.DISEGNO_H / 2)
+			impact.signature(self.fx, "hook_snap", (x0 + v.x) / 2, (y0 + v.y + game.DISEGNO_H / 2) / 2)
 		end
 	elseif e.type == "bellows" then
 		-- the gust: the bellows squash and a fan of air leaves the nozzle
 		scoria.fire(self.robots[e.robot].rig, "missile")
-		RM.gust(self, e.x, e.y, e.angle)
-		impact.sign(self.fx, "fx_vento", e.x + math.cos(e.angle) * 30, e.y + math.sin(e.angle) * 30, 34, RM.SIGN.white, "pop",
-			math.deg(e.angle))
+		impact.signature(self.fx, "bellows", e.x + math.cos(e.angle) * 12, e.y + math.sin(e.angle) * 12, e.angle)
 	elseif e.type == "bellows_hit" then
 		self.shot_x, self.shot_y, self.shot_t = self.g.robots[e.robot].x, self.g.robots[e.robot].y + game.DISEGNO_H / 2, self.clock
 		plate.announcement(self.robots[e.target].plate, TM.blown)
@@ -1484,46 +1400,42 @@ local function handle_event(self, e)
 		self.last_shot, self.last_shot_t = e.type, self.clock
 		scoria.fire(self.robots[e.robot].rig, "throw")
 	elseif e.type == "petard_blast" or e.type == "cannon_land" or e.type == "tar_break" or e.type == "boomerang_turn" then
-		shock(self, e.x, e.y)
 		if e.type == "cannon_land" then
 			-- the ball splits and the devil pops out
 			RM.cannon.land(self.cannone, e.x, e.y)
 			scoria.lunge(self.robots[e.robot].rig)
-		end
-		if e.type == "petard_blast" then
-			impact.sign(self.fx, "fx_anello_fumo", e.x, e.y, (e.r or 30) * 1.8, RM.SIGN.white, "pop")
-			for _ = 1, 3 do impact.sign(self.fx, "fx_coriandolo", e.x, e.y, 9, RM.SIGN.paper, "fall") end
+			impact.signature(self.fx, "cannon_land", e.x, e.y)
+		elseif e.type == "petard_blast" then
+			impact.signature(self.fx, "petard", e.x, e.y)
 		elseif e.type == "tar_break" then
-			for _ = 1, 3 do impact.sign(self.fx, "fx_coccio", e.x, e.y, 10, RM.SIGN.clay, "fall") end
-			impact.sign(self.fx, "fx_bolla", e.x, e.y + 6, 14, RM.SIGN.pitch, "drift")
+			impact.signature(self.fx, "tar", e.x, e.y)
+		else
+			-- the Falcetto turns back: from now on it cracks the armour
+			impact.signature(self.fx, "slash", e.x, e.y, nil, true)
 		end
 	elseif e.type == "boomerang_hit" or e.type == "cannon_hit" then
 		self.shot_x, self.shot_y, self.shot_t = self.g.robots[e.robot].x, self.g.robots[e.robot].y + game.DISEGNO_H / 2, self.clock
-		shock(self, e.x, e.y)
 		if e.type == "boomerang_hit" then
-			impact.sign(self.fx, "fx_fendente", e.x, e.y, 26, RM.SIGN.white, "pop", math.random(-30, 30))
+			impact.signature(self.fx, "slash", e.x, e.y)
 		else
-			impact.sign(self.fx, "fx_stella", e.x, e.y, 30, RM.SIGN.white, "pop")
+			impact.signature(self.fx, "cannon_hit", e.x, e.y)
 		end
 	elseif e.type == "mallet" then
 		scoria.fire(self.robots[e.robot].rig, "throw")
 	elseif e.type == "mallet_hit" then
 		-- the wave where the hammer struck; if the hitter bounces, its plate says so
-		shock(self, e.x, e.y)
-		if e.target then impact.sign(self.fx, "fx_stella", e.x, e.y, 32, RM.SIGN.white, "pop") end
+		impact.signature(self.fx, "mallet", e.x, e.y)
 		local by = self.g.robots[e.robot]
 		if e.target then self.shot_x, self.shot_y, self.shot_t = by.x, by.y + game.SWORD_PIVOT_Y, self.clock end
 		if e.bounce then plate.announcement(self.robots[e.robot].plate, TM.bounce) end
 	elseif e.type == "lunge_hit" then
-		shock(self, e.x, e.y)
-		impact.sign(self.fx, "fx_stella", e.x, e.y, 26, RM.SIGN.steel, "pop")
+		impact.signature(self.fx, "lunge", e.x, e.y)
 		self.shot_x, self.shot_y, self.shot_t = e.x, e.y, self.clock
 	elseif e.type == "sniper_bounce" then
 		-- the sniper's shot bounces clumsily: it squashes and shakes
 		self.boing = self.clock
 	elseif e.type == "sniper_hit" then
-		shock(self, e.x, e.y)
-		impact.sign(self.fx, "fx_gocce", e.x, e.y, 22, RM.SIGN.brace, "pop")
+		impact.signature(self.fx, "molten", e.x, e.y)
 		plate.announcement(self.robots[e.target].plate, TM.knocked)
 		self.shot_x, self.shot_y, self.shot_t = e.x, e.y, self.clock
 	elseif e.type == "gust" then
@@ -1552,12 +1464,15 @@ local function handle_event(self, e)
 		score.last_lap(self.punti)
 	elseif e.type == "parachute" then
 		show_message(self, TM.parachute)
+		local v = self.view[e.robot or self.g.current]
+		if v then impact.signature(self.fx, "parachute", v.x, v.y + game.DISEGNO_H) end
 	elseif e.type == "status" then
 		plate.announcement(self.robots[e.robot].plate, TM.status_shout[e.kind])
 	elseif e.type == "heal_spawn" then
 		show_message(self, TM.heal_circle)
 	elseif e.type == "heal" then
 		plate.announcement(self.robots[e.robot].plate, "+" .. e.amount)
+		impact.signature(self.fx, "heal", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 2)
 	elseif e.type == "recharge" then
 		-- the Blade hit an enemy: a secondary shot comes back
 		plate.announcement(self.robots[e.robot].plate, "+1 " .. (hud.NAMES[e.weapon] or string.upper(e.weapon)))
@@ -1573,12 +1488,12 @@ local function handle_event(self, e)
 		-- the new weapon goes in hand
 		if profile.new_weapon(self.profilo, e.weapon) then profile.save(self.profilo) end
 		CP.give(self, e.robot, e.weapon, self.mode == "local" and e.robot == 1 and self.missione)
+		impact.signature(self.fx, "crate", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 3)
 	elseif e.type == "sword_hit" then
 		local o = self.g.robots[e.target]
-		if o then impact.sign(self.fx, "fx_fendente", o.x, o.y + game.HURT_Y, 26, RM.SIGN.steel, "pop", math.random(-30, 30)) end
+		if o then impact.signature(self.fx, "slash", o.x, o.y + game.HURT_Y) end
 	elseif e.type == "punch_hit" then
-		shock(self, e.x, e.y)
-		impact.sign(self.fx, "fx_stella", e.x, e.y, 34, RM.SIGN.white, "pop")
+		impact.signature(self.fx, "punch", e.x, e.y)
 		self.shot_x, self.shot_y, self.shot_t = e.x, e.y, self.clock
 		self.cam_pause, self.pause_x, self.pause_y = CAMERA_HOLD * 0.5, e.x, e.y
 	elseif e.type == "points" then
@@ -1608,6 +1523,7 @@ local function handle_event(self, e)
 	elseif e.type == "death" then
 		-- collapses and fades by itself; after 1.5 s it reappears elsewhere, in the same turn
 		scoria.die(self.robots[e.robot].rig)
+		impact.signature(self.fx, "ko", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 2)
 		audio.play("ko")
 		self.fermo = math.max(self.fermo, FEEL.idle_ko)
 		plate.set_enabled(self.robots[e.robot].plate, false)
@@ -1633,6 +1549,7 @@ local function handle_event(self, e)
 		scoria.set_enabled(self.robots[e.robot].rig, true)
 		plate.set_enabled(self.robots[e.robot].plate, true)
 		snap_robot(self, e.robot)
+		impact.signature(self.fx, "respawn", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 2)
 	elseif e.type == "over" then
 		-- prova_vince 1: the first robot's team wins (scenari/podio_forgia.txt)
 		if SIMULATE and config_int("megablast.prova_vince", 0) > 0 then e.winner = self.g.robots[1].team end
@@ -3951,9 +3868,14 @@ CP.hand = { FRAME = 1.16,
 	-- the shared PER TURNO badge once used ("0"): grey
 	BADGE = vmath.vector4(0.45, 0.42, 0.4, 1) }
 -- panel and icon of a button, in ash or lit
+local ASH_C = vmath.vector4()
+-- (keeping the panel's alpha: the teleport's panel is itself a root that fades on the
+-- others' turn, and setting its color lit it up again, the only button at full light)
 function CP.hand.ash(panel, icon, off)
 	local A = CP.hand.ASH
-	gui.set_color(panel, off and A.PANEL or ui.C.PANEL)
+	local c = off and A.PANEL or ui.C.PANEL
+	ASH_C.x, ASH_C.y, ASH_C.z, ASH_C.w = c.x, c.y, c.z, gui.get_color(panel).w
+	gui.set_color(panel, ASH_C)
 	if icon then
 		if off then gui.set_material(icon, "lampo") else gui.reset_material(icon) end
 		gui.set_color(icon, off and A.ICON or WHITE)
@@ -5072,22 +4994,16 @@ local function arrange(self)
 	msg.post("/terreno#script", "schermo", { kx = screen.kx, ky = screen.ky })
 end
 
--- The Grapple's rope with the hook (battle/rope.lua) and the Bellows' gust;
+-- The Grapple's rope with the hook (battle/rope.lua) and the Cannonata;
 -- self.rm_nodes: their nodes, to put in the world (outside init, which already
 -- has almost all of the 60 upvalues Lua allows)
 function RM.nodes(self)
 	self.fune = RM.fune.new(K)
 	-- the falling rope rests on the match's terrain
 	self.is_solid = function(x, y) return self.g ~= nil and self.g.terrain:solid(x, y) end
-	self.gusts = {}
-	for i = 1, RM.GUSTS do
-		self.gusts[i] = box(0, 0, 1, 1, WHITE)
-		gui.set_enabled(self.gusts[i], false)
-	end
 	self.rm_nodes = RM.fune.nodes(self.fune)
-	for _, n in ipairs(self.gusts) do self.rm_nodes[#self.rm_nodes + 1] = n end
 	-- the Cannonata: the big cannon and the ball's shells (battle/cannon.lua; its fx after impact.new)
-	self.cannone = RM.cannon.new(nil, RM.SIGN)
+	self.cannone = RM.cannon.new(nil)
 	for _, n in ipairs(RM.cannon.nodes(self.cannone)) do self.rm_nodes[#self.rm_nodes + 1] = n end
 	-- the controller: buttons and sticks (ui/controller.lua), its aim and its
 	-- walking (here and not in init, which already has almost 60 upvalues)
@@ -5210,25 +5126,12 @@ function init(self)
 		self.crate_nodes[i] = { node = n, dy = crate_box.y * K / 2, chute = chute, light = light, light_col = vmath.vector4(BRACE), item = false, icon = icon }
 	end
 
-	-- the Fist's shockwave
-	self.shock = glow(0, 0, 20, BRACE)
-	gui.set_enabled(self.shock, false)
-	-- trace of straight shots (Thunderer, Grapple)
-	self.tracer = box(0, 0, 1, 1, WHITE)
-	gui.set_enabled(self.tracer, false)
 	RM.nodes(self)
 
 	-- explosions, sparks and numbers: the particles' pools
 	self.fx = impact.new()
 	self.cannone.fx = self.fx
 
-	-- explosion debris, reused in rotation
-	self.debris, self.debris_i = {}, 0
-	for i = 1, DEBRIS do
-		local n = box(0, 0, 1, 1, STONE)
-		gui.set_enabled(n, false)
-		self.debris[i] = { node = n, x = 0, y = 0, vx = 0, vy = 0, a = 0, va = 0, t = DEBRIS_LIFE, col = vmath.vector4(STONE) }
-	end
 
 	local plates = plate.create(TEAM_COLORS, TEAM_NAMES)
 	for i = 1, game.MAX_PLAYERS do self.robots[i].plate = plates[i] end
@@ -5254,11 +5157,7 @@ function init(self)
 	for _, c in ipairs(self.crate_nodes) do world[#world + 1] = c.node end
 	for _, n in ipairs(items.nodes(self.oggetti)) do world[#world + 1] = n end
 	for _, n in ipairs(RM.hazards.nodes(self.pericoli)) do world[#world + 1] = n end
-	world[#world + 1] = self.shock
-	world[#world + 1] = self.tracer
 	for _, n in ipairs(self.rm_nodes) do world[#world + 1] = n end
-	-- the debris under the explosion: they come out while it fades
-	for _, d in ipairs(self.debris) do world[#world + 1] = d.node end
 	for _, n in ipairs(impact.nodes(self.fx)) do world[#world + 1] = n end
 	-- the plates: first all the bars, then the arrow, then all the texts (three
 	-- draw calls in all; the names and the announcements pass over the arrow)
@@ -5579,7 +5478,6 @@ function update(self, dt)
 	frames.scope("disegno")
 	render(self, dt_world)
 	RM.cannon.update(self.cannone, dt_world)
-	move_debris(self, dt_world)
 	light_up(self, dt_world)
 	impact.update(self.fx, dt_world)
 	frames.scope_end()
