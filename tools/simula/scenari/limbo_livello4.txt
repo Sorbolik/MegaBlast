@@ -1,0 +1,31 @@
+# Il livello 4 del Limbo, "Il ruscello" (Sergio, 30 nov): un 2 contro 2 normale col Fabbro, col draft.
+# I bot della campagna portano i pezzi della famiglia del girone (si vedono addosso e sulle carte del
+# draft), il loro livello e i rami del girone (client/sim/campaign.lua, RAMI).
+imposta prova_missione ruscello
+aspetta 2
+tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
+aspetta_stato modo=scelta 10
+aspetta 0.5
+foto 01_draft
+tocca 640 360                       # alle armi
+aspetta 0.4
+tocca 815 410                       # primaria
+aspetta 0.3
+tocca 559 410                       # secondaria
+aspetta 0.3
+tocca_bordo 175 52 basso destra      # GIOCA
+aspetta 1.2
+foto 02_vetrine
+aspetta_stato modo=local 12
+aspetta 4
+foto 03_apertura
+tocca 910 294                       # VAI
+aspetta 2
+foto 04_partita
+aspetta 8
+foto 05_partita
+zoom 06_da_vicino 3
+aspetta 22
+zoom 07_bot_di_turno 3
+aspetta 12
+zoom 08_altro_bot 3

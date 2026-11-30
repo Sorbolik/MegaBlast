@@ -1223,6 +1223,8 @@ return {
 		water = "L'acqua sale!",
 		tombs = "Le tombe cambiano!",
 		flip = "Sottosopra!",
+		-- the Limbo's seven walls: a seal broken (n of all)
+		seal = "Sigillo rotto! %d su %d",
 		flip_by = "LEVA!",
 		fire_rain = "Piove fuoco!",
 		bridge_shaking = "Un ponte trema: corri!",

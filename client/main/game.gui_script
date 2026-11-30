@@ -514,7 +514,8 @@ end
 
 local function set_controls_visible(self, visible)
 	self.controls_visible = visible
-	gui.set_enabled(self.move_pad.base, visible and self.touch_ui)
+	-- a level where you never move (sim/missions.lua fermo): no movement stick
+	gui.set_enabled(self.move_pad.base, visible and self.touch_ui and not (self.missione and self.missione.l.fermo))
 	gui.set_enabled(self.aim_pad.base, visible and self.touch_ui)
 	gui.set_enabled(self.bar, visible)
 	gui.set_enabled(self.btn_tele.nodo, visible)
@@ -604,6 +605,7 @@ local function show_menu(self, without_veil, quiet, keep_room)
 	if self.flag then self.flag:display(nil) end
 	if self.favilla then require("battle.favilla").update(self.favilla, 0, 0, nil, nil) end
 	if self.key then require("battle.key").hide(self.key) end
+	if self.targets then require("battle.targets").hide(self.targets) end
 	self.favilla_at = nil
 	if self.signal then self.signal:display(nil) end
 	score.goal(self.punti, nil)
@@ -815,6 +817,8 @@ local function new_match(self, seed, map, opts)
 	-- the camera already starts on whoever's turn it is
 	local rb = self.g.robots[self.g.current]
 	camera.from_terrain(self.cam, self.g.terrain, game.DISEGNO_H + 40)
+	-- a level where you never move (the seven walls) starts from the farthest zoom (Sergio, 30 Nov)
+	if self.missione and self.missione.l.fermo then camera.far(self.cam) end
 	camera.jump(self.cam, rb.x, rb.y + game.DISEGNO_H / 2, camera.zoom(self.cam))
 	self.cam_pause = 0
 	self.fermo = 0
@@ -942,6 +946,22 @@ RM.SIGN = {
 	shell = { 0.3, 0.25, 0.3 }, clay = { 0.78, 0.41, 0.23 }, pitch = { 0.36, 0.28, 0.4 },
 	paper = { 0.95, 0.79, 0.3 }, void = { 0.55, 0.4, 0.9 },
 }
+-- A seal of the Limbo's seven walls broken (sim/missions.lua bersagli): a burst of embers and
+-- sparks, the rune that blows up, stars falling, a thump, a note higher at each one, the count
+function RM.seal(self, e)
+	local n = e.n or 1
+	impact.explosion(self.fx, e.x, e.y, 45)
+	impact.sparks(self.fx, e.x, e.y, -1, 1, 3)
+	impact.sparks(self.fx, e.x, e.y, 1, 1, 3)
+	impact.sign(self.fx, "fx_runa", e.x, e.y, 190, RM.SIGN.brace, "pop")
+	-- (the signatures are a pool of six, the shot's own explosion has one: three stars, or the rune goes)
+	for _ = 1, 3 do impact.sign(self.fx, "fx_stella", e.x, e.y, 26, RM.SIGN.paper, "fall") end
+	camera.shake(self.cam, 0, 1, 12)
+	sound.play("#punto", { speed = 0.75 + 0.12 * n })
+	phone.tap()
+	show_message(self, TM.seal:format(n, e.of or n))
+end
+
 -- The lever turned the map half a turn (sim/hazards.lua, lever): the craters go to their place, the
 -- mask is redrawn from the turned cells with the painting turned (battle/hazards.lua painting), robots,
 -- shots and crates jump to their new place without sliding there, and the world spins into place
@@ -984,7 +1004,7 @@ end
 -- end-of-match stats and replay. The functions further down, before
 -- start_local (they use new_match, show_menu and the others)
 local CP = { conta = require "sim.tally", vetrina = require "menu.showcase", tag = require "ui.tag_card",
-	vignette = require "battle.vignette", favilla = require "battle.favilla", key = require "battle.key", tale = require "ui.story",
+	vignette = require "battle.vignette", favilla = require "battle.favilla", key = require "battle.key", targets = require "battle.targets", tale = require "ui.story",
 	-- the recipes of the matches played here go to the server, which checks them
 	recipe_check = require "main.recipe_check",
 	account = require "main.account" }
@@ -1525,6 +1545,8 @@ local function handle_event(self, e)
 		show_message(self, TM.tombs)
 	elseif e.type == "flip" then
 		RM.flip(self, e)
+	elseif e.type == "target" then
+		RM.seal(self, e)
 	elseif e.type == "final_round" then
 		score.last_lap(self.punti)
 	elseif e.type == "parachute" then
@@ -1646,6 +1668,7 @@ function CP.clear_field(self)
 	end
 	if self.favilla then CP.favilla.update(self.favilla, 0, 0, nil, nil) end
 	if self.key then CP.key.hide(self.key) end
+	if self.targets then CP.targets.hide(self.targets) end
 	self.favilla_at = nil
 end
 
@@ -2550,9 +2573,11 @@ function CP.begin(self, me, net, cluster, replay_ok)
 			dress(self, i, i == me and scoria.player or scoria.look_of(gear, tiers))
 		end
 	elseif self.look == scoria.PERSONAGGIO then
-		-- the training's bots wear their pieces too (sim/loadout.lua rival)
+		-- the training's bots wear their pieces too (sim/loadout.lua rival), and the campaign's
+		-- (sim/missions.lua bot_eq), except a character with its own skin (Favilla)
+		local cast = self.missione and self.missione.l.giocatori or {}
 		for i in ipairs(self.g.robots) do
-			if self.bots[i] and (opt[i] or {}).eq then
+			if self.bots[i] and (opt[i] or {}).eq and not (cast[i] or {}).pelle then
 				local gear, tiers = {}, {}
 				for _, pz in ipairs(v[i].pezzi or {}) do gear[pz.slot], tiers[pz.slot] = pz.set, pz.tier end
 				dress(self, i, scoria.look_of(gear, tiers))
@@ -3069,7 +3094,16 @@ local function start_mission(self, id, picks)
 		-- in the campaign the draft is guided: no timer, it explains more, it ends with GIOCA
 		menu.pick.show(self.scelta, d, name_list, palette, true)
 		for i, p in ipairs(players) do name_list[i] = p.nome or name_list[i] end
-		CP.open_lineup(self, CP.showcases(self, players, name_list, { me = 1 }), r.l.titolo or "")
+		-- the cards show what the campaign's bots wear (sim/missions.lua bot_eq), as in the match
+		local _, _, mo = missions.match(r, 1, nil, profile.help(self.profilo, id))
+		local shown = {}
+		for i, p in ipairs(players) do
+			local q = {}
+			for k, v in pairs(p) do q[k] = v end
+			q.eq = not p.pelle and mo.players[i] and mo.players[i].eq or nil
+			shown[i] = q
+		end
+		CP.open_lineup(self, CP.showcases(self, shown, name_list, { me = 1 }), r.l.titolo or "")
 		return
 	end
 	-- the opening shot only when coming from the flame (not on RIPROVA, not in the scenarios with the vignettes off)
@@ -3090,6 +3124,13 @@ local function start_mission(self, id, picks)
 		self.ricetta.durata = self.g.match_left
 	end
 	missions.prepare(r, self.g, self.bots)
+	-- the robots that aren't there (nascosti) never show, not even for a frame
+	for i, rb in ipairs(self.g.robots) do
+		if rb.gone then
+			scoria.set_enabled(self.robots[i].rig, false)
+			plate.set_enabled(self.robots[i].plate, false)
+		end
+	end
 	-- the keepers and the opponents with their names, and who speaks
 	for i, p in ipairs(r.l.giocatori) do
 		if p.nome then self.names[i] = p.nome end
@@ -3247,6 +3288,12 @@ local function mission_update(self, dt)
 	if self.key and r.l.chiave then
 		local kx, ky = missions.key(r, self.g)
 		CP.key.update(self.key, self.clock, kx, ky, RM.hazards.turned(self.g))
+	end
+	-- the seals of the Limbo's level 3 (battle/targets.lua): they turn with the map too
+	if r.l.bersagli and not self.targets then self.targets = CP.targets.new(self.mondo, self.robots[1].rig.root) end
+	if self.targets and r.l.bersagli then
+		self.targets_at = missions.targets(r, self.g, self.targets_at)
+		CP.targets.update(self.targets, self.clock, self.targets_at, RM.hazards.turned(self.g))
 	end
 	-- Favilla showing a move (insegna): what she says, over her head like the bots
 	local fi, said = missions.quip(r)
@@ -3798,12 +3845,24 @@ local function update_bar(self)
 			if LY then x, y, us = RM.layout.place(LY, AN.UNIT[gr], x, y, AN.x[gr], AN.y[gr]) end
 			if gr == 3 then ogg_top, ogg_x = y + d * us / 2, x end
 			local count = sl.weapon == "parachute" and rb.parachutes_left or rb.ammo[sl.weapon] or 0
+			-- a level that counts the shots (the Limbo's seven walls): the pill says how many are left
+			local left = l and l.l.solo == sl.weapon and missions.shots_left(l)
+			if left then count = left end
 			if sl.count ~= count then
 				if sl.tondo then
 					hud.round_number(sl.tondo, count > 0 and tostring(count) or "")
 				else
 					gui.set_enabled(sl.badge, count ~= 0)
 					gui.set_text(sl.label, count > 0 and ("x" .. count) or "")
+					-- the level's shots: the pill grows, bigger, and beats at each shot
+					if left then
+						gui.set_scale(sl.badge, vmath.vector3(2, 2, 1))
+						gui.animate(sl.badge, "scale", vmath.vector3(1.4, 1.4, 1), gui.EASING_OUTBACK, 0.35)
+					elseif sl.count_big then
+						gui.cancel_animations(sl.badge, "scale")
+						gui.set_scale(sl.badge, vmath.vector3(1, 1, 1))
+					end
+					sl.count_big = left and true or nil
 				end
 				sl.count = count
 			end
@@ -5797,7 +5856,7 @@ local function pointer_down(self, id, px, py)
 	elseif picked_slot(self, px, py) then
 		choose_slot(self, picked_slot(self, px, py))
 	elseif self.touch_ui then
-		if x < PAD_ZONE.sx and y < PAD_ZONE.y and not self.move_pad.id then
+		if x < PAD_ZONE.sx and y < PAD_ZONE.y and not self.move_pad.id and not (self.missione and self.missione.l.fermo) then
 			self.pointers[id] = "move"
 			pad_press(self.move_pad, id, x, y)
 			move_pad_drag(self, x, y)

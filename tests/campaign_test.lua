@@ -132,7 +132,7 @@ for _, l in ipairs(cap.missioni) do
 		end
 		check(fell, l.id .. ": nobody falls by themselves")
 		-- (and something says what to do: the line, or in the lessons the goal always in view)
-		local said = r.riga ~= nil or (l.riprova and missions.goal(r) ~= nil)
+		local said = r.riga ~= nil or ((l.riprova or l.bersagli) and missions.goal(r) ~= nil)
 		check(outcome ~= "fatta" and said or outcome == "fallita", l.id .. ": doing nothing doesn't finish it")
 	end
 	-- each star says what it needs (the cortile: «Fatta» and Favilla's medal, if
@@ -779,6 +779,23 @@ do
 		check(le[slot] == 20 and f == C[#C].family, "bot gear: the last keeper wears the circle's family at 20")
 	end
 	check(count(ge) == 4, "bot gear: at the end the whole family")
+	-- their level is a sawtooth too, and its points go into the circle's paths (campaign.RAMI)
+	for n = 2, #C do
+		check(C[n].liv[1] > C[n - 1].liv[1] and C[n].liv[1] <= C[n - 1].liv[2] and C[n].liv[2] > C[n - 1].liv[2]
+			and campaign.RAMI[C[n].rami], "bot level: circle " .. n .. " starts under the last keeper, with its paths")
+	end
+	local skills = require "sim.skills"
+	for n = 1, #C do
+		local l = { step = n, chapter_n = n, chapter_i = C[n].levels }
+		local eq = missions.bot_eq(l, 1)
+		check(eq and eq.liv == C[n].liv[2] and skills.spent(eq.tree) == skills.points(eq.liv)
+			and eq.tree[campaign.RAMI[C[n].rami][1][1]] == math.min(eq.liv, skills.PATH_MAX),
+			"bot level: the keeper of circle " .. n .. " spends all its points, its first path first")
+	end
+	local lim4 = missions.new("ruscello")
+	local _, _, o4 = missions.match(lim4, 3, nil, nil, game.base_stats())
+	check(o4.players[2].eq and o4.players[2].eq.gear and o4.players[2].eq.liv > 1 and o4.players[3].eq,
+		"bot level: the campaign's bots and allies carry what they wear, for the cards and the look")
 	-- the allies: always grade and kit of campaign.ALLIES, also with the silent help
 	local lim = missions.new("lasciate_ogne_speranza")
 	local _, _, oh = missions.match(lim, 3, nil, true, game.base_stats())
@@ -864,6 +881,52 @@ do
 	check(p.segreti and p.segreti.sottosopra == true, "sottosopra: the secret stays in the profile")
 	local q = profile.import(p)
 	check(q.segreti and q.segreti.sottosopra == true, "sottosopra: and it comes along when the profile is copied")
+end
+
+-- Level 3 of the Limbo, the seven walls: from the fixed spot four seals break only with the map
+-- upright, three only upside down, and the lever is hit both ways; ten shots, so two to spare
+do
+	local function shoot(c, a, p)
+		c.use("missile", math.rad(a), p / 40)
+		c.hold(IDLE, 3)
+		c.hold(IDLE, function(g) return not g.used.primary and not g.projectile and #g.flying == 0 end)
+	end
+	local function ready(c) c.hold(IDLE, function(g) return g.phase == "aim" and g.current == 1 end) end
+	local outcome, r, g = play_mission("sette_muri", function(c)
+		ready(c)
+		for _, s in ipairs({ { 131, 14 }, { -52, 19 }, { -11, 39 }, { 7, 17 } }) do shoot(c, s[1], s[2]) end
+		c.r.check_up = c.r.st.conta.bersagli
+		shoot(c, 22, 25) -- the lever
+		c.r.check_flip = c.g.hz.flip
+		for _, s in ipairs({ { 111, 18 }, { 34, 34 }, { 137, 30 } }) do shoot(c, s[1], s[2]) end
+	end, nil, 60 * 120)
+	check(r.check_up == 4, "sette_muri: upright, four seals")
+	check(r.check_flip == 1, "sette_muri: the lever turns the world from the fixed spot")
+	check(outcome == "fatta" and r.st.conta.colpi == 8, "sette_muri: the other three upside down, eight shots")
+	local rb = g.robots[1]
+	check(math.abs(rb.x - 1400) < 2, "sette_muri: you never move from your spot")
+	-- ten shots in the air: failed
+	local out2, r2 = play_mission("sette_muri", function(c)
+		ready(c)
+		for _ = 1, 10 do shoot(c, 90, 10) end
+	end, nil, 60 * 120)
+	check(out2 == "fallita" and r2.st.conta.colpi == 10, "sette_muri: ten misses, the level fails")
+	check(missions.goal(r2) == nil, "sette_muri: and the goal line goes")
+	-- a shot that hits a seal bursts on it, an older one too; one beside it flies on
+	local r3 = missions.new("sette_muri")
+	local seed, map_name, opts = missions.match(r3, 3)
+	local g3 = game.new(seed, map_name, opts)
+	missions.prepare(r3, g3)
+	local s1, s2 = r3.l.bersagli[1], r3.l.bersagli[2]
+	g3.projectile = { kind = "missile", x = s1.x + 5, y = s1.y, vx = 10, vy = 0, owner = 1, age = 5 }
+	g3.flying = { { kind = "missile", x = s2.x, y = s2.y - 5, vx = 10, vy = 0, owner = 1, age = 5 },
+		{ kind = "missile", x = 700, y = 900, vx = 10, vy = 0, owner = 1, age = 5 } }
+	g3.events = {}
+	missions.tick(r3, g3)
+	local blasts = 0
+	for _, e in ipairs(g3.events) do if e.type == "explosion" then blasts = blasts + 1 end end
+	check(r3.rotti[1] and r3.rotti[2] and g3.projectile == nil, "sette_muri: a direct hit bursts on the seal")
+	check(#g3.flying == 1 and g3.flying[1].x == 700 and blasts == 2, "sette_muri: an older shot too, the others fly on")
 end
 
 print(failures == 0 and "\nall tests passed" or ("\n" .. failures .. " tests failed"))

@@ -513,6 +513,7 @@ local function build(c)
 	c.from = {}
 	c.next_id = nil
 	c.board = nil
+	c.dirty = nil
 	c.right = kit.anchor(1280, 720, gui.ANCHOR_RIGHT, gui.ANCHOR_BOTTOM)
 	c.low = kit.anchor(0, 720, gui.ANCHOR_LEFT, gui.ANCHOR_BOTTOM)
 	c.radice = ui.root()
@@ -583,8 +584,7 @@ local function build(c)
 end
 
 function M.new(choice, stars, story, records, secrets)
-	local c = { scelta = choice, stelle = stars or {}, storia = story, records = records or {}, segreti = secrets or {},
-		rebuild = build }
+	local c = { scelta = choice, stelle = stars or {}, storia = story, records = records or {}, segreti = secrets or {} }
 	-- the first time, the last chapter opened
 	if not choice.chapter then
 		for _, cap in ipairs(tab_chapters()) do
@@ -597,9 +597,19 @@ function M.new(choice, stars, story, records, secrets)
 	return c
 end
 
+-- The screen is made again (the pawns arrived, the stack settled on another circle)
+-- only here, and only while it stays: not while it is leaving (back, the story, a
+-- mission's postcard over it: made again, it would pop up over the home sliding in or
+-- over the postcard), and not under a finger (the button it is pressing would go, and
+-- with it the tap: Sergio, 30 Nov, back pressed as the pawns arrive did nothing)
+local function can_build(c)
+	return not c.leaving and not c.drag and not c.buttons.held_down
+end
+
 -- on the map the stack follows the finger up and down and, let go, settles on
 -- the nearest circle; once there, that circle is the one looked at
 function M.update(c, dt)
+	if c.dirty and can_build(c) then return build(c) end
 	if not c.on_map or c.drag or not c.target then return end
 	local d = c.target - c.p
 	if math.abs(d) < 0.002 then
@@ -607,7 +617,7 @@ function M.update(c, dt)
 			c.p = c.target
 			place(c)
 		end
-		if c.target ~= c.scelta.look then
+		if c.target ~= c.scelta.look and can_build(c) then
 			c.scelta.look = c.target
 			build(c)
 		end
@@ -617,7 +627,12 @@ function M.update(c, dt)
 	place(c)
 end
 
-function M.on_input(c, action_id, action)
+-- still moving on the map: the pawns walking, the stack going to another circle
+local function moving(c)
+	return c.on_map and ((c.board and c.board.walking) or (c.target and c.target ~= c.scelta.look))
+end
+
+local function handle(c, action_id, action)
 	if action_id == ui.TOUCH and c.on_map then
 		if action.pressed then
 			c.drag = { y0 = action.y, p0 = c.p, moved = false }
@@ -643,7 +658,8 @@ function M.on_input(c, action_id, action)
 	if not ui_action then return nil end
 	if ui_action == "indietro" or ui_action == "storia" then return ui_action end
 	local kind, value = ui_action:match("^(%a+):(.*)$")
-	if ui_action == "gioca" then return c.play and { missione = c.play, da = c.from[c.play] } or nil end
+	-- (GIOCA while moving would play the level being left)
+	if ui_action == "gioca" then return c.play and not moving(c) and { missione = c.play, da = c.from[c.play] } or nil end
 	if kind == "missione" then return { missione = value, da = c.from[value] } end
 	if kind == "luogo" then return board.touch(c, value) end
 	if kind == "girone" then
@@ -659,6 +675,15 @@ function M.on_input(c, action_id, action)
 	end
 	build(c)
 	return nil
+end
+
+-- what the screen answers (back, the story, a mission) makes it leave; reached
+-- again by a touch (INDIETRO on the postcard), it stays
+function M.on_input(c, action_id, action)
+	c.leaving = nil
+	local out = handle(c, action_id, action)
+	c.leaving = out ~= nil
+	return out
 end
 
 function M.destroy(c)

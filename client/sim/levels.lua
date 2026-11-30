@@ -559,7 +559,7 @@ M.girone_1 = {
 		mappa = "pavimento",
 		giocatori = { { team = 1 }, { team = 2, bot = 2 } },
 		globi_tempo = true,
-		stelle = { punti = { 540, 630 } },
+		stelle = { punti = { 430, 649 } },
 		obiettivo = { { win = true, testo = "Vinci la partita" } },
 		-- in the circles the game never stops: strip only, the Fabbro's face
 		righe = {
@@ -585,7 +585,7 @@ M.girone_1 = {
 		al_posto = true,
 		-- the second enemy is half-done: with two full bots the normal bot won 43% (collaudo)
 		vita = { [4] = 50 },
-		stelle = { punti = { 590, 680 } },
+		stelle = { punti = { 501, 664 } },
 		obiettivo = { { win = true, testo = "Vinci la partita con Favilla" } },
 	},
 	-- Giù dal bordo: a duel on the Fabbro's pit against the bot that evolved to
@@ -598,7 +598,7 @@ M.girone_1 = {
 		mappa = "fossa",
 		giocatori = { { team = 1 }, { team = 2, bot = 3, carattere = "spingitore", nome = "Lo spingitore" } },
 		globi_tempo = true,
-		stelle = { punti = { 590, 620 } },
+		stelle = { punti = { 626, 783 } },
 		obiettivo = { { win = true, testo = "Vinci la partita" } },
 		righe = {
 			{ testo = "Chi cade nella lava è abbattuto subito: altri 50 punti a chi ce l'ha buttato",
@@ -633,7 +633,7 @@ M.girone_1 = {
 		-- 180 (docs/campagna_gironi.md): with 240 the normal bot won 30% (collaudo)
 		vita = { [2] = 180 },
 		globi_tempo = true,
-		stelle = { punti = { 520, 830 } },
+		stelle = { punti = { 668, 670 } },
 		obiettivo = { { win = true, testo = "Batti il Fabbro" } },
 	},
 	-- the end of the circle: a full 2 v 2 match, with Favilla at your side
@@ -684,7 +684,7 @@ M.girone_2 = {
 		},
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 29 Nov)
-		stelle = { punti = { 270, 400 } },
+		stelle = { punti = { 270, 426 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 		righe = {
 			{ testo = "Qui nel Limbo la gravità è fuori di testa! Colpisci la leva, o toccala, e tutto si capovolge.",
@@ -711,8 +711,78 @@ M.girone_2 = {
 		chiave = { x = 960, y = 430 },
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12 sottosopra, 29 Nov: the normal bot wins 67%)
-		stelle = { punti = { 580, 725 } },
+		stelle = { punti = { 583, 725 } },
 		obiettivo = { { win = true, testo = "Vinci il duello" } },
+	},
+	-- a puzzle (Sergio, 29 Nov): you can't move, no turn time, only the Lanciarune and ten shots.
+	-- From where you stand four seals can be hit only with the map upright, three only upside down
+	-- (where you land after the lever): seven seals, the lever, two to spare. The lever doesn't jump,
+	-- it stays on the arch in the middle and is in reach both ways. One star: done. The seals were
+	-- chosen with the real trajectories (tests/campaign_test.lua checks them)
+	{
+		id = "sette_muri",
+		titolo = "I sette muri",
+		tipo = "bersagli",
+		goal_text = "Sette sigilli sulle mura e dieci colpi. Da lì non ti muovi: per arrivare agli altri, gira il mondo con la leva",
+		disegno = "leva",
+		mappa = "limbo",
+		giocatori = { { team = 1 }, { team = 2, dummy = true } },
+		nascosti = { 2 },
+		regole = { lever = 10, lever_fixed = true, lever_wide = true, spawns = { { x = 520, from = 1000 }, { x = 1750, from = 1000 } } },
+		vedi = { "missile" },
+		solo = "missile",
+		fermo = true,
+		without_time = true,
+		colpi = 10,
+		bersagli = {
+			{ x = 125, y = 215 }, { x = 655, y = 255 }, { x = 1125, y = 265 }, { x = 965, y = 265 },
+			{ x = 805, y = 965 }, { x = 235, y = 735 }, { x = 1435, y = 925 },
+		},
+		obiettivo = { { rompi = 7, testo = "Rompi i sette sigilli" } },
+		righe = {
+			{ testo = "Hai i piedi murati: da qui non ti muovi, spari e basta. Dieci colpi, conta bene",
+				quando = { di_turno = "tu" }, fino = { conta = "bersagli", almeno = 4 } },
+			{ testo = "Di qua non ci arrivi più: colpisci la leva e gira il mondo!",
+				quando = { conta = "bersagli", almeno = 4 }, fino = { evento = "flip" } },
+		},
+	},
+	-- two normal 2 v 2 with the Fabbro (Sergio, 30 Nov): the draft, the lever where it falls, the
+	-- enemies' grades up the sawtooth (docs/campagna_gironi.md, Numeri)
+	{
+		id = "ruscello",
+		titolo = "Il ruscello",
+		tipo = "squadra",
+		goal_text = "Due ombre lungo il ruscello. Tu e il Fabbro: battetele",
+		mappa = "limbo",
+		draft = true,
+		giocatori = {
+			{ team = 1 },
+			{ team = 2, bot = 4, nome = "Un'ombra" },
+			{ team = 1, bot = 6, nome = "Il Fabbro", battute = "fabbro_limbo" },
+			{ team = 2, bot = 3, nome = "Un'ombra" },
+		},
+		globi_tempo = true,
+		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 30 Nov)
+		stelle = { punti = { 311, 404 } },
+		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
+	},
+	{
+		id = "spiriti_magni",
+		titolo = "Gli spiriti magni",
+		tipo = "squadra",
+		goal_text = "Due spiriti magni, i più antichi del Limbo. Tu e il Fabbro contro di loro",
+		mappa = "limbo",
+		draft = true,
+		giocatori = {
+			{ team = 1 },
+			{ team = 2, bot = 4, nome = "Uno spirito magno" },
+			{ team = 1, bot = 6, nome = "Il Fabbro", battute = "fabbro_limbo" },
+			{ team = 2, bot = 4, nome = "Uno spirito magno" },
+		},
+		globi_tempo = true,
+		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 30 Nov)
+		stelle = { punti = { 228, 405 } },
+		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 	},
 }
 

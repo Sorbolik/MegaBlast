@@ -48,8 +48,8 @@ function M.update(k, clock, x, y, turned)
 end
 
 function M.hide(k)
-	gui.cancel_animation(k.n, "scale")
-	gui.cancel_animation(k.n, "color.w")
+	gui.cancel_animations(k.n, "scale")
+	gui.cancel_animations(k.n, "color.w")
 	gui.set_scale(k.n, vmath.vector3(1, 1, 1))
 	gui.set_color(k.n, vmath.vector4(1, 1, 1, 1))
 	gui.set_enabled(k.n, false)

@@ -162,12 +162,18 @@ local function livello(l, cap)
 		local dp = dove .. ".obiettivo[" .. i .. "]"
 		testo(p.testo, dp)
 		if p.reach then dentro(p.reach.x, p.reach.y, dp .. ".reach") end
+		if p.rompi and not (l.bersagli and p.rompi >= 1 and p.rompi <= #l.bersagli) then
+			male(dp, "rompi vuole i bersagli del livello, al più quanti sono")
+		end
 		if p.prendi and not game.WEAPONS[p.prendi] then male(dp, "arma sconosciuta " .. p.prendi) end
 		if p.con and not COMANDI[p.con] then male(dp, "arma sconosciuta " .. p.con) end
 		for _, o in ipairs(p.only or {}) do
 			if not COMANDI[o] then male(dp, "comando sconosciuto " .. o) end
 		end
 	end
+	for i, b in ipairs(l.bersagli or {}) do dentro(b.x, b.y, dove .. ".bersagli[" .. i .. "]") end
+	if l.solo and not game.WEAPONS[l.solo] then male(dove, "arma sconosciuta " .. l.solo) end
+	if l.colpi and not (type(l.colpi) == "number" and l.colpi >= 1) then male(dove, "colpi è quanti tiri hai") end
 	for i, r in ipairs(l.arena or {}) do
 		local dr = dove .. ".arena[" .. i .. "]"
 		dentro(r[1], r[2], dr)

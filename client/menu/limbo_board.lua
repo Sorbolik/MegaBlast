@@ -647,7 +647,8 @@ function M.touch(c, key)
 		if left > 0 then return end
 		L.walking = false
 		c.scelta.tavola = key
-		c.rebuild(c)
+		-- (GIOCA now plays this one: the screen is made again, but not from here, menu/campaign.lua)
+		c.dirty = true
 	end
 	-- (the levels on the way, in the order of the road, Sergio 30 Nov: from 3 to 1 they pass
 	-- on 2; an open shortcut on the way is taken)

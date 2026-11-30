@@ -89,6 +89,10 @@ def controlla_proporzioni(root, f, errori):
         if STIRATO.search(riga) and not riga.lstrip().startswith("--"):
             errori.append(f"{nome}:{i}: nodo stirato (ADJUST_STRETCH) che si deforma sugli schermi "
                           f"non 16:9: usa gui.ADJUST_FIT e i bordi di ui/screen.lua")
+        # (29 nov: gui.cancel_animation non c'è in Defold 1.14, solo cancel_animations: RIPROVA
+        # dei Sette muri si fermava con l'errore e i sigilli rotti non tornavano)
+        if "gui.cancel_animation(" in riga and not riga.lstrip().startswith("--"):
+            errori.append(f"{nome}:{i}: gui.cancel_animation non esiste in Defold 1.14: usa gui.cancel_animations")
 
 
 # Il motore Android è sfoltito (megablast.appmanifest): un modulo Lua tolto lì

@@ -632,7 +632,8 @@ local function flip(g, hz)
 		hz.lx[i], hz.ly[i] = rb.x, gy or -1
 	end
 	local from = hz.at
-	hz.at = next_lever(g, hz, by)
+	-- (a level's lever can stay on its stud, turning with the map: opts.lever_fixed)
+	if hz.fixed ~= 1 then hz.at = next_lever(g, hz, by) end
 	hz.pull, hz.by, hz.freeze, hz.cool = 0, by, C.LEVER.freeze, C.LEVER.cool
 	g:emit({ type = "flip", robot = by, flip = hz.flip, from = from, at = hz.at })
 end
@@ -641,7 +642,7 @@ end
 local function lever_hit(g, hz, x, y, r, by)
 	if not lever_ready(hz) then return end
 	local kx, ky = lever_knob(g, hz)
-	local dx, dy, rr = x - kx, y - ky, r + C.LEVER.r
+	local dx, dy, rr = x - kx, y - ky, r + (hz.wide == 1 and C.LEVER.wide or C.LEVER.r)
 	if dx * dx + dy * dy <= rr * rr then hz.pull = by or g.current end
 end
 
@@ -668,6 +669,9 @@ KINDS.lever = {
 		if #free == 0 then for i = 1, #g.levers do free[i] = i end end
 		hz.at = free[math.floor(g.rng:next() * #free) + 1]
 		if opts.lever then hz.at = opts.lever end
+		hz.fixed = opts.lever_fixed and 1 or 0
+		-- a bigger knob to hit, and the shot bursts on it (the Limbo's seven walls)
+		hz.wide = opts.lever_wide and 1 or 0
 		-- the respawns become copies: they swap face at every flip
 		local spots = {}
 		for i, s in ipairs(g.spawn_spots) do spots[i] = { x = s.x, y = s.y, y2 = s.y2 or s.y } end
@@ -694,7 +698,15 @@ KINDS.lever = {
 		end
 		-- shots in flight
 		local p = g.projectile
-		if p and p.kind ~= "janus" then lever_hit(g, hz, p.x, p.y, 0, p.owner) end
+		if p and p.kind ~= "janus" then
+			lever_hit(g, hz, p.x, p.y, 0, p.owner)
+			-- opts.lever_wide (the Limbo's seven walls): the shot that pulls it bursts on it
+			if hz.wide == 1 and hz.pull ~= 0 and not hz.probe then
+				local kx, ky = lever_knob(g, hz)
+				g.projectile = nil
+				g:explode(kx, ky, p.owner, nil, p.kind)
+			end
+		end
 		for _, q in ipairs(g.flying) do
 			if q.kind ~= "janus" then lever_hit(g, hz, q.x, q.y, 0, q.owner) end
 		end
@@ -737,6 +749,7 @@ function M.probe(w, g, into)
 	if g.hazard ~= "lever" or not hz then return end
 	local p = into or { touch = {} }
 	p.probe, p.flip, p.n, p.pull, p.by, p.freeze, p.cool, p.at = true, hz.flip, hz.n, 0, hz.by, 0, hz.cool, hz.at
+	p.wide = hz.wide
 	for i = #p.touch, #hz.touch + 1, -1 do p.touch[i] = nil end
 	for i = 1, #hz.touch do p.touch[i] = hz.touch[i] end
 	w.hazard, w.levers, w.hz = "lever", g.levers, p
