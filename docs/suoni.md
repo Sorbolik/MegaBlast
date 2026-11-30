@@ -77,7 +77,7 @@ volume, tono) scritta in `forgia.py`: per ritoccarne uno si cambia la ricetta e 
 | Colpo sul corpo | `botta1`...`botta3` | latta + pugno |
 | Terreno che crolla | `crollo` | piccone su roccia |
 | Cassa presa | `cassa` | tavola + click di metallo |
-| Tocco di una piastra dei menu | `tocco` | metallo leggero acuto + click |
+| Tocco di una piastra dei menu | `tocco` | click morbido + un filo di metallo, volume basso (1 dic, Sergio: il primo era «troppo invasivo») |
 | Indietro, esci, chiudi | `indietro` | vetro, più basso |
 | Partita trovata | `trovata` | due campane, la seconda una quarta sopra |
 

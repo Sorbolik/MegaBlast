@@ -30,8 +30,9 @@ RICETTE = {
     "turno": ([("impact/impactBell_heavy_001", 0, 0, -2), ("impact/impactMetal_heavy_000", 0, -8, 0)], 1.4),
     # 3-2-1: colpetto di martello (il gioco lo alza di tono a ogni numero)
     "conto": ([("impact/impactMetal_light_000", 0, 0, 0), ("ui/click_002", 0, -6, 0)], 0.35),
-    # un pulsante toccato: tink metallico corto
-    "tocco": ([("impact/impactMetal_light_002", 0, -4, 7), ("ui/click_002", 0, -2, 0)], 0.15),
+    # un pulsante toccato: click morbido con un filo di metallo sotto (Sergio, 1 dic: il
+    # tink di prima era «troppo invasivo»)
+    "tocco": ([("ui/click_003", 0, 0, -2), ("impact/impactMetal_light_002", 0, -20, 5)], 0.06),
     # indietro, chiudi: tintinnio freddo di vetro, più basso
     "indietro": ([("ui/glass_002", 0, 0, -3)], 0.2),
     # non si può: tonk sordo di legno
