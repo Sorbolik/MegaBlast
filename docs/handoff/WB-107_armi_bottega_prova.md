@@ -93,4 +93,11 @@ Drawing style, very strict (same hand as image 1):
 
 ## Consegna di Codex
 
+- `art/WB-107/bottega_in_mano_1.png` e `bottega_in_mano_2.png`, con i rispettivi `.txt` — un tentativo per variante.
+- `art/WB-107/bottega_icone_1.png` e `bottega_icone_2.png`, con i rispettivi `.txt` — tre tentativi per la prima variante (scelto il secondo) e uno per la seconda.
+
+Quattro PNG da 1536×1024. Prompt originali eseguiti con ImageGen e allegati R1, R2, R3 in ordine. Le armi in mano sono a misura nativa. Le icone sono state ridimensionate in proporzione e centrate su tela magenta.
+
+Verificati ordine, separazione e assenza di scritte. I nastri verdi compaiono sulle armi in mano e le icone sono senza nastri. Nelle anteprime in nero da 40 px si distinguono le quattro sagome, con la testa del Maglio più simile a un martello squadrato che a un'incudine. La prima variante delle icone ha ancora riquadro e divisori neri. Il magenta generato si discosta da #FF00FF e le tinte non sono certificate ai valori esatti della scheda. Lunghezze relative, punti d'impugnatura e ricolorazione dei nastri restano da verificare in gioco.
+
 ## Resoconto di Claude
