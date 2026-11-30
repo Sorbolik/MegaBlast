@@ -53,7 +53,9 @@ PUNTA_RAMPINO = 15.2
 ARMI = {
     "missile": (-11.5, -8, 16.5, 6.5),
     "sniper": (-9.5, -6.5, 22, 6.5),
-    "grenade": (-0.5, -4.5, 9.5, 11),
+    # l'Uovo e la Voragine della Bottega (WB-107) un po' più grandi: col nastro di lato
+    # la palla da sola restava più piccola di prima
+    "grenade": (-1.5, -5.25, 10.5, 11.75),
     "shards": (-9.5, -7.5, 20.5, 7.5),
     "punch": (-3.5, -7, 13.5, 7),
     "sword": (-5, -7, 42.5, 7),
@@ -68,7 +70,7 @@ ARMI = {
     "boomerang": (-8.5, -4.5, 19.5, 11.5),
     "tar": (-1.5, -4.5, 10, 11),
     "drill": (-11.5, -8, 22.5, 6.5),
-    "vortex": (-1.0, -4.5, 10, 9),
+    "vortex": (-2.0, -4.25, 11, 8.75),
     "cannon": (-11.5, -8.5, 16, 6.5),
     "petard": (-1.5, -4.5, 10, 11),
     # il Mestolo della Fornace (WB-093, tools/grafica/fornace.py), capovolto: la coppa in
@@ -173,17 +175,27 @@ def ricalcato(nome):
     return Image.open(os.path.join(RICALCO, nome + ".png")).convert("RGBA")
 
 
-def verde(im):
+# i pezzi dipinti da Codex senza ricalco (WB-107, tools/grafica/bottega.py): il nastro
+# verde ha luci, ombre e bordi sfumati nella china, non due verdi soli
+DIPINTI = {"missile", "mallet", "grenade", "vortex"}
+
+
+def verde(im, dipinto=False):
     # le parti del colore della squadra sul foglio: verde pieno e la sua ombra
     import numpy as np
     a = np.array(im).astype(int)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    if dipinto:
+        # tutto quello che è più verde che rosso e blu; il grigio della tinta è il
+        # verde stesso (chiaro nelle luci, scuro dove si mescola alla china)
+        tutto = g > np.maximum(r, b) + 40
+        return tutto, None, np.clip(g, 0, 255)
     pieno = (g > 200) & (r < 110) & (b < 110)
     ombra = (g > 140) & (g <= 200) & (r < 70) & (b < 70)
-    return pieno, ombra
+    return pieno, ombra, np.where(pieno, 255, np.where(ombra, 180, 0))
 
 
-def da_ricalco(nome, im, box, px, out, sempre_tinta=True):
+def da_ricalco(nome, im, box, px, out, sempre_tinta=True, dipinto=False):
     import numpy as np
     w0, h0 = box[2] - box[0], box[3] - box[1]
     # la stessa lunghezza, ma mai più alto di un quarto oltre la forma di prima
@@ -197,14 +209,16 @@ def da_ricalco(nome, im, box, px, out, sempre_tinta=True):
         nuovo = (cx - nw / 2, cy - nh / 2, cx + nw / 2, cy + nh / 2)
     W, H = max(1, round(nw * px)), max(1, round(nh * px))
     assert W <= im.width, f"{nome}: il pezzo ricalcato è troppo piccolo ({im.width} < {W})"
-    pieno, ombra = verde(im)
+    pieno, ombra, grigio = verde(im, dipinto)
+    if ombra is None:
+        ombra = np.zeros_like(pieno)
     a = np.array(im)
     alfa = a[..., 3]
     # lo strato della squadra c'è sempre per armi e colpi (anche vuoto: il gioco lo
     # chiede a ogni colpo); per i pezzi solo se c'è il verde
     tin = None
     if sempre_tinta or pieno.any() or ombra.any():
-        grigio = np.where(pieno, 255, np.where(ombra, 180, 0)).astype(np.uint8)
+        grigio = np.where(pieno | ombra, grigio, 0).astype(np.uint8)
         t = np.dstack([grigio, grigio, grigio, np.where(pieno | ombra, alfa, 0)]).astype(np.uint8)
         a = a.copy()
         a[pieno | ombra, :3] = 128
@@ -252,7 +266,7 @@ def main():
         pezzo = ricalcato(nome)
         if nome in SENZA_PUNTA:
             pezzo = pezzo.crop((0, 0, round(pezzo.width * SENZA_PUNTA[nome]), pezzo.height))
-        base, tinta, w, h, box = da_ricalco(nome, pezzo, box, PX, immagini)
+        base, tinta, w, h, box = da_ricalco(nome, pezzo, box, PX, immagini, dipinto=nome in DIPINTI)
         ic = icona_ricalcata(nome, ricalcato(nome + "_icona"), immagini)
         riga(nome, tinta, box)
         foglio.append((nome, base, tinta, ic, box, prese.get(nome, [])))
@@ -274,7 +288,7 @@ def main():
         pezzo = ricalcato(pz)
         if nome in TAGLIO:
             pezzo = pezzo.crop((round(pezzo.width * TAGLIO[nome]), 0, pezzo.width, pezzo.height))
-        base, tinta, w, h, box = da_ricalco(nome, pezzo, box, PX * GRANDI, immagini)
+        base, tinta, w, h, box = da_ricalco(nome, pezzo, box, PX * GRANDI, immagini, dipinto=pz in DIPINTI)
         riga(nome, tinta, box, GRANDI)
         colpi.append((nome, base, tinta))
     lua.append("\t},")

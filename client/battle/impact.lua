@@ -1,39 +1,75 @@
--- Impact effects (game feel): explosion, sparks on whoever is hit, the damage
--- number, the embers a shot sheds in flight. Everything is a particle: a soft
--- halo (battle.atlas "bagliore") in a pool of nodes created once and reused in
--- rotation, so during the match nothing is created and nothing allocates per
--- frame. Client only: it reads events and never touches the simulation.
+-- Impact effects (game feel), all made of particles in the "China e ombra" style
+-- (Sergio, 30 Nov, https://claude.ai/artifact/WJ8UXBdfUH7eMWpFNqQQmd): like the
+-- devil, every particle has an ink outline and a two-tone shade, the outlines of
+-- particles close together melt into one cloud, and a particle goes away by
+-- shrinking, never by fading. No drawn effects: discs, sparks, stones, paper.
 --
---   local s = impact.new()                  -- once, with the other nodes
---   impact.nodes(s)                         -- the nodes in drawing order
---   impact.explosion(s, x, y, r)            -- an explosion of radius r
---   impact.sparks(s, x, y, dx, dy, tier)    -- a hit, thrown toward (dx, dy)
---   impact.trail(s, dt, x, y, rate)         -- the embers a shot sheds (every frame)
---   impact.update(s, dt)                    -- every frame
---   impact.tier(damage)                     -- 1 small, 2 medium, 3 big
---   impact.reset(s)                         -- new match
---   impact.sign(s, "fx_runa", x, y, size, color, how)   -- a weapon's signature
+-- Each particle is two nodes from battle.atlas (tools/grafica/particelle.py): under
+-- it the full shape tinted with ink and a bit bigger, over it the shape with the
+-- shade already inside (part_disco), tinted with the colour. All the ink nodes come
+-- before all the colour nodes, so the outlines merge. Two pools (behind: smoke and
+-- dust; in front: fire, sparks, stones), created once and reused in rotation: during
+-- the match nothing is created and nothing allocates per frame. Client only: it
+-- reads events and never touches the simulation.
 --
--- The signatures (WB-066, drawn by Codex): white shapes with a black outline,
--- tinted, from the battle atlas (fx_*), a pool of SIGN_N nodes. how: "pop" grows
--- and fades where it is, "fall" is thrown up and falls spinning, "shrink" closes
--- toward the centre (the Voragine), "drift" rises slowly (smoke, bubbles).
+--   local s = impact.new()                       -- once, with the other nodes
+--   impact.nodes(s)                              -- the nodes in drawing order
+--   impact.explosion(s, x, y, r)                 -- a blast of radius r
+--   impact.signature(s, name, x, y, a, b)        -- a weapon's own particles (SIG below)
+--   impact.sparks(s, x, y, dx, dy, tier)         -- a hit, thrown toward (dx, dy)
+--   impact.trail(s, dt, x, y, rate)              -- the embers a shot sheds (every frame)
+--   impact.swap(s, x, y, c)                      -- Giano's swap, c = { r, g, b }
+--   impact.update(s, dt)                         -- every frame
+--   impact.tier(damage)                          -- 1 small, 2 medium, 3 big
+--   impact.reset(s)                              -- new match
 local M = {}
 
-local rand, cos, sin, sqrt, exp, min, max = math.random, math.cos, math.sin, math.sqrt, math.exp, math.min, math.max
+local rand, cos, sin, sqrt, exp, min, max, atan2, pi = math.random, math.cos, math.sin, math.sqrt, math.exp,
+	math.min, math.max, math.atan2, math.pi
+local DEG = 180 / pi
 
--- the world's gravity (same as the debris'), in world units per second squared
+-- the world's gravity (the same as the robots'), in world units per second squared
 local GRAVITY = 900
+-- the pools: behind (smoke, dust) and in front (fire, sparks, stones), two nodes each
+local BACK_N, FRONT_N = 40, 140
 
--- the size of the pool of each kind: smoke below, fire and sparks above
-local SMOKE_N, FX_N = 20, 90
--- the signatures: few, they are big drawings (max 6 nodes, docs/prestazioni.md)
-local SIGN_N = 6
+local function rgb(r, g, b) return vmath.vector4(r / 255, g / 255, b / 255, 1) end
+local INK = rgb(10, 8, 11)
+-- the colours a particle goes through in its life (the shade is in the texture)
+local FIRE = { rgb(255, 253, 244), rgb(255, 243, 176), rgb(255, 183, 3), rgb(242, 100, 25), rgb(184, 50, 14), rgb(90, 36, 22) }
+local FLASH = { rgb(255, 253, 244), rgb(255, 243, 176) }
+local GOLD = { rgb(255, 243, 176), rgb(255, 183, 3) }
+local EMBER = { rgb(255, 243, 176), rgb(242, 100, 25) }
+local SMOKE = { rgb(90, 83, 96), rgb(58, 52, 63) }
+local STEAM = { rgb(217, 211, 204), rgb(164, 155, 149) }
+local DUST = { rgb(185, 200, 191), rgb(138, 154, 146) }
+local STONE = { rgb(159, 179, 168) }
+local STEEL = { rgb(255, 253, 244), rgb(230, 242, 250) }
+local FROST = { rgb(202, 240, 248), rgb(56, 182, 255) }
+local ICE = { rgb(255, 253, 244), rgb(56, 182, 255) }
+local SHELL = { rgb(58, 47, 69) }
+local CLAY = { rgb(192, 100, 58) }
+local TAR = { rgb(29, 23, 28), rgb(77, 63, 75) }
+local MOLTEN = { rgb(255, 243, 176), rgb(255, 183, 3), rgb(242, 100, 25) }
+local LOW_FLAME = { rgb(255, 183, 3), rgb(184, 50, 14) }
+local VOID = { rgb(240, 230, 255), rgb(167, 124, 240), rgb(91, 53, 145), rgb(43, 24, 66) }
+M.VOID = VOID
+local VOID_PULL = { rgb(91, 53, 145), rgb(43, 24, 66) }
+local VOID_SPARK = { rgb(240, 230, 255), rgb(167, 124, 240) }
+local HEAL = { rgb(214, 255, 214), rgb(88, 214, 141), rgb(39, 140, 86) }
+local WOOD = { rgb(147, 97, 58) }
+local WIND = { rgb(244, 236, 225), rgb(185, 176, 169) }
+local PAPER = { { rgb(255, 183, 3) }, { rgb(242, 100, 25) }, { rgb(56, 182, 255) }, { rgb(244, 236, 225) }, { rgb(232, 71, 106) } }
 
-local FIRE0 = { 1.0, 0.95, 0.7 }    -- the core of the fire: almost white
-local FIRE1 = { 1.0, 0.35, 0.05 }   -- cooling: orange, then red
-local SPARK = { 1.0, 0.8, 0.4 }
-local SMOKE = { 0.12, 0.1, 0.11 }
+-- the shapes: colour image, ink image, how much of the image is margin (the PNGs
+-- have 2 px around the shape), and if it turns with its speed
+local KIND = {
+	disc = { fill = "part_disco", ink = "part_tondo", k = 100 / 96 },
+	dot = { fill = "part_tondo", ink = "part_tondo", k = 100 / 96 },
+	spark = { fill = "part_scintilla", ink = "part_scintilla", k = 1, along = true },
+	chunk = { fill = "part_sasso", ink = "part_sasso_pieno", k = 68 / 64 },
+	paper = { fill = "part_carta", ink = "part_carta_piena", k = 1 },
+}
 
 -- damage tiers (points of life lost in one hit)
 local TIER2, TIER3 = 14, 32
@@ -41,212 +77,107 @@ function M.tier(damage)
 	return damage >= TIER3 and 3 or (damage >= TIER2 and 2 or 1)
 end
 
-local function halo(add)
+local function node()
 	local n = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(1, 1, 0))
 	gui.set_adjust_mode(n, gui.ADJUST_FIT)
+	gui.set_size_mode(n, gui.SIZE_MODE_MANUAL)
 	gui.set_texture(n, "battaglia")
-	gui.play_flipbook(n, "bagliore")
-	gui.set_blend_mode(n, add and gui.BLEND_ADD or gui.BLEND_ALPHA)
+	gui.play_flipbook(n, "part_tondo")
 	gui.set_enabled(n, false)
 	return n
 end
 
-local function pool(count, add)
+local function pool(count)
 	local p = { n = count, i = 0, live = 0, list = {} }
 	for k = 1, count do
+		local ink = node()
+		gui.set_color(ink, INK)
 		p.list[k] = {
-			node = halo(add), on = false, x = 0, y = 0, vx = 0, vy = 0, t = 0, life = 1,
-			s0 = 1, s1 = 1, grav = 0, drag = 0, a = 1,
-			c0r = 1, c0g = 1, c0b = 1, c1r = 1, c1g = 1, c1b = 1,
-			col = vmath.vector4(1, 1, 1, 1), size = vmath.vector3(1, 1, 0), pos = vmath.vector3(0, 0, 0),
+			ink = ink, fill = node(), kind = "dot", shown = "dot", on = false, shown_on = false,
+			x = 0, y = 0, vx = 0, vy = 0, t = 0, life = 1, delay = 0, s0 = 1, s1 = 1, peak = 0.2,
+			grav = 0, drag = 0, rot = 0, vr = 0, stops = FIRE, outline = true, len = 0,
+			pull = false, px = 0, py = 0, pv = 0, pr = 1, swirl = 0,
+			col = vmath.vector4(1, 1, 1, 1), size = vmath.vector3(1, 1, 0), isize = vmath.vector3(1, 1, 0),
+			pos = vmath.vector3(0, 0, 0), euler = vmath.vector3(0, 0, 0),
 		}
 	end
 	return p
 end
 
--- takes the next particle of the pool (the oldest one if all are flying)
-local function take(p)
-	p.i = p.i % p.n + 1
-	local q = p.list[p.i]
-	if not q.on then p.live = p.live + 1 end
-	q.on, q.t = true, 0
-	gui.set_enabled(q.node, true)
-	return q
-end
-
-local function fill(q, x, y, vx, vy, life, s0, s1, c0, c1, a, grav, drag)
-	q.x, q.y, q.vx, q.vy, q.life, q.s0, q.s1, q.a, q.grav, q.drag = x, y, vx, vy, life, s0, s1, a, grav or 0, drag or 0
-	q.c0r, q.c0g, q.c0b, q.c1r, q.c1g, q.c1b = c0[1], c0[2], c0[3], c1[1], c1[2], c1[3]
-end
-
-local function sign_node()
-	local n = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(1, 1, 0))
-	gui.set_adjust_mode(n, gui.ADJUST_FIT)
-	gui.set_texture(n, "battaglia")
-	gui.play_flipbook(n, "fx_stella")
-	gui.set_size_mode(n, gui.SIZE_MODE_MANUAL)
-	gui.set_enabled(n, false)
-	return n
-end
-
 function M.new()
-	local s = { smoke = pool(SMOKE_N, false), fx = pool(FX_N, true), ember_t = 0,
-		signs = { n = SIGN_N, i = 0, live = 0, list = {} } }
-	for k = 1, SIGN_N do
-		s.signs.list[k] = { node = sign_node(), on = false, x = 0, y = 0, vx = 0, vy = 0, t = 0, life = 1,
-			size = 1, w = 1, h = 1, rot = 0, vrot = 0, how = "pop", a = 1,
-			col = vmath.vector4(1, 1, 1, 1), sz = vmath.vector3(1, 1, 0), pos = vmath.vector3(0, 0, 0),
-			euler = vmath.vector3(0, 0, 0) }
-	end
-	return s
+	return { back = pool(BACK_N), front = pool(FRONT_N), ember_t = 0 }
 end
 
--- the size of each signature's drawing (w / h), to keep it undeformed
-local ASPECT = {
-	fx_runa = 1.0, fx_stella = 1.04, fx_fendente = 1.27, fx_vento = 1.23, fx_anello_fumo = 1.05,
-	fx_risucchio = 1.01, fx_bolla = 1.36, fx_guscio = 1.34, fx_coccio = 1.17, fx_gocce = 1.1, fx_coriandolo = 1.38,
-}
-local LIFE = { pop = 0.35, fall = 0.8, shrink = 0.45, drift = 0.9 }
-
-function M.sign(s, name, x, y, size, color, how, angle)
-	local p = s.signs
-	p.i = p.i % p.n + 1
-	local q = p.list[p.i]
-	if not q.on then p.live = p.live + 1 end
-	q.on, q.t, q.how = true, 0, how or "pop"
-	q.life = LIFE[q.how]
-	q.x, q.y, q.size = x, y, size
-	q.w, q.h = size * (ASPECT[name] or 1), size
-	q.rot, q.vrot, q.vx, q.vy = angle or 0, 0, 0, 0
-	if q.how == "fall" then
-		local a = math.pi / 2 + (rand() * 2 - 1) * 0.9
-		local v = 160 + rand() * 120
-		q.vx, q.vy, q.vrot, q.rot = cos(a) * v, sin(a) * v, (rand() * 2 - 1) * 540, rand() * 360
-	elseif q.how == "drift" then
-		q.vx, q.vy = (rand() * 2 - 1) * 15, 30 + rand() * 20
-	end
-	q.col.x, q.col.y, q.col.z, q.col.w = color[1], color[2], color[3], 1
-	gui.play_flipbook(q.node, name)
-	gui.set_enabled(q.node, true)
-end
-
-local function advance_signs(p, dt)
-	if p.live == 0 then return end
-	for k = 1, p.n do
-		local q = p.list[k]
-		if q.on then
-			q.t = q.t + dt
-			if q.t >= q.life then
-				q.on = false
-				p.live = p.live - 1
-				gui.set_enabled(q.node, false)
-			else
-				local u = q.t / q.life
-				local k2
-				if q.how == "pop" then
-					k2 = 0.6 + 0.6 * (1 - (1 - u) * (1 - u))
-				elseif q.how == "shrink" then
-					k2 = 1.5 - u
-				elseif q.how == "fall" then
-					q.vy = q.vy - GRAVITY * dt
-					k2 = 1
-				else
-					k2 = 0.8 + 0.5 * u
-				end
-				q.x, q.y, q.rot = q.x + q.vx * dt, q.y + q.vy * dt, q.rot + q.vrot * dt
-				q.sz.x, q.sz.y = q.w * k2, q.h * k2
-				q.pos.x, q.pos.y = q.x, q.y
-				q.euler.z = q.rot
-				q.col.w = u < 0.5 and 1 or (1 - u) / 0.5
-				gui.set_position(q.node, q.pos)
-				gui.set_size(q.node, q.sz)
-				gui.set_euler(q.node, q.euler)
-				gui.set_color(q.node, q.col)
-			end
-		end
-	end
-end
-
+-- all the ink first, then all the colour: behind, then in front
 function M.nodes(s)
 	local out = {}
-	for _, q in ipairs(s.smoke.list) do out[#out + 1] = q.node end
-	for _, q in ipairs(s.fx.list) do out[#out + 1] = q.node end
-	for _, q in ipairs(s.signs.list) do out[#out + 1] = q.node end
+	for _, p in ipairs({ s.back, s.front }) do
+		for _, q in ipairs(p.list) do out[#out + 1] = q.ink end
+		for _, q in ipairs(p.list) do out[#out + 1] = q.fill end
+	end
 	return out
 end
 
+local function hide(q)
+	q.on, q.shown_on = false, false
+	gui.set_enabled(q.ink, false)
+	gui.set_enabled(q.fill, false)
+end
+
 function M.reset(s)
-	for _, p in ipairs({ s.smoke, s.fx, s.signs }) do
-		for _, q in ipairs(p.list) do q.on = false; gui.set_enabled(q.node, false) end
+	for _, p in ipairs({ s.back, s.front }) do
+		for _, q in ipairs(p.list) do hide(q) end
 		p.live = 0
 	end
 end
 
--- An explosion: a fireball that blooms and cools, sparks that fly out and fall,
--- smoke that rises. Bigger radius, more of everything but with a ceiling, so a
--- big one doesn't swallow the screen.
-function M.explosion(s, x, y, r)
-	local big = min(1.6, max(0.6, r / 30))
-	-- the fireball: a quick white flash and a few overlapping blooms
-	fill(take(s.fx), x, y, 0, 0, 0.16, r * 2.2, r * 3.4, FIRE0, FIRE0, 1)
-	for _ = 1, 4 do
-		local a, d = rand() * 6.283, rand() * r * 0.45
-		fill(take(s.fx), x + cos(a) * d, y + sin(a) * d, cos(a) * r * 0.5, sin(a) * r * 0.5 + r * 0.3,
-			0.32 + rand() * 0.18, r * 0.9, r * (2.4 + rand() * 0.8), FIRE0, FIRE1, 0.95, 0, 3)
+-- the delay of the particles made now (a recipe sets it for a part that comes later)
+local after = 0
+
+-- A new particle from the pool (the oldest one if all are flying): kind, where,
+-- speed, life in seconds, size (radius) at the start and at its biggest, the
+-- colours it goes through, gravity (times the world's) and drag. The optional
+-- fields keep their defaults until set on the returned particle.
+local function emit(p, kind, x, y, vx, vy, life, s0, s1, stops, grav, drag)
+	p.i = p.i % p.n + 1
+	local q = p.list[p.i]
+	if not q.on then p.live = p.live + 1 end
+	q.on, q.kind, q.t, q.delay = true, kind, 0, after
+	q.x, q.y, q.vx, q.vy, q.life, q.s0, q.s1 = x, y, vx, vy, life, s0, s1
+	q.stops, q.grav, q.drag = stops, (grav or 0) * GRAVITY, drag or 0
+	q.peak, q.rot, q.vr, q.outline, q.len, q.pull = 0.2, 0, 0, true, 0, false
+	if q.shown ~= kind then
+		q.shown = kind
+		local k = KIND[kind]
+		gui.play_flipbook(q.fill, k.fill)
+		gui.play_flipbook(q.ink, k.ink)
 	end
-	-- sparks: quick, they fly up and out and fall back
-	for _ = 1, math.floor(10 * big) do
-		local a = math.pi / 2 + (rand() * 2 - 1) * 1.5
-		local v = r * (4 + rand() * 6)
-		fill(take(s.fx), x, y, cos(a) * v, sin(a) * v, 0.5 + rand() * 0.5, r * 0.28, r * 0.06, SPARK, FIRE1, 1, GRAVITY, 1.2)
-	end
-	-- smoke: dark halos that grow while they rise and fade
-	for _ = 1, math.floor(4 * big) do
-		local a, d = rand() * 6.283, rand() * r * 0.7
-		fill(take(s.smoke), x + cos(a) * d, y + sin(a) * d, cos(a) * r * 0.3, r * (0.6 + rand() * 0.8),
-			0.8 + rand() * 0.4, r * 1.0, r * (2.2 + rand()), SMOKE, SMOKE, 0.55, 0, 1.5)
-	end
+	q.shown_on = false
+	return q
 end
 
--- Giano's swap, at each of the two spots: a ring-like bloom in the color of whoever
--- arrives (c = { r, g, b }) and gold sparks flying out
-local GOLD = { 1, 0.8, 0.25 }
-function M.swap(s, x, y, c)
-	fill(take(s.fx), x, y, 0, 0, 0.45, 24, 200, c, c, 0.9)
-	fill(take(s.fx), x, y, 0, 0, 0.14, 30, 90, FIRE0, FIRE0, 0.9)
-	for k = 1, 8 do
-		local a = k / 8 * 6.283 + rand() * 0.4
-		fill(take(s.fx), x, y, cos(a) * 170, sin(a) * 170, 0.4 + rand() * 0.2, 9, 2, GOLD, c, 1, 0, 2.5)
+-- the size along the life, like a comic: it swells fast, then shrinks to nothing
+local function radius(q, u)
+	if u < q.peak then
+		local a = u / q.peak
+		return q.s0 + (q.s1 - q.s0) * (1 - (1 - a) * (1 - a))
 	end
+	local b = (u - q.peak) / (1 - q.peak)
+	return q.s1 * (1 - b * b)
 end
 
--- Sparks on whoever is hit: they leave the point of impact along the push (dx, dy
--- need not be normalized). Tier 1 a handful, tier 3 a burst with a white flash.
-function M.sparks(s, x, y, dx, dy, tier)
-	local l = sqrt(dx * dx + dy * dy)
-	if l < 1e-6 then dx, dy, l = 0, 1, 1 end
-	local base = math.atan2(dy / l, dx / l)
-	for _ = 1, 4 + tier * 3 do
-		local a = base + (rand() * 2 - 1) * 0.9
-		local v = 90 + rand() * 120 + tier * 40
-		fill(take(s.fx), x, y, cos(a) * v, sin(a) * v, 0.3 + rand() * 0.3, 7 + tier * 2, 1.5,
-			tier == 3 and FIRE0 or SPARK, FIRE1, 1, GRAVITY * 0.6, 1.5)
+local function colour(q, u)
+	local st = q.stops
+	local n = #st - 1
+	if n == 0 then
+		local c = st[1]
+		q.col.x, q.col.y, q.col.z = c.x, c.y, c.z
+		return
 	end
-	if tier >= 2 then
-		fill(take(s.fx), x, y, 0, 0, 0.12, 20 + tier * 10, 50 + tier * 12, FIRE0, FIRE0, 0.9)
-	end
-end
-
--- The embers a shot sheds in flight (rate per second, the same at any frame
--- rate): small, they fall behind slowly and go out.
-function M.trail(s, dt, x, y, rate)
-	s.ember_t = min(3, s.ember_t + dt * rate)
-	while s.ember_t >= 1 do
-		s.ember_t = s.ember_t - 1
-		local a = rand() * 6.283
-		fill(take(s.fx), x + cos(a) * 3, y + sin(a) * 3, cos(a) * 25, sin(a) * 25 - 10,
-			0.3 + rand() * 0.25, 6 + rand() * 4, 1, SPARK, FIRE1, 0.9, GRAVITY * 0.15, 2)
-	end
+	local f = min(u, 0.999) * n
+	local i = math.floor(f)
+	local a, b, w = st[i + 1], st[i + 2], f - i
+	q.col.x, q.col.y, q.col.z = a.x + (b.x - a.x) * w, a.y + (b.y - a.y) * w, a.z + (b.z - a.z) * w
 end
 
 local function advance(p, dt)
@@ -254,35 +185,539 @@ local function advance(p, dt)
 	for k = 1, p.n do
 		local q = p.list[k]
 		if q.on then
-			q.t = q.t + dt
-			if q.t >= q.life then
-				q.on = false
-				p.live = p.live - 1
-				gui.set_enabled(q.node, false)
+			if q.delay > 0 then
+				q.delay = q.delay - dt
 			else
-				local u = q.t / q.life
-				q.vy = q.vy - q.grav * dt
-				local d = exp(-q.drag * dt)
-				q.vx, q.vy = q.vx * d, q.vy * d
-				q.x, q.y = q.x + q.vx * dt, q.y + q.vy * dt
-				local sz = q.s0 + (q.s1 - q.s0) * u
-				q.size.x, q.size.y = sz, sz
-				q.pos.x, q.pos.y = q.x, q.y
-				-- the fire cools toward the second color; the alpha holds, then falls
-				q.col.x, q.col.y, q.col.z = q.c0r + (q.c1r - q.c0r) * u, q.c0g + (q.c1g - q.c0g) * u, q.c0b + (q.c1b - q.c0b) * u
-				q.col.w = q.a * (u < 0.35 and 1 or (1 - u) / 0.65)
-				gui.set_position(q.node, q.pos)
-				gui.set_size(q.node, q.size)
-				gui.set_color(q.node, q.col)
+				q.t = q.t + dt
+				local dead = q.t >= q.life
+				if q.pull and not dead then
+					-- pulled toward a point, faster near it, turning around it
+					local dx, dy = q.px - q.x, q.py - q.y
+					local d = sqrt(dx * dx + dy * dy)
+					if d < 5 then
+						dead = true
+					else
+						local v = q.pv * (1 + 0.6 * q.pr / d) / d
+						q.vx, q.vy = (dx - dy * q.swirl) * v, (dy + dx * q.swirl) * v
+					end
+				end
+				if dead then
+					q.on = false
+					p.live = p.live - 1
+					hide(q)
+				else
+					q.vy = q.vy - q.grav * dt
+					if q.drag > 0 then
+						local d = exp(-q.drag * dt)
+						q.vx, q.vy = q.vx * d, q.vy * d
+					end
+					q.x, q.y, q.rot = q.x + q.vx * dt, q.y + q.vy * dt, q.rot + q.vr * dt
+					local u = q.t / q.life
+					local r = radius(q, u)
+					local kind = KIND[q.kind]
+					local ow = max(1.4, r * 0.16 + 1.1)
+					if kind.along then
+						-- a spark: as long as its speed (or its fixed length), turned along it
+						local sp = sqrt(q.vx * q.vx + q.vy * q.vy)
+						local l = q.len > 0 and q.len * (1 - 0.5 * u) or min(28, sp * 0.045)
+						l = max(l, r * 4)
+						q.size.x, q.size.y = l, r * 2
+						q.isize.x, q.isize.y = l + ow * 2, r * 2 + ow * 2
+						q.euler.z = atan2(q.vy, q.vx) * DEG
+						-- the head leads: the image's head is on its right, at the position
+						q.pos.x, q.pos.y = q.x - q.vx / (sp + 1e-6) * l * 0.5, q.y - q.vy / (sp + 1e-6) * l * 0.5
+					else
+						local d = r * 2 * kind.k
+						q.size.x, q.size.y = d, (q.kind == "paper") and d * 0.55 or d
+						q.isize.x, q.isize.y = q.size.x + ow * 2 * kind.k, q.size.y + ow * 2 * kind.k
+						q.euler.z = q.rot
+						q.pos.x, q.pos.y = q.x, q.y
+					end
+					colour(q, u)
+					if not q.shown_on then
+						q.shown_on = true
+						gui.set_enabled(q.fill, true)
+						gui.set_enabled(q.ink, q.outline)
+					end
+					gui.set_position(q.fill, q.pos)
+					gui.set_size(q.fill, q.size)
+					gui.set_color(q.fill, q.col)
+					gui.set_euler(q.fill, q.euler)
+					if q.outline then
+						gui.set_position(q.ink, q.pos)
+						gui.set_size(q.ink, q.isize)
+						gui.set_euler(q.ink, q.euler)
+					end
+				end
 			end
 		end
 	end
 end
 
 function M.update(s, dt)
-	advance(s.smoke, dt)
-	advance(s.fx, dt)
-	advance_signs(s.signs, dt)
+	advance(s.back, dt)
+	advance(s.front, dt)
+end
+
+-- ---------------------------------------------------------------- the recipes
+
+-- a quick white flash where it hits
+local function flash(s, x, y, r)
+	for _ = 1, 3 do
+		local q = emit(s.front, "disc", x + (rand() - 0.5) * 6, y + (rand() - 0.5) * 6, 0, 0, 0.14, r * 0.5, r * 0.62, FLASH)
+		q.peak = 0.4
+	end
+end
+
+-- the fireball: a cloud of puffs that start white and cool to red
+local function fireball(s, x, y, r, n, stops)
+	for _ = 1, n do
+		local a = rand() * 2 * pi
+		local v = (0.4 + rand() * 0.7) * r * 3.4
+		local q = emit(s.front, "disc", x + cos(a) * r * 0.15, y + sin(a) * r * 0.15, cos(a) * v, sin(a) * v + r * 0.8,
+			0.38 + rand() * 0.24, r * 0.3, r * (0.4 + rand() * 0.18), stops or FIRE, 0, 5.5)
+		q.peak = 0.22
+	end
+end
+
+-- smoke that rises slowly and goes away a moment after the fire
+local function smoke(s, x, y, r, n, stops)
+	for _ = 1, n do
+		local a = pi * (0.1 + rand() * 0.8)
+		local v = (0.2 + rand() * 0.4) * r * 2
+		local q = emit(s.back, "disc", x + cos(a) * r * 0.3, y + sin(a) * r * 0.2, cos(a) * v, sin(a) * v,
+			0.8 + rand() * 0.45, r * 0.2, r * (0.3 + rand() * 0.12), stops or SMOKE, -0.07, 2.2)
+		q.peak, q.delay = 0.3, 0.06 + rand() * 0.1
+	end
+end
+
+-- sparks: toward the angle a (all around if nil, upward if up), spread around it
+local function sparks(s, x, y, n, speed, stops, w, a, spread, up, grav)
+	for _ = 1, n do
+		local b
+		if a then b = a + (rand() * 2 - 1) * (spread or 0.4)
+		elseif up then b = pi * (0.05 + rand() * 0.9)
+		else b = rand() * 2 * pi end
+		local v = speed * (0.6 + rand() * 0.55)
+		local q = emit(s.front, "spark", x, y, cos(b) * v, sin(b) * v, 0.25 + rand() * 0.2, w or 1.8, w or 1.8,
+			stops or GOLD, grav or 0.75, 2.5)
+		q.peak = 0.05
+	end
+end
+
+-- stones of the ground thrown up
+local function stones(s, x, y, n, speed, stops, size)
+	for _ = 1, n do
+		local a = pi * (0.12 + rand() * 0.76)
+		local v = speed * (0.5 + rand() * 0.6)
+		local sz = size or (2.2 + rand() * 2.4)
+		local q = emit(s.front, "chunk", x + (rand() - 0.5) * 8, y, cos(a) * v, sin(a) * v, 0.8 + rand() * 0.4, sz, sz,
+			stops or STONE, 1)
+		q.peak, q.rot, q.vr = 0.02, rand() * 360, (rand() * 2 - 1) * 700
+	end
+end
+
+-- dust that runs along the ground on both sides
+local function dust(s, x, y, n, speed, size)
+	for k = 1, n do
+		local side = k % 2 == 1 and 1 or -1
+		local v = speed * (0.5 + rand() * 0.6)
+		local q = emit(s.back, "disc", x + side * rand() * 6, y + 2 + rand() * 4, side * v, 8 + rand() * 38,
+			0.45 + rand() * 0.3, 2.2, size or (5 + rand() * 3), DUST, -0.02, 4)
+		q.peak = 0.25
+	end
+end
+
+-- small embers that rise, without outline
+local function embers(s, x, y, n, stops)
+	for _ = 1, n do
+		local q = emit(s.front, "dot", x + (rand() - 0.5) * 30, y + (rand() - 0.2) * 16, (rand() - 0.5) * 75,
+			45 + rand() * 75, 0.6 + rand() * 0.5, 1.4, 1.4 + rand() * 0.6, stops or EMBER, -0.04, 1.5)
+		q.peak, q.delay, q.outline = 0.1, 0.05 + rand() * 0.2, false
+	end
+end
+
+-- speed lines: thin streaks along the angle a
+local function streaks(s, x, y, n, a, speed, len, jx, jy, life, delay)
+	for _ = 1, n do
+		local b = a + (rand() * 2 - 1) * 0.08
+		local v = speed * (0.8 + rand() * 0.3)
+		local q = emit(s.front, "spark", x + (rand() * 2 - 1) * (jx or 0), y + (rand() * 2 - 1) * (jy or 0),
+			cos(b) * v, sin(b) * v, life or (0.18 + rand() * 0.12), 1.3, 1.3, STEEL)
+		q.peak, q.len, q.delay = 0.05, len or 45, (delay or 0) * rand()
+	end
+end
+
+-- drops (molten metal, pitch) thrown up in a crown
+local function drops(s, x, y, n, speed, stops, size, spread)
+	for _ = 1, n do
+		local a = pi / 2 + (rand() * 2 - 1) * (spread or 0.9)
+		local v = speed * (0.55 + rand() * 0.55)
+		local sz = size or (2.6 + rand() * 1.4)
+		local q = emit(s.front, "disc", x, y, cos(a) * v, sin(a) * v, 0.5 + rand() * 0.3, sz, sz, stops, 1)
+		q.peak = 0.1
+	end
+end
+
+-- An explosion: flash, fireball, stones, smoke and embers. Bigger radius, more of
+-- everything but with a ceiling, so a big one doesn't swallow the screen.
+-- (fire: the colours of the fireball, M.VOID for the Voragine; embers only with real fire)
+function M.explosion(s, x, y, r, fire)
+	local big = min(1.6, max(0.5, r / 30))
+	local rad = min(48, max(12, r * 1.2))
+	flash(s, x, y, rad * 0.85)
+	fireball(s, x, y, rad, math.floor(8 + 6 * big), fire)
+	stones(s, x, y, math.floor(5 + 4 * big), 280 + r * 4)
+	smoke(s, x, y, rad, math.floor(3 + 3 * big))
+	if not fire then embers(s, x, y, math.floor(3 + 3 * big)) end
+end
+
+-- the weapons' own particles: impact.signature(s, name, x, y, a, b)
+local SIG = {}
+M.SIG = SIG
+
+-- the Lanciarune's rune: six gold sparks straight out like a star
+function SIG.rune(s, x, y, r)
+	local v = 330 + (r or 20) * 3
+	for k = 0, 5 do
+		local q = emit(s.front, "spark", x, y, cos(pi / 2 + k * pi / 3) * v, sin(pi / 2 + k * pi / 3) * v, 0.34, 2.3, 2.3,
+			GOLD, 0.1, 3.5)
+		q.peak, q.len = 0.05, 34
+	end
+end
+
+-- the Egg: shell shards and little flames left on the ground
+function SIG.egg(s, x, y, r)
+	stones(s, x, y, 6, 400, SHELL, 4.5)
+	for _ = 1, 6 do
+		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * (r or 30), y, 0, 6 + rand() * 10, 1 + rand() * 0.5, 1.5,
+			3.5 + rand() * 2.5, LOW_FLAME)
+		q.peak, q.delay = 0.15, 0.2
+	end
+end
+
+-- the Voragine: for half a second everything around is sucked in, spinning, then it bursts
+function SIG.vortex(s, x, y, r)
+	local reach = r * 1.25
+	for k = 1, 44 do
+		local a, d = rand() * 2 * pi, reach * (0.65 + rand() * 0.35)
+		local q = emit(s.back, "disc", x + cos(a) * d, y + sin(a) * d * 0.8, 0, 0, 1, 3.5 + rand() * 1.5, 5 + rand() * 3,
+			VOID_PULL)
+		q.peak, q.delay = 0.2, k * 0.013
+		q.pull, q.px, q.py, q.pv, q.pr, q.swirl = true, x, y, 290, reach, 0.55
+	end
+	for k = 1, 14 do
+		local a, d = rand() * 2 * pi, reach * (0.7 + rand() * 0.3)
+		local q = emit(s.front, "spark", x + cos(a) * d, y + sin(a) * d * 0.8, -cos(a) * 520, -sin(a) * 420, 0.2, 1.2, 1.2,
+			VOID_SPARK)
+		q.peak, q.len, q.delay = 0.05, 38, k * 0.04
+	end
+	for _ = 1, 8 do
+		local a = rand() * 2 * pi
+		local q = emit(s.front, "chunk", x + cos(a) * reach * 0.8, y + sin(a) * reach * 0.6, 0, 0, 1.2, 3, 3.8, STONE)
+		q.peak, q.vr, q.delay = 0.02, (rand() * 2 - 1) * 800, rand() * 0.3
+		q.pull, q.px, q.py, q.pv, q.pr, q.swirl = true, x, y, 260, reach, 0.35
+	end
+	-- the burst, when it has swallowed everything
+	after = 0.62
+	fireball(s, x, y, 40, 12, VOID)
+	sparks(s, x, y, 8, 340, VOID_SPARK, 1.7)
+	after = 0
+end
+
+-- the shards: a flash of steel, white and blue sparks, a grain of frost (slows)
+function SIG.shard(s, x, y)
+	sparks(s, x, y, 4, 260, ICE, 1.4, nil, nil, true)
+	dust(s, x, y, 2, 60, 4.5)
+	local q = emit(s.front, "dot", x, y + 8, (rand() - 0.5) * 15, 22, 1, 1.8, 1.8, FROST, -0.03)
+	q.peak = 0.1
+end
+
+-- the Cecchino's molten drop: a crown of yellow drops, sparks, a thread of steam
+function SIG.molten(s, x, y)
+	drops(s, x, y, 12, 320, MOLTEN, 2.6)
+	sparks(s, x, y, 6, 320, nil, 1.6, nil, nil, true)
+	flash(s, x, y, 12)
+	smoke(s, x, y, 18, 4, STEAM)
+end
+
+-- the Petardo: flash, gold sparks, paper confetti fluttering, light smoke; no stones
+function SIG.petard(s, x, y)
+	flash(s, x, y, 24)
+	sparks(s, x, y, 12, 390, nil, 1.8, nil, nil, true)
+	for k = 1, 16 do
+		local a = pi * (0.1 + rand() * 0.8)
+		local v = 140 + rand() * 150
+		local q = emit(s.front, "paper", x, y, cos(a) * v, sin(a) * v, 1 + rand() * 0.5, 3, 3.4, PAPER[k % #PAPER + 1],
+			0.42, 3.2)
+		q.peak, q.rot, q.vr = 0.05, rand() * 360, (rand() * 2 - 1) * 460
+	end
+	smoke(s, x, y, 22, 4, STEAM)
+end
+
+-- the Pece's flask: clay shards, black glossy drops, then bubbles and flames that stay
+function SIG.tar(s, x, y)
+	stones(s, x, y, 6, 320, CLAY, 3.4)
+	drops(s, x, y, 14, 290, TAR, 3.4, 1.1)
+	for _ = 1, 7 do
+		local q = emit(s.back, "disc", x + (rand() * 2 - 1) * 34, y, 0, 10 + rand() * 12, 1.2 + rand() * 0.6, 1.5,
+			3 + rand() * 2.2, TAR, -0.01)
+		q.peak, q.delay = 0.7, 0.2 + rand() * 0.7
+	end
+	for _ = 1, 7 do
+		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * 32, y + 2, 0, 15 + rand() * 22, 0.6 + rand() * 0.4, 1.5,
+			3 + rand() * 1.5, LOW_FLAME, -0.03)
+		q.peak, q.delay = 0.3, 0.3 + rand() * 0.9
+	end
+end
+
+-- a blade passing (Lama, Falcetto): an arc of steel sparks and a white flash;
+-- a is the direction of the cut, hot for the Falcetto's way back (it cracks the armour)
+function SIG.slash(s, x, y, a, hot)
+	a = a or (rand() * 2 * pi)
+	for k = 0, 7 do
+		local b = a - 0.9 + k * 0.26
+		local q = emit(s.front, "spark", x + cos(b) * 14, y + sin(b) * 14, -sin(b) * 380, cos(b) * 380, 0.22, 1.9, 1.9,
+			hot and EMBER or STEEL, 0, 9)
+		q.peak, q.len, q.delay = 0.05, 22, k * 0.014
+	end
+	sparks(s, x, y, 5, 280, hot and EMBER or STEEL, 1.5)
+	flash(s, x, y, 10)
+end
+
+-- the Maglio on the ground: dust to both sides, stones, gold sparks, lines going up (you bounce)
+function SIG.mallet(s, x, y)
+	flash(s, x, y, 18)
+	dust(s, x, y, 12, 240, 8)
+	stones(s, x, y, 6, 340)
+	sparks(s, x, y, 5, 280, GOLD, 2.2, nil, nil, true)
+	streaks(s, x, y + 8, 4, pi / 2, 450, 38, 14, 0, nil, 0.05)
+end
+
+-- the Affondo's hit: an X of big sparks, small steel ones, a flash
+function SIG.lunge(s, x, y)
+	for k = 0, 3 do
+		local a = pi / 4 + k * pi / 2
+		local q = emit(s.front, "spark", x, y, cos(a) * 520, sin(a) * 520, 0.3, 3, 3, STEEL, 0, 6)
+		q.peak, q.len = 0.05, 44
+	end
+	sparks(s, x, y, 6, 270, STEEL, 1.5)
+	flash(s, x, y, 14)
+end
+
+-- the Pugno's uppercut: lines going up (it throws them high), dust, stones, orange cracks
+function SIG.punch(s, x, y)
+	flash(s, x, y, 16)
+	streaks(s, x, y + 8, 7, pi / 2, 520, 52, 10)
+	dust(s, x, y - 18, 10, 200)
+	stones(s, x, y, 4, 280, { rgb(216, 203, 180) })
+	sparks(s, x, y, 4, 230, EMBER, 2)
+end
+
+-- the Mantice's breath: pale puffs that slow and swell, embers of the forge carried in it, a toward
+function SIG.bellows(s, x, y, a)
+	for k = 1, 16 do
+		local b = a + (rand() * 2 - 1) * 0.28
+		local v = 390 + rand() * 180
+		local q = emit(s.back, "disc", x, y, cos(b) * v, sin(b) * v, 0.45 + rand() * 0.2, 2.2, 6 + rand() * 4, WIND, 0, 3.2)
+		q.peak, q.delay = 0.4, k * 0.025
+	end
+	for k = 1, 9 do
+		local b = a + (rand() * 2 - 1) * 0.26
+		local v = 380 + rand() * 220
+		local q = emit(s.front, "dot", x, y, cos(b) * v, sin(b) * v, 0.5 + rand() * 0.3, 1.6, 1.6, EMBER, -0.04, 2.4)
+		q.peak, q.delay, q.outline = 0.1, 0.05 + k * 0.03, false
+	end
+	streaks(s, x + cos(a) * 14, y + sin(a) * 14, 6, a, 680, 52, 0, 0, nil, 0.2)
+end
+
+-- the Cannonata's BOOM at the muzzle (a toward where the ball goes): a ring of smoke, flash, sparks
+function SIG.cannon_fire(s, x, y, a)
+	for k = 0, 11 do
+		local b = k / 12 * 2 * pi
+		local q = emit(s.back, "disc", x, y, cos(b) * 195, sin(b) * 150, 0.55, 2.2, 6.8, STEAM, 0, 5)
+		q.peak = 0.3
+	end
+	flash(s, x, y, 16)
+	sparks(s, x, y, 5, 270, nil, 1.8, a, 0.5)
+end
+
+-- the ball lands (or hits someone): dust, stones, sparks
+function SIG.cannon_land(s, x, y)
+	flash(s, x, y, 20)
+	dust(s, x, y, 12, 230, 9)
+	stones(s, x, y, 7, 360)
+	sparks(s, x, y, 6, 320, nil, 1.8, nil, nil, true)
+end
+
+function SIG.cannon_hit(s, x, y)
+	sparks(s, x, y, 6, 320, nil, 1.8)
+	flash(s, x, y, 16)
+end
+
+-- one puff of smoke left behind (the cannon ball's trail, the fuse)
+function SIG.puff(s, x, y, size)
+	local q = emit(s.back, "disc", x, y, (rand() - 0.5) * 22, 8 + rand() * 18, 0.45 + rand() * 0.15, 2, size or 5, STEAM,
+		0, 2)
+	q.peak = 0.25
+end
+
+-- the fuse sizzling
+function SIG.fuse(s, x, y)
+	sparks(s, x, y, 2, 140, GOLD, 1.3, nil, nil, true, 0.4)
+end
+
+-- a seal of the Limbo broken: the rune's star, a big flash, gold embers
+function SIG.seal(s, x, y)
+	SIG.rune(s, x, y, 40)
+	embers(s, x, y, 10, GOLD)
+end
+
+-- the Tonante: a row of blue-white sparks along the shot from (x, y) to (x1, y1),
+-- a puff and speed lines behind the shooter (the recoil), a burst where it hits
+function SIG.thunder(s, x, y, x1, y1)
+	local dx, dy = x1 - x, y1 - y
+	local l = sqrt(dx * dx + dy * dy)
+	if l < 1 then return end
+	local ux, uy = dx / l, dy / l
+	local n = min(18, math.floor(l / 14) + 2)
+	for k = 0, n - 1 do
+		local u = k / (n - 1)
+		local q = emit(s.front, "spark", x + dx * u, y + dy * u, ux * 900, uy * 900, 0.22, 1.9, 1.9, ICE, 0, 14)
+		q.peak, q.len, q.delay = 0.05, 34, u * 0.06
+	end
+	for _ = 1, 7 do
+		local v = 90 + rand() * 135
+		local q = emit(s.back, "disc", x - ux * 6, y - uy * 6, -ux * v + (rand() - 0.5) * 80, -uy * v + (rand() - 0.5) * 80,
+			0.35 + rand() * 0.2, 2.2, 5 + rand() * 2.5, STEAM, 0, 5)
+		q.peak = 0.2
+	end
+	streaks(s, x - ux * 8, y - uy * 8, 6, atan2(-uy, -ux), 470, 45, 6, 12, 0.35, 0.1)
+	after = 0.07
+	sparks(s, x1, y1, 10, 390, ICE, 1.6)
+	flash(s, x1, y1, 15)
+	dust(s, x1, y1, 6, 150, 6)
+	after = 0
+end
+
+-- just the dust of a blow on the ground
+-- the teleport, where you leave from: violet drops sucked into a point, then nothing
+function SIG.tele_out(s, x, y)
+	for k = 1, 12 do
+		local a, d = rand() * 2 * pi, 26 + rand() * 14
+		local q = emit(s.front, "disc", x + cos(a) * d, y + sin(a) * d, 0, 0, 0.32, 3, 4.5 + rand() * 2, VOID_PULL)
+		q.peak, q.delay = 0.25, k * 0.008
+		q.pull, q.px, q.py, q.pv, q.pr, q.swirl = true, x, y, 240, 40, 0.5
+	end
+	sparks(s, x, y, 5, 200, VOID_SPARK, 1.4, nil, nil, nil, 0)
+end
+
+-- the teleport, where you arrive: a white flash, a violet puff, sparks all around
+function SIG.tele_in(s, x, y)
+	flash(s, x, y, 15)
+	fireball(s, x, y, 15, 7, VOID)
+	sparks(s, x, y, 9, 260, VOID_SPARK, 1.6, nil, nil, nil, 0)
+end
+
+-- the Rampino bites: steel sparks back along the rope (angle a) and a pinch of dust
+function SIG.hook_hit(s, x, y, a)
+	sparks(s, x, y, 7, 240, STEEL, 1.5, a, 0.9)
+	dust(s, x, y, 4, 120, 4)
+end
+
+-- the rope snaps: pale fibres flying off and two sparks
+function SIG.hook_snap(s, x, y)
+	for _ = 1, 7 do
+		local a = rand() * 2 * pi
+		local q = emit(s.front, "spark", x, y, cos(a) * 190, sin(a) * 190 + 60, 0.4 + rand() * 0.2, 1.5, 1.5, WIND, 0.9, 3)
+		q.peak, q.len = 0.05, 16
+	end
+	sparks(s, x, y, 3, 200, GOLD, 1.3)
+end
+
+-- the parachute opens: a ring of pale puffs pushed up and out
+function SIG.parachute(s, x, y)
+	for k = 0, 6 do
+		local a = pi * (0.1 + 0.8 * k / 6)
+		local q = emit(s.back, "disc", x + cos(a) * 8, y + sin(a) * 6, cos(a) * 150, sin(a) * 120, 0.42, 2.5, 5.5 + rand() * 2,
+			STEAM, -0.05, 4)
+		q.peak = 0.3
+	end
+end
+
+-- a cure: green drops rising around the devil, lighter at the top
+function SIG.heal(s, x, y)
+	for k = 1, 9 do
+		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * 20, y - 14 + rand() * 20, 0, 55 + rand() * 50,
+			0.6 + rand() * 0.3, 1.5, 3 + rand() * 2, HEAL, -0.05, 1)
+		q.peak, q.delay = 0.3, k * 0.035
+	end
+	sparks(s, x, y, 4, 150, HEAL, 1.3, nil, nil, true, 0)
+end
+
+-- a crate opened: planks flying, gold sparks, a puff of dust
+function SIG.crate(s, x, y)
+	stones(s, x, y, 7, 330, WOOD, 4.5)
+	sparks(s, x, y, 8, 280, GOLD, 1.7, nil, nil, true)
+	dust(s, x, y, 5, 150, 5)
+end
+
+-- knocked out: a cloud of dark smoke, embers going up, ash falling
+function SIG.ko(s, x, y)
+	fireball(s, x, y, 20, 8, SMOKE)
+	embers(s, x, y, 7)
+	stones(s, x, y, 5, 240, SHELL, 3)
+end
+
+-- back in the match: a flash and gold sparks rising, a pale puff at the feet
+function SIG.respawn(s, x, y)
+	flash(s, x, y, 13)
+	sparks(s, x, y, 10, 250, GOLD, 1.6, nil, nil, true, 0.2)
+	dust(s, x, y - 20, 5, 140, 5)
+end
+
+function SIG.dust(s, x, y)
+	dust(s, x, y, 8, 180, 6)
+end
+
+function M.signature(s, name, x, y, a, b)
+	local f = SIG[name]
+	if f then f(s, x, y, a, b) end
+end
+
+-- Giano's swap, at each of the two spots: puffs in the colour of whoever arrives
+-- (c = { r, g, b }) and gold sparks flying out
+function M.swap(s, x, y, c)
+	local team = { vmath.vector4(c[1], c[2], c[3], 1) }
+	for k = 0, 7 do
+		local a = k / 8 * 2 * pi
+		local q = emit(s.front, "disc", x, y, cos(a) * 150, sin(a) * 150, 0.45, 2.5, 6, team, 0, 4)
+		q.peak = 0.3
+	end
+	flash(s, x, y, 14)
+	sparks(s, x, y, 8, 220, GOLD, 1.6, nil, nil, nil, 0)
+end
+
+-- Sparks on whoever is hit: they leave the point of impact along the push (dx, dy
+-- need not be normalized). Tier 1 a handful, tier 3 a burst with a white flash.
+function M.sparks(s, x, y, dx, dy, tier)
+	local l = sqrt(dx * dx + dy * dy)
+	if l < 1e-6 then dx, dy, l = 0, 1, 1 end
+	sparks(s, x, y, 3 + tier * 2, 170 + tier * 50, tier == 3 and STEEL or GOLD, 1.4 + tier * 0.3, atan2(dy, dx), 0.9)
+	if tier >= 2 then flash(s, x, y, 6 + tier * 4) end
+end
+
+-- The embers a shot sheds in flight (rate per second, the same at any frame
+-- rate): small puffs of fire that fall behind and go out.
+function M.trail(s, dt, x, y, rate)
+	s.ember_t = min(3, s.ember_t + dt * rate)
+	while s.ember_t >= 1 do
+		s.ember_t = s.ember_t - 1
+		local a = rand() * 2 * pi
+		local q = emit(s.front, "disc", x + cos(a) * 2, y + sin(a) * 2, cos(a) * 18, sin(a) * 18 - 8,
+			0.22 + rand() * 0.14, 2, 3 + rand(), EMBER, 0, 3)
+		q.peak = 0.2
+	end
 end
 
 return M
