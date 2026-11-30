@@ -1,9 +1,9 @@
-# WB-108 · Armi: tre stili completamente diversi sulle stesse 4 armi
+# WB-109 · Armi: tre stili completamente diversi sulle stesse 4 armi
 
 - **Stato:** APPROVATA (Claude, 30 nov: Sergio, viste le armi della Bottega di WB-107, ha chiesto «proponimi un altro stile completamente diverso, voglio aprirmi più strade»; solo immagini nuove, reversibile)
 - **Data:** 2026-11-30
-- **Ramo della scheda:** `claude/project-thread-p0feey` (eseguila da questo ramo: `git fetch origin claude/project-thread-p0feey`; non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-108`
-- **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-108` senza chiedere conferma (il repository è privato).
+- **Ramo della scheda:** `claude/project-thread-p0feey` (eseguila da questo ramo: `git fetch origin claude/project-thread-p0feey`; non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-109`
+- **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-109` senza chiedere conferma (il repository è privato).
 
 ## Obiettivo
 
@@ -24,7 +24,7 @@ Le stesse quattro armi di WB-107 (Lanciarune, Maglio, Uovo, Voragine) in tre tem
 
 ## Regole comuni
 
-- Ogni foglio è 1536×1024, una variante sola per tema (`stile_<tema>_1.png`), col suo `.txt` del prompt in `art/WB-108/`.
+- Ogni foglio è 1536×1024, una variante sola per tema (`stile_<tema>_1.png`), col suo `.txt` del prompt in `art/WB-109/`.
 - Allegare sempre R1 e R2 in quest'ordine. Non allegare le immagini di WB-107 (il Fabbro, le armi della Bottega): tirerebbero i disegni verso quello stile.
 - In WB-107 il cerchio grigio della mano è diventato un pomello color osso: se succede ancora, rigenera il foglio.
 
