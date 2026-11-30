@@ -1,5 +1,5 @@
 # Il Limbo sulla mappa dei gironi (WB-102 di Codex, Sergio 28-29 nov): taglia dal verde la faccia
-# del girone vista dall'alto, la parete, la pedina del Fabbro (e quella dell'apprendista di WB-101),
+# del girone vista dall'alto, la parete, le teste del Fabbro e dell'apprendista (WB-104),
 # disegna i segnaposto del gioco (pallini dei livelli, puntini delle strade, luce del bordo) e scrive
 #   client/assets/tabellone/<nome>.png   i pezzi (mai ingranditi)
 #   client/menu/tabellone.atlas          l'atlante (fuori da /ui: con le mipmap, si vede netto anche piccolo)
@@ -26,19 +26,26 @@ FACCIA = os.path.join(ART, "WB-102", "limbo_faccia_v4b.png")
 PARETE = os.path.join(ART, "WB-102", "limbo_parete_v2.png")
 # la parete già curva lungo il bordo davanti (Sergio, 29 nov: niente gradini): ogni colonna del
 # disegno di Codex scende di quanto scende il bordo dell'ellisse (spostata, mai stirata), alta WALL
-# come nel gioco; poi tagliata in tessere larghe TESSERA. Due volte: per il girone davanti (sq 1) e
-# per quello visto di lato (sq 0.3, Sergio 29 nov: «è ancora seghettato quando si vede di lato»);
-# il gioco usa la più vicina: intera quando il girone è fermo lì, in tessere spostate per la
-# differenza mentre il girone si# schiaccia (davanti, a girone dritto, è un'immagine sola, tonda)
-# (ogni tessera ha MARGINE pixel in più per lato, presi dalle vicine: rimpicciolita con le mipmap
-# il suo orlo sfuma e senza quel margine fra due tessere si vedeva una riga)
-WALL, TESSERA, MARGINE = 110, 20, 4
-SCHIACCIATE = (("", 1.0), ("lato_", 0.3))
+# come nel gioco; poi tagliata in tessere. Tre volte: per il girone davanti (sq 1), a metà (0.65) e
+# per quello visto di lato (sq 0.3); il gioco usa la più vicina: intera quando il girone è fermo
+# (davanti o di lato), in tessere spostate per la differenza mentre il girone si schiaccia.
+# Le tessere sono larghe al massimo TESSERA e più strette verso i lati, dove il bordo scende
+# ripido: fra due vicine il bordo scende al più PENDENZA (in frazioni di ry), così spostate per la
+# differenza non fanno righe (Sergio 30 nov: il difetto del bordo nel cambio di girone).
+# Il gioco ne mostra solo la parte alta: alta WALL visto di lato, FRONT davanti (come nella
+# pagina dello scorrimento: davanti non si vede la parte bassa della parete).
+# (le tessere si toccano senza sovrapporsi, MARGINE 0: mentre il girone sale e sfuma, quello che
+# si sovrappone si vedeva a righe; l'orlo lo tengono i bordi ripetuti dell'atlante)
+WALL, FRONT, TESSERA, MARGINE, PENDENZA = 110, 55, 20, 0, 0.025
+# quanto sporge l'inchiostro intorno alla parete tagliata (pixel), come il contorno della faccia
+BORDO_PARETE = 4
+SCHIACCIATE = (("", 1.0, True), ("mezzo_", 0.65, False), ("lato_", 0.3, True))
 FACCIA_W = 1300
-# pedine: nome nel gioco -> (foglio, larghezza sullo schermo quando il girone è davanti)
+# pedine: le teste dell'apprendista e del Fabbro di Codex (WB-104, Sergio 30 nov: solo le teste,
+# contorno grande): nome -> (foglio, larghezza sullo schermo quando il girone è davanti)
 PEDINE = {
-    "pedina_apprendista": (os.path.join(ART, "WB-101", "pedina_apprendista_1.png"), 31),
-    "pedina_fabbro": (os.path.join(ART, "WB-102", "pedina_fabbro_1.png"), 44),
+    "pedina_apprendista": (os.path.join(ART, "WB-104", "testa_apprendista_1.png"), 58),
+    "pedina_fabbro": (os.path.join(ART, "WB-104", "testa_fabbro_1.png"), 66),
 }
 INK = (10, 8, 11, 255)
 FONT = os.path.join(RADICE, "client", "assets", "font", "LilitaOne-Regular.ttf")
@@ -100,6 +107,22 @@ def parete_curva(parete, rx, ry):
     return Image.fromarray((out.clip(0, 1) * 255).round().astype(np.uint8))
 
 
+def tagli(w, rx):
+    """Dove tagliare la parete larga w in tessere: larghe al più TESSERA, e più strette dove il
+    bordo dell'ellisse scende più di PENDENZA (in frazioni di ry) da un capo all'altro."""
+    def giu(x):
+        u = (x - w / 2) / rx
+        return np.sqrt(max(0.0, 1 - u * u))
+    xs = [0]
+    while xs[-1] < w:
+        x = xs[-1]
+        d = TESSERA
+        while d > 2 and abs(giu(x + d) - giu(x)) > PENDENZA:
+            d -= 1
+        xs.append(min(w, x + d))
+    return xs
+
+
 def disco(d, colore, bordo=INK, spessore=None):
     s = 4 * d
     im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
@@ -153,16 +176,18 @@ def main():
     # la parete curva, in tessere
     pezzo = stretto(ritaglia(PARETE))
     pareti = []
-    for prefisso, sq in SCHIACCIATE:
+    xs = None
+    for prefisso, sq, intera in SCHIACCIATE:
         curva = parete_curva(pezzo, rx, ry * sq)
-        tessere = -(-curva.width // TESSERA)
-        larga = Image.new("RGBA", (tessere * TESSERA + 2 * MARGINE, curva.height), (0, 0, 0, 0))
+        xs = xs or tagli(curva.width, rx)
+        larga = Image.new("RGBA", (curva.width + 2 * MARGINE, curva.height), (0, 0, 0, 0))
         larga.paste(curva, (MARGINE, 0))
-        for k in range(tessere):
-            salva("limbo_parete_%s%02d" % (prefisso, k), larga.crop((k * TESSERA, 0, (k + 1) * TESSERA + 2 * MARGINE, curva.height)), misure)
+        for k in range(len(xs) - 1):
+            salva("limbo_parete_%s%03d" % (prefisso, k), larga.crop((xs[k], 0, xs[k + 1] + 2 * MARGINE, curva.height)), misure)
         # e intera: ferma (davanti o di lato) il gioco mostra lei, senza giunte
-        salva("limbo_parete_%sintera" % prefisso, curva, misure)
-        pareti.append((prefisso, sq, curva, tessere))
+        if intera:
+            salva("limbo_parete_%sintera" % prefisso, curva, misure)
+        pareti.append((prefisso, sq, curva, intera))
     for nome, (foglio, largo) in PEDINE.items():
         salva(nome, stretto(ritaglia(foglio)), misure, largo)
     # i puntini delle strade (Claude: bozze finché non ci sono i disegni di Codex)
@@ -189,17 +214,22 @@ def main():
         f.write("-- circles (WB-102, atlas tabellone), their size in pixels of the atlas; face: where the\n")
         f.write("-- ellipse of the top face is in its picture (centre and radii, pixels); strips: how many\n")
         f.write("-- wall: the wall already curved along the front edge (its top at the line of the centre of\n")
-        f.write("-- the ellipse), for the face squashed at each sq of sets, cut in tiles prefix00 ...; roads: the middle line of the roads drawn\n")
+        f.write("-- the ellipse), for the face squashed at each sq of sets, cut in tiles prefix000 ... at the\n")
+        f.write("-- x of cuts (pixels from its left end), shown height tall from the side and front in front,\n")
+        f.write("-- ink wide outline around;\n")
+        f.write("-- roads: the middle line of the roads drawn\n")
         f.write("-- on the face (units of the face from the centre of its ellipse, y down): main from the\n")
         f.write("-- door to Caronte, shop the branch to the shop, grey the road of the shortcuts.\nreturn {\n")
         for nome in sorted(misure):
             w, h = misure[nome]
             f.write("\t%s = { w = %d, h = %d },\n" % (nome, w, h))
         f.write("\tface = { cx = %.1f, cy = %.1f, rx = %.1f, ry = %.1f },\n" % (cx, cy, rx, ry))
-        f.write("\twall = { tile = %d, margin = %d, height = %d, sets = {\n" % (TESSERA, MARGINE, WALL))
-        for prefisso, sq, curva, tessere in pareti:
-            f.write("\t\t{ sq = %.2f, prefix = \"limbo_parete_%s\", w = %d, h = %d, tiles = %d },\n" % (sq, prefisso, curva.width, curva.height, tessere))
-        f.write("\t} },\n")
+        f.write("\twall = { margin = %d, height = %d, front = %d, ink = %d,\n" % (MARGINE, WALL, FRONT, BORDO_PARETE))
+        f.write("\t\tcuts = { %s },\n" % ", ".join(str(x) for x in xs))
+        f.write("\t\tsets = {\n")
+        for prefisso, sq, curva, intera in pareti:
+            f.write("\t\t\t{ sq = %.2f, prefix = \"limbo_parete_%s\", w = %d, h = %d, whole = %s },\n" % (sq, prefisso, curva.width, curva.height, "true" if intera else "false"))
+        f.write("\t\t},\n\t},\n")
         f.write("\troads = {\n")
         for nome, linea in zip(("main", "shop", "grey"), vie):
             pts = ", ".join("{ %.1f, %.1f }" % (x - cx, y - cy) for x, y in linea)
@@ -207,7 +237,7 @@ def main():
         f.write("\t},\n")
         f.write("}\n")
     print("faccia", misure["limbo_faccia"], "ellisse", round(cx, 1), round(cy, 1), round(rx, 1), round(ry, 1))
-    print("luce", misure["limbo_luce"], "pareti", [(sq, c.size, t) for _, sq, c, t in pareti])
+    print("luce", misure["limbo_luce"], "pareti", [(sq, c.size) for _, sq, c, _ in pareti], "tessere", len(xs) - 1)
 
 
 main()

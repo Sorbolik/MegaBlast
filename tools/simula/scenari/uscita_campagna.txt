@@ -41,6 +41,8 @@ aspetta_stato modo=menu 3
 tocca_bordo 220 294 mezzo sinistra  # CAMPAGNA: di nuovo sul Limbo
 aspetta 1.4
 foto 05_campagna
+tocca 344 281                       # 1 · LA PORTA (le pedine, veloci, possono essere arrivate ai Sette muri
+aspetta 1.2                         # mentre la pagina usciva; se sono già alla porta, la gioca)
 tocca_bordo 175 52 basso destra     # GIOCA: LASCIATE OGNE SPERANZA
 aspetta_stato modo=scelta 15
 aspetta 6                           # le armi arrivano da sole
