@@ -138,7 +138,21 @@ do
 	-- the pull: whoever is beside the burst moves towards it
 	local q3, a3, b3 = arena("vortex", 300, 880)
 	q3:explode(800, 90, a3.id, config.VORTEX.blast, "vortex")
-	check(b3.vx < 0, "the Voragine pulls towards the centre")
+	check(b3.whip and b3.whip.vx < 0, "the Voragine pulls towards the centre")
+	-- the whip: from the rim, through the terrain, it flings you past the centre
+	local pull = config.VORTEX.blast.pull
+	local q4, a4, b4 = arena("vortex", 300, 600, function(q) q.terrain:rect(100, 20, 1400, 80, 1) end)
+	q4:explode(800, 100, a4.id, config.VORTEX.blast, "vortex")
+	check(b4.whip and math.abs(b4.whip.vx) > pull.min, "faster at the rim than in the middle")
+	for _ = 1, 300 do
+		q4:step()
+		if b4.grounded and not b4.whip then break end
+	end
+	check(b4.x > 800 + 200, "the whip throws past the centre and the flight goes on (" .. math.floor(b4.x) .. ")")
+	-- out of reach nothing moves
+	local q5, a5, b5 = arena("vortex", 300, 800 - pull.r - 20)
+	q5:explode(800, 100, a5.id, config.VORTEX.blast, "vortex")
+	check(not b5.whip and b5.vx == 0, "past pull.r it doesn't pull")
 end
 
 -- Cannonata: flies, hits what it crosses, stops on terrain

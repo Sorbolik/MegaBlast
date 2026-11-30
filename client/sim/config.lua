@@ -114,8 +114,11 @@ C.SNIPER = { damage = 42, push = 280, lift = 80, drag = 0.7, drop = 1, drop_ramp
 -- first robot or terrain. The recoil pushes the shooter opposite to the aim,
 -- straight, at recoil for recoil_ticks: the same push in every direction
 -- (Sergio, 26 October 2026), without gravity or air control, and it slides
--- along the terrain it meets. Then you fall from standstill.
-C.EAGLE = { damage = 38, range = 600, recoil = 300, recoil_ticks = 22 }
+-- along the terrain it meets. Then the flight goes on with the speed it has,
+-- like every other flight (Sergio, 30 November 2026: much further back, and
+-- it doesn't stop dead when the push ends): gravity bends it, the controls
+-- only correct it (rb.sprung, as the Molla).
+C.EAGLE = { damage = 38, range = 600, recoil = 280, recoil_ticks = 14 }
 -- Maglio: two-handed hammer that swings around the shoulder like the Lama,
 -- from from (high behind the head) to to (below the feet) in ticks ticks,
 -- reach long from the shoulder; the arc rotates with the aim (from and to are
@@ -159,8 +162,11 @@ C.JANUS = { need_ground = false }
 -- pixels are climbed without stopping; against a higher obstacle it slides
 -- along the terrain (only the part of the dash that passes remains) and stops
 -- only if nothing passes at all. At the end keep of the speed remains: past
--- an edge you fly.
-C.LUNGE = { damage = 45, speed = 520, ticks = 18, keep = 0.35, reach = 40, climb = 16 }
+-- an edge you fly. Before the dash it winds up (Sergio, 30 November 2026): for
+-- back_ticks it pulls back by back pixels opposite to the aim, still in the
+-- air (no gravity), through whoever is behind (only terrain stops it), so the
+-- dash then hits them too.
+C.LUNGE = { damage = 45, speed = 520, ticks = 18, keep = 0.35, reach = 40, climb = 16, back = 36, back_ticks = 15 }
 -- Mantice (Sergio, 29 October 2026: "una secondaria che sposta il nemico"):
 -- the forge's blast. Instant, fan shaped: it hits every robot (not the user)
 -- with its centre within range pixels and within cone radians of the aim, if
@@ -200,9 +206,16 @@ C.DRILL = { speed = 560, dig_speed = 300, dig = 220, radius = 7, after = 200, fl
 -- Calamita): a black sphere thrown in an arc like the Lanciarune; where it bursts
 -- it digs a crater three times the Lanciarune's (blast.r, the Lanciarune's is
 -- 5 * U, about 39) and pulls robots towards the centre instead of pushing them
--- out (negative impulse): it opens holes and drops people in. A secondary: some
+-- out (blast.pull): it opens holes and drops people in. A secondary: some
 -- damage, never a status effect.
-C.VORTEX = { blast = { r = 110, damage_r = 130, damage = 30, damage_min = 10, impulse = -5 } }
+-- The pull (Sergio, 30 November 2026: much stronger, above all at the edges, a
+-- whip): whoever is within pull.r of the centre is flung straight at it, at
+-- min speed if close up to max at the rim, through terrain (each tick inside
+-- it the speed loses drag, it barely slows), robots included; at the centre
+-- it lets go (lift added upwards, to fly out of the crater) and the flight goes
+-- on with that speed. max_ticks: at most this long through terrain.
+C.VORTEX = { blast = { r = 125, damage_r = 145, damage = 30, damage_min = 10, impulse = 0,
+	pull = { r = 240, min = 380, max = 800, drag = 0.04, lift = 160, max_ticks = 45 } } }
 -- Cannonata (secondary, cannon): the user is launched as a ballistic body at
 -- speed * power (at least min_power) with gravity times the robots', no control.
 -- It passes through robots hitting each once (damage, and pushes them away at

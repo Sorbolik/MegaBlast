@@ -1470,7 +1470,7 @@ local function handle_event(self, e)
 	elseif e.type == "bellows_hit" then
 		self.shot_x, self.shot_y, self.shot_t = self.g.robots[e.robot].x, self.g.robots[e.robot].y + game.DISEGNO_H / 2, self.clock
 		plate.announcement(self.robots[e.target].plate, TM.blown)
-	elseif e.type == "lunge" then
+	elseif e.type == "lunge_go" then
 		scoria.lunge(self.robots[e.robot].rig)
 	elseif e.type == "cannon" then
 		-- the Cannonata: into the cannon, the fuse, BOOM (battle/cannon.lua)

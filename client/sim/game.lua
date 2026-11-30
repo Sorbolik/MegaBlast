@@ -994,7 +994,7 @@ function M:respawn(rb)
 	rb.vx, rb.vy, rb.grounded, rb.knocked, rb.rising, rb.sprung, rb.trapped = 0, 0, false, false, false, nil, nil
 	rb.swing, rb.swing_hit, rb.swing_dir, rb.punch, rb.punch_dir, rb.fall_top = nil, nil, nil, nil, nil, nil
 	rb.lunge, rb.lunge_hit, rb.hooked, rb.mallet, rb.mallet_stop, rb.recoil = nil, nil, nil, nil, nil, nil
-	rb.hook_shot = nil
+	rb.hook_shot, rb.whip, rb.lunge_wind = nil, nil, nil
 	rb.hp, rb.dead, rb.shield, rb.status, rb.respawn_in = rb.max_hp, false, nil, {}, nil
 	rb.parachute, rb.life_damage = false, {}
 	self:emit({ type = "respawn", robot = rb.id, x = rb.x, y = rb.y })
@@ -1073,8 +1073,9 @@ end
 function M:update_robot(rb, input, active)
 	if rb.dead then return end
 	-- during the Affondo the dash drives the movement, in the Tonante's recoil the
-	-- push; hanging from the Rampino, the rope
+	-- push, in the Voragine's pull the whip; hanging from the Rampino, the rope
 	if rb.lunge then return self:update_lunge(rb) end
+	if rb.whip then return self:update_whip(rb) end
 	if rb.cannon then return self:update_cannon(rb) end
 	if rb.recoil then return self:update_recoil(rb) end
 	if rb.hooked then return self:update_hooked(rb) end
@@ -1512,6 +1513,9 @@ function M:teleport(rb, x, y)
 	end
 	local fx, fy = rb.x, rb.y
 	rb.x, rb.y = tx, ty
+	-- the Voragine's whip lets go there: its speed stays, as any flight's
+	local w = rb.whip
+	if w then rb.vx, rb.vy, rb.sprung, rb.whip = w.vx, w.vy, w.vx, nil end
 	-- the state stays identical: whoever was falling keeps falling at the same speed.
 	-- It no longer rests on anything, physics puts it back on the ground if needed.
 	rb.grounded = false
@@ -1925,7 +1929,7 @@ end
 -- One tick of the Tonante's recoil, in place of the robot's normal physics:
 -- fixed speed, no gravity; against terrain or a robot it slides on the free
 -- axis (horizontally it climbs steps as when walking), and if both are blocked
--- it stops.
+-- it stops. At the end it flies on with that speed (normal physics).
 function M:update_recoil(rb)
 	local mx, my = rb.recoil_vx * M.DT, rb.recoil_vy * M.DT
 	local steps = math.max(1, math.ceil(math.max(math.abs(mx), math.abs(my))))
@@ -1938,13 +1942,16 @@ function M:update_recoil(rb)
 		elseif sy ~= 0 and not self:robot_collides(rb.x, rb.y + sy, rb) then
 			rb.y = rb.y + sy
 		else
-			rb.recoil = 1
+			rb.recoil, rb.recoil_vx, rb.recoil_vy = 1, 0, 0
 			break
 		end
 	end
 	rb.recoil = rb.recoil - 1
 	if rb.recoil <= 0 then
-		rb.vx, rb.vy = 0, 0
+		-- the flight goes on with the push's speed, like every other flight: the
+		-- controls only correct it (rb.sprung, as the Molla's), until it lands
+		rb.vx, rb.vy = rb.recoil_vx, rb.recoil_vy
+		rb.sprung = rb.vx ~= 0 and rb.vx or nil
 		rb.recoil, rb.recoil_vx, rb.recoil_vy = nil, nil, nil
 	end
 	if M.fallen(rb) then self:kill(rb, "fell") end
@@ -2620,9 +2627,10 @@ function M:sword_hit(rb, other)
 end
 
 -- Affondo (config.LUNGE) -----------------------------------------------------------
--- Dash in the aim direction passing through robots, hitting each once with the
--- body or the spear; it climbs small steps and slides along terrain, it stops
--- only when nothing passes at all.
+-- First the wind-up, pulling back still in the air; then the dash in the aim
+-- direction passing through robots, hitting each once with the body or the
+-- spear; it climbs small steps and slides along terrain, it stops only when
+-- nothing passes at all.
 
 function M:start_lunge(angle)
 	local rb = self.robots[self.current]
@@ -2630,6 +2638,8 @@ function M:start_lunge(angle)
 	rb.lunge = C.LUNGE.ticks
 	rb.lunge_vx, rb.lunge_vy = math.cos(angle) * C.LUNGE.speed, math.sin(angle) * C.LUNGE.speed
 	rb.lunge_hit = {}
+	rb.lunge_wind = 0
+	rb.vx, rb.vy, rb.sprung = 0, 0, nil
 	rb.grounded, rb.knocked = false, false
 	self:emit({ type = "lunge", robot = rb.id, angle = angle })
 end
@@ -2650,8 +2660,30 @@ function M:lunge_step(rb, dx, dy)
 	if math.abs(dy) > 0.05 and not self:terrain_collides(rb.x, y) then return rb.x, y end
 end
 
+-- One tick of the wind-up (rb.lunge_wind: ticks done): it pulls back opposite
+-- to the aim, eased, through robots; terrain stops it (it climbs small steps)
+function M:update_lunge_wind(rb)
+	local s = C.LUNGE
+	local t = rb.lunge_wind
+	local function ease(u) return u * u * (3 - 2 * u) end
+	local step = s.back * (ease((t + 1) / s.back_ticks) - ease(t / s.back_ticks)) / s.speed
+	local mx, my = -rb.lunge_vx * step, -rb.lunge_vy * step
+	local n = math.max(1, math.ceil(math.max(math.abs(mx), math.abs(my))))
+	for _ = 1, n do
+		local nx, ny = self:lunge_step(rb, mx / n, my / n)
+		if not nx then break end
+		rb.x, rb.y = nx, ny
+	end
+	rb.lunge_wind = t + 1
+	if rb.lunge_wind >= s.back_ticks then
+		rb.lunge_wind = nil
+		self:emit({ type = "lunge_go", robot = rb.id, x = rb.x, y = rb.y })
+	end
+end
+
 -- One tick of dash: in place of the robot's normal physics (update_robot)
 function M:update_lunge(rb)
+	if rb.lunge_wind then return self:update_lunge_wind(rb) end
 	local mx, my = rb.lunge_vx * M.DT, rb.lunge_vy * M.DT
 	local steps = math.max(1, math.ceil(math.max(math.abs(mx), math.abs(my))))
 	local len = math.sqrt(rb.lunge_vx * rb.lunge_vx + rb.lunge_vy * rb.lunge_vy)
@@ -3277,6 +3309,54 @@ function M:blast(x, y, owner, blast, weapon)
 			end
 		end
 	end
+	if blast.pull then self:pull_in(x, y, owner, blast.pull) end
+end
+
+-- The Voragine's pull (config.VORTEX.blast.pull): whoever is within pull.r of
+-- (x, y), the thrower too, is flung straight at the centre (rb.whip), faster
+-- the further out; a fall after it is the thrower's kill.
+function M:pull_in(x, y, owner, pull)
+	local by = owner and self.robots[owner]
+	for _, rb in ipairs(self.robots) do
+		if not rb.dead and not rb.pinned and not rb.ghost then
+			local dx, dy = x - rb.x, y - (rb.y + M.HURT_Y)
+			local d = math.sqrt(dx * dx + dy * dy)
+			if d < pull.r and d > 1 then
+				local k = self:knock_mul(rb, by ~= rb and by or nil)
+				local v = (pull.min + (pull.max - pull.min) * d / pull.r) * k
+				rb.whip = { vx = dx / d * v, vy = dy / d * v, left = d, ticks = 0, own = by == rb }
+				rb.vx, rb.vy, rb.sprung, rb.hooked = 0, 0, nil, nil
+				rb.grounded, rb.knocked, rb.rising, rb.fall_top = false, true, false, nil
+				if by then self:credit(rb, by) end
+			end
+		end
+	end
+end
+
+-- One tick of the Voragine's whip, in place of the robot's normal physics:
+-- straight at the centre, through terrain and robots (inside terrain it slows a
+-- little); past the centre (and out of the terrain) it lets go, with an extra
+-- lift upwards, and flies on with that speed.
+function M:update_whip(rb)
+	local w, pull = rb.whip, C.VORTEX.blast.pull
+	local mx, my = w.vx * M.DT, w.vy * M.DT
+	rb.x, rb.y = rb.x + mx, rb.y + my
+	w.left = w.left - math.sqrt(mx * mx + my * my)
+	w.ticks = w.ticks + 1
+	local inside = self:terrain_collides(rb.x, rb.y)
+	if inside then w.vx, w.vy = w.vx * (1 - pull.drag), w.vy * (1 - pull.drag) end
+	if (w.left <= 0 and not inside) or w.ticks >= pull.max_ticks then
+		rb.whip = nil
+		rb.vx, rb.vy = w.vx, w.vy + pull.lift
+		rb.sprung = rb.vx
+		-- the thrower whipped by its own Voragine steers as after a jump
+		rb.knocked = not w.own
+		self:emit({ type = "whip_end", robot = rb.id, x = rb.x, y = rb.y })
+	end
+	if M.fallen(rb) then
+		rb.whip = nil
+		self:kill(rb, "fell")
+	end
 end
 
 -- What explosion blast at (x, y) by owner does to rb: the damage (before the
@@ -3688,7 +3768,7 @@ function M:advance(input, can_move)
 			if rb.dead then rb.mallet, rb.mallet_dir, rb.mallet_stop = nil, nil, nil else self:update_mallet(rb) end
 		end
 		if rb.dead then rb.lunge, rb.lunge_hit, rb.hooked, rb.recoil, rb.hook_shot = nil, nil, nil, nil, nil end
-		if rb.dead then rb.cannon = nil end
+		if rb.dead then rb.cannon, rb.whip, rb.lunge_wind = nil, nil, nil end
 		if rb.hook_shot then self:update_hook_shot(rb) end
 	end
 	if #self.flying > 0 then self:update_flying() end
@@ -3767,7 +3847,7 @@ function M:step(input)
 		end
 		for _, rb in ipairs(self.robots) do
 			if not rb.dead and (not rb.grounded or rb.swing or rb.punch or rb.lunge or rb.recoil or rb.hooked or rb.hook_shot or rb.mallet
-				or rb.cannon) then still = false end
+				or rb.cannon or rb.whip) then still = false end
 		end
 		self.settle = still and self.settle + 1 or 0
 		if self.settle >= M.SETTLE_TICKS or self.settle_total >= M.MAX_SETTLE_TICKS then

@@ -316,7 +316,7 @@ local function quiet(w)
 	end
 	for _, rb in ipairs(w.robots) do
 		if not rb.dead and (not rb.grounded or rb.swing or rb.punch or rb.lunge or rb.recoil or rb.hooked or rb.hook_shot or rb.mallet
-			or rb.cannon) then
+			or rb.cannon or rb.whip) then
 			return false
 		end
 	end
@@ -1346,7 +1346,7 @@ end
 -- In the air above the void, on its own turn: the parachute (and towards
 -- the nearest ground). Returns the input, or nil if not needed.
 local function rescue(b, g, rb)
-	if rb.grounded or rb.vy > -30 or rb.lunge or rb.recoil or rb.hooked then return nil end
+	if rb.grounded or rb.vy > -30 or rb.lunge or rb.recoil or rb.hooked or rb.whip then return nil end
 	local t = g.terrain
 	if t:ground_below(rb.x, rb.y) then
 		if not rb.parachute then return nil end
