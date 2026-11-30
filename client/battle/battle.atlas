@@ -50,6 +50,12 @@ images {
   image: "/assets/fx/leva_manico.png"
 }
 images {
+  image: "/assets/fx/part_anello.png"
+}
+images {
+  image: "/assets/fx/part_anello_pieno.png"
+}
+images {
   image: "/assets/fx/part_carta.png"
 }
 images {
