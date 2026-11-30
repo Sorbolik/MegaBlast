@@ -1,6 +1,6 @@
 -- The Catena del Patto as drawn (sim/game.lua fire_chain, rb.pact): iron links
 -- in the "China e ombra" style of battle/impact.lua (an ink node under a colour
--- node with the shade inside), stretched with a little sag from the shooter to
+-- node with the shade inside: part_anello), stretched with a little sag from the shooter to
 -- the chained one. The tighter it is (the closer to config.CHAIN.snap), the less
 -- it sags, the more it shakes and the redder it glows. Graphics only.
 --
@@ -35,9 +35,9 @@ function M.new()
 	local c = { links = {}, used = 0, shown = 0, col = vmath.vector4(IRON), pos = vmath.vector3(), size = vmath.vector3(),
 		isize = vmath.vector3(), euler = vmath.vector3() }
 	for i = 1, CHAINS * LINKS do
-		local ink = node("part_tondo")
+		local ink = node("part_anello_pieno")
 		gui.set_color(ink, INK)
-		c.links[i] = { ink = ink, fill = node("part_disco") }
+		c.links[i] = { ink = ink, fill = node("part_anello") }
 	end
 	return c
 end
@@ -73,12 +73,12 @@ function M.draw(c, x0, y0, x1, y1, tension, t)
 		local px = x0 + dx * u + (rand() * 2 - 1) * shake
 		local py = y0 + dy * u - sag * s + (rand() * 2 - 1) * shake
 		local slope = atan2(dy - sag * 4 * (1 - 2 * u), dx)
-		-- one link flat, the next edge on
-		local w, h = 10, k % 2 == 1 and 6.5 or 3
+		-- one link flat, the next edge on (the ring's image is upright: turned a quarter)
+		local w, h = k % 2 == 1 and 7.5 or 3.2, 11
 		c.pos.x, c.pos.y = px, py
 		c.size.x, c.size.y = w, h
-		c.isize.x, c.isize.y = w + 3, h + 3
-		c.euler.z = slope * DEG
+		c.isize.x, c.isize.y = w + 2.6, h + 2.6
+		c.euler.z = slope * DEG + 90
 		gui.set_position(l.ink, c.pos)
 		gui.set_size(l.ink, c.isize)
 		gui.set_euler(l.ink, c.euler)

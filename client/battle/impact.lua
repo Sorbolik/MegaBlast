@@ -600,8 +600,6 @@ function SIG.thunder(s, x, y, x1, y1)
 	after = 0
 end
 
--- just the dust of a blow on the ground
-<<<<<<< HEAD
 -- how many particles a frame of dt makes at rate a second (the fraction by chance)
 local function per_frame(rate, dt)
 	local n = rate * (dt or 0)
@@ -699,7 +697,8 @@ function SIG.chain_drain(s, x, y, a, b)
 		q.peak, q.delay = 0.1, k * 0.04
 		q.pull, q.px, q.py, q.pv, q.pr, q.swirl = true, a, b, 230, 60, 0.2
 	end
-=======
+end
+
 -- the teleport, where you leave from: violet drops sucked into a point, then nothing
 function SIG.tele_out(s, x, y)
 	for k = 1, 12 do
@@ -773,9 +772,9 @@ function SIG.respawn(s, x, y)
 	flash(s, x, y, 13)
 	sparks(s, x, y, 10, 250, GOLD, 1.6, nil, nil, true, 0.2)
 	dust(s, x, y - 20, 5, 140, 5)
->>>>>>> origin/claude/project-thread-p0feey
 end
 
+-- just the dust of a blow on the ground
 function SIG.dust(s, x, y)
 	dust(s, x, y, 8, 180, 6)
 end
