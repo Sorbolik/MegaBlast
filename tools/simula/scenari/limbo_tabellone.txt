@@ -2,8 +2,10 @@
 # Limbo davanti, visto quasi dall'alto col bordo acceso, la faccia disegnata da Codex, la
 # parete lungo il bordo curvo, i luoghi numerati sulle strade e le due pedine (l'apprendista
 # e il Fabbro). Trascinando col dito la pila segue il dito: il Limbo si schiaccia e va su,
-# la Lussuria viene davanti e si inclina; lasciato, si ferma sul girone più vicino.
-# Toccando un luogo aperto le pedine ci vanno a saltelli, il Fabbro un passo dietro;
+# la Lussuria viene davanti e si inclina; lasciato, si ferma sul girone più vicino. La parete
+# si vede alta di lato e bassa davanti (solo la parte alta, come nella pagina dello scorrimento).
+# Le pedine sono le teste dell'apprendista e del Fabbro (Sergio 30 nov); toccando un luogo
+# aperto ci volano dritte con un salto solo, il Fabbro subito dopo;
 # toccando un luogo chiuso l'apprendista fa no e la moneta grigia trema. Sotto le monete
 # aperte, le stelle del livello (spente finché non le fai).
 # (tocca e trascina: Y dal basso dello schermo)
@@ -14,6 +16,8 @@ aspetta 4
 tocca 260 340                       # CAMPAGNA: la mappa dei gironi, il Limbo davanti
 aspetta 1.4
 foto 01_limbo_davanti
+trascina 640 120 640 180 0.5 02_un_poco # un poco verso la Lussuria (lasciato, torna)
+aspetta 1
 trascina 640 120 640 250 0.5 02_a_meta   # a metà strada fra Limbo e Lussuria (lasciato, torna)
 aspetta 1
 trascina 640 120 640 370 0.5        # più su: la Lussuria davanti
@@ -22,10 +26,10 @@ foto 03_lussuria
 trascina 640 420 640 120 0.5        # di nuovo su: torna il Limbo
 aspetta 1.2
 foto 04_di_nuovo_limbo
-tocca 344 281                       # 1 · LA PORTA: le pedine vanno a saltelli
-aspetta 0.45
-foto 05_saltelli
-aspetta 4
+tocca 344 281                       # 1 · LA PORTA: le pedine ci volano dritte con un salto
+aspetta 0.08
+foto 05_salto
+aspetta 0.6
 foto 06_alla_porta
 tocca 400 453                       # 3 · SETTE MURI, chiuso: no
 aspetta 0.15
