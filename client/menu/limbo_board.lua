@@ -105,12 +105,12 @@ local STAR_OFF = vmath.vector4(0.2, 0.18, 0.22, 1)
 -- the pawns' width (pixels of the screen, the slice in front)
 local ME_W, SMITH_W = 58, 66
 -- the tags of the levels (screen pixels, the slice in front): text and star size, height with
--- and without stars, padding, the gap between two; their row (how high its middle is over
+-- and without stars, padding, the gap between two; their rows (how high their middle is over
 -- the top of the face), and where they may go (from the middle of the slice: the
 -- columns of the screen are outside); the colour of the thread, open and closed
 local TAG = {
 	text = 16, star = 14, h = 48, h_name = 32, pad = 9, gap = 8,
-	row = 78, left = -342, right = 500,
+	rows = { 40, 96, 152 }, left = -342, right = 500,
 	thread = vmath.vector4(0.93, 0.85, 0.66, 1), thread_off = vmath.vector4(0.55, 0.55, 0.57, 1),
 }
 -- text sizes on the screen when the slice is in front
@@ -255,13 +255,14 @@ end
 
 local function clamp01(v) return math.max(0, math.min(1, v)) end
 
--- the tag of a level (Sergio, 30 Nov): a small card above the slice, hung on a straight
--- thread down to its coin, with the number and the name and, once open, its stars (lit the
--- ones taken); gold where the pawns stand, off while closed. M.set lays them out
+-- the tag of a level (Sergio, 30 Nov): number and name above the slice, hung on a straight
+-- thread down to its coin, with the stars the level gives under them (lit the ones taken);
+-- gold where the pawns stand, grey while closed; touching it is touching the level. M.set
+-- lays them out
 local function tag(L, p, i, state, l)
 	local name = p.keeper and T.board[p.key] or ("%d · %s"):format(i, T.board[p.key])
 	local n = l and #missions.criteria(l) or 0
-	local w = math.max(kit.label_width(name) - 40 + 2 * TAG.pad, n * (TAG.star + 4) + 2 * TAG.pad)
+	local w = math.max(kit.label_width(name) - 40, n * (TAG.star + 4)) + 2 * TAG.pad
 	local h = n > 0 and TAG.h or TAG.h_name
 	local t = { p = p, w = w, h = h, open = state ~= "chiuso" }
 	-- (the thread first, behind the coins)
@@ -269,16 +270,16 @@ local function tag(L, p, i, state, l)
 	gui.set_parent(t.thread, L.threads)
 	gui.set_pivot(t.thread, gui.PIVOT_S)
 	gui.set_inherit_alpha(t.thread, true)
-	gui.set_color(t.thread, state == "qui" and KC.STAR or t.open and TAG.thread or TAG.thread_off)
+	gui.set_color(t.thread, state == "qui" and KC.HOT or t.open and TAG.thread or TAG.thread_off)
 	t.n = empty(L.tags)
 	local g = { node = t.n, ox = 0, oy = 0 }
-	local card = kit.card(g, -w / 2 / K, -h / 2 / K, w / K, h / K, nil, { sel = state == "qui", off = state == "chiuso" })
-	gui.set_inherit_alpha(card.node, true)
-	for _, n in ipairs(card.parts) do gui.set_inherit_alpha(n, true) end
-	local color = state == "chiuso" and KC.MUTE or p.keeper and KC.STAR or KC.SAND
+	-- the words free, with the dark outline (Sergio, 30 Nov: no box), gold where you are
+	local color = state == "chiuso" and KC.MUTE or state == "qui" and KC.HOT or KC.SAND
 	local y = n > 0 and -h / 2 + TAG.pad - 2 + TAG.text / 2 or 0
 	local txt = kit.text(g, name, 0, (y + TAG.text * 0.42) / K, TAG.text / K, color, "middle", 1)
+	gui.set_outline(txt, INK)
 	gui.set_inherit_alpha(txt, true)
+	-- the stars the level gives, always: lit the ones taken, empty the others
 	if n > 0 then
 		local got = L.c.stelle[l.id] or {}
 		for k = 1, n do
@@ -287,12 +288,16 @@ local function tag(L, p, i, state, l)
 			gui.set_inherit_alpha(star, true)
 		end
 	end
+	-- touched, the tag is the level (like its coin)
+	kit.zone(g, L.c.buttons, -w / 2 / K, -h / 2 / K, w / K, h / K, "luogo:" .. p.key)
 	L.tag_list[#L.tag_list + 1] = t
 end
 
--- the tags in a row above the slice, in the order of their coins from left to right, each as
--- near to its coin as it can without touching the one before, kept between the columns of
--- the screen (screen pixels from the centre); the last ones pushed back left if they spill
+-- the tags above the slice (Sergio, 30 Nov: «gestisci le loro altezze in base agli spazi»), from
+-- left to right in the order of their coins: each straight above its coin (kept between the
+-- columns of the screen), on the lowest row where it touches no other tag, no thread crosses
+-- it and its own thread crosses no tag; where none is free there, moved aside as little as it can
+-- (screen pixels from the centre of the slice, rows: how high their middle is over the face)
 local function lay_tags(L)
 	local list = {}
 	for _, t in ipairs(L.tag_list) do list[#list + 1] = t end
@@ -300,17 +305,55 @@ local function lay_tags(L)
 		if a.p.at[1] ~= b.p.at[1] then return a.p.at[1] < b.p.at[1] end
 		return a.p.key < b.p.key
 	end)
-	local edge = TAG.left - TAG.gap
-	for _, t in ipairs(list) do
-		t.sx = math.max(t.p.at[1] * K, edge + TAG.gap + t.w / 2)
-		edge = t.sx + t.w / 2
+	local placed = {}
+	-- (in screen pixels from the centre, y up, the slice in front: a tag at x on the row rise is
+	-- the box x0..x1, y0..y1; its thread goes from the bottom of the box down to its coin)
+	local top = RY * K
+	local function box(t, x, rise)
+		local half = t.w / 2 - 12
+		local b = { x0 = x - t.w / 2 - TAG.gap, x1 = x + t.w / 2 + TAG.gap, y0 = top + rise - t.h / 2, y1 = top + rise + t.h / 2 }
+		b.ax, b.ay = math.max(x - half, math.min(x + half, t.p.at[1] * K)), b.y0
+		b.cx, b.cy = t.p.at[1] * K, -t.p.at[2] * K
+		return b
 	end
-	edge = TAG.right + TAG.gap
-	for k = #list, 1, -1 do
-		local t = list[k]
-		t.sx = math.min(t.sx, edge - TAG.gap - t.w / 2)
-		edge = t.sx - t.w / 2
-		t.x = t.sx / K
+	-- does the thread of a cross the box of b
+	local function crosses(a, b)
+		local lo, hi = math.max(a.cy, b.y0), math.min(a.ay, b.y1)
+		if lo > hi then return false end
+		for _, y in ipairs({ lo, hi }) do
+			local x = a.cx + (a.ax - a.cx) * (y - a.cy) / math.max(1, a.ay - a.cy)
+			if x > b.x0 and x < b.x1 then return true end
+		end
+		local x_lo = a.cx + (a.ax - a.cx) * (lo - a.cy) / math.max(1, a.ay - a.cy)
+		local x_hi = a.cx + (a.ax - a.cx) * (hi - a.cy) / math.max(1, a.ay - a.cy)
+		return (x_lo - b.x0) * (x_hi - b.x0) < 0 or (x_lo - b.x1) * (x_hi - b.x1) < 0
+	end
+	local function free(t, x, rise)
+		local b = box(t, x, rise)
+		for _, q in ipairs(placed) do
+			if b.x0 < q.x1 and q.x0 < b.x1 and b.y0 < q.y1 and q.y0 < b.y1 then return false end
+			if crosses(q, b) or crosses(b, q) then return false end
+		end
+		return b
+	end
+	for _, t in ipairs(list) do
+		local x0 = math.max(TAG.left + t.w / 2, math.min(TAG.right - t.w / 2, t.p.at[1] * K))
+		local x, rise = x0, TAG.rows[#TAG.rows]
+		for d = 0, TAG.right - TAG.left, 8 do
+			local found
+			for _, side in ipairs({ 1, -1 }) do
+				local cx = x0 + side * d
+				if cx - t.w / 2 >= TAG.left and cx + t.w / 2 <= TAG.right then
+					for _, r in ipairs(TAG.rows) do
+						if free(t, cx, r) then x, rise, found = cx, r, true break end
+					end
+				end
+				if found or d == 0 then break end
+			end
+			if found then break end
+		end
+		placed[#placed + 1] = box(t, x, rise)
+		t.x, t.rise = x / K, rise
 	end
 end
 
@@ -406,7 +449,7 @@ function M.new(c, parent, cap, accent, k)
 		local coin = on_face(L, node(L.top, coin_name(p, i, state), 1, 1), p.at)
 		L.coins[p.key] = { n = coin, p = p, i = i, open = open }
 		set_coin(L, p.key, state)
-		tag(L, p, i, state, open and cap.missioni[i])
+		tag(L, p, i, state, cap.missioni[i])
 		local z = kit.zone({ node = L.top, ox = 0, oy = 0 }, c.buttons, -44 / K, -44 / K, 88 / K, 88 / K, "luogo:" .. p.key)
 		on_face(L, z.nodo, p.at)
 		-- the mouse over it (and the controller's light): the coin grows a little; touched, it
@@ -491,7 +534,7 @@ function M.set(L, e)
 	-- as soon as the slice tilts (and while the pawns fly: M.touch)
 	local ta = clamp01((e - 0.8) / 0.15) * L.tag_alpha
 	for _, t in ipairs(L.tag_list) do
-		local ty = RY * sq + TAG.row / K
+		local ty = RY * sq + t.rise / K
 		gui.set_position(t.n, vmath.vector3(t.x, ty, 0))
 		local cx, cy = t.p.at[1], -t.p.at[2] * sq
 		local half = (t.w / 2 - 12) / K

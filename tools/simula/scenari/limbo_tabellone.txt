@@ -32,7 +32,10 @@ aspetta 0.3
 foto 05_salto
 aspetta 1
 foto 06_alla_porta
-tocca 400 453                       # 3 · SETTE MURI, chiuso: no
+tocca 718 360                       # 4 · RUSCELLO, chiuso: no
 aspetta 0.15
 foto 07_no
 aspetta 0.6
+tocca 340 550                       # il cartellino «2 · LA LEVA» in alto: le pedine vanno al 2
+aspetta 1.2
+foto 08_dal_cartellino
