@@ -817,8 +817,6 @@ local function new_match(self, seed, map, opts)
 	-- the camera already starts on whoever's turn it is
 	local rb = self.g.robots[self.g.current]
 	camera.from_terrain(self.cam, self.g.terrain, game.DISEGNO_H + 40)
-	-- a level where you never move (the seven walls) starts from the farthest zoom (Sergio, 30 Nov)
-	if self.missione and self.missione.l.fermo then camera.far(self.cam) end
 	camera.jump(self.cam, rb.x, rb.y + game.DISEGNO_H / 2, camera.zoom(self.cam))
 	self.cam_pause = 0
 	self.fermo = 0
@@ -3143,6 +3141,12 @@ local function start_mission(self, id, picks)
 	CP.begin(self, 1, nil, "campagna", false)
 	reset_pose(self)
 	self.missione, self.missione_attesa = r, nil
+	-- a level where you never move (the seven walls) starts from the farthest zoom (Sergio, 30 Nov)
+	if r.l.fermo then
+		camera.far(self.cam)
+		local rb = self.g.robots[self.g.current]
+		camera.jump(self.cam, rb.x, rb.y + game.DISEGNO_H / 2, camera.zoom(self.cam))
+	end
 	self.vign_read, self.vign_pages, self.vign_line = {}, {}, nil
 	-- prova_vignette tutte: one page per drawing of the moves (scenari/vignette.txt)
 	if SIMULATE and config_string("megablast.prova_vignette", "si") == "tutte" then

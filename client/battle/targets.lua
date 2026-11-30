@@ -22,9 +22,9 @@ local BREATH, BREATH_SPEED = 0.03, 2.2
 local FLY_X, FALL_Y, SPIN, SPLIT_TIME = 46, 70, 55, 0.7
 -- the ring that pulses around a whole seal, so it reads as a target (Sergio, 30 Nov): from this
 -- size over the seal's width to the next, fading as it grows, every PULSE seconds. Drawn by the
--- game (Sergio, 30 Nov: no Codex brief): a band of ember on a thicker band of ink, like the
--- game's black outlines
-local RING_D, RING_GROW, RING_W, INK_W, PULSE = 1.25, 0.45, 3.5, 7, 1.1
+-- game (Sergio, 30 Nov: no Codex brief): a band of ember outlined in ink on both edges (the ink
+-- ring INK wider each side), like the game's black outlines
+local RING_D, RING_GROW, RING_W, INK, PULSE = 1.25, 0.45, 3.5, 1.6, 1.1
 local RING_COLOR = vmath.vector4(1, 0.54, 0.12, 1)
 local INK_COLOR = vmath.vector4(0.08, 0.06, 0.05, 1)
 local V = vmath.vector3()
@@ -65,7 +65,7 @@ local function seal(t, i)
 	gui.set_adjust_mode(ring, gui.ADJUST_FIT)
 	gui.set_visible(ring, false)
 	gui.set_parent(ring, root)
-	local ink = ui.ring_node(0, 0, W * RING_D, INK_W, INK_COLOR, ring)
+	local ink = ui.ring_node(0, 0, W * RING_D + 2 * INK, RING_W + 2 * INK, INK_COLOR, ring)
 	local ember = ui.ring_node(0, 0, W * RING_D, RING_W, RING_COLOR, ring)
 	gui.set_adjust_mode(ink, gui.ADJUST_FIT)
 	gui.set_adjust_mode(ember, gui.ADJUST_FIT)
