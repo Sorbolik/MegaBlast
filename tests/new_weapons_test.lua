@@ -138,7 +138,21 @@ do
 	-- the pull: whoever is beside the burst moves towards it
 	local q3, a3, b3 = arena("vortex", 300, 880)
 	q3:explode(800, 90, a3.id, config.VORTEX.blast, "vortex")
-	check(b3.vx < 0, "the Voragine pulls towards the centre")
+	check(b3.whip and b3.whip.vx < 0, "the Voragine pulls towards the centre")
+	-- the whip: from the rim, through the terrain, it flings you past the centre
+	local pull = config.VORTEX.blast.pull
+	local q4, a4, b4 = arena("vortex", 300, 600, function(q) q.terrain:rect(100, 20, 1400, 80, 1) end)
+	q4:explode(800, 100, a4.id, config.VORTEX.blast, "vortex")
+	check(b4.whip and math.abs(b4.whip.vx) > pull.min, "faster at the rim than in the middle")
+	for _ = 1, 300 do
+		q4:step()
+		if b4.grounded and not b4.whip then break end
+	end
+	check(b4.x > 800 + 200, "the whip throws past the centre and the flight goes on (" .. math.floor(b4.x) .. ")")
+	-- out of reach nothing moves
+	local q5, a5, b5 = arena("vortex", 300, 800 - pull.r - 20)
+	q5:explode(800, 100, a5.id, config.VORTEX.blast, "vortex")
+	check(not b5.whip and b5.vx == 0, "past pull.r it doesn't pull")
 end
 
 -- Cannonata: flies, hits what it crosses, stops on terrain
@@ -201,6 +215,40 @@ do
 	fire(q, "petard", 0, 0.1)
 	for _ = 1, 200 do q:step() if not q.projectile then break end end
 	check(b.hp == hp - config.PETARD.damage or b.hp == hp, "the Petardo does its damage or misses")
+end
+
+-- Catena del Patto: chains the enemy hit, drains at the end of its turn, snaps
+do
+	local cc = config.CHAIN
+	local q, a, b = arena("chain", 600, 800)
+	local hp = b.hp
+	fire(q, "chain", 0, 1)
+	check(hp - b.hp == cc.damage and b.pact and b.pact.by == a.id, "the Catena hits and chains the enemy")
+	check(q.used.secondary and next(b.status) == nil, "secondary, no status effects")
+	-- the shooter's turn ends: nothing; the chained one's turn ends: it drains
+	a.hp = a.hp - 40
+	local ahp, bhp = a.hp, b.hp
+	q.current = a.id
+	q:end_turn()
+	check(b.pact and b.hp == bhp, "at the end of the shooter's turn nothing is taken")
+	check(q.current == b.id, "then it's the chained one's turn")
+	q:end_turn()
+	check(not b.pact and bhp - b.hp == cc.drain and a.hp - ahp == cc.drain, "at the end of its turn the chain takes life to the shooter")
+	-- too far apart: it snaps
+	local q2, a2, b2 = arena("chain", 600, 800)
+	fire(q2, "chain", 0, 1)
+	b2.x = a2.x + cc.snap + 30
+	run(q2, 1)
+	check(not b2.pact, "running further than config.CHAIN.snap breaks it")
+	-- the chained one hits the shooter: it snaps
+	local q3, a3, b3 = arena("chain", 600, 800)
+	fire(q3, "chain", 0, 1)
+	q3:hurt(a3, 5, b3)
+	check(not b3.pact, "hitting the shooter breaks it")
+	-- out of range nobody is chained
+	local q4, a4, b4 = arena("chain", 300, 300 + cc.range + 60)
+	fire(q4, "chain", 0, 1)
+	check(not b4.pact and b4.hp == b4.max_hp, "past config.CHAIN.range it hits nobody")
 end
 
 if failures > 0 then

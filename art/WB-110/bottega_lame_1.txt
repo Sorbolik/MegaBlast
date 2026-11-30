@@ -1,0 +1,21 @@
+We make a 2D comic game set in a cartoon hell: a small red devil apprentice (image 1) fights with weapons forged by his master, the Smith, in his workshop. Image 2 shows four weapons already redrawn in the approved style, "the Smith's workshop": match it exactly (same hand, same materials, same colours), only a little simpler. Image 3 shows today's versions of the objects to redraw now. Redraw these four weapons, one per row, top to bottom. Long objects lie horizontal, seen from the side, pointing RIGHT. Keep each object's proportions, length relative to the others and grip position as in image 3.
+
+1. Blade: a broad short sword, hammered iron blade with one flat lighter facet along it and two notched teeth on the back near the guard, point toward the right, a brass cross-guard, a grip wrapped in dark leather, a round brass pommel. Ribbon knotted on the grip.
+2. Lunge: a long oak pole ending in a three-pronged iron trident toward the right (a straight middle spike and two curved side prongs), an iron socket where the head joins the pole. Ribbon knotted just behind the head.
+3. Sickle: a curved sickle blade of dark iron with the cutting edge glowing ember orange, on a short oak handle with a brass ring at its end. Ribbon knotted on the handle.
+4. Titan's Fist: a big clenched fist carved from cracked bone-white stone, knuckles toward the right, one ember-orange crack across the knuckles, mounted on a short iron cuff with one brass band. Ribbon knotted on the cuff.
+
+Drawing style, very strict (same hand as images 1 and 2):
+- Black ink outline: thick on the outer silhouette, thinner on the inner lines, tapering at the ends, slightly wobbly like a brush, never a uniform vector stroke.
+- Each material is one flat base colour plus ONE hard-edged darker shadow shape on the lower right side and at most one small hard-edged lighter highlight on the upper left. Chunky, soft, slightly asymmetric comic shapes.
+- SIMPLER than image 2: these are seen very small in the game. Few big shapes; at most two brass bands per object and at most three rivets per band; one ember crack per object at most; no scratches, no wood grain lines, no tiny ornaments. Nothing smaller than a twentieth of the object.
+- Materials only from the Smith's workshop: hammered dark iron, brass, dark leather, oak, bone, ember glowing in cracks.
+- No gradients, no airbrush, no texture noise, no glow halos, no blur, no sparkles, no motion lines.
+- The team colour is one small cloth ribbon knotted on each object, pure green #00FF00 with shadow #00B400 (the game recolours it). No other green anywhere.
+- Colours: dark iron #2C2F37, iron #474C57, iron highlight #7C8494; dark brass #9A6A1C, brass #D19A3A, brass highlight #F2CF7A; dark leather #3E2716, leather #5E3F24; dark oak #6B4223, oak #93613A; bone shadow #C9B48E, bone #EFE3C8; obsidian #15121A, obsidian sheen #3A3446; void violet #5B3591, void light #A77CF0; clay #C0643A, dark clay #8E4526; blood red #E0384A, dark blood #8E1F2D; dark ember #C2410C, ember orange #FF7A1A, hot yellow #FFD15A; white #FFFFFF; black #000000.
+- Background: flat pure magenta #FF00FF everywhere, no halo around the objects, no ground shadow. Objects never touch each other.
+- Image 3 only shows today's shapes, sizes and where each object is held: do NOT copy its flat sticker style or its green bands. No hands, no arms, no grip markers, no extra knobs or balls.
+- No text, numbers, letters, labels, arrows, frames, cell borders or signatures.
+
+Riferimenti in ordine: art/WB-107/riferimenti/R1_diavoletto_stile.png, art/WB-107/bottega_in_mano_1.png, art/WB-110/riferimenti/R4_lame_di_oggi.png
+ImageGen. Un tentativo. Forme e ordine controllati visivamente. PNG finale 1536×1024. Magenta diverso da #FF00FF. Misure e resa in gioco da verificare.

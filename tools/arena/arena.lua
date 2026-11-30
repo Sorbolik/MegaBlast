@@ -99,6 +99,7 @@ local USO = {
 	fire = "missile", grenade = "grenade", shards = "shards", sniper = "sniper", punch = "punch",
 	swing = "sword", eagle = "eagle", mallet = "mallet", lunge = "lunge", bellows = "bellows", hook = "hook",
 	orb = "teleport", parachute = "parachute", shield = "shield",
+	chain = "chain", vortex = "vortex", cannon = "cannon",
 }
 local MODI = { "1v1", "2v2", "ffa" }
 local PUNTEGGIO = opt.punteggio and dofile(opt.punteggio) or nil

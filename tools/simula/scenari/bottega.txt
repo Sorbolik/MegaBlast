@@ -1,0 +1,19 @@
+# Le armi della Bottega del Fabbro (WB-107, prova su quattro): ognuna in mano da vicino
+# mirando (mira annullata) e le icone nella barra. Con prova_armi 1 e prova_secondaria
+# i tasti sono: 1 Lanciarune, 2 Uovo, 7 la secondaria. Da girare con --scala 2 e, per la
+# Voragine, anche con imposta prova_secondaria vortex.
+imposta prova_armi 1
+imposta prova_secondaria mallet
+imposta zoom 1
+
+aspetta 2
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 5
+aspetta 1
+foto 01_barra
+premi 1
+annulla 120 30 02_lanciarune 3
+premi 2
+annulla 120 30 03_uovo 3
+premi 7
+annulla 120 30 04_secondaria 3

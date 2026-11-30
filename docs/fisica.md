@@ -65,7 +65,7 @@ Due forme, che si cambiano dall'editor delle animazioni (`sim/body.lua`):
   dalla sagoma, più larga di `HURT_FAT`. Un colpo preciso in testa (Cecchino,
   Tonante, Falcetto al ritorno) è un **headshot**: danno × `C.HEADSHOT` (1,5) e
   TESTA! sopra il colpito. Le chiavi e le scintille dei livelli si prendono
-  ancora col cerchio di prima (`GRAB_R` 23 a 23,5), così i livelli non cambiano.
+  ancora col cerchio di prima (`GRAB_R` 23 a `HURT_Y` 23,5), così i livelli non cambiano.
   Per vederla in battaglia: IMPOSTAZIONI, HITBOX IN BATTAGLIA.
 
 ## Colpi e proiettili

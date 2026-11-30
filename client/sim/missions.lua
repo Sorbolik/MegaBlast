@@ -130,7 +130,10 @@
 --     over it, walking or jumping: never while on the Rampino's rope, nor until you touch the
 --     ground again after it (the rope can climb through the edge into its niche). On the
 --     lever's maps it turns with the map. Winning with the key and the map upside down at the
---     end is the level's secret (M.secret): nobody tells the player
+--     end is the level's secret (M.secret): nobody tells the player.
+--     murata = true (Limbo, level 4, Sergio 30 Nov): the key is walled in, inside the dirt: it
+--     isn't there (not drawn, not taken) until the wall is broken at its point; winning with
+--     it is the secret, however the map is turned
 --   bersagli = { { x =, y = }, ... }: targets on the map (Limbo, level 3, Sergio 29 Nov): a shot
 --     or a blast that reaches one breaks it (counter "bersagli", event "target"); on the
 --     lever's maps they turn with the map. The step { rompi = 7 } waits for that many
@@ -1015,7 +1018,7 @@ local function attempt_over(r, g)
 	if not t or r.esito then return end
 	local rb = g.robots[PLAYER]
 	local frozen = not (g:shots_flying() or g:shards_flying() or #g.orbs > 0) and (rb.dead or rb.grounded
-		and not (rb.hooked or rb.hook_shot or rb.swing or rb.punch or rb.lunge or rb.mallet or rb.recoil or rb.cannon))
+		and not (rb.hooked or rb.hook_shot or rb.swing or rb.punch or rb.lunge or rb.mallet or rb.recoil or rb.cannon or rb.whip))
 	t.t = frozen and t.t + 1 or 0
 	if t.t < MISS_TICK then return end
 	r.shot = nil
@@ -1134,7 +1137,7 @@ local NO_AIM = { parachute = true, shield = true, swap = true }
 local function settled(g, rb)
 	if g:shots_flying() or g.burst or g:shards_flying() or #g.orbs > 0 then return false end
 	return rb.dead or rb.grounded and not (rb.hooked or rb.hook_shot or rb.swing or rb.punch
-		or rb.lunge or rb.mallet or rb.recoil or rb.cannon or rb.parachute)
+		or rb.lunge or rb.mallet or rb.recoil or rb.cannon or rb.whip or rb.parachute)
 end
 
 -- she can always use the move she shows: the weapon, an orb, a parachute
@@ -1299,6 +1302,13 @@ local function key_at(k, g)
 	return on_map(k, g)
 end
 
+-- a walled key (k.murata) is still inside its wall
+local function walled(k, g)
+	if not k.murata then return false end
+	local x, y = key_at(k, g)
+	return g.terrain:solid(x, y)
+end
+
 -- the weapon allowed by l.solo (one function per weapon, the same every tick)
 local ONLY = {}
 local function only_one(w)
@@ -1356,9 +1366,10 @@ local function take_key(r, g)
 	local k = r.l.chiave
 	if not k or r.chiave_presa or r.esito then return end
 	local me = g.robots[PLAYER]
-	local cx, cy = me.x, me.y + game.GRAB_Y
+	local cx, cy = me.x, me.y + game.HURT_Y
 	local px, py = r.key_prev_x or cx, r.key_prev_y or cy
 	r.key_prev_x, r.key_prev_y = cx, cy
+	if walled(k, g) then return end
 	if me.hooked or me.dead then r.key_rope = true end
 	if r.key_rope then
 		if me.grounded and not me.hooked and not me.dead then r.key_rope = nil end
@@ -1454,7 +1465,7 @@ function M.tick(r, g)
 	if sp and not r.scintilla_presa then
 		local me = g.robots[PLAYER]
 		-- the body's grab circle from the last tick to this one, so a fast jump can't skip it
-		local cx, cy = me.x, me.y + game.GRAB_Y
+		local cx, cy = me.x, me.y + game.HURT_Y
 		local px, py = r.spark_prev_x or cx, r.spark_prev_y or cy
 		r.spark_prev_x, r.spark_prev_y = cx, cy
 		local dx, dy = cx - px, cy - py
@@ -1578,16 +1589,18 @@ function M.guide(r)
 	return f
 end
 
--- Where the key is now (l.chiave, turned with the map), or nil once taken
+-- Where the key is now (l.chiave, turned with the map), or nil once taken or while walled in
 function M.key(r, g)
 	local k = r and r.l.chiave
-	if not k or r.chiave_presa then return nil end
+	if not k or r.chiave_presa or walled(k, g) then return nil end
 	return key_at(k, g)
 end
 
--- The level's secret (Sergio, 29 Nov): won with the key and with the map upside down at the end
+-- The level's secret (Sergio, 29 Nov): won with the key and with the map upside down at the
+-- end; with a walled key (murata, 30 Nov) won with the key is enough
 function M.secret(r)
-	return r.esito == "fatta" and r.chiave_presa == true and r.upside_down == true
+	if r.esito ~= "fatta" or r.chiave_presa ~= true then return false end
+	return r.l.chiave.murata == true or r.upside_down == true
 end
 
 -- The spark still to take (l.scintilla), or nil

@@ -63,6 +63,7 @@
 -- alternates idle (with the skits) and idle with the weapon in hand.
 
 local game = require "sim.game"
+local audio = require "ui.audio"
 local D = require "battle.devil"
 local FROM = require("battle.weapons").weapons
 local FROM_PIECES = require("battle.weapons").pieces
@@ -487,7 +488,7 @@ end
 -- (tools/grafica/armi.py), grip, pivot and shoulder in battle/characters/<name>/grips.lua
 local ARMI = {
 	missile = -0.35, sniper = -0.3, sword = -1.9, teleport = -0.5, grenade = -0.5, shards = -0.3,
-	punch = -0.9, eagle = -0.6, hook = -0.4, bellows = -0.3,
+	punch = -0.9, eagle = -0.6, hook = -0.4, chain = -0.4, bellows = -0.3,
 	boomerang = -0.5, tar = -0.5, drill = -0.3, vortex = -0.4, cannon = -0.3, petard = -0.5,
 	mestolo = 2.5,  -- the Forge's ladle (menu/forge_ui.lua): back over the shoulder, held like the sword
 	mallet = 2,  -- on the shoulder: as long as it is, pointing down it would go into the terrain
@@ -1128,7 +1129,12 @@ function M.update(s, dt, st)
 
 	-- steps: count the distance covered on the ground (not teleports)
 	local runs = ground and st.moving ~= 0 and dx < s.h and not s.morte
-	if runs then s.passo = (s.passo + dx / (STEP * s.h) * 2 * pi) % (2 * pi) end
+	if runs then
+		local half = math.floor(s.passo / pi)
+		s.passo = (s.passo + dx / (STEP * s.h) * 2 * pi) % (2 * pi)
+		-- a foot lands twice a cycle (st.sounds: only on the battlefield)
+		if st.sounds and math.floor(s.passo / pi) ~= half then audio.play("passo") end
+	end
 	s.cammina = s.cammina + ((runs and 1 or 0) - s.cammina) * min(1, dt * 10)
 
 	-- landing and takeoff: squash and stretch, the head nods, the tail whips
@@ -1136,9 +1142,11 @@ function M.update(s, dt, st)
 		s.v[SQ] = s.v[SQ] - min(7, -s.vy / 40)
 		s.v[HEAD] = s.v[HEAD] - min(4, -s.vy / 80)
 		s.v[TAIL] = s.v[TAIL] - min(3, -s.vy / 100)
+		if st.sounds then audio.play("atterra", { gain = min(1, 0.45 + -s.vy / 900) }) end
 	elseif not ground and s.ground and s.vy > 20 then
 		s.v[SQ] = s.v[SQ] + 4
 		s.v[TAIL] = s.v[TAIL] + 2
+		if st.sounds then audio.play("salto") end
 	end
 	s.ground = ground
 	if s.ui_action then s.action_t = s.action_t + dt end

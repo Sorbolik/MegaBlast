@@ -2,13 +2,16 @@
 -- robots' shield and status effects, and the item icons in the bar. The
 -- healing circle (tools/grafica/cura.py), traps, springboards and the
 -- shield bubble (tools/grafica/attrezzi.py) are vector-drawn in the battle
--- atlas; the status effects are shapes. The open parachute is drawn by the
--- devil (battle/scoria.lua).
+-- atlas; the crack is a shape. The flames of whoever burns, the frost of whoever is
+-- slowed and the fire over the pitch are particles (battle/impact.lua, ambient).
+-- The open parachute is drawn by the devil (battle/scoria.lua).
 --
 --   local o = oggetti.new(colori)             -- colori[team]
 --   oggetti.nodi(o)                            -- to put in the "mondo" node
 --   oggetti.update(o, g, view, clock)          -- every frame, no allocation
 --   oggetti.snap(o, x, y)                      -- a trap snapped shut there
+--   oggetti.where(o, kind, id)                 -- where a heal, placed item or pool was last drawn
+--   oggetti.reset(o)                           -- new match
 
 local game = require "sim.game"
 local config = require "sim.config"
@@ -19,14 +22,11 @@ local M = {}
 local AMBER = vmath.vector4(1, 0.72, 0.25, 1)
 local WHITE = vmath.vector4(1, 1, 1, 0.9)
 local OPAQUE = vmath.vector4(1, 1, 1, 1)
--- status effects: flame on the head, cold ring at the feet, crack on the chest
-local FIRE = vmath.vector4(1, 0.45, 0.1, 0.7)
-local FROST = vmath.vector4(0.45, 0.8, 1, 0.8)
+-- status effect: crack on the chest
 local CRACK = vmath.vector4(1, 1, 1, 0.75)
--- pool of burning pitch (Pozza di Pece): a dark flattened pool with flames flickering over it
-local POOLS, FLAMES = 4, 8
+-- pool of burning pitch (Pozza di Pece): a dark flattened pool (its flames are particles)
+local POOLS = 4
 local PITCH = vmath.vector4(0.09, 0.06, 0.05, 0.92)
-local EMBER = vmath.vector4(1, 0.78, 0.2, 0.85)
 -- healing circle: a stone ring on the ground with glowing runes (cura.py, 6
 -- pixels per unit), a heart floating above and sparks rising
 local HEAL_PX = 6
@@ -85,15 +85,9 @@ local function springboard(parent)
 	return n, arrow
 end
 
--- Shield: a ring
-local function ring_node(d, color, parent)
-	local n = circle_shape(d, color, parent)
-	ui.ring(n, d, d * 0.08)
-	return n
-end
-
 function M.new(palette)
-	local o = { colori = palette, posed_ones = {}, cure = {}, pools = {}, shields = {}, flames = {}, frosts = {}, crepe = {},
+	local o = { colori = palette, posed_ones = {}, cure = {}, pools = {}, shields = {}, crepe = {},
+		at = { heal = {}, placed = {}, pool = {} },
 		snaps = {}, snap_i = 0, locks = {},
 		col = vmath.vector4(), size = vmath.vector3(), rot = vmath.vector3() }
 	local h = game.DISEGNO_H
@@ -119,9 +113,7 @@ function M.new(palette)
 		local root = gui_node(0, 0, WHITE)
 		gui.set_enabled(root, false)
 		local base = circle_shape(2, PITCH, root)
-		local fl = {}
-		for j = 1, FLAMES do fl[j] = circle_shape(9, j % 2 == 0 and EMBER or FIRE, root) end
-		o.pools[i] = { root = root, base = base, flames = fl }
+		o.pools[i] = { root = root, base = base }
 	end
 	for i = 1, game.MAX_PLAYERS do
 		-- the shield: a bubble with hexagon mesh, in the team colour
@@ -132,13 +124,6 @@ function M.new(palette)
 		local s = image("attrezzo_bolla", h * 1.9, h * 1.9)
 		gui.set_enabled(s, false)
 		o.shields[i] = s
-		local f = circle_shape(h * 0.5, FIRE)
-		gui.set_enabled(f, false)
-		o.flames[i] = f
-		local ge = ring_node(h * 1.4, FROST)
-		gui.set_scale(ge, vmath.vector3(1, 0.3, 1))
-		gui.set_enabled(ge, false)
-		o.frosts[i] = ge
 		local c = gui_node(0, 0, CRACK)
 		gui.set_euler(gui_node(2, h * 0.7, CRACK, c), vmath.vector3(0, 0, 30))
 		gui.set_euler(gui_node(2, h * 0.5, CRACK, c), vmath.vector3(0, 0, -40))
@@ -178,10 +163,37 @@ function M.nodes(o)
 	for _, n in ipairs(o.snaps) do list[#list + 1] = n end
 	for _, n in ipairs(o.locks) do list[#list + 1] = n end
 	for _, n in ipairs(o.shields) do list[#list + 1] = n end
-	for _, n in ipairs(o.frosts) do list[#list + 1] = n end
 	for _, n in ipairs(o.crepe) do list[#list + 1] = n end
-	for _, n in ipairs(o.flames) do list[#list + 1] = n end
 	return list
+end
+
+-- Remember where a thing is drawn, by id: the simulation says only the id when it
+-- goes away, and by then it is no longer in its list. One small table per id, kept.
+local function mark(o, kind, id, x, y)
+	if not id then return end
+	local t = o.at[kind]
+	local p = t[id]
+	if not p then
+		p = {}
+		t[id] = p
+	end
+	p[1], p[2] = x, y
+end
+
+-- A new match: the ids start again, the old positions go
+function M.reset(o)
+	for _, t in pairs(o.at) do
+		for id in pairs(t) do t[id] = nil end
+	end
+end
+
+-- Where the heal / placed item / pool with that id was last drawn (nil if never),
+-- and forget it
+function M.where(o, kind, id)
+	local p = o.at[kind][id]
+	if not p then return nil end
+	o.at[kind][id] = nil
+	return p[1], p[2]
 end
 
 
@@ -192,6 +204,7 @@ function M.update(o, g, view, clock)
 		local h = g.heals[i]
 		gui.set_enabled(c.root, h ~= nil)
 		if h then
+			mark(o, "heal", h.id, h.x, h.y)
 			pos(c.root, h.x, h.y)
 			local p = 1 + 0.04 * math.sin(clock * 2.5 + i)
 			o.size.x, o.size.y = p, p
@@ -211,21 +224,15 @@ function M.update(o, g, view, clock)
 			end
 		end
 	end
-	-- pools of pitch: the flattened pool and flames dancing over it
+	-- pools of pitch: the flattened pool (the flames over it: impact.ambient)
 	for i, pl in ipairs(o.pools) do
 		local pool = g.pools[i]
 		gui.set_enabled(pl.root, pool ~= nil)
 		if pool then
+			mark(o, "pool", pool.id, pool.x, pool.y)
 			pos(pl.root, pool.x, pool.y)
 			o.size.x, o.size.y, o.size.z = pool.r, pool.r * 0.16, 1
 			gui.set_scale(pl.base, o.size)
-			for j, f in ipairs(pl.flames) do
-				local k = (j - 0.5) / FLAMES * 2 - 1
-				local h = 0.55 + 0.45 * math.abs(math.sin(clock * 7 + j * 1.9 + i))
-				pos(f, k * pool.r * 0.9, 5 + h * 7)
-				o.size.x, o.size.y, o.size.z = 0.6 + 0.3 * h, 1.2 + h * 1.5, 1
-				gui.set_scale(f, o.size)
-			end
 		end
 	end
 	-- traps (in the team color, they blink when armed) and springboards
@@ -233,6 +240,7 @@ function M.update(o, g, view, clock)
 		local it = g.placed[i]
 		gui.set_enabled(p.root, it ~= nil)
 		if it then
+			mark(o, "placed", it.id, it.x, it.y)
 			gui.set_enabled(p.trap, it.kind == "trap")
 			gui.set_enabled(p.tramp, it.kind == "trampoline")
 			if it.kind == "trap" then
@@ -275,19 +283,9 @@ function M.update(o, g, view, clock)
 			gui.set_color(o.shields[i], o.col)
 			pos(o.shields[i], v.x, v.y + game.DISEGNO_H / 2)
 		end
-		-- status effects
+		-- status effects (burning and frost: impact.ambient)
 		local st = rb ~= nil and not rb.dead and rb.status or nil
-		local burn, slow, cracked = st and st.burn, st and st.slow, st and st.cracked
-		gui.set_enabled(o.flames[i], burn ~= nil)
-		if burn then
-			-- the flame flickers
-			local d = game.DISEGNO_H * (0.32 + 0.06 * math.sin(clock * 17 + i * 2))
-			o.size.x, o.size.y = d, d * 1.3
-			gui.set_size(o.flames[i], o.size)
-			pos(o.flames[i], v.x, v.y + game.DISEGNO_H * 1.05)
-		end
-		gui.set_enabled(o.frosts[i], slow ~= nil)
-		if slow then pos(o.frosts[i], v.x, v.y + 1) end
+		local cracked = st and st.cracked
 		gui.set_enabled(o.crepe[i], cracked ~= nil)
 		if cracked then pos(o.crepe[i], v.x, v.y + game.DISEGNO_H * 0.55) end
 	end

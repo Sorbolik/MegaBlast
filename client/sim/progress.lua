@@ -157,6 +157,12 @@ function DO.buono(p, a)
 	return wallet.use_voucher(p, a.set, a.slot)
 end
 
+-- the gift of a girone's BOTTEGA (wallet.board_gift): the piece picked among its three
+function DO.regalo(p, a)
+	if type(a.girone) ~= "string" then return nil, "gift" end
+	return wallet.take_board_gift(p, a.girone, a.slot)
+end
+
 function DO.potenzia(p, a)
 	if not piece_ok(a) then return nil, "max" end
 	if a.frammenti == true then return orders.upgrade(orders.init(p), a.set, a.slot) end

@@ -12,6 +12,7 @@
 --   armeria.destroy(a)
 
 local ui = require "ui.ui"
+local audio = require "ui.audio"
 local kit = require "ui.kit"
 local coins = require "ui.coins"
 local scoria = require "battle.scoria"
@@ -271,7 +272,7 @@ local function run_cmd(a, ui_action)
 		else
 			done = profile.act(p, { k = "compra", set = w[1], slot = w[2], offer = kind == "compra" and w[3] ~= nil or nil,
 				frammenti = kind == "frammenti" or nil })
-			if done then sound.play("#scaglia") end
+			if done then audio.play("compra") end
 		end
 		-- bought: it's yours, in the ZAINO (off the apprentice, the card says TUO)
 		if done then a.ware, a.just = nil, "bought" end

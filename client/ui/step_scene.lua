@@ -31,6 +31,7 @@
 --   scene.delete(sc)
 
 local ui = require "ui.ui"
+local audio = require "ui.audio"
 local kit = require "ui.kit"
 local screen = require "ui.screen"
 local ingots = require "ui.ingots"
@@ -196,15 +197,15 @@ local function events(sc, t, quiet)
 		if t >= at and not sc.fired[id] then sc.fired[id] = true; return true end
 	end
 	local sx, sy = sc.step_at.x, sc.step_at.y
-	if once("charge", 0) and not quiet then sound.play("#scatto_carica") end
+	if once("charge", 0) and not quiet then audio.play("foto_carica") end
 	for i, b in ipairs(M.BLOWS) do
 		if once("blow" .. i, b[1]) then
-			if not quiet then sound.play("#scatto_colpo" .. i) end
+			if not quiet then audio.play("foto_colpo" .. i) end
 			sparks(sc, sx, sy, ({ 10, 16, 26 })[i], KC.HOT, 120 + 50 * i)
 		end
 	end
 	if once("boom", M.BOOM) then
-		if not quiet then sound.play("#scatto_boom") end
+		if not quiet then audio.play("foto_boom") end
 		sparks(sc, PX, PY, 36, sc.color, 520, true)
 		gui.set_enabled(sc.icon_before, false)
 		gui.set_enabled(sc.icon_after, true)
@@ -227,10 +228,10 @@ local function events(sc, t, quiet)
 		gui.set_enabled(sc.hot_icon, true)
 		sparks(sc, PX, PY, 14, KC.SEAM, 260, true)
 	end
-	if once("title", M.TITLE + 0.14) and not quiet then sound.play("#scatto_titolo") end
+	if once("title", M.TITLE + 0.14) and not quiet then audio.play("foto_titolo") end
 	for i, at in ipairs(M.ROWS) do
 		-- 660, 880, 1100 Hz as on the page
-		if once("row" .. i, at) and not quiet then sound.play("#scatto_riga", { speed = 1 + (i - 1) / 3 }) end
+		if once("row" .. i, at) and not quiet then audio.play("foto_riga", { speed = 1 + (i - 1) / 3 }) end
 	end
 end
 
@@ -354,7 +355,7 @@ end
 function M.skip(sc)
 	if sc.t < M.GO + 0.35 then
 		-- the charge's hum would go on over the reveal
-		if sc.t < M.SUSPENSE then sound.stop("#scatto_carica") end
+		if sc.t < M.SUSPENSE then audio.stop("foto_carica") end
 		sc.t = M.GO + 0.35
 		sc.quiet = true
 		events(sc, sc.t, true)
