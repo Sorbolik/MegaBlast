@@ -103,7 +103,7 @@ Rendering rules, very strict, because this drawing will be traced into vector sh
 - No text, numbers, labels, arrows or signatures. Portrait format 2:3.
 ```
 
-### `1b_tre_quarti` (fase 1, seconda prova: proporzioni dei diavoletti)
+### `1b_tre_quarti` (non serve: Sergio ha scelto la variante 2, grande il doppio)
 
 Comando: `esegui WB-113 1b`. Riferimenti: `art/WB-113/1_tre_quarti_2.png` (image 1, dal ramo
 `design/WB-113`), `art/WB-009/scelti/tre_quarti_gamba.png` (image 2). 2 varianti, 1024×1536.
@@ -234,6 +234,6 @@ cappuccio abbassato per non coprire le corna; tavolozza di WB-106 con le ombre c
 
 ## Consegna di Codex
 
-1 dic, fase 1: `1_tre_quarti_1/2` e `2_espressioni` sul ramo `design/WB-113`. Il personaggio e le espressioni sono buoni, ma è alto con la testa piccola e il cappuccio su: Claude propone la seconda prova `1b_tre_quarti` (scelta di Sergio in attesa).
+1 dic, fase 1: `1_tre_quarti_1/2` e `2_espressioni` sul ramo `design/WB-113`. Il personaggio e le espressioni sono buoni, ma è alto con la testa piccola e il cappuccio su: Sergio (1 dic): «Facciamolo il doppio più grande dell'apprendista, è un boss». Si tiene la variante 2 (`scelti/tre_quarti.png`) e le espressioni (`scelti/espressioni.png`): in gioco Caronte è grande il doppio dei diavoletti (la sua sagoma dei colpi anche), e il taglio con `--allinea` porta ogni pezzo alla misura del suo posto nello stampino. La seconda prova `1b_tre_quarti` non serve. Prossimo passo: `esegui WB-113 fase 2`.
 
 ## Resoconto di Claude
