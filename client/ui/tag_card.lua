@@ -99,7 +99,7 @@ function M.TALL(opt)
 	local portrait = opt.portrait == true and PORTRAIT or opt.portrait or 0
 	local top = PAD + HEAD + portrait + piece_size(opt.wide or M.WIDE) + 14 + POWERS
 	if opt.short then return top + 4 + RESOURCES + PAD - 4 end
-	return top + (opt.label == false and 4 or LABEL) + 4 * ROW
+	return top + (opt.label == false and 4 or LABEL) + #showcase.BARS * ROW
 		+ RESOURCES + (opt.tree == "line" and TREE_LINE or TREE) + PAD - 4
 end
 

@@ -78,7 +78,7 @@ check(v.pezzi[1].livello == 25 and v.pezzi[1].tier == 3 and v.pezzi[2].livello =
 	"showcase: each piece with its level and the upgrade tier at 10, 20, 30")
 check(#v.abilities == 0, "showcase: the pieces give no powers (they are the Sigilli's)")
 local lines = showcase.rows(v)
-check(#lines == 4 and lines[1].nome == "VITA", "showcase: four bars, health first")
+check(#lines == 3 and lines[1].nome == "VITA", "showcase: three bars, health first")
 local base = showcase.rows(showcase.simple("Blu", 2, "AVVERSARIO"))
 check(base[2].valore == "=" and base[2].offset == 0, "showcase: without pieces the bars sit in the center")
 local st = game.base_stats()

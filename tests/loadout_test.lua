@@ -96,13 +96,14 @@ st = loadout.stats(BASE, a)
 check(st.jump_height > BASE.jump_height and BASE.jump_height == game.base_stats().jump_height, "ALI raises the jump, the base doesn't change")
 
 -- Rule 3: all the points of a path give a fifth of the maximum of its stats,
--- without powers: 72.5 points of power, 32.5% of movement
+-- without powers: 72.5 points of power, 32.5% of movement (48.75% since the
+-- air speed went half into the run and half into the jump, 1 Dec)
 for _, p in ipairs(skills.PATHS) do
 	local s2 = loadout.stats(BASE, { tree = { [p.id] = skills.PATH_MAX }, gear = {}, variant = "a" })
 	for _, e in ipairs(p.per_point) do
 		local points = equip.STATS[e.stat].points
 		local d = points and s2[e.stat] - BASE[e.stat] or (s2[e.stat] / BASE[e.stat] - 1) * 100
-		local want = equip.STATS[e.stat].move and 32.5 or 72.5
+		local want = equip.STATS[e.stat].move and 48.75 or 72.5
 		-- (the life is a whole number)
 		check(math.abs(d - want) < (e.stat == "max_hp" and 0.51 or 1e-6), string.format("%s full: %s +%.1f", p.id, e.stat, d))
 	end
@@ -134,10 +135,10 @@ check(st.attack == 156, "all on Attack: +156 from four pieces")
 -- no source gives more than about a fifth of a stat's maximum
 check(R.power.main <= 0.22 * equip.CAP_ALL.power and R.move.main <= 0.22 * equip.CAP_ALL.move
 	and skills.LEVEL_BONUS.attack <= 0.2 * equip.CAP_ALL.power * 100, "a main row and the level: a fifth of the maximum at most")
--- the caps: movement from the pieces +91% at most (all four on the jump give +64%)
+-- the caps: movement from the pieces +91% at most (the four Corvo pieces give the jump +86% and the pair +6.5%: they stop at the cap)
 a.gear = { legs = "corvo", cloak = "corvo", mask = "corvo", chest = "corvo" }
 st = loadout.stats(BASE, a, { mask = 30, chest = 30, legs = 30, cloak = 30 })
-check(near(st.jump_height / BASE.jump_height, 1 + R.move.main + 3 * R.move.second), "Corvo jump: main and three secondaries")
+check(near(st.jump_height / BASE.jump_height, 1 + equip.CAP_PIECES.move), "Corvo jump: two mains, two secondaries and the pair stop at the cap")
 a.tree = { wings = 25, pick = { wings = { 2 } } }
 local sig = loadout.stats(BASE, { tree = a.tree, gear = {} }, nil, 50)
 st = loadout.stats(BASE, a, { mask = 30, chest = 30, legs = 30, cloak = 30 }, 50)
@@ -165,13 +166,13 @@ check(st.sig_soft == 1 and near(st.fall_damage_mul, BASE.fall_damage_mul * (1 - 
 a.tree = {}
 check(#equip.pairs_on({ mask = "corvo", chest = "corvo", cloak = "vuoto", legs = "vuoto" },
 	{ mask = 20, chest = 25, cloak = 30, legs = 20 }) == 2, "two plus two: two family bonuses")
--- the level by itself: nothing at 1, Attack, Defense and life +46 and movement +19.5% at 50, a jump every ten levels
+-- the level by itself: nothing at 1, Attack, Defense and life +46 and movement +29.25% at 50, a jump every ten levels
 check(next(skills.level_bonus(1)) == nil or (skills.level_bonus(1).attack == 0 and skills.level_bonus(1).max_hp == 0), "level 1: nothing")
 check(skills.level_bonus(50).attack == 46 and skills.level_bonus(50).defense == 46 and skills.level_bonus(50).max_hp == 46
-	and skills.level_move(50).jump_height == 0.195 and skills.level_move(1).jump_height == 0, "level 50: Attack, Defense and life +46, movement +19.5%")
+	and skills.level_move(50).jump_height == 0.293 and skills.level_move(1).jump_height == 0, "level 50: Attack, Defense and life +46, movement +29.25%")
 check(skills.level_share(10) - skills.level_share(9) > 3 * (skills.level_share(9) - skills.level_share(8)), "level 10 is felt")
 st = loadout.stats(BASE, loadout.new(), nil, 50)
-check(st.attack == 46 and st.max_hp == BASE.max_hp + 46 and near(st.walk_speed / BASE.walk_speed, 1.195), "a level 50 devil with nothing: Attack 46, life 146, run +19.5%")
+check(st.attack == 46 and st.max_hp == BASE.max_hp + 46 and near(st.walk_speed / BASE.walk_speed, 1.293), "a level 50 devil with nothing: Attack 46, life 146, run +29.3%")
 
 -- In the match: damage = weapon x (100 + Attack) / (100 + Defense), signatures on top
 local function duel(s1, s2)

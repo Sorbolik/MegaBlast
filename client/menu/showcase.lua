@@ -12,7 +12,7 @@
 --   vetrina.simple(nome, squadra, sotto, livello, badge)   -- bots, teammates, online opponents
 --   vetrina.from_eq(eq, nome, squadra, sotto)  -- a bot wearing an eq (training, sim/loadout.lua rival)
 --   vetrina.with_stats(v, st)                -- the match's real stats (g.robots[i].stats)
---   vetrina.righe(v, base)                   -- the four bars: { nome, valore, offset }
+--   vetrina.righe(v, base)                   -- the three bars: { nome, valore, offset }
 --   vetrina.resources(v)                     -- orbs, parachutes, air jumps
 
 local game = require "sim.game"
@@ -25,9 +25,9 @@ local T = require("lang.text").showcase
 local M = {}
 
 -- the stats the tag reads
-M.KEYS = { "max_hp", "jump_height", "walk_speed", "air_speed", "teleports", "parachutes", "air_jumps" }
--- the four bars: health in points, the others in percent of the base
-M.BARS = { { "max_hp", T.health, "punti" }, { "jump_height", T.jump }, { "walk_speed", T.run }, { "air_speed", T.air } }
+M.KEYS = { "max_hp", "jump_height", "walk_speed", "teleports", "parachutes", "air_jumps" }
+-- the three bars: health in points, the others in percent of the base
+M.BARS = { { "max_hp", T.health, "punti" }, { "jump_height", T.jump }, { "walk_speed", T.run } }
 -- how far a bar goes (full on one side): 10% above or below the base
 M.SCALE = 0.1
 
@@ -122,7 +122,7 @@ end
 
 local function round_off(x) return math.floor(x + 0.5) end
 
--- The four bars: name, written value and offset from the base (-1..1 = ±SCALE)
+-- The three bars: name, written value and offset from the base (-1..1 = ±SCALE)
 function M.rows(v, base)
 	base = base or game.base_stats()
 	local out = {}
