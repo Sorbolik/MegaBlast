@@ -91,7 +91,9 @@ Dopo lo scatto salta su un'altra borchia, a caso con i pesi (`LEVER`): `min(d, 7
 distanza da dove atterra chi l'ha tirata, per 0,2 entro 250, per 0,5 vicino (350) a un suo compagno;
 mai la borchia di prima. Per `LEVER.cool` = 90 tick dopo il fermo non si può ritirare (se no chi
 atterra lì vicino la tira subito di nuovo). Il client cambia dipinto (`limbo_sotto`, lo stesso
-disegno specchiato con la luce dall'alto: `tools/grafica/mappe_dipinte.py`, `limbo(True)`),
+disegno specchiato con la luce dall'alto: `tools/grafica/mappe_dipinte.py`, `limbo(True)`; dal 1 dic in
+alto ci sono le nuvole e l'ancora di Codex, `tools/grafica/limbo_nuvole.py`, e le borchie nelle nuvole
+hanno `sky = true`: la leva non ci va),
 ridisegna la maschera specchiata coi crateri e disegna la leva di Codex (`docs/handoff/WB-099`, ritagliata
 da `tools/grafica/leva.py`). I bot non la vedono ancora (niente `risk`): non la tirano apposta.
 

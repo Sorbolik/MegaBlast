@@ -71,6 +71,8 @@ do
 	check(both, "limbo: the respawns stand on steel beams free on both faces")
 	local steel, blocked = true, {}
 	for i, s in ipairs(map.levers) do
+		-- the studs in the clouds are gone (sky: the lever never goes there)
+		if s.sky then goto continue end
 		steel = steel and g.terrain:get(math.floor(s.x / 3), math.floor(s.y / 3)) == 2
 		-- the knob leans to one side, then to the other
 		for _, t in ipairs({ C.LEVER.tilt, -C.LEVER.tilt }) do
@@ -78,6 +80,7 @@ do
 			local kx, ky = s.x + (s.dx * c - s.dy * sn) * C.LEVER.out, s.y + (s.dx * sn + s.dy * c) * C.LEVER.out
 			if g.terrain:solid(kx, ky) then blocked[#blocked + 1] = i end
 		end
+		::continue::
 	end
 	check(steel, "limbo: every stud of the lever is steel")
 	check(#blocked == 0, "limbo: the knob is out of the terrain on both sides (" .. table.concat(blocked, ",") .. ")")
@@ -123,7 +126,13 @@ do
 	hazards.blast(g, kx, ky, 10, 1)
 	g:step()
 	check(hz.n == 1, "limbo: right after a flip the lever rests")
+	-- only robot 2 goes to the knob (the others could land by it)
+	kx, ky = hazards.lever_knob(g, hz)
+	for i, r in ipairs(g.robots) do
+		if i ~= 2 and math.abs(r.x - kx) < 300 then r.x = kx < 960 and 1800 or 120 end
+	end
 	run(g, C.LEVER.cool + 10)
+	check(hz.n == 1, "limbo: nobody else pulled it in the cool down")
 	kx, ky = hazards.lever_knob(g, hz)
 	local o = g.robots[2]
 	o.x, o.y = kx, ky - g.HURT_Y

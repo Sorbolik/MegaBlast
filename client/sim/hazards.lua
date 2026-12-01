@@ -587,7 +587,7 @@ local function next_lever(g, hz, by)
 	local L, cand, total = C.LEVER, {}, 0
 	local px, py = hz.lx[by], hz.ly[by]
 	for i = 1, #g.levers do
-		if i ~= hz.at then
+		if i ~= hz.at and not g.levers[i].sky then
 			local x, y = lever_spot(g, hz, i)
 			local wt = 1
 			if px and py >= 0 then
@@ -680,16 +680,23 @@ KINDS.lever = {
 		-- 29 Nov: standing on it at the start, the map turned before anyone played)
 		local free = {}
 		for i = 1, #g.levers do
-			hz.at = i
-			local kx, ky = lever_knob(g, hz)
-			local near = false
-			for _, rb in ipairs(g.robots) do
-				local dx, dy = rb.x - kx, rb.y + g.HURT_Y - ky
-				if dx * dx + dy * dy < C.LEVER.start * C.LEVER.start then near = true end
+			if not g.levers[i].sky then
+				hz.at = i
+				local kx, ky = lever_knob(g, hz)
+				local near = false
+				for _, rb in ipairs(g.robots) do
+					local dx, dy = rb.x - kx, rb.y + g.HURT_Y - ky
+					if dx * dx + dy * dy < C.LEVER.start * C.LEVER.start then near = true end
+				end
+				if not near then free[#free + 1] = i end
 			end
-			if not near then free[#free + 1] = i end
 		end
-		if #free == 0 then for i = 1, #g.levers do free[i] = i end end
+		-- studs in the clouds (sky) never hold the lever (Sergio, 1 Dec)
+		if #free == 0 then
+			for i = 1, #g.levers do
+				if not g.levers[i].sky then free[#free + 1] = i end
+			end
+		end
 		hz.at = free[math.floor(g.rng:next() * #free) + 1]
 		if opts.lever then hz.at = opts.lever end
 		hz.fixed = opts.lever_fixed and 1 or 0

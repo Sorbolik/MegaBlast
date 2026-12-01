@@ -103,6 +103,27 @@ Rendering rules, very strict, because this drawing will be traced into vector sh
 - No text, numbers, labels, arrows or signatures. Portrait format 2:3.
 ```
 
+### `1b_tre_quarti` (non serve: Sergio ha scelto la variante 2, grande il doppio)
+
+Comando: `esegui WB-113 1b`. Riferimenti: `art/WB-113/1_tre_quarti_2.png` (image 1, dal ramo
+`design/WB-113`), `art/WB-009/scelti/tre_quarti_gamba.png` (image 2). 2 varianti, 1024×1536.
+La prima prova era alta e con la testa piccola; nel gioco tutti hanno lo scheletro dell'apprendista.
+
+```
+Image 1 is Charon, a character of our game: keep EVERYTHING of him exactly as drawn there (face, long ram horns, white bushy eyebrows, long hooked nose, long white beard, grey-green skin, amber eyes, ragged green robe with the tan stitched patches, rope belt with tassels, bronze coin with a little boat on it, bare grey-green feet, flat colors, thick black outline), EXCEPT his PROPORTIONS and his hood. Image 2 is another character of the same game, a little imp apprentice: copy EXACTLY its PROPORTIONS and skeleton, nothing else (not its face, horns, colors, neckerchief or tail).
+
+Redraw the Charon of image 1 with the proportions of image 2, as a chibi cartoon character: the HEAD (without the horns) is about ONE THIRD of the whole height, big and readable, the body short, the arms and legs short like in image 2. He is still old, thin and a little hunched, with drooping shoulders and bony hands, but short and big-headed like image 2. The hood is DOWN, lying on his shoulders behind the neck, so the horns and the top of the head are free. The robe ends at mid-shin with ragged points, the thin bare shins and BARE FEET are fully visible, BOTH FEET POINTING TO THE RIGHT.
+
+Draw him ONCE, full body, in the same THREE-QUARTER VIEW FACING RIGHT as image 1 and image 2, standing still in a neutral pose, both arms hanging loosely a little away from the body with open relaxed four-fingered hands, the near arm and near leg (on the right of the picture) fully visible, the far arm and far leg partly behind the body. Nothing in his hands, no oar, no tail, no wings.
+
+Rendering rules, very strict, because this drawing will be traced into vector shapes:
+- FLAT COLORS ONLY: every area is one solid color, plus at most one hard-edged shadow shape in the darker tone listed below. No gradients, no textures, no hatching, no soft shading, no glow.
+- Thick, clean, closed pure-black #000000 outline of even weight around the whole figure, thinner black lines only for inner details.
+- Use ONLY these colors: outline and pupils black #000000; skin #8E9A86, skin shadow #6B7566; robe #2F7A5E, its shadow #1F5644; patches and ropes #B89A62, their shadow #8E7444; horns #9C6B3A, their shadow #6E4724; beard and eyebrows #E9E4D8, their shadow #C4BDAE; coin #D98A2B, its shadow #A8641A; eyes #FFB703 with a small white #FFFFFF highlight; inside of mouth #3A2A22, teeth #F3EEDD.
+- Flat pure white #FFFFFF background, no ground, no shadow on the ground, nothing else in the picture.
+- No text, numbers, labels, arrows or signatures. Portrait format 2:3.
+```
+
 ### `2_espressioni`
 
 ```
@@ -145,7 +166,7 @@ Image 1 is Charon, a character of our game, in a three-quarter view facing right
 Image 2 is a layout sheet: grey placeholder parts on a flat magenta #FF00FF background, in three rows. Use image 2 ONLY to know where each part goes on the sheet and roughly how big it is. Do NOT copy the grey parts' shapes. Image 3 shows how the grey parts attach to each other.
 
 Make the BODY PARTS SHEET of the Charon of image 1, cut apart like a paper puppet, on the same canvas as image 2 with the same flat magenta #FF00FF background. Leave the WHOLE FIRST ROW EMPTY (pure magenta, no heads: the heads are already done). Draw only these parts, each over its grey placeholder, well separated from each other, each COMPLETE even where other parts would hide it in image 1:
-Row 2: the TORSO of image 1 without head, arms and legs: the same shape as in image 1, the green robe with the hood down on the shoulders, the two stitched tan patches, the rope belt, the bronze coin hanging from its rope, the robe ending at mid-shin in a ragged hem of a few points, and a short neck stub of skin on top. NO stubby arms: at each shoulder the robe simply ends with a smooth, round, full edge of robe. NO legs coming out under the hem. Then NOTHING where the grey wing is and NOTHING where the grey tail is (leave both spots empty magenta: he has no wings and no tail).
+Row 2: the TORSO of image 1 without head, arms and legs: the same shape as in image 1, the green robe with its hood raised behind the neck exactly as in image 1 (the hood stays behind where the head will go, it never covers the head), the two stitched tan patches, the rope belt, the bronze coin hanging from its rope, the robe ending at mid-shin in a ragged hem of a few points, and a short neck stub of skin on top. NO stubby arms: at each shoulder the robe simply ends with a smooth, round, full edge of robe. NO legs coming out under the hem. Then NOTHING where the grey wing is and NOTHING where the grey tail is (leave both spots empty magenta: he has no wings and no tail).
 Row 3: the near arm and the far arm, copied from image 1 (long bony grey-green arm in a loose green sleeve that ends at the elbow, open relaxed four-fingered hand), each straight and hanging down from a round shoulder end; the near leg and the far leg, copied from image 1 (thin bare grey-green shin and bare foot, no robe on them), each straight, round at the top end, and BOTH BARE FEET POINTING TO THE RIGHT in side view; one closed four-fingered fist, the size of the hands in image 1 (a small round piece, outlined all around).
 
 OUTLINE AND JOINTS, very important: every part has a thick, clean pure-black #000000 outline, EXCEPT at its joint ends. At a joint end the black outline gets gradually thinner and disappears completely; the last stretch of the part is filled with its flat color right to the edge, rounded and full, with NO black line across it. Joint ends are: the neck stub and the two shoulder edges of the torso; the top of each arm (shoulder end); the top of each leg. The color near every joint end must be PERFECTLY UNIFORM: plain skin #8E9A86 at the neck stub and at the top of the legs, plain robe #2F7A5E at the shoulders of the torso and at the top of the arms (the sleeve). No shadow, no highlight, no fold, no line, no color change in the last stretch before the joint, so that two overlapping parts blend into one surface with no visible seam. Keep shadow shapes well away from the joint ends.
@@ -195,6 +216,8 @@ Come per il Fabbro (WB-014):
 2. Ricalco a strati con `vettoriale.py`; colori esatti in ogni SVG; PNG solo dagli SVG.
 3. Taglio: `taglia.py 4_corpo_col.png --nome caronte --categoria personaggio --allinea --senza
    ala,coda --teste 3_teste_col.png --tavolozza ...`, poi `--aggiungi --pugni 5_braccia_chiuse_col.png`.
+   Per Caronte i pezzi tengono le loro misure relative (una sola scala per tutto il foglio, non
+   ognuno all'area del suo posto nel manichino): le sue proporzioni restano, e i perni sono i suoi.
 4. Personaggio nuovo `client/battle/characters/caronte/` (animazioni, perni, impugnature) e una riga
    in `client/battle/characters.lua`; il remo come arma nei `grips.lua` di tutti.
 5. Editor ripubblicato con le clip nuove (remare, allungare il remo e agitarlo, cadere dalla barca,
@@ -212,5 +235,7 @@ vecchio e curvo invece che più alto; tunica a metà stinco e piedi nudi perché
 cappuccio abbassato per non coprire le corna; tavolozza di WB-106 con le ombre che mancavano.
 
 ## Consegna di Codex
+
+1 dic, fase 1: `1_tre_quarti_1/2` e `2_espressioni` sul ramo `design/WB-113`. Il personaggio e le espressioni sono buoni, ma è alto con la testa piccola e il cappuccio su: Sergio (1 dic): «Facciamolo il doppio più grande dell'apprendista, è un boss». Si tiene la variante 2 (`scelti/tre_quarti.png`) e le espressioni (`scelti/espressioni.png`): in gioco Caronte è grande il doppio dei diavoletti (la sua sagoma dei colpi anche), e il taglio con `--allinea` porta ogni pezzo alla misura del suo posto nello stampino. Il cappuccio resta alzato dietro la testa, come nella variante scelta (la testa è un pezzo a sé e ci sta davanti). Caronte tiene le sue proporzioni, alte e con la testa piccola: avrà i suoi perni (`pivots.lua` del personaggio), non quelli dei diavoletti; i pezzi si ricalcano in SVG, quindi a misura doppia non si ingrandisce nessun PNG. La seconda prova `1b_tre_quarti` non serve. Prossimo passo: `esegui WB-113 fase 2`.
 
 ## Resoconto di Claude

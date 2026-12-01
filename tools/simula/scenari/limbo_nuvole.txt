@@ -1,0 +1,16 @@
+# Le nuvole e l'ancora del Limbo (Sergio, 1 dic 2026: «Le nuvole e l'ancora anche nella mappa normale»,
+# WB-114): tutta la mappa dritta, poi la leva (borchia 14, sul ponte ad arco) e tutta la mappa capovolta,
+# con le nuvole in basso e l'acqua in alto.
+imposta prova_vignette no
+imposta prova_mappa limbo
+imposta prova_leva 14
+imposta zoom 3
+aspetta 4
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 8
+aspetta 2.5
+foto 01_dritta
+cammina destra 560 4
+aspetta_evento flip 6
+aspetta 4
+foto 02_capovolta
