@@ -4,7 +4,7 @@
 # art/WB-098: trave e corde 2, usuraio del banco 1) e quelli rimasti delle schede di prima
 # (art/WB-092: goccia, schizzo e catena; art/WB-093: gli stampi vuoti e il mestolo 1;
 # art/WB-094: i coperchi; art/WB-094: fiammata 1, medaglia del jackpot 1; art/WB-095: le
-# medaglie dei rintocchi).
+# medaglie dei rintocchi 6 e 10; art/WB-096: quella degli 8).
 #   python3 tools/grafica/fornace.py
 # Scrive:
 #   client/assets/fornace/*.png       gli stampi (6 colori, grandi e piccoli), i coperchi, la
@@ -33,6 +33,7 @@ A92 = os.path.join(RADICE, "art", "WB-092")
 A93 = os.path.join(RADICE, "art", "WB-093")
 A94 = os.path.join(RADICE, "art", "WB-094")
 A95 = os.path.join(RADICE, "art", "WB-095")
+A96 = os.path.join(RADICE, "art", "WB-096")
 A97 = os.path.join(RADICE, "art", "WB-097")
 A98 = os.path.join(RADICE, "art", "WB-098")
 OUT = os.path.join(RADICE, "client", "assets", "fornace")
@@ -137,6 +138,8 @@ def fai_wb095():
     md = ritaglia(os.path.join(A95, "medaglie_rintocchi_1.png"))
     salva("medaglia_rintocchi_6", md.crop((0, 0, 760, md.height)), 400 / PX)
     salva("medaglia_rintocchi_10", md.crop((760, 0, md.width, md.height)), 400 / PX)
+    # la medaglia degli 8 rintocchi, di acciaio azzurrato (WB-096, variante 2: la più pulita)
+    salva("medaglia_rintocchi_8", ritaglia(os.path.join(A96, "medaglia_8_2.png")), 400 / PX)
 
 
 def fai_fucina():

@@ -665,6 +665,9 @@ images {
   image: "/assets/fucina/medaglia_rintocchi_6.png"
 }
 images {
+  image: "/assets/fucina/medaglia_rintocchi_8.png"
+}
+images {
   image: "/assets/fucina/medaglia_vuota.png"
 }
 images {
