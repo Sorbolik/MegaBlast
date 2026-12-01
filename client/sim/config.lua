@@ -281,11 +281,11 @@ C.SHIELD = { hp = 30, knockback = 0.5 }
 -- being knocked) and landing does no damage. Fast because it is a once per
 -- match resource (Sergio, 26 October 2026)
 C.PARACHUTE = { fall_speed = 60, air_mul = 1.5 }
--- Healing circles: at the start of a turn every every turns one appears at a
--- random point of the surface (at most max at once). At the end of a turn,
--- anyone's, every robot with its feet inside (radius r) gets back hp of life
--- and, if it healed someone, the circle disappears
-C.HEAL = { every = 2, max = 2, hp = 27, r = 26 }
+-- Life crates (Sergio, 1 Dec: they replace the healing circles): at the start of
+-- a turn every every turns one drops from the sky like the other crates (at most
+-- max at once). Whoever touches it gets back hp of life at once (game.nature:
+-- it grows with their life); whoever has full life goes through and it stays
+C.HEAL = { every = 2, max = 2, hp = 27 }
 -- traps and trampolines on the map at most, all together
 C.MAX_PLACED = 8
 
@@ -387,7 +387,7 @@ C.STATS = {
 	extra_hooks = 0,         -- Rampini per turn beyond the first
 	orb_time = 0,            -- ticks added to the turn by a teleport before attacking
 	start_shields = 0,       -- shields in hand at the start
-	heal_mul = 1,            -- how much the healing circles heal you
+	heal_mul = 1,            -- how much the life crates heal you
 	burn_immune = 0,         -- 1: burning doesn't hurt you
 	last_stand = 0,          -- times per match a hit leaves you at 1 hp instead of killing you
 	phoenix = 0,             -- 1: dying you explode (PHOENIX_BLAST)
