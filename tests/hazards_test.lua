@@ -169,23 +169,33 @@ do
 	local a1, n1, f1 = play(7)
 	local a2, n2, f2 = play(7)
 	check(a1 == a2 and n1 == n2 and f1 == f2 and n1 == 3, "limbo: the flips are the same with the same seed")
-	-- crates drop on the respawn points (iron), through the clouds, and stay on their beam at the flip
+	-- crates: on a random surface you can stand on (not only the highest), never in the void,
+	-- and at the flip they stay on their block
 	do
 		local cg = started(3, "limbo", { players = C.MODES["1v1"] })
+		local below_top, n, ok = 0, 0, true
+		for _ = 1, 30 do
+			local x, gy, from = cg:crate_drop(function() return true end)
+			if x then
+				n = n + 1
+				if gy < cg.terrain:surface_y(x) then below_top = below_top + 1 end
+				if from < gy or gy <= cg.river then ok = false end
+			end
+		end
+		check(n == 30 and ok and below_top > 5, "crates: random standable surfaces, not only the top ones (" .. below_top .. "/" .. n .. ")")
 		local c = cg:spawn_crate("grenade")
-		local s = cg.spawn_spots[c.spot]
-		check(c.spot and c.x == s.x, "crates: they drop on a respawn point")
 		run(cg, 900)
-		check(c.to == nil and c.landed and c.y == s.y, "crates: through the clouds down to the point, at rest there")
+		check(c.landed and cg:object_collides(c.x, c.y - 0.5, cg.CRATE_HALF_W), "crates: it lands on the ground")
+		-- one on a steel beam (a respawn point, free on both faces)
+		local s = cg.spawn_spots[3]
+		c.x, c.y, c.vy = s.x, s.y, 0
+		cg:step()
 		local x, y = hazards.lever_knob(cg, cg.hz)
 		hazards.blast(cg, x, y, 10, 1)
 		cg:step()
-		local s2 = cg.spawn_spots[c.spot]
-		check(c.x == s2.x and c.y == s2.y, "crates: at the flip it moves to the other face of its beam")
+		check(c.x == cg.WORLD_W - s.x and c.y == s.y2, "crates: at the flip it goes to the other face of its beam (" .. c.y .. ", " .. s.y2 .. ")")
 		run(cg, C.LEVER.freeze + 60)
-		local lost = false
-		for _, e in ipairs(cg.events) do if e.type == "crate_lost" then lost = true end end
-		check(not lost and c.y == s2.y and c.landed, "crates: after the flip it is still on its beam")
+		check(c.landed and c.y == s.y2, "crates: after the flip it is still on its beam")
 	end
 	-- the next stud is far from whoever pulled it
 	local far, total = 0, 0

@@ -1923,7 +1923,7 @@ for _, k in ipairs(cq.crates) do
 	if k.item then item_drops[#item_drops + 1] = k elseif not k.heal then weapon_crates[#weapon_crates + 1] = k end
 end
 local c1, c2 = weapon_crates[1], weapon_crates[2]
-check(#weapon_crates == 2 and c2.y > game.WORLD_H, "the new crate drops from the sky")
+check(#weapon_crates == 2 and not c2.landed, "the new crate drops from the air")
 check(#item_drops == 1 and game.ITEM_SET[item_drops[1].weapon], "an item drops every 6 turns, visible")
 check(c1.landed and math.abs(c1.y - cs[1].y) <= game.CELL, "the crate settles on the surface")
 check(c1.x >= 40 and c1.x <= game.WORLD_W - 40 and c2.x >= 40 and c2.x <= game.WORLD_W - 40, "crates are inside the map")
@@ -1932,7 +1932,7 @@ check(c1.x >= 40 and c1.x <= game.WORLD_W - 40 and c2.x >= 40 and c2.x <= game.W
 local pk = game.new(42, "pavimento", { crate_every = 1 })
 run(pk, 120)
 local c = pk:spawn_crate()
-check(c ~= nil and c.y > game.WORLD_H, "the crate starts from the sky")
+check(c ~= nil and not c.landed and c.y > pk.terrain:ground_below(c.x, c.y), "the crate starts in the air above the ground")
 run(pk, 600)
 check(c.landed, "the crate lands")
 pk:pop_events()

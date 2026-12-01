@@ -1,6 +1,6 @@
-# Le casse nascono sui punti di respawn (Sergio, 1 dic: sul Limbo restavano sulle nuvole e si
-# perdevano al giro della mappa; regola uguale su tutte le mappe): scendono col paracadute
-# attraverso nuvole e travi fino al ferro del punto, e quando la mappa si gira restano sulla loro trave.
+# Le casse cadono in un punto calpestabile a caso, a qualsiasi altezza (Sergio, 1 dic: dal cielo sul
+# Limbo restavano tutte sulle nuvole; «totalmente randomici», mai nel vuoto; uguale su tutte le mappe):
+# compaiono nell'aria sopra la superficie e scendono col paracadute; quando la mappa si gira restano sul loro blocco.
 imposta prova_vignette no
 imposta prova_mappa limbo
 imposta prova_casse 1
@@ -11,12 +11,12 @@ tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
 aspetta_stato modo=local turno=1 fase=aim 8
 aspetta_evento crate 60
 aspetta 0.8
-foto 01_cade_attraverso_le_nuvole
+foto 01_cadono
 aspetta_stato turno=2 fase=aim 60
 aspetta_stato turno=1 fase=aim 60
 aspetta 1
-foto 02_sui_punti_di_respawn
+foto 02_a_terra_a_caso
 cammina destra 560 4
 aspetta_evento flip 6
 aspetta 4
-foto 03_capovolta_casse_sulle_travi
+foto 03_capovolta_casse_sui_blocchi

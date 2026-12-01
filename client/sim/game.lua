@@ -968,10 +968,6 @@ function M:spawn_spot(rb)
 			if mate < M.SPAWN_MATE then w = w * 1.5 end
 			local gx, gy = rb.x - s.x, rb.y - s.y
 			if gx * gx + gy * gy < M.SPAWN_GRAVE * M.SPAWN_GRAVE then w = w * 0.2 end
-			-- a crate on that point (game.crate_spot): coming back on it would take it for free
-			for _, c in ipairs(self.crates) do
-				if c.spot == i then w = w * 0.1 end
-			end
 			cand[#cand + 1] = { i = i, w = w, far = enemy >= M.SPAWN_FAR }
 			if enemy >= M.SPAWN_FAR then far_enough = true end
 		end
@@ -3117,41 +3113,58 @@ function M:spawn_crate(weapon, x, item)
 		end
 		return true
 	end
-	local gy, spot
+	local gy, from
 	if x then
 		gy = self.terrain:ground_below(x, M.WORLD_H - 1)
+		from = M.WORLD_H + 20
 	else
-		spot = self:crate_spot(free_spot)
-		if spot then
-			x, gy = self.spawn_spots[spot].x, self.spawn_spots[spot].y
-		else
-			x, gy = self:surface_spot(free_spot)
-		end
+		x, gy, from = self:crate_drop(free_spot)
 	end
 	if not x then return nil end
 	self.crate_id = self.crate_id + 1
-	-- to: on a respawn point it comes down through the terrain above (clouds, beams) to
-	-- there; spot: which point, so it stays on its beam when the map turns (sim/hazards.lua)
-	local c = { id = self.crate_id, x = x, y = M.WORLD_H + 20, vy = 0, landed = false, weapon = weapon,
-		item = item or nil, heal = heal or nil, to = spot and gy or nil, spot = spot }
+	local c = { id = self.crate_id, x = x, y = from, vy = 0, landed = false, weapon = weapon,
+		item = item or nil, heal = heal or nil }
 	self.crates[#self.crates + 1] = c
 	self:emit({ type = "crate", id = c.id, x = x, y = gy, item = item and weapon or nil, heal = heal or nil })
 	return c
 end
 
--- Where crates drop (Sergio, 1 Dec 2026: on the Limbo they stayed on the clouds and got
--- lost when the map turned; the same rule on every map): on one of the respawn points
--- (game.spawn_spot: iron that can't be destroyed and can be walked to) free for
--- ok(x, y), drawn with the match generator. nil if the map has none free.
-function M:crate_spot(ok)
-	local spots = self.spawn_spots
-	if not spots then return nil end
-	local cand = {}
-	for i, s in ipairs(spots) do
-		if ok(s.x, s.y) then cand[#cand + 1] = i end
+-- Where a crate drops (Sergio, 1 Dec 2026: from the sky they all stayed on the Limbo's clouds;
+-- "totalmente randomici", "basta che cadano in un punto calpestabile", never into the void; the
+-- same on every map): a random column, then a random one of the surfaces in it you can stand on
+-- (any height, not only the highest; never in the sea, map.river), free for ok(x, y). The crate
+-- appears in the open air above it, at most CRATE_DROP higher, and falls there with its parachute.
+-- Returns x, the ground y and the start y, or nil. Drawn with the match generator: client and
+-- server agree.
+M.CRATE_DROP = 260
+function M:crate_drop(ok)
+	local t, cell = self.terrain, M.CELL
+	local room = math.ceil(M.CRATE_H / cell)
+	local floor_y = (self.river or 0) + M.CRATE_H
+	for _ = 1, 40 do
+		local x = math.floor(self.rng:range(40, M.WORLD_W - 40))
+		local cx = math.floor(x / cell)
+		local tops = {}
+		for cy = 0, t.h - 1 - room do
+			if t:get(cx, cy) ~= 0 and not t:any_solid(cx, cx, cy + 1, cy + room) then
+				tops[#tops + 1] = cy + 1
+			end
+		end
+		if #tops > 0 then
+			local top = tops[math.floor(self.rng:next() * #tops) + 1]
+			local gy = top * cell
+			if gy > floor_y and ok(x, gy) then
+				-- the open air above: up to the next terrain (or the top of the world)
+				local sky = top
+				while sky < t.h and t:get(cx, sky) == 0 do sky = sky + 1 end
+				local from = sky >= t.h and M.WORLD_H + 20 or sky * cell - M.CRATE_H
+				from = math.min(from, gy + M.CRATE_DROP)
+				-- the crate is wider than a column: not stuck in terrain beside it
+				while from > gy and self:object_collides(x, from, M.CRATE_HALF_W) do from = from - cell end
+				return x, gy, from
+			end
+		end
 	end
-	if #cand == 0 then return nil end
-	return cand[math.floor(self.rng:next() * #cand) + 1]
 end
 
 -- Gives the robot what's in a crate. Weapons without counted shots, the
@@ -3183,15 +3196,7 @@ function M:update_crates()
 	local i = 1
 	while i <= #self.crates do
 		local c = self.crates[i]
-		if c.to then
-			-- going down to its respawn point: through the terrain, at the parachute's speed
-			c.vy = -M.CRATE_FALL
-			c.y = math.max(c.to, c.y - M.CRATE_FALL * M.DT)
-			if c.y <= c.to then c.to, c.vy = nil, 0 end
-			c.landed = false
-		else
-			c.landed = self:fall(c, M.CRATE_HALF_W, M.CRATE_FALL)
-		end
+		c.landed = self:fall(c, M.CRATE_HALF_W, M.CRATE_FALL)
 		local taken = false
 		for _, rb in ipairs(self.robots) do
 			if not rb.dead and not taken

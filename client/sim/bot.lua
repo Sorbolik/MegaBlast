@@ -265,7 +265,7 @@ function M.world(g, into)
 	for i, c in ipairs(g.crates) do
 		local k = crates[i] or {}
 		-- a life crate shows what it is: the copy heals like the real match
-		k.id, k.x, k.y, k.vy, k.landed, k.weapon, k.heal, k.to, k.spot = c.id, c.x, c.y, c.vy, c.landed, "hook", c.heal, c.to, c.spot
+		k.id, k.x, k.y, k.vy, k.landed, k.weapon, k.heal = c.id, c.x, c.y, c.vy, c.landed, "hook", c.heal
 		crates[i] = k
 	end
 	w.crates = crates
