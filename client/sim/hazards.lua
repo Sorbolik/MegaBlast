@@ -35,6 +35,7 @@
 -- Details and the three of the first circles: docs/pericoli_mappe.md.
 
 local C = require "sim.config"
+local ferry = require "sim.ferry"
 
 local M = {}
 
@@ -626,6 +627,7 @@ local function flip(g, hz)
 	if puller then for _, rb in ipairs(g.robots) do if not rb.dead then g:credit(rb, puller) end end end
 	hz.flip = 1 - hz.flip
 	hz.n = hz.n + 1
+	ferry.flipped(g, hz) -- Caronte falls off its boat, or is back on it (sim/ferry.lua)
 	-- where each one will land: the ground under them in the world turned over
 	for i, rb in ipairs(g.robots) do
 		local gy = not rb.dead and g.terrain:ground_below(rb.x, rb.y) or nil

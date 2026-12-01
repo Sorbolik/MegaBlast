@@ -945,7 +945,7 @@ end
 -- end-of-match stats and replay. The functions further down, before
 -- start_local (they use new_match, show_menu and the others)
 local CP = { conta = require "sim.tally", vetrina = require "menu.showcase", tag = require "ui.tag_card",
-	vignette = require "battle.vignette", favilla = require "battle.favilla", key = require "battle.key", targets = require "battle.targets", tale = require "ui.story",
+	vignette = require "battle.vignette", favilla = require "battle.favilla", key = require "battle.key", targets = require "battle.targets", ferry = require "battle.ferry", tale = require "ui.story",
 	-- the recipes of the matches played here go to the server, which checks them
 	recipe_check = require "main.recipe_check",
 	account = require "main.account" }
@@ -1343,6 +1343,7 @@ local function handle_event(self, e)
 		show_message(self, TM.orb_time:format(who_name(self, e.robot), math.floor(e.ticks / 60 + 0.5)))
 	elseif e.type == "fire" or e.type == "sniper" or e.type == "grenade" or e.type == "orb" or e.type == "shards" then
 		self.last_shot, self.last_shot_t = e.type, self.clock
+		if self.ferry then CP.ferry.event(self.ferry, e, self.clock) end
 		-- recoil of the Rune launcher (and of the sniper), throw momentum, shard burst
 		local kind = (e.type == "fire" or e.type == "sniper") and "missile" or (e.type == "shards" and "shards" or "throw")
 		scoria.fire(self.robots[e.robot].rig, kind)
@@ -1438,6 +1439,10 @@ local function handle_event(self, e)
 			RM.fune.fall(self.fune, x0, y0, v.x, v.y + game.DISEGNO_H / 2)
 			impact.signature(self.fx, "hook_snap", (x0 + v.x) / 2, (y0 + v.y + game.DISEGNO_H / 2) / 2)
 		end
+	elseif e.type == "bellows" and self.ferry and e.robot == self.ferry.id then
+		-- Caronte's oar (battle/ferry.lua): the swing, no bellows
+		CP.ferry.event(self.ferry, e, self.clock)
+		impact.signature(self.fx, "bellows", e.x + math.cos(e.angle) * 12, e.y + math.sin(e.angle) * 12, e.angle)
 	elseif e.type == "bellows" then
 		-- the gust: the bellows squash and a fan of air leaves the nozzle
 		scoria.fire(self.robots[e.robot].rig, "missile")
@@ -1668,6 +1673,10 @@ function CP.clear_field(self)
 	if self.favilla then CP.favilla.update(self.favilla, 0, 0, nil, nil) end
 	if self.key then CP.key.hide(self.key) end
 	if self.targets then CP.targets.hide(self.targets) end
+	if self.ferry then
+		CP.ferry.drop(self.ferry)
+		self.ferry = nil
+	end
 	self.favilla_at = nil
 end
 
@@ -4669,6 +4678,16 @@ local function render(self, dt)
 		-- steps, jump and landing are heard only on the battlefield (ui/audio.lua)
 		st.sounds = not st.nascosto and not st.palla
 		scoria.update(r.rig, dt, st)
+		-- Caronte on its boat (battle/ferry.lua): its cut-out in place of the devil's body
+		if rb.ferry and not self.ferry then self.ferry = CP.ferry.new(self.mondo, i) end
+		if self.ferry and self.ferry.id == i then
+			if rb.ferry then
+				CP.ferry.update(self.ferry, r.rig, rb, st.x, st.y, self.clock, self.spin, RM.hazards.turned(g))
+			else
+				CP.ferry.drop(self.ferry)
+				self.ferry = nil
+			end
+		end
 		-- while the world spins (the Limbo's lever) the devils stay upright, turning about their middle
 		if self.spin ~= 0 or r.spun then
 			local h = game.DISEGNO_H / 2

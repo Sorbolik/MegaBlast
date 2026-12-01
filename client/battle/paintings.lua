@@ -102,6 +102,8 @@ return {
 		fossa = "forgia",
 		limbo = "limbo",
 		limbo_sotto = "limbo",
+		acheronte = "limbo",
+		acheronte_sotto = "limbo",
 		lussuria = "lussuria",
 		gola = "gola",
 		avarizia = "avarizia",

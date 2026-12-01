@@ -175,6 +175,11 @@ C.LUNGE = { damage = 45, speed = 520, ticks = 18, keep = 0.35, reach = 40, climb
 -- it is (at the edge of the fan far of the push). The user doesn't move. The
 -- shield halves the push as for hits. Damage on the life-100 scale (#79): 10,
 -- one tenth
+-- Caronte's ferry (sim/ferry.lua): the oar is a longer, harder Mantice; off the boat it takes
+-- ashore_damage times the damage and skips dazed turns (a turn of dazed_ticks); its hits do hits
+-- times the damage (the keeper in the river shoots from below the banks)
+C.FERRY = { hits = 1.6, oar = { damage = 15, range = 250, cone = math.rad(35), push = 460, lift = 110, far = 0.5 },
+	ashore_damage = 2, dazed = 1, dazed_ticks = 120 }
 C.BELLOWS = { damage = 10, range = 170, cone = math.rad(35), push = 400, lift = 100, far = 0.35 }
 
 -- New weapons (Sergio, 9 November 2026: "integrale tutte"), the six of the page
