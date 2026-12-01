@@ -809,8 +809,8 @@ M.girone_2 = {
 		vita = { [2] = 200 },
 		regole = { ferry = { robot = 2, x = 990, y = 330, low = 66, step = 22 }, spawns = { { x = 540, from = 400 }, { x = 1380, from = 400 } } },
 		globi_tempo = true,
-		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 30 Nov: the normal bot wins 75%)
-		stelle = { punti = { 540, 592 } },
+		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec: the normal bot wins 75%)
+		stelle = { punti = { 491, 559 } },
 		obiettivo = { { win = true, testo = "Batti Caronte" } },
 	},
 }
