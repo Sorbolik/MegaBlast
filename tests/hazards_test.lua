@@ -169,6 +169,24 @@ do
 	local a1, n1, f1 = play(7)
 	local a2, n2, f2 = play(7)
 	check(a1 == a2 and n1 == n2 and f1 == f2 and n1 == 3, "limbo: the flips are the same with the same seed")
+	-- crates drop on the respawn points (iron), through the clouds, and stay on their beam at the flip
+	do
+		local cg = started(3, "limbo", { players = C.MODES["1v1"] })
+		local c = cg:spawn_crate("grenade")
+		local s = cg.spawn_spots[c.spot]
+		check(c.spot and c.x == s.x, "crates: they drop on a respawn point")
+		run(cg, 900)
+		check(c.to == nil and c.landed and c.y == s.y, "crates: through the clouds down to the point, at rest there")
+		local x, y = hazards.lever_knob(cg, cg.hz)
+		hazards.blast(cg, x, y, 10, 1)
+		cg:step()
+		local s2 = cg.spawn_spots[c.spot]
+		check(c.x == s2.x and c.y == s2.y, "crates: at the flip it moves to the other face of its beam")
+		run(cg, C.LEVER.freeze + 60)
+		local lost = false
+		for _, e in ipairs(cg.events) do if e.type == "crate_lost" then lost = true end end
+		check(not lost and c.y == s2.y and c.landed, "crates: after the flip it is still on its beam")
+	end
 	-- the next stud is far from whoever pulled it
 	local far, total = 0, 0
 	for seed = 1, 40 do

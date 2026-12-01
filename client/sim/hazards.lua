@@ -555,7 +555,15 @@ local function mirror(g)
 	end
 	if g.burst then g.burst.angle = g.burst.angle + math.pi end
 	for _, c in ipairs(g.crates) do
-		c.x, c.y, c.vy, c.landed = W - c.x, H - c.y - g.CRATE_H, 0, false
+		-- on its respawn point (or still going there) it stays on its beam: on the other face,
+		-- the top now, like the point (Sergio, 1 Dec 2026: they got lost at every flip)
+		local s = c.spot and g.spawn_spots[c.spot]
+		if s and c.x == s.x and (c.to or c.y == s.y) then
+			c.x, c.y, c.to = W - s.x, s.y2, nil
+		else
+			c.x, c.y, c.to = W - c.x, H - c.y - g.CRATE_H, nil
+		end
+		c.vy, c.landed = 0, false
 	end
 	for _, o in ipairs(g.placed) do
 		o.x, o.y = W - o.x, H - o.y - 2 * (o.r or g.GRENADE_R)
