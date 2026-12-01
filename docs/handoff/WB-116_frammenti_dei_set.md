@@ -1,6 +1,6 @@
 # WB-116 · I frammenti dei set
 
-- **Stato:** APPROVATA (Sergio ha scelto la A, scheggia del pezzo, 1 dic)
+- **Stato:** IMPLEMENTATA (Sergio ha scelto la A, scheggia del pezzo, e poi il secondo foglio, 1 dic)
 - **Data:** 2026-12-01
 - **Ramo della scheda:** `claude/project-thread-squ1e9` (eseguila da questo ramo: `git fetch origin claude/project-thread-squ1e9`; non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-116`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-116` senza chiedere conferma (il repository è privato).
@@ -79,4 +79,16 @@ Sergio, 1 dic: strada A, la scheggia del pezzo (pagina delle bozze https://claud
 
 ## Consegna di Codex
 
+- `art/WB-116/frammenti_1.png` e `frammenti_2.png`, coi `.txt`. Cinque schegge separate nell'ordine giusto, la Fornace grigia, nessuna scritta; spazio fra i gruppi 21-25 px (sotto i 40 chiesti), magenta #F10EF1, la brace più spessa in alcuni punti.
+
 ## Resoconto di Claude
+
+Usato il **secondo foglio** (Sergio, 1 dic: «mi piace di più la seconda versione»), ritagliato da
+`fai_frammenti` in `tools/grafica/fucina.py`: alfa dalla distanza dal magenta vero del foglio, magenta
+tolto dai pixel di bordo, contorno di fuori riportato a china, schegge separate per colonne vuote (la
+schegginetta resta con la sua), ognuna al centro di un quadrato di 192 px (il doppio dei 96 più grandi
+sullo schermo) ridotta premoltiplicata. Controllate a 4× su fondo scuro e chiaro (niente frange) e
+rimpicciolite a 96, 44 e 30 px: si riconoscono tutte. Stessi nomi di prima (`frammento_<famiglia>`),
+quindi il codice non cambia. Tolti il foglio vecchio `art/WB-084/frammenti_1.png` e il primo foglio di
+WB-116 (scartato); catalogo aggiornato (`docs/ui-catalogo.md`, Valuta).
+
