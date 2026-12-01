@@ -65,6 +65,7 @@ M.VOID = VOID
 local VOID_PULL = { rgb(91, 53, 145), rgb(43, 24, 66) }
 local VOID_SPARK = { rgb(240, 230, 255), rgb(167, 124, 240) }
 local HEAL = { rgb(214, 255, 214), rgb(88, 214, 141), rgb(39, 140, 86) }
+local HEAL_CROSS = { rgb(150, 240, 180), rgb(88, 214, 141), rgb(54, 170, 104) }
 local WOOD = { rgb(147, 97, 58) }
 local FLAME = { rgb(255, 243, 176), rgb(255, 183, 3), rgb(242, 100, 25), rgb(184, 50, 14) }
 local SNOW = { rgb(240, 250, 255), rgb(202, 240, 248), rgb(56, 182, 255) }
@@ -80,6 +81,7 @@ local KIND = {
 	spark = { fill = "part_scintilla", ink = "part_scintilla", k = 1, along = true },
 	chunk = { fill = "part_sasso", ink = "part_sasso_pieno", k = 68 / 64 },
 	paper = { fill = "part_carta", ink = "part_carta_piena", k = 1 },
+	cross = { fill = "part_croce", ink = "part_croce_piena", k = 68 / 64 },
 }
 
 -- damage tiers (points of life lost in one hit)
@@ -809,14 +811,41 @@ function SIG.parachute(s, x, y)
 	end
 end
 
--- a cure: green drops rising around the devil, lighter at the top
+-- a cure (a life crate taken, Sergio 1 Dec: «dei + verdi attorno a chi si cura»): green
+-- crosses rise all around the devil, one after the other, turning a little, and a few
+-- light drops between them; x, y is the middle of the body
 function SIG.heal(s, x, y)
-	for k = 1, 9 do
-		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * 20, y - 14 + rand() * 20, 0, 55 + rand() * 50,
-			0.6 + rand() * 0.3, 1.5, 3 + rand() * 2, HEAL, -0.05, 1)
-		q.peak, q.delay = 0.3, k * 0.035
+	for k = 1, 14 do
+		local side = k % 2 == 1 and 1 or -1
+		local q = emit(s.front, "cross", x + side * (9 + rand() * 9), y - 18 + rand() * 36, side * (4 + rand() * 8),
+			28 + rand() * 26, 0.9 + rand() * 0.4, 0.6, 2.6 + rand() * 1.8, HEAL_CROSS, 0, 0.6)
+		q.peak, q.delay, q.rot, q.vr = 0.15, 0.1 + k * 0.055, (rand() * 2 - 1) * 15, (rand() * 2 - 1) * 40
 	end
-	sparks(s, x, y, 4, 150, HEAL, 1.3, nil, nil, true, 0)
+	for k = 1, 6 do
+		local q = emit(s.front, "dot", x + (rand() * 2 - 1) * 16, y - 10 + rand() * 24, 0, 40 + rand() * 30,
+			0.6 + rand() * 0.3, 0.4, 1.2 + rand() * 0.6, HEAL, 0, 1)
+		q.peak, q.delay, q.outline = 0.3, 0.2 + k * 0.09, false
+	end
+end
+
+-- a life crate opens: it bursts into green crosses thrown up and out, with a puff of
+-- green drops; x, y is the middle of the crate
+function SIG.heal_crate(s, x, y)
+	for k = 1, 10 do
+		local a = pi * (0.1 + 0.8 * (k - 1) / 9) + (rand() * 2 - 1) * 0.12
+		local v = 150 + rand() * 90
+		local q = emit(s.front, "cross", x, y, cos(a) * v, sin(a) * v, 0.6 + rand() * 0.25, 1, 3 + rand() * 1.5,
+			HEAL_CROSS, 0.55, 1.2)
+		q.peak, q.rot, q.vr = 0.12, (rand() * 2 - 1) * 20, (rand() * 2 - 1) * 260
+	end
+	for _ = 1, 5 do
+		local a = rand() * 2 * pi
+		local v = 70 + rand() * 80
+		local q = emit(s.front, "disc", x + cos(a) * 4, y + sin(a) * 4, cos(a) * v, sin(a) * v + 30, 0.4, 1.2,
+			2 + rand(), HEAL, 0, 3)
+		q.peak = 0.2
+	end
+	sparks(s, x, y, 6, 240, HEAL, 1.5, nil, nil, true)
 end
 
 -- a crate opened: planks flying, gold sparks, a puff of dust
@@ -932,14 +961,6 @@ function SIG.air_jump(s, x, y)
 		local q = emit(s.back, "disc", x + side * 3, y, side * (60 + rand() * 50), -90 - rand() * 40, 0.3, 2, 3.5 + rand(),
 			WIND, 0, 5)
 		q.peak = 0.3
-	end
-end
-
--- a used healing circle goes out: green drops rising from the ring
-function SIG.heal_gone(s, x, y)
-	for k = 1, 7 do
-		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * 22, y + 2, 0, 45 + rand() * 40, 0.55, 1.5, 3, HEAL, -0.05, 1)
-		q.peak, q.delay = 0.3, k * 0.03
 	end
 end
 

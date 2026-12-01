@@ -73,6 +73,17 @@ add("limbo", "Il Limbo", { hazard = "lever",
 		{ x = 1275, y = 120, dx = 1, dy = 0 }, { x = 1635, y = 237, dx = 0, dy = 1 }, { x = 1500, y = 930, dx = 0, dy = -1 },
 		{ x = 1830, y = 942, dx = 0, dy = -1 }, { x = 90, y = 210, dx = 0, dy = 1 } },
 	build = function(t) t:load(mapdata.limbo) end })
+-- The Acheronte, where Caronte keeps the Limbo (Claude, 30 Nov 2026): the Limbo without the arched
+-- bridge, the river wide between the two banks, for its boat (sim/ferry.lua). The same lever, the
+-- same respawns and studs, less the two studs that were on the bridge. Campaign only (M.OFFLINE)
+do
+	local limbo, levers = M.maps.limbo, {}
+	for _, s in ipairs(limbo.levers) do
+		if not ((s.x == 1027.5 and s.y == 177) or (s.x == 1275 and s.y == 120)) then levers[#levers + 1] = s end
+	end
+	add("acheronte", "L'Acheronte", { hazard = "lever", spawns = limbo.spawns, respawns = limbo.respawns, levers = levers,
+		build = function(t) t:load(mapdata.acheronte) end })
+end
 -- Lussuria: the storm moves everyone a step at the end of each round; the steel spikes are
 -- for the Rampino, the gorge in the middle kills.
 add("lussuria", "La bufera", { hazard = "wind",
@@ -134,7 +145,7 @@ add("lucifero", "Il lago di Lucifero", { hazard = "ice", ice = true, wings = tru
 -- campaign meets them: menu/training.lua)
 M.CIRCLES = { "limbo", "lussuria", "gola", "avarizia", "ira", "eresia", "flegetonte", "sabbione", "malebolge", "cocito", "lucifero" }
 -- the ones that are not in the online rotation (arenas of a single level)
-M.OFFLINE = { lucifero = true }
+M.OFFLINE = { lucifero = true, acheronte = true }
 
 M.DEFAULT = "pavimento"
 

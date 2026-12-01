@@ -8,6 +8,7 @@ MAPPE = [
     ('fossa', 'tools/grafica/mappe/fossa.png'),
     ('cortile', 'tools/grafica/mappe/cortile.png'),
     ('limbo', 'tools/grafica/mappe/limbo.png'),
+    ('acheronte', 'tools/grafica/mappe/acheronte.png'),
     ('lussuria', 'tools/grafica/mappe/lussuria.png'),
     ('gola', 'tools/grafica/mappe/gola.png'),
     ('avarizia', 'tools/grafica/mappe/avarizia.png'),

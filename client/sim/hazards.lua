@@ -35,6 +35,7 @@
 -- Details and the three of the first circles: docs/pericoli_mappe.md.
 
 local C = require "sim.config"
+local ferry = require "sim.ferry"
 
 local M = {}
 
@@ -560,8 +561,8 @@ local function mirror(g)
 		o.x, o.y = W - o.x, H - o.y - 2 * (o.r or g.GRENADE_R)
 		if o.flying then o.vx, o.vy = -(o.vx or 0), -(o.vy or 0) else o.vy = 0 end
 	end
-	-- the healing circles and the pools of pitch lie on the ground: they drop to the one below
-	for _, list in ipairs({ { g.heals, "heal_gone" }, { g.pools, "pool_gone" } }) do
+	-- the pools of pitch lie on the ground: they drop to the one below
+	for _, list in ipairs({ { g.pools, "pool_gone" } }) do
 		local items = list[1]
 		for i = #items, 1, -1 do
 			local o = items[i]
@@ -626,6 +627,7 @@ local function flip(g, hz)
 	if puller then for _, rb in ipairs(g.robots) do if not rb.dead then g:credit(rb, puller) end end end
 	hz.flip = 1 - hz.flip
 	hz.n = hz.n + 1
+	ferry.flipped(g, hz) -- Caronte falls off its boat, or is back on it (sim/ferry.lua)
 	-- where each one will land: the ground under them in the world turned over
 	for i, rb in ipairs(g.robots) do
 		local gy = not rb.dead and g.terrain:ground_below(rb.x, rb.y) or nil

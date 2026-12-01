@@ -1,0 +1,27 @@
+# La cassa della vita (1 dic): cade col paracadute accanto al diavoletto ferito, lui ci va, si apre in
+# croci verdi, la tacca della vita sale piano e salgono i + verdi; un'altra resta a terra
+# accanto a una cassa delle armi (1,3 volte più grande).
+# Da vicino: --scala 2.
+imposta prova_cura 1
+imposta prova_vignette no
+
+aspetta 3
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 10
+aspetta 0.3
+zoom 01_cade 4
+aspetta 1.5
+zoom 02_a_terra 4
+tieni destra 1.2
+aspetta_evento heal 5
+zoom 03_si_apre 4
+aspetta 0.25
+zoom 04_tacca_che_sale 4
+aspetta 0.35
+zoom 05_croci 4
+aspetta 0.6
+zoom 06_dopo 4
+aspetta 5
+tocca 1210 630                      # la lente: camera lontana
+aspetta 1.5
+foto 07_cassa_a_terra_e_cassa_armi

@@ -1066,6 +1066,14 @@ return {
 			vola = { "Volato via!", "Ciao ciao, anima!", "Che gravità di situazione!", "Sottosopra e fuori!",
 				"Buon viaggio!", "Il Limbo non perdona!" },
 		},
+		-- Caronte, the Limbo's keeper, on its boat (sim/ferry.lua)
+		caronte = {
+			turno = { "Nessuno passa senza la moneta.", "L'Acheronte è mio." },
+			colpisce = { "Assaggia il remo!", "In acqua!" },
+			colpito = { "La barca regge.", "Solletico." },
+			abbatte = { "Un'altra anima per il fiume.", "Te l'avevo detto: niente moneta, niente passaggio." },
+			muore = { "Il fiume mi riporta...", "Torno a remare." },
+		},
 		},
 	},
 
@@ -1235,7 +1243,7 @@ return {
 		knocked = "SBALZATO!",
 		headshot = "TESTA!",
 		parachute = "Paracadute aperto!",
-		heal_circle = "Un cerchio di cura: chi ci finisce il turno dentro si cura",
+		heal_crate = "Una cassa della vita: chi la tocca si cura",
 		crate = "Una cassa cade dal cielo!",
 		item_drop = "Cade dal cielo %s: chi lo tocca lo prende!",
 		-- the map hazards (battle/hazards.lua): the storm's pill and the messages at the end of the round
