@@ -12,8 +12,8 @@
 --   orders_ui.badge(g, cx, cy, n) -- the orange round with a number (n = 0: a dot)
 --   orders_ui.news(p)             -- how many orders are ready, whether new ones wait
 --
--- The materials and the fragments are Codex's icons (WB-084: materiale_<id>,
--- frammento_<family>, 192 px squares in the fucina atlas). Until Codex draws
+-- The materials and the fragments are Codex's icons (WB-084: materiale_<id>;
+-- WB-116: frammento_<family>; 192 px squares in the fucina atlas). Until Codex draws
 -- the clients (WB-086, WB-087) a client shows the miniature of its map.
 
 local ui = require "ui.ui"
