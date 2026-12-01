@@ -1295,9 +1295,9 @@ function M:update_robot(rb, input, active)
 		elseif dir ~= 0 then
 			rb.vx = dir * air
 		end
-		-- Planata (sim/gear.lua): coming down it falls slower
+		-- coming down: Discesa (stats.descent) makes it fall faster, Planata (sim/gear.lua) slower
 		local grav = self.gravity
-		if st.sig_glide > 0 and rb.vy < 0 and not rb.parachute then grav = grav * (1 - st.sig_glide) end
+		if rb.vy < 0 and not rb.parachute then grav = grav * st.descent * (1 - st.sig_glide) end
 		rb.vy = rb.vy - grav * M.DT
 		if rb.parachute then rb.vy = math.max(rb.vy, -C.PARACHUTE.fall_speed) end
 		if rb.vy < 0 and not rb.fall_top then rb.fall_top = rb.y end

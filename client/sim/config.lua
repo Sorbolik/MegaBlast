@@ -410,6 +410,9 @@ C.STATS = {
 	time_orbs = 1,           -- 1: leftover seconds become orbs; 0 no (the lessons that aren't about orbs)
 	knockback_mul = 1,       -- how far you get pushed by hits
 	fall_damage_mul = 1,     -- how much falling hurts
+	-- gravity while coming down, past the top of a jump or a throw (Sergio, 1 Dec
+	-- 2026: a high jump doesn't force you to hang in the air, if you want it)
+	descent = 1,
 	trap_radius = 12,        -- how wide the placed trap is
 	air_jumps = 0,           -- air jumps before touching the ground (Mobilità branch, Corvo set)
 	burning_blasts = 0,      -- 1: the Uovo burns whoever it hits (Fornace set)

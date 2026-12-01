@@ -99,6 +99,24 @@ local htop = hy
 for _ = 1, 120 do hj:step(); htop = math.max(htop, hj.robots[1].y) end
 check(htop - hy > 100, "high jump_height jumps higher")
 
+-- Discesa: past the top it comes down faster, the climb doesn't change
+local function airtime(stats)
+	local q = game.new(42, "pavimento", { players = { { team = 1, stats = stats }, { team = 2 } } })
+	run(q, 120)
+	q:step({ jump = true })
+	local up, n = 0, 0
+	for _ = 1, 240 do
+		q:step()
+		n = n + 1
+		if q.robots[1].vy > 0 then up = up + 1 end
+		if q.robots[1].grounded then break end
+	end
+	return n, up
+end
+local slow_n, slow_up = airtime({})
+local fast_n, fast_up = airtime({ descent = 2 })
+check(fast_n < slow_n and fast_up == slow_up, "descent: same rise, quicker fall (" .. slow_n .. " -> " .. fast_n .. " ticks)")
+
 -- Steel can't be dug
 local tt = g.terrain
 local before_steel, before_dirt = 0, 0

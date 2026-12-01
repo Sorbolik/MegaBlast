@@ -80,8 +80,8 @@ M.PATHS = {
 			{ { name = "Corda lunga", desc = "Il Rampino arriva il 40% più lontano", power_name = "corda lunga",
 					effects = { { stat = "hook_range", mul = 1.4 } } },
 				-- (the safe height, not the damage: the pieces that lower the fall damage still count with it)
-				{ name = "Piedi di gatto", desc = "Cadi senza farti male dal doppio dell'altezza", power_name = "piedi di gatto",
-					effects = { { stat = "sig_soft", add = 1 } } } },
+				{ name = "Piedi di gatto", desc = "Cadi senza farti male dal doppio dell'altezza e scendi il 25% più in fretta",
+					power_name = "piedi di gatto", effects = { { stat = "sig_soft", add = 1 }, { stat = "descent", mul = 1.25 } } } },
 			{ { name = "Scia d'ombra", desc = "Dopo un teletrasporto, prima di attaccare: 3 secondi in più nel turno",
 					power_name = "scia d'ombra", effects = { { stat = "orb_time", add = 180 } } },
 				{ name = "Doppio Rampino", desc = "Il Rampino due volte per turno", power_name = "doppio Rampino",

@@ -395,7 +395,7 @@ end
 
 -- the stats shown, in this order, and how each is written
 M.STATS = {
-	{ "attack" }, { "defense" }, { "max_hp" }, { "walk_speed" }, { "jump_height" },
+	{ "attack" }, { "defense" }, { "max_hp" }, { "walk_speed" }, { "jump_height" }, { "descent", "percent" },
 	{ "teleport_ticks", "seconds" }, { "teleports" }, { "parachutes" }, { "air_jumps" },
 	{ "fall_damage_mul", "percent" }, { "knockback_mul", "percent" }, { "blast_push", "percent" },
 	{ "trap_radius" }, { "status_turns" }, { "burning_blasts", "yes_no" },

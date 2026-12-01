@@ -77,7 +77,7 @@ end
 -- move: the movement, with its own values and caps.
 M.STATS = {
 	attack = { points = true }, defense = { points = true }, max_hp = { points = true },
-	walk_speed = { move = true }, jump_height = { move = true },
+	walk_speed = { move = true }, jump_height = { move = true }, descent = { move = true },
 	blast_push = {},
 	teleport_ticks = { less = true }, knockback_mul = { less = true }, fall_damage_mul = { less = true },
 }
@@ -176,7 +176,7 @@ M.SETS = {
 		pieces = {
 			mask = { "teleport_ticks", { "jump_height", "attack" }, "max_hp", "sig_high" },
 			chest = { "knockback_mul", { "jump_height", "walk_speed" }, "max_hp", "sig_air_guard" },
-			legs = { "jump_height", { "walk_speed", "fall_damage_mul" }, "defense", "sig_soft" },
+			legs = { "jump_height", { "walk_speed", "descent" }, "defense", "sig_soft" },
 			cloak = { "jump_height", { "walk_speed", "attack" }, "defense", "sig_glide" },
 			gloves = { "blast_push", { "attack", "jump_height" }, "defense", "sig_dive" },
 		},
@@ -212,7 +212,7 @@ M.SETS = {
 			mask = { "teleport_ticks", { "attack", "walk_speed" }, "defense", "sig_ambush" },
 			chest = { "knockback_mul", { "teleport_ticks", "defense" }, "max_hp", "sig_blink_guard" },
 			legs = { "walk_speed", { "teleport_ticks", "jump_height" }, "defense", "sig_blink_run" },
-			cloak = { "jump_height", { "walk_speed", "attack" }, "max_hp", "sig_far_orb" },
+			cloak = { "jump_height", { "walk_speed", "descent" }, "max_hp", "sig_far_orb" },
 			gloves = { "blast_push", { "attack", "walk_speed" }, "max_hp", "sig_void_push" },
 		},
 		pair = { stat = "teleport_ticks" },
