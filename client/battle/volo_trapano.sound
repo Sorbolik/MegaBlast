@@ -1,4 +1,4 @@
 sound: "/assets/sounds/volo_trapano.ogg"
 looping: 1
 group: "effetti"
-gain: 0.3
+gain: 0.25
