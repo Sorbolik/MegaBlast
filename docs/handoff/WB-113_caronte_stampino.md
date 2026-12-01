@@ -238,4 +238,12 @@ cappuccio abbassato per non coprire le corna; tavolozza di WB-106 con le ombre c
 
 1 dic, fase 1: `1_tre_quarti_1/2` e `2_espressioni` sul ramo `design/WB-113`. Il personaggio e le espressioni sono buoni, ma è alto con la testa piccola e il cappuccio su: Sergio (1 dic): «Facciamolo il doppio più grande dell'apprendista, è un boss». Si tiene la variante 2 (`scelti/tre_quarti.png`) e le espressioni (`scelti/espressioni.png`): in gioco Caronte è grande il doppio dei diavoletti (la sua sagoma dei colpi anche), e il taglio con `--allinea` porta ogni pezzo alla misura del suo posto nello stampino. Il cappuccio resta alzato dietro la testa, come nella variante scelta (la testa è un pezzo a sé e ci sta davanti). Caronte tiene le sue proporzioni, alte e con la testa piccola: avrà i suoi perni (`pivots.lua` del personaggio), non quelli dei diavoletti; i pezzi si ricalcano in SVG, quindi a misura doppia non si ingrandisce nessun PNG. La seconda prova `1b_tre_quarti` non serve. Prossimo passo: `esegui WB-113 fase 2`.
 
+### Fase 2
+
+- `art/WB-113/3_teste.png` e relativo `.txt`. Tre tentativi, scelto il terzo. Nove teste separate verso destra, senza collo e con contorni chiusi a vista. Sagome leggermente diverse e mira vicina alla faccia severa. Ridimensionato in proporzione da 1254×1254 a 1024×1024.
+- `art/WB-113/4_corpo.png` e relativo `.txt`. Tre tentativi, scelto il primo. 1536×1024. Sei pezzi separati come elencati nel prompt: busto con cappuccio alzato, due braccia aperte, due gambe con i piedi verso destra e un pugno. Prima riga e posti di ala e coda vuoti. Il busto conserva porzioni di manica e contorno nero alle spalle. Le estremità di braccia e gambe sono aperte nel contorno. Colori e posizioni sullo stampino richiedono allineamento.
+- `art/WB-113/5_braccia_chiuse.png` e relativo `.txt`. Tre tentativi, scelto il secondo. 1536×1024. Due braccia con pugni chiusi e spalle senza linea nera in cima. Le braccia sono molto simili tra loro e nel foglio sono circa 2,6 volte più lunghe in pixel delle braccia aperte.
+
+Ho usato i prompt aggiornati della scheda e i riferimenti nell’ordine previsto, compreso il corpo consegnato per le braccia chiuse. Magenta e colori interni variano rispetto ai valori esatti. Nessuna scritta o firma visibile. Allineamento, giunture in movimento e resa in gioco da verificare. La consegna parte dal commit 5fe3fcd8 con le scelte approvate, sul ramo design/WB-113-fase-2.
+
 ## Resoconto di Claude
