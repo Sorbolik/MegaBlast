@@ -1,0 +1,27 @@
+We make a 2D comic game set in a cartoon hell: a small red devil apprentice (image 1) fights with weapons forged by his master, the Smith (image 3 shows the Smith's workshop style: materials and colours). From the sky, hanging from a parachute, a HEALTH CRATE drops onto the battlefield: whoever touches it gets life back. Image 2 is today's WEAPON crate, a horned chest with teeth: the health crate must be a completely DIFFERENT object, never a chest with teeth, never a copy of image 2. It only shows the size: the health crate is about as tall as image 2.
+
+Draw three different ideas for the health crate side by side, left to right, each about 420 px tall, standing upright on its flat base, seen from the front with a slight three-quarter turn, the same scale:
+
+1. Heart lantern: a squat cage-lantern of dark iron and brass bars with a ring handle on top; inside the cage floats a big plump heart of glowing healing green, with one small light highlight. A green cross is cut into a brass plate on the front of the base.
+2. Elixir keg: a small round oak keg with two brass hoops, standing upright, a big cork on top tied with leather string, a brass tap on the front with one fat drop of green elixir hanging from it; on the belly of the keg a big green cross painted like a brand.
+3. Healer's case: a chunky rounded case of bone-white leather with dark leather straps and brass corners, a sturdy brass carrying handle on top, two tiny stubby devil horns on the lid corners; on the front a big green cross made of two stitched green leather strips.
+
+Each one must read as "health" from far away and very small: one big simple silhouette, the green cross or heart large and clear.
+
+Drawing style, very strict (same hand as images 1 and 3):
+- Black ink outline: thick on the outer silhouette, thinner on the inner lines, tapering at the ends, slightly wobbly like a brush, never a uniform vector stroke.
+- Each material is one flat base colour plus ONE hard-edged darker shadow shape on the lower right side and at most one small hard-edged lighter highlight on the upper left. Chunky, soft, slightly asymmetric comic shapes.
+- Simple: few big shapes, at most two brass bands and at most four rivets per object, no scratches, no wood grain lines, no tiny ornaments. Nothing smaller than a twentieth of the object.
+- The healing green is ONLY these: healing green #3FCB7A, dark healing green #22834C, light healing green #B8F5CC. Never pure green #00FF00.
+- Other colours: dark iron #2C2F37, iron #474C57, iron highlight #7C8494; dark brass #9A6A1C, brass #D19A3A, brass highlight #F2CF7A; dark leather #3E2716, leather #5E3F24; dark oak #6B4223, oak #93613A; bone shadow #C9B48E, bone #EFE3C8; white #FFFFFF; black #000000.
+- No parachute, no ropes above the object (the game draws the parachute). No team ribbon.
+- No gradients, no airbrush, no texture noise, no glow halos, no blur, no sparkles, no motion lines.
+- Background: flat pure magenta #FF00FF everywhere, no halo around the objects, no ground shadow. Objects never touch each other.
+- No text, numbers, letters, labels, arrows, frames, cell borders or signatures.
+
+Riferimenti in ordine
+1. art/WB-107/riferimenti/R1_diavoletto_stile.png
+2. art/WB-112/riferimenti/R2_cassa_armi.png
+3. art/WB-107/bottega_in_mano_1.png
+
+Un tentativo ImageGen. Foglio originale 2172×724, ridimensionato in proporzione e centrato su 1536×1024. Sfondo campionato #F20BF0. La croce della valigetta è leggibile ma priva delle cuciture richieste.

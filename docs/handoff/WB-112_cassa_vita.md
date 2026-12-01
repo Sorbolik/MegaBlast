@@ -65,4 +65,9 @@ Drawing style, very strict (same hand as images 1 and 3):
 
 ## Consegna di Codex
 
+- `art/WB-112/cassa_vita_1.png` e `cassa_vita_1.txt`. Un tentativo. La barra centrale copre in parte il cuore.
+- `art/WB-112/cassa_vita_2.png` e `cassa_vita_2.txt`. Un tentativo. La croce della valigetta è priva delle cuciture richieste.
+
+Prompt originale e riferimenti R1, R2, R3 in ordine. I fogli panoramici da 2172×724 sono stati ridimensionati in proporzione e centrati su 1536×1024. Ogni foglio mostra lanterna, barilotto e valigetta separati, senza denti, paracadute, scritte o numeri. In anteprima a circa 60 px le croci restano leggibili in entrambi i fogli. Nella prima lanterna il cuore è meno netto, ma resta la croce sulla base. Il magenta generato differisce da #FF00FF e presenta lievi variazioni. Il verde rispetta visivamente il tono della cura, con sfumature oltre i tre valori esatti. Scontorno e resa in gioco da verificare.
+
 ## Resoconto di Claude
