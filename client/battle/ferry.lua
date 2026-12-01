@@ -20,7 +20,7 @@ local M = {}
 local BOAT = { 240, 67.1 }
 -- the boat under the feet: its bottom so far below them, its middle so far towards the prow
 local BOAT_DOWN, BOAT_BACK = 6, 40
--- the river's surface (tools/grafica/gironi/tavole.py, the Limbo's water at 680 of 720)
+-- where the hull meets the water: the sea (battle/sea.lua) has its surface at map.river 88, the hull shows down to here
 local WATER = 63
 -- the attack: the colpo clip (battle/characters/caronte/animations.lua, colpo_remo) plays this long
 local SWING = 2.45

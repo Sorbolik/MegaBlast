@@ -20,7 +20,7 @@ PEZZI = [("ancora", 515.69, 71.69, 210.94),
          ("nuvola_1", -13.72, 3, 386.61),
          ("nuvola_2", 428.54, 3, 342.67),
          ("nuvola_3", 813.05, 3, 486.29)]
-# dove sta ogni disegno: le nuvole intere di WB-115, l'ancora e l'acqua di WB-114
+# dove sta ogni disegno: le nuvole intere di WB-115, l'ancora di WB-114
 CARTELLA = {"nuvola_1": "WB-115", "nuvola_2": "WB-115", "nuvola_3": "WB-115"}
 
 
