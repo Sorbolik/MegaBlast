@@ -709,6 +709,17 @@ KINDS.lever = {
 	end,
 	tick = function(g, hz)
 		if hz.cool > 0 and hz.freeze == 0 then hz.cool = hz.cool - 1 end
+		-- the river (map.river, the Limbo's sea): whoever touches it drowns, below with the map upright,
+		-- above with it upside down (Sergio, 1 Dec); not Caronte, the ferryman (sim/ferry.lua)
+		local river = g.river
+		if river and hz.freeze == 0 then
+			for _, rb in ipairs(g.robots) do
+				if not rb.dead and not rb.gone and not rb.ferry
+					and (hz.flip == 0 and rb.y < river or hz.flip == 1 and rb.y + g.ROBOT_H > g.WORLD_H - river) then
+					g:kill(rb, "fell")
+				end
+			end
+		end
 		local kx, ky = lever_knob(g, hz)
 		local L = C.LEVER
 		-- bodies: whoever reaches the knob (its hit circle), on entering
@@ -797,7 +808,7 @@ function M.setup(g, map, opts)
 	g.mud, g.blood = map.mud, map.blood
 	g.bridges, g.ice, g.wings = map.bridges, map.ice, map.wings
 	g.rocks, g.water, g.tombs = map.rocks, map.water, map.tombs
-	g.levers = map.levers
+	g.levers, g.river = map.levers, map.river
 	g.hazard = map.hazard
 	if map.hazard then
 		g.hz = {}

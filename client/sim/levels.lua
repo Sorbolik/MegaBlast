@@ -684,7 +684,7 @@ M.girone_2 = {
 		},
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 29 Nov)
-		stelle = { punti = { 270, 467 } },
+		stelle = { punti = { 265, 324 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 		righe = {
 			{ testo = "Qui nel Limbo la gravità è fuori di testa! Colpisci la leva, o toccala, e tutto si capovolge.",
@@ -711,7 +711,7 @@ M.girone_2 = {
 		chiave = { x = 960, y = 430 },
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12 sottosopra, 29 Nov: the normal bot wins 67%)
-		stelle = { punti = { 526, 700 } },
+		stelle = { punti = { 526, 614 } },
 		obiettivo = { { win = true, testo = "Vinci il duello" } },
 	},
 	-- a puzzle (Sergio, 29 Nov): you can't move, no turn time, only the Lanciarune and ten shots.
@@ -736,7 +736,7 @@ M.girone_2 = {
 		colpi = 10,
 		bersagli = {
 			{ x = 125, y = 215 }, { x = 655, y = 255 }, { x = 1125, y = 265 }, { x = 965, y = 265 },
-			{ x = 805, y = 918 }, { x = 235, y = 735 }, { x = 1435, y = 907 },
+			{ x = 805, y = 870 }, { x = 235, y = 735 }, { x = 1435, y = 850 },
 		},
 		obiettivo = { { rompi = 7, testo = "Rompi i sette sigilli" } },
 		righe = {
@@ -766,7 +766,7 @@ M.girone_2 = {
 		-- the wall and walk through. Won with it, the ford to Caronte opens (Sergio, 30 Nov)
 		chiave = { x = 933, y = 849, murata = true },
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 30 Nov)
-		stelle = { punti = { 278, 326 } },
+		stelle = { punti = { 301, 352 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 	},
 	{
@@ -784,15 +784,14 @@ M.girone_2 = {
 		},
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 30 Nov)
-		stelle = { punti = { 314, 374 } },
+		stelle = { punti = { 288, 342 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 	},
 	-- The keeper (Sergio, 30 Nov: «per Caronte mi fido della tua proposta», «La barca si ribalta»):
 	-- a duel on the Acheronte, the Limbo with the river wide in the middle. Caronte doesn't walk: it
 	-- stands on its boat (regole.ferry, sim/ferry.lua), hits with the oar whoever comes near (its
-	-- Mantice, longer) and shoots from afar; the boat starts high over the river, above the banks,
-	-- and every round sinks a step, down to the water (Claude, from the collaudo: in the river from
-	-- the start, below the banks, it could hardly hit anyone). The lever turns
+	-- Mantice, longer) and shoots from afar; the boat floats on the water, never in the air (Sergio,
+	-- 1 Dec: «lo vedo fluttuante in aria, non sul fiume»). The lever turns
 	-- the map and it falls off: a turn dazed ashore, double damage, it can be pushed out; at the
 	-- turn after it rights the world and is on the boat again. Nobody explains the lever here
 	{
@@ -804,13 +803,14 @@ M.girone_2 = {
 		giocatori = {
 			{ team = 1 },
 			-- it never turns the map upside down itself (dritta)
-			{ team = 2, bot = 7, nome = "Caronte", secondary = "bellows", battute = "caronte", pesi = { dritta = 1000 } },
+			{ team = 2, bot = 7, nome = "Caronte", pelle = "caronte", secondary = "bellows", battute = "caronte", pesi = { dritta = 1000 } },
 		},
 		vita = { [2] = 200 },
-		regole = { ferry = { robot = 2, x = 990, y = 330, low = 66, step = 22 }, spawns = { { x = 540, from = 400 }, { x = 1380, from = 400 } } },
+		regole = { ferry = { robot = 2, x = 990, y = 66 }, spawns = { { x = 540, from = 400 }, { x = 1380, from = 400 } } },
 		globi_tempo = true,
-		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec: the normal bot wins 75%)
-		stelle = { punti = { 459, 519 } },
+		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec, Caronte hit twice as big:
+		-- the normal bot wins 75%)
+		stelle = { punti = { 577, 617 } },
 		obiettivo = { { win = true, testo = "Batti Caronte" } },
 	},
 }

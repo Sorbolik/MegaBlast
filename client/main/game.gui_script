@@ -4741,6 +4741,8 @@ local function render(self, dt)
 			st.aim = dir > 0 and a or math.pi - a
 			st.facing = dir
 		end
+		-- Caronte (sim/ferry.lua) always holds its oar: whatever it fires, it hits with that
+		if rb.ferry then weapon = "remo" end
 		scoria.set_weapon(r.rig, weapon)
 		scoria.empty_hands(r.rig, rb.disarmed == true)
 		-- the terrain, for the cape (battle/cloth.lua: graphics only)
@@ -4756,12 +4758,19 @@ local function render(self, dt)
 		if st.rannicchia or st.nascosto or st.palla then scoria.empty_hands(r.rig, true) end
 		-- steps, jump and landing are heard only on the battlefield (ui/audio.lua)
 		st.sounds = not st.nascosto and not st.palla
-		scoria.update(r.rig, dt, st)
-		-- Caronte on its boat (battle/ferry.lua): its cut-out in place of the devil's body
+		-- Caronte on its boat (battle/ferry.lua): its boat, and its clips (rows, hits, lies dazed)
 		if rb.ferry and not self.ferry then self.ferry = CP.ferry.new(self.mondo, i) end
-		if self.ferry and self.ferry.id == i then
+		local ferry = self.ferry and self.ferry.id == i and self.ferry
+		-- always in its own pieces (its pelle in the level), whatever the campaign's gear dressed
+		if ferry and r.look[1] ~= "caronte" then
+			dress(self, i, { "caronte" })
+			r = self.robots[i]
+		end
+		if ferry and rb.ferry then CP.ferry.pose(ferry, rb, st, self.clock) else st.clip = nil end
+		scoria.update(r.rig, dt, st)
+		if ferry then
 			if rb.ferry then
-				CP.ferry.update(self.ferry, r.rig, rb, st.x, st.y, self.clock, self.spin, RM.hazards.turned(g))
+				CP.ferry.update(ferry, r.rig, rb, st.x, st.y, self.spin, RM.hazards.turned(g))
 			else
 				CP.ferry.drop(self.ferry)
 				self.ferry = nil

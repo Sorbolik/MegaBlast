@@ -131,14 +131,25 @@ M.HURT_FAT = 0.1 * M.U
 -- The part of robot r nearest to (x, y): the centre and radius of its round
 -- (the head, or the body's capsule at that height), how far its edge is
 -- (negative inside) and whether it is the head.
+-- A robot can have its own hit shape (a boss, Caronte: twice the apprentice, Sergio 1 Dec
+-- 2026), as plain numbers on it: r.head_r, r.head_y, r.body_r, r.body_top (nil: everyone's).
+-- M.own_hit puts on robot r the shape of character name's row in sim/body.lua
+function M.own_hit(r, name)
+	local b = BODIES[name].hit
+	r.head_r, r.head_y = b.head.radius, b.head.center
+	r.body_r = b.body.width / 2
+	r.body_top = math.max(r.body_r, b.body.height - r.body_r)
+end
+
 function M.hurt_near(r, x, y)
+	local head_r, body_r, body_top = r.head_r or M.HEAD_R, r.body_r or M.BODY_R, r.body_top or M.BODY_TOP
 	local dx = x - r.x
-	local hy = r.y + M.HEAD_Y
-	local dh = math.sqrt(dx * dx + (y - hy) * (y - hy)) - M.HEAD_R
-	local by = math.max(r.y + M.BODY_R, math.min(r.y + M.BODY_TOP, y))
-	local db = math.sqrt(dx * dx + (y - by) * (y - by)) - M.BODY_R
-	if dh < db then return r.x, hy, M.HEAD_R, dh, true end
-	return r.x, by, M.BODY_R, db, false
+	local hy = r.y + (r.head_y or M.HEAD_Y)
+	local dh = math.sqrt(dx * dx + (y - hy) * (y - hy)) - head_r
+	local by = math.max(r.y + body_r, math.min(r.y + body_top, y))
+	local db = math.sqrt(dx * dx + (y - by) * (y - by)) - body_r
+	if dh < db then return r.x, hy, head_r, dh, true end
+	return r.x, by, body_r, db, false
 end
 
 -- A robot hit by point (x, y), with a margin pad around it
@@ -164,12 +175,13 @@ end
 
 -- A robot touched by segment (x0, y0) - (x1, y1), 2 * pad wide
 local function seg_hits_robot(r, x0, y0, x1, y1, pad)
-	local rr = M.HEAD_R + pad
-	if seg_dist2(x0, y0, x1, y1, r.x, r.y + M.HEAD_Y) <= rr * rr then return true end
+	local rr = (r.head_r or M.HEAD_R) + pad
+	if seg_dist2(x0, y0, x1, y1, r.x, r.y + (r.head_y or M.HEAD_Y)) <= rr * rr then return true end
 	-- the body's axis is vertical: the nearest points are an end of one of the
 	-- two segments, unless they cross
-	rr = M.BODY_R + pad
-	local b0, b1 = r.y + M.BODY_R, r.y + M.BODY_TOP
+	local body_r = r.body_r or M.BODY_R
+	rr = body_r + pad
+	local b0, b1 = r.y + body_r, r.y + (r.body_top or M.BODY_TOP)
 	local r2 = rr * rr
 	if seg_dist2(x0, y0, x1, y1, r.x, b0) <= r2 or seg_dist2(x0, y0, x1, y1, r.x, b1) <= r2
 		or seg_dist2(r.x, b0, r.x, b1, x0, y0) <= r2 or seg_dist2(r.x, b0, r.x, b1, x1, y1) <= r2 then

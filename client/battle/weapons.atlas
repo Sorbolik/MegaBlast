@@ -179,6 +179,15 @@ images {
   image: "/assets/weapons/mestolo_icona.png"
 }
 images {
+  image: "/assets/weapons/remo.png"
+}
+images {
+  image: "/assets/weapons/remo_tinta.png"
+}
+images {
+  image: "/assets/weapons/remo_icona.png"
+}
+images {
   image: "/assets/weapons/janus_icona.png"
 }
 images {

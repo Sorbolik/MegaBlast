@@ -94,6 +94,8 @@ atterra lì vicino la tira subito di nuovo). Il client cambia dipinto (`limbo_so
 disegno specchiato con la luce dall'alto: `tools/grafica/mappe_dipinte.py`, `limbo(True)`; dal 1 dic in
 alto ci sono le nuvole e l'ancora di Codex, `tools/grafica/limbo_nuvole.py`, e le borchie nelle nuvole
 hanno `sky = true`: la leva non ci va),
+Il mare davanti ai blocchi in fondo (`river` della mappa: la superficie, 88 sopra la faccia di sotto)
+uccide chi lo tocca, sotto a mappa dritta e sopra a mappa girata; non Caronte, il traghettatore.
 ridisegna la maschera specchiata coi crateri e disegna la leva di Codex (`docs/handoff/WB-099`, ritagliata
 da `tools/grafica/leva.py`). I bot non la vedono ancora (niente `risk`): non la tirano apposta.
 

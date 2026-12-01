@@ -272,6 +272,90 @@ images {
   image: "/assets/skins/cappuccio_vuoto_testa.png"
 }
 images {
+  image: "/assets/skins/caronte_ala.png"
+}
+images {
+  image: "/assets/skins/caronte_braccio_1.png"
+}
+images {
+  image: "/assets/skins/caronte_braccio_2.png"
+}
+images {
+  image: "/assets/skins/caronte_braccio_dietro_1.png"
+}
+images {
+  image: "/assets/skins/caronte_braccio_dietro_2.png"
+}
+images {
+  image: "/assets/skins/caronte_busto_1.png"
+}
+images {
+  image: "/assets/skins/caronte_coda_1.png"
+}
+images {
+  image: "/assets/skins/caronte_coda_1_bordo.png"
+}
+images {
+  image: "/assets/skins/caronte_coda_2.png"
+}
+images {
+  image: "/assets/skins/caronte_coda_2_bordo.png"
+}
+images {
+  image: "/assets/skins/caronte_coda_3.png"
+}
+images {
+  image: "/assets/skins/caronte_coda_3_bordo.png"
+}
+images {
+  image: "/assets/skins/caronte_coda_4.png"
+}
+images {
+  image: "/assets/skins/caronte_coda_4_bordo.png"
+}
+images {
+  image: "/assets/skins/caronte_coda_5.png"
+}
+images {
+  image: "/assets/skins/caronte_coda_5_bordo.png"
+}
+images {
+  image: "/assets/skins/caronte_gamba_1.png"
+}
+images {
+  image: "/assets/skins/caronte_gamba_dietro_1.png"
+}
+images {
+  image: "/assets/skins/caronte_pugno_1.png"
+}
+images {
+  image: "/assets/skins/caronte_testa_1.png"
+}
+images {
+  image: "/assets/skins/caronte_testa_arrabbiata_1.png"
+}
+images {
+  image: "/assets/skins/caronte_testa_colpita_1.png"
+}
+images {
+  image: "/assets/skins/caronte_testa_felice_1.png"
+}
+images {
+  image: "/assets/skins/caronte_testa_ko_1.png"
+}
+images {
+  image: "/assets/skins/caronte_testa_mira_1.png"
+}
+images {
+  image: "/assets/skins/caronte_testa_paura_1.png"
+}
+images {
+  image: "/assets/skins/caronte_testa_provocazione_1.png"
+}
+images {
+  image: "/assets/skins/caronte_testa_sconfitta_1.png"
+}
+images {
   image: "/assets/skins/corazza_corvo_busto.png"
 }
 images {

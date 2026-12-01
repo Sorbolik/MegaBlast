@@ -76,6 +76,9 @@ ARMI = {
     # il Mestolo della Fornace (WB-093, tools/grafica/fornace.py), capovolto: la coppa in
     # fondo, grande (Sergio, 24 nov: «fallo bello grande»), il manico di legno a x = 0
     "mestolo": (-18.54, -7.51, 107.46, 10.22),
+    # il remo di Caronte (WB-106, tools/grafica/caronte.py): lungo, la pala avanti, il pugno
+    # verso il fondo del manico (nel gioco Caronte è grande il doppio, il remo con lui)
+    "remo": (-14, -3.16, 58, 3.16),
 }
 # pezzi che non si impugnano, grandi come in mano: l'uncino del Rampino (in canna e in
 # volo, battle/rope.lua). Con la Cannonata (battle/cannon.lua) il cannone grande piantato a

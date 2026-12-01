@@ -366,6 +366,8 @@ def dividi_coda(pz, scala, passo=3):
 def tinta(pz):
     """Le parti verde acceso (il colore della squadra) in uno strato a parte, in
     grigi: il gioco lo colora con la squadra. Torna (pezzo, strato) o (pezzo, None)."""
+    if TAVOLOZZA is not None and getattr(TAVOLOZZA, "senza_squadra", False):
+        return pz, None
     rgb = pz[..., :3] / 255
     mx, mn = rgb.max(axis=2), rgb.min(axis=2)
     s = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
@@ -490,6 +492,14 @@ def taglia(foglio, nome, categoria, sopra, allinea_pezzi, senza=(), foglio_teste
                 liberi[posto + "/pugno"] = pz
         s_testa, scale = None, {}
         alto = lambda im: scatola(im[..., 3] > 128)[3] - scatola(im[..., 3] > 128)[1]
+        # --proporzioni (Caronte, WB-113): una sola scala per i pezzi del foglio, quella che dà al
+        # busto l'area del manichino, così il personaggio tiene le sue proporzioni; la testa (da un
+        # altro foglio) alta R volte il busto. --fine: i pezzi si ritagliano FINE volte più grandi
+        # (le righe sottili restano nel ricalco), le misure in unità non cambiano.
+        scala = F["scala"] * FINE
+        if PROPORZIONI and "busto" in liberi:
+            s_busto = monta(liberi["busto"], "busto", F)[2]
+            h_busto = alto(liberi["busto"]) * s_busto
         for chiave in sorted(liberi, key=lambda p: (p != "testa", "/" in p)):
             pz = liberi[chiave]
             if chiave == "coda":
@@ -505,13 +515,17 @@ def taglia(foglio, nome, categoria, sopra, allinea_pezzi, senza=(), foglio_teste
                 # il braccio col pugno: alto quanto il braccio aperto di questa pelle
                 if posto not in pezzi:
                     sys.exit(f"--pugni vuole prima {posto} nella pelle")
-                s = pezzi[posto]["h"] * F["scala"] / alto(pz)
+                s = pezzi[posto]["h"] * scala / alto(pz)
+            elif PROPORZIONI and "busto" in liberi:
+                s = (PROPORZIONI * h_busto / alto(pz) if faccia else s_busto) * FINE
+            elif FINE != 1:
+                s = monta(pz, "testa" if faccia else posto, F)[2] * FINE
             pz, perno, s = monta(pz, "testa" if faccia else posto, F, s)
             if posto == "testa":
                 s_testa, alta = s, alto(liberi["testa"])
             # ogni disegno è una versione numerata; il posto prende l'ultima (i pugni no)
             v = versione(pezzi, posto)
-            metti(pezzi, pz, nome, v, perno, F["scala"], px, sopra)
+            metti(pezzi, pz, nome, v, perno, scala, px, sopra)
             if not pugno:
                 pezzi[posto] = dict(pezzi[v])
     elif mantello_px:
@@ -615,6 +629,8 @@ def metti(pezzi, pz, nome, posto, perno, scala, px, sopra, col=None):
             pezzi[p]["tinta"] = salva(st, nome, p + "_tinta", perno[0], perno[1], scala, px, scatola=im)["img"]
 
 
+FINE = 1            # --fine: quante volte più grandi si ritagliano i pezzi (Caronte)
+PROPORZIONI = None  # --proporzioni: la testa alta quante volte il busto, una scala per tutto (Caronte)
 TAVOLOZZA = None    # la tavolozza (vettoriale.py) dei personaggi: allora anche gli SVG
 SVG = os.path.join(JSON, "svg")
 
@@ -824,6 +840,8 @@ def main():
     ap.add_argument("--teste", help="foglio con le nove teste senza collo, 3 x 3 (furbo, colpita, felice, ko, mira, arrabbiata, sconfitta, paura, provocazione): prendono il posto di quelle del foglio")
     ap.add_argument("--pugni", help="foglio con le due braccia col pugno chiuso (davanti, dietro): versioni in più delle braccia, per le impugnature")
     ap.add_argument("--aggiungi", action="store_true", help="aggiunge i pezzi alla pelle che c'è già, come versioni in più (busto_2...)")
+    ap.add_argument("--fine", type=float, default=1, help="i pezzi si ritagliano N volte più grandi (righe sottili nel ricalco); le misure in unità non cambiano")
+    ap.add_argument("--proporzioni", type=float, help="una sola scala per i pezzi del foglio (quella del busto) e la testa alta R volte il busto: il personaggio tiene le sue proporzioni")
     ap.add_argument("--tavolozza", help="la tavolozza del personaggio (tools/stampino/tavolozze): fa anche gli SVG dei pezzi")
     ap.add_argument("--mantello-px", type=float, help="il foglio ha solo il mantello, grande: quanti pixel del foglio per unità del gioco")
     ap.add_argument("--rifai", action="store_true")
@@ -846,7 +864,9 @@ def main():
         for p in senza:
             if p not in ("ala", "coda"):
                 ap.error("--senza: solo ala e coda")
-        global TAVOLOZZA
+        global TAVOLOZZA, FINE, PROPORZIONI
+        FINE = a.fine
+        PROPORZIONI = a.proporzioni
         if a.tavolozza:
             import vettoriale as VT
             TAVOLOZZA = VT.leggi_tavolozza(a.tavolozza)

@@ -12,5 +12,7 @@ return {
 	active = "apprendista_nuovo",
 	apprendista_nuovo = { walk = { width = 20, height = 46.2 }, hit = { head = { radius = 13, center = 42 }, body = { width = 34, height = 34 } } },
 	apprendista = { walk = { width = 20, height = 46.2 }, hit = { head = { radius = 13, center = 42 }, body = { width = 34, height = 34 } } },
+	-- Caronte, the boss: twice the apprentice (Sergio, 1 Dec 2026), also where he gets hit
+	caronte = { walk = { width = 41, height = 120.9 }, hit = { head = { radius = 22.6, center = 112.2 }, body = { width = 65.5, height = 93.6 } } },
 	favilla = { walk = { width = 20, height = 46.2 }, hit = { head = { radius = 13, center = 42 }, body = { width = 34, height = 34 } } },
 }

@@ -194,6 +194,31 @@ Rendering rules, very strict, because these arms will be traced into vector shap
 - No text, numbers, labels or signatures. Landscape 3:2.
 ```
 
+### `4b_busto` (fase 2b: `esegui WB-113 fase 2b`)
+
+Il busto di `4_corpo` ha ancora le maniche corte con il contorno nero alle spalle: quando il braccio
+alza il remo la manica del busto resterebbe giù. Si rifà solo il busto, uguale ma con le spalle tonde.
+
+```
+Image 1 is a parts sheet of Charon, a character of our game: copy its TORSO (the green hooded robe without head, arms and legs, top left) EXACTLY: same size, shape, hood raised behind the neck, two stitched tan patches, rope belt, bronze coin on its rope, ragged hem, neck stub, colors and flat style. Image 2 is another character of the same game cut into parts: look ONLY at how its torso ends at the shoulders.
+
+Draw ONLY that torso, alone, in the middle of a flat pure magenta #FF00FF canvas, with ONE change: NO SLEEVES on the torso. At each shoulder the robe ends with a smooth, round, full shoulder edge, like the torso of image 2: no short sleeve, no flap of cloth hanging from the shoulder, nothing sticking out sideways. The arms are separate pieces with their own sleeves and will be attached at the shoulders.
+
+OUTLINE AND JOINTS, very important: the torso has a thick, clean pure-black #000000 outline, EXCEPT at the neck stub and at the two round shoulder edges: there the black outline gets gradually thinner and disappears completely, and the color runs right to the edge with NO black line across it. Near the shoulders the robe is PERFECTLY UNIFORM plain #2F7A5E (no shadow, no fold, no line), near the neck stub plain skin #8E9A86.
+
+Rendering rules, very strict, because this torso will be traced into vector shapes:
+- FLAT COLORS ONLY: every area is one solid color, plus at most one hard-edged shadow shape in the darker tone listed below. No gradients, no textures, no hatching, no soft shading, no glow.
+- Use ONLY these colors: outline black #000000; skin #8E9A86; robe #2F7A5E, its shadow #1F5644; patches and ropes #B89A62, their shadow #8E7444; coin #D98A2B, its shadow #A8641A.
+- Background: flat pure magenta #FF00FF everywhere, with no halo.
+- No text, numbers, labels or signatures. Landscape 3:2, the torso as large as possible.
+```
+
+Riferimenti in ordine
+1. art/WB-113/4_corpo.png
+2. art/WB-009/riferimenti/R2_stampino_ai.png
+
+Nome del file: `art/WB-113/4b_busto.png`. Due tentativi, si tiene quello con le spalle più pulite.
+
 ## Criteri di accettazione
 
 - [ ] è il Caronte di R1 e R2: corna di montone all'indietro, naso adunco, barba bianca lunga, tunica verde con le due toppe, cintura di corda, moneta di bronzo al collo
@@ -238,4 +263,17 @@ cappuccio abbassato per non coprire le corna; tavolozza di WB-106 con le ombre c
 
 1 dic, fase 1: `1_tre_quarti_1/2` e `2_espressioni` sul ramo `design/WB-113`. Il personaggio e le espressioni sono buoni, ma è alto con la testa piccola e il cappuccio su: Sergio (1 dic): «Facciamolo il doppio più grande dell'apprendista, è un boss». Si tiene la variante 2 (`scelti/tre_quarti.png`) e le espressioni (`scelti/espressioni.png`): in gioco Caronte è grande il doppio dei diavoletti (la sua sagoma dei colpi anche), e il taglio con `--allinea` porta ogni pezzo alla misura del suo posto nello stampino. Il cappuccio resta alzato dietro la testa, come nella variante scelta (la testa è un pezzo a sé e ci sta davanti). Caronte tiene le sue proporzioni, alte e con la testa piccola: avrà i suoi perni (`pivots.lua` del personaggio), non quelli dei diavoletti; i pezzi si ricalcano in SVG, quindi a misura doppia non si ingrandisce nessun PNG. La seconda prova `1b_tre_quarti` non serve. Prossimo passo: `esegui WB-113 fase 2`.
 
+### Fase 2
+
+- `art/WB-113/3_teste.png` e relativo `.txt`. Tre tentativi, scelto il terzo. Nove teste separate verso destra, senza collo e con contorni chiusi a vista. Sagome leggermente diverse e mira vicina alla faccia severa. Ridimensionato in proporzione da 1254×1254 a 1024×1024.
+- `art/WB-113/4_corpo.png` e relativo `.txt`. Tre tentativi, scelto il primo. 1536×1024. Sei pezzi separati come elencati nel prompt: busto con cappuccio alzato, due braccia aperte, due gambe con i piedi verso destra e un pugno. Prima riga e posti di ala e coda vuoti. Il busto conserva porzioni di manica e contorno nero alle spalle. Le estremità di braccia e gambe sono aperte nel contorno. Colori e posizioni sullo stampino richiedono allineamento.
+- `art/WB-113/5_braccia_chiuse.png` e relativo `.txt`. Tre tentativi, scelto il secondo. 1536×1024. Due braccia con pugni chiusi e spalle senza linea nera in cima. Le braccia sono molto simili tra loro e nel foglio sono circa 2,6 volte più lunghe in pixel delle braccia aperte.
+
+Ho usato i prompt aggiornati della scheda e i riferimenti nell’ordine previsto, compreso il corpo consegnato per le braccia chiuse. Magenta e colori interni variano rispetto ai valori esatti. Nessuna scritta o firma visibile. Allineamento, giunture in movimento e resa in gioco da verificare. La consegna parte dal commit 5fe3fcd8 con le scelte approvate, sul ramo design/WB-113-fase-2.
+
 ## Resoconto di Claude
+
+1 dic, fase 2 (Claude): teste buone (stessa sagoma, nove espressioni, contorno chiuso, niente collo),
+braccia, gambe, pugno e braccia chiuse buone. Il busto no: ha le maniche corte col contorno nero alle
+spalle (lo dice anche Codex), e con il remo alzato resterebbero giù. Si rifà solo il busto: fase 2b,
+`4b_busto` qui sopra. Il resto si ricalca intanto.

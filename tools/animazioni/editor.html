@@ -431,6 +431,9 @@ const LARGO = D.altezza * 0.75; // largo come in battle/scoria.lua, per l'ombra
 // "Copia da" (Sergio, 19 nov). Il gioco usa quelli del personaggio di tutti
 // (DATI.attivo, scoria.PERSONAGGIO).
 const PERSONAGGI = DATI.personaggi;
+// pixel del mondo per unità del disegno di chi lavori adesso: un personaggio grande (Caronte, scale
+// in characters.lua) nel gioco è disegnato più grande, quindi le sue hitbox qui si misurano con lui
+const KH = () => K * ((PERSONAGGI[pers] && PERSONAGGI[pers].scala) || 1);
 let pers = DATI.attivo; // il personaggio su cui lavori adesso
 // il testo di un file del personaggio (animazioni, perni, impugnature); uno
 // nuovo, senza file, parte da quelli del personaggio di tutti
@@ -575,6 +578,7 @@ const CANALI = [
 	{ id: "arma", nome: "Arma, gira", tipo: "ang", arma: true },
 	{ id: "arma_x", nome: "Arma, avanti e indietro", tipo: "len", arma: true },
 	{ id: "arma_y", nome: "Arma, su e giù", tipo: "len", arma: true },
+	{ id: "arma_lunga", nome: "Arma, si allunga", tipo: "scala", limiti: [0.2, 4.0, 0.01], arma: true },
 	// i pezzi che si vedono: si mettono e si tolgono a scatto
 	// le manine staccate: pezzi liberi sul corpo, da ferme dove finiscono le braccia
 	{ id: "manina_a", nome: "Manina davanti, gira", tipo: "ang", extra: true },
@@ -599,7 +603,7 @@ const CANALI = [
 ];
 // le clip con l'arma in mano (battle/scoria.lua) e quelle solo per un'arma,
 // che il gioco usa al posto loro con quell'arma (fermo_arma_mallet, mira_mallet)
-const ARMATE = ["fermo_arma", "corsa_arma", "aria_arma", "sale_arma", "scende_arma", "mira", "lancio"];
+const ARMATE = ["fermo_arma", "corsa_arma", "aria_arma", "sale_arma", "scende_arma", "mira", "lancio", "rema", "colpo"];
 const NOMI_ARMI = new Set(Object.keys(leggiDati(DATI.armi, CAMPI.armi).armi));
 function variante(n) {
 	for (const b of ARMATE) if (n.startsWith(b + "_") && NOMI_ARMI.has(n.slice(b.length + 1))) return { base: b, arma: n.slice(b.length + 1) };
@@ -623,7 +627,7 @@ function visibile(ch, pannello) {
 }
 const TIPO = {};
 CANALI.forEach((c) => { TIPO[c.id] = c.tipo; });
-const NEUTRO = { schiaccia: 1, fiamma_schiaccia: 1, fiamma_scala_x: 1, fiamma_scala_y: 1 };
+const NEUTRO = { arma_lunga: 1, schiaccia: 1, fiamma_schiaccia: 1, fiamma_scala_x: 1, fiamma_scala_y: 1 };
 CANALI.forEach((c) => { if (c.tipo === "vis") NEUTRO[c.id] = /manina/.test(c.id) ? 0 : 1; });
 CANALI.forEach((c) => { if (NEUTRO[c.id] === undefined) NEUTRO[c.id] = 0; });
 const LIMITI = { ang: [-180, 180, 1], len: [-60, 60, 0.5], scala: [0.4, 1.6, 0.01], vis: [0, 1, 1] };
@@ -658,6 +662,11 @@ const CLIP = [
 		["scende_arma", "Si somma ad <b>aria arma</b> scendendo. Qui la vedi sopra aria arma.", "aria_arma"],
 		["mira", "Fermo mentre mira: l'arma va dove si mira (prova col cursore <b>mira</b>), la testa la segue. Correndo o in aria mirando si usano corsa arma e aria arma."],
 		["lancio", "Il tiro di un'arma a braccio, una volta dall'inizio: per ora solo il Mestolo della Fornace (\"con mestolo\"). L'arma resta in mano e la gira solo \"Arma, gira\" (non la mira): la goccia parte nel tratto in cui l'arma va più veloce in avanti, e la telecamera la segue."],
+	]],
+	["Caronte (il boss del Limbo, con il remo)", [
+		["rema", "Sulla barca, in ciclo: rema mentre la barca va verso chi deve colpire (\"con remo\")."],
+		["colpo", "Il suo attacco, una volta: allunga il remo e colpisce quattro volte, poi lo ritira (\"con remo\"). Lo stesso dalla barca e a terra."],
+		["caduto", "Caduto dalla barca: a terra stordito, in ciclo, finché salta il turno."],
 	]],
 ];
 const INFO = {};
@@ -1251,8 +1260,9 @@ function disegna(dt) {
 		// la scala dell'arma (grandezza): l'immagine si ingrandisce attorno al perno,
 		// presa e perno restano in unità dell'immagine com'è
 		const sc = gr.scala || 1;
-		armaM = scala(sposta(pernoM, -gr.perno[0] * sc / K, -gr.perno[1] * sc / K), sc, sc);
-		const dx = (gr.presa[0] - gr.perno[0]) * sc / K, dy = (gr.presa[1] - gr.perno[1]) * sc / K, c = Math.cos(th), sn = Math.sin(th);
+		const L = po.arma_lunga;
+		armaM = scala(sposta(pernoM, -gr.perno[0] * sc * L / K, -gr.perno[1] * sc / K), sc * L, sc);
+		const dx = (gr.presa[0] - gr.perno[0]) * sc * L / K, dy = (gr.presa[1] - gr.perno[1]) * sc / K, c = Math.cos(th), sn = Math.sin(th);
 		presaF = [ax + (dx * c - dy * sn) / lx, ay + (dx * sn + dy * c) / q];
 		if (chi === "braccio_a") braccia[0] = Math.atan2(presaF[1] - J("braccio")[1] - po.braccio_a_y, presaF[0] - J("braccio")[0] - po.braccio_a_x) - verso("a");
 		if (chi === "braccio_d") braccia[1] = Math.atan2(presaF[1] - J("braccio_dietro")[1] - po.braccio_d_y, presaF[0] - J("braccio_dietro")[0] - po.braccio_d_x) - verso("d");
@@ -1362,14 +1372,15 @@ function disegna(dt) {
 		g.font = `${12 * dpr}px ${css.getPropertyValue("--f-testo")}`;
 		g.fillText(etichetta[2], ex + 8 * dpr, ey);
 	};
-	const r = hb.cammina.largo / 2 / K, a = hb.cammina.alto / K;
+	const kh = KH();
+	const r = hb.cammina.largo / 2 / kh, a = hb.cammina.alto / kh;
 	forma_hb("vedi-cammina", "--hitbox", () => {
 		g.arc(0, a - r, r, 0, Math.PI); g.arc(0, r, r, Math.PI, 2 * Math.PI); g.closePath();
 	}, [r, a * 0.2, "camminare"], [["largo", r, a / 2, "ew-resize"], ["alto", 0, a, "ns-resize"]]);
-	const cr = hb.colpi.testa.raggio / K, cc = hb.colpi.testa.centro / K;
+	const cr = hb.colpi.testa.raggio / kh, cc = hb.colpi.testa.centro / kh;
 	forma_hb("vedi-colpi", "--colpi", () => { g.arc(0, cc, cr, 0, 2 * Math.PI); },
 		[cr * 0.7, cc + cr * 0.75, "testa"], [["raggio", -cr, cc, "ew-resize"], ["centro", 0, cc, "ns-resize"]]);
-	const br = hb.colpi.corpo.largo / 2 / K, ba = hb.colpi.corpo.alto / K;
+	const br = hb.colpi.corpo.largo / 2 / kh, ba = hb.colpi.corpo.alto / kh;
 	forma_hb("vedi-colpi", "--colpi", () => {
 		g.arc(0, ba - br, br, 0, Math.PI); g.arc(0, br, br, Math.PI, 2 * Math.PI); g.closePath();
 	}, [-br * 1.9, ba * 0.2, "corpo"], [["clargo", -br, ba / 2, "ew-resize"], ["calto", 0, ba, "ns-resize"]]);
@@ -1570,8 +1581,9 @@ palco.addEventListener("pointermove", (e) => {
 		// dal canvas alle unità del disegno (piedi in 0, 0) e poi ai pixel del mondo
 		const [u, v] = punto(inversa(schermo), px, py);
 		const id = presa.maniglia;
-		cambiaCorpo(id, id === "largo" || id === "clargo" ? 2 * Math.abs(u) * K : id === "alto" || id === "calto" || id === "centro" ? v * K
-			: Math.hypot(u, v - hb.colpi.testa.centro / K) * K);
+		const kh = KH();
+		cambiaCorpo(id, id === "largo" || id === "clargo" ? 2 * Math.abs(u) * kh : id === "alto" || id === "calto" || id === "centro" ? v * kh
+			: Math.hypot(u, v - hb.colpi.testa.centro / kh) * kh);
 		return;
 	}
 	let v;

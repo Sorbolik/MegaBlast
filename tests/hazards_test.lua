@@ -186,6 +186,26 @@ do
 	check(g.hz.at == 14 and g.robots[g.order[1]].x == 390, "limbo: the level's lever and start point")
 end
 
+-- Limbo: the sea drowns whoever touches it, below upright and above upside down (Sergio, 1 Dec 2026)
+do
+	local g = started(1, "limbo", { players = C.MODES["1v1"] })
+	local rb = g.robots[1]
+	rb.x, rb.y, rb.vx, rb.vy = 720, 70, 0, 0
+	g:step()
+	check(rb.dead, "limbo: in the sea below, drowned")
+	g = started(1, "limbo", { players = C.MODES["1v1"] })
+	g.hz.flip = 1
+	rb = g.robots[1]
+	rb.x, rb.y, rb.vx, rb.vy = 720, g.WORLD_H - 70 - g.ROBOT_H, 0, 0
+	g:step()
+	check(rb.dead, "limbo: upside down, in the sea above, drowned")
+	g = started(1, "limbo", { players = C.MODES["1v1"] })
+	rb = g.robots[1]
+	rb.x, rb.y, rb.vx, rb.vy = 720, 120, 0, 0
+	g:step()
+	check(not rb.dead, "limbo: above the sea, alive")
+end
+
 -- Limbo: the lever goes also from its stud (Sergio, 1 Dec 2026): a blast that reaches the stud from
 -- the other side of the block, or a body touching the stud
 do

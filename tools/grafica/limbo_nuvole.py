@@ -3,7 +3,7 @@
 # I tre blocchi appesi in alto sono nuvole con il cielo fra loro, la T è un'ancora che trafigge la
 # nuvola di mezzo, e l'acqua sta davanti a tutti i blocchi in fondo: capovolta la mappa, si vede che
 # sopra c'è il cielo e sotto il mare. I disegni sono di Codex, ritagliati dal magenta in
-# art/WB-114/scelti/ (alla risoluzione del foglio, mai ingranditi per il gioco normale).
+# art/WB-114/scelti/ e art/WB-115/scelti/ (alla risoluzione del foglio, mai ingranditi per il gioco normale).
 # Le nuvole e l'ancora sono terra: la maschera segue il loro contorno bombato (alfa > metà).
 import base64
 import io
@@ -12,19 +12,23 @@ import os
 from PIL import Image
 
 RADICE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-ARTE = os.path.join(RADICE, "art", "WB-114", "scelti")
+ARTE = os.path.join(RADICE, "art")
 # nome: (x, y nella scena 1280 x 720 dell'angolo in alto a sinistra, larghezza nella scena);
 # l'altezza segue l'immagine. Prima l'ancora, poi le nuvole davanti.
+# Le nuvole sono intere, con le bombe anche sopra (WB-115, Sergio, 1 dic: «sono calpestabili anche dal
+# loro lato in alto»): stanno 3 sotto il bordo, così le bombe di sopra sono dentro la griglia del terreno.
 PEZZI = [("ancora", 515.69, 71.69, 210.94),
-         ("nuvola_1", -13.72, 0, 386.61),
-         ("nuvola_2", 428.54, 0, 342.67),
-         ("nuvola_3", 813.05, 0, 486.29)]
+         ("nuvola_1", -13.72, 3, 386.61),
+         ("nuvola_2", 428.54, 3, 342.67),
+         ("nuvola_3", 813.05, 3, 486.29)]
+# dove sta ogni disegno: le nuvole intere di WB-115, l'ancora e l'acqua di WB-114
+CARTELLA = {"nuvola_1": "WB-115", "nuvola_2": "WB-115", "nuvola_3": "WB-115"}
 # la striscia d'acqua: dove comincia (y nella scena), larga 430 nella scena, ripetuta da bordo a bordo
 ACQUA_Y, ACQUA_W = 661.3, 430.08
 
 
 def _img(nome):
-    return Image.open(os.path.join(ARTE, nome + ".png")).convert("RGBA")
+    return Image.open(os.path.join(ARTE, CARTELLA.get(nome, "WB-114"), "scelti", nome + ".png")).convert("RGBA")
 
 
 def _href(nome):
