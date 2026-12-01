@@ -838,6 +838,26 @@ local EULER = vmath.vector3(0, 0, 0)
 
 local BRACE = vmath.vector4(1, 0.478, 0.102, 1)
 
+-- The weapon's sound when the shot leaves (event type -> moment)
+local SHOT_SOUND = { fire = "sparo", sniper = "cecchino", grenade = "lancio", orb = "lancio", shards = "schegge" }
+
+-- The loop of each shot in flight (projectile kind -> moment, ui/audio.lua)
+local FLIGHT = { missile = "volo_runa", grenade = "volo_miccia", tar = "volo_miccia", petard = "volo_miccia",
+	boomerang = "volo_falcetto", vortex = "volo_vortice", drill = "volo_trapano" }
+local flight_on = {}
+-- every frame: the loops of the shots flying now (on = false: none)
+local function flight_sounds(g, on)
+	for k in pairs(flight_on) do flight_on[k] = nil end
+	if on then
+		local p = g.projectile
+		if p and FLIGHT[p.kind] then flight_on[FLIGHT[p.kind]] = true end
+		for _, f in ipairs(g.flying) do
+			if FLIGHT[f.kind] then flight_on[FLIGHT[f.kind]] = true end
+		end
+	end
+	audio.hold(flight_on)
+end
+
 -- Explosion: particles (battle/impact.lua), the light's flash, the sound, the jolt.
 local function explosion(self, x, y, r, fire)
 	impact.explosion(self.fx, x, y, r, fire)
@@ -1351,8 +1371,10 @@ local function handle_event(self, e)
 		-- recoil of the Rune launcher (and of the sniper), throw momentum, shard burst
 		local kind = (e.type == "fire" or e.type == "sniper") and "missile" or (e.type == "shards" and "shards" or "throw")
 		scoria.fire(self.robots[e.robot].rig, kind)
+		audio.play(SHOT_SOUND[e.type])
 	elseif e.type == "janus" then
 		scoria.fire(self.robots[e.robot].rig, "throw")
+		audio.play("lancio")
 	elseif e.type == "janus_swap" then
 		-- the two trade places: the view jumps (like a teleport), each gets a flash and a word
 		for _, id in ipairs({ e.a, e.b }) do
@@ -1406,6 +1428,7 @@ local function handle_event(self, e)
 	elseif e.type == "eagle" then
 		-- straight shot: a row of sparks from the barrel to the point hit, the recoil's puff
 		scoria.fire(self.robots[e.robot].rig, "missile")
+		audio.play("cecchino", { speed = 0.85 })
 		impact.signature(self.fx, "thunder", e.x0, e.y0, e.x1, e.y1)
 		if e.target then
 			-- the shot comes from the barrel: the push on whoever is hit goes from there
@@ -1415,6 +1438,7 @@ local function handle_event(self, e)
 		-- the hook leaves: it leaves the barrel and the rope stretches behind it (render)
 		scoria.fire(self.robots[e.robot].rig, "shards")
 		scoria.hook(self.robots[e.robot].rig, false)
+		audio.play("rampino")
 		self.rope_who, self.rope = e.robot, nil
 	elseif e.type == "hook" then
 		-- the rope stays taut while it pulls (rope): to the hooked robot, or to the
@@ -1446,12 +1470,14 @@ local function handle_event(self, e)
 	elseif e.type == "bellows" then
 		-- the gust: the bellows squash and a fan of air leaves the nozzle
 		scoria.fire(self.robots[e.robot].rig, "missile")
+		audio.play("mantice")
 		impact.signature(self.fx, "bellows", e.x + math.cos(e.angle) * 12, e.y + math.sin(e.angle) * 12, e.angle)
 	elseif e.type == "bellows_hit" then
 		self.shot_x, self.shot_y, self.shot_t = self.g.robots[e.robot].x, self.g.robots[e.robot].y + game.DISEGNO_H / 2, self.clock
 		plate.announcement(self.robots[e.target].plate, TM.blown)
 	elseif e.type == "lunge_go" then
 		scoria.lunge(self.robots[e.robot].rig)
+		audio.play("affondo")
 		-- the air tears around the body (battle/impact.lua)
 		local rb = self.g.robots[e.robot]
 		impact.signature(self.fx, "lunge_go", e.x, e.y + game.DISEGNO_H / 2, math.atan2(rb.lunge_vy or 0, rb.lunge_vx or 1))
@@ -1462,6 +1488,7 @@ local function handle_event(self, e)
 	elseif e.type == "chain" then
 		-- the Catena del Patto: a bite on whoever is hit, iron sparks on a miss
 		scoria.fire(self.robots[e.robot].rig, "missile")
+		audio.play("catena")
 		impact.signature(self.fx, e.target and "chain_hit" or "chain_snap", e.x1, e.y1)
 	elseif e.type == "chain_snap" then
 		impact.signature(self.fx, "chain_snap", e.x, e.y)
@@ -1479,6 +1506,7 @@ local function handle_event(self, e)
 	elseif e.type == "boomerang" or e.type == "vortex" then
 		self.last_shot, self.last_shot_t = e.type, self.clock
 		scoria.fire(self.robots[e.robot].rig, "throw")
+		audio.play("lancio")
 	elseif e.type == "petard_blast" or e.type == "cannon_land" or e.type == "tar_break" or e.type == "boomerang_turn" then
 		if e.type == "cannon_land" then
 			-- the ball splits and the devil pops out
@@ -1487,24 +1515,32 @@ local function handle_event(self, e)
 			impact.signature(self.fx, "cannon_land", e.x, e.y)
 		elseif e.type == "petard_blast" then
 			impact.signature(self.fx, "petard", e.x, e.y)
+			audio.play("petardo")
 		elseif e.type == "tar_break" then
 			impact.signature(self.fx, "tar", e.x, e.y)
+			audio.play("pece")
 		else
 			-- the Falcetto turns back: from now on it cracks the armour
 			impact.signature(self.fx, "slash", e.x, e.y, nil, true)
+			audio.play("fendente", { speed = 1.3 })
 		end
 	elseif e.type == "boomerang_hit" or e.type == "cannon_hit" then
 		self.shot_x, self.shot_y, self.shot_t = self.g.robots[e.robot].x, self.g.robots[e.robot].y + game.DISEGNO_H / 2, self.clock
 		if e.type == "boomerang_hit" then
 			impact.signature(self.fx, "slash", e.x, e.y)
+			audio.play("lama", { speed = 1.15 })
 		else
 			impact.signature(self.fx, "cannon_hit", e.x, e.y)
 		end
-	elseif e.type == "mallet" then
+	elseif e.type == "mallet" or e.type == "punch" then
 		scoria.fire(self.robots[e.robot].rig, "throw")
+		audio.play("lancio", { speed = 0.8 })
+	elseif e.type == "swing" then
+		audio.play("fendente")
 	elseif e.type == "mallet_hit" then
 		-- the wave where the hammer struck; if the hitter bounces, its plate says so
 		impact.signature(self.fx, "mallet", e.x, e.y)
+		audio.play("maglio")
 		local by = self.g.robots[e.robot]
 		if e.target then self.shot_x, self.shot_y, self.shot_t = by.x, by.y + game.SWORD_PIVOT_Y, self.clock end
 		if e.bounce then plate.announcement(self.robots[e.robot].plate, TM.bounce) end
@@ -1514,6 +1550,7 @@ local function handle_event(self, e)
 	elseif e.type == "sniper_bounce" then
 		-- the sniper's shot bounces clumsily: it squashes and shakes
 		self.boing = self.clock
+		audio.play("rimbalzo")
 	elseif e.type == "sniper_hit" then
 		impact.signature(self.fx, "molten", e.x, e.y)
 		plate.announcement(self.robots[e.target].plate, TM.knocked)
@@ -1556,6 +1593,7 @@ local function handle_event(self, e)
 		show_message(self, TM.heal_circle)
 	elseif e.type == "heal" then
 		plate.announcement(self.robots[e.robot].plate, "+" .. e.amount)
+		audio.play("cura")
 		impact.signature(self.fx, "heal", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 2)
 	elseif e.type == "recharge" then
 		-- the Blade hit an enemy: a secondary shot comes back
@@ -1578,8 +1616,10 @@ local function handle_event(self, e)
 	elseif e.type == "sword_hit" then
 		local o = self.g.robots[e.target]
 		if o then impact.signature(self.fx, "slash", o.x, o.y + game.HURT_Y) end
+		audio.play("lama")
 	elseif e.type == "punch_hit" then
 		impact.signature(self.fx, "punch", e.x, e.y)
+		audio.play("pugno")
 		self.shot_x, self.shot_y, self.shot_t = e.x, e.y, self.clock
 		self.cam_pause, self.pause_x, self.pause_y = CAMERA_HOLD * 0.5, e.x, e.y
 	elseif e.type == "points" then
@@ -1645,12 +1685,14 @@ local function handle_event(self, e)
 			return
 		end
 		local text
+		-- whoever plays on this phone (locally the first robot) hears whether they won
+		local mine = self.g.robots[self.mode == "online" and self.me or 1].team
 		if self.mode == "online" then
-			local mine = self.g.robots[self.me].team
 			text = e.winner == mine and TM.you_won or (e.winner and TM.you_lost or TM.draw)
 		else
 			text = e.winner and TM.team_wins:format(TEAM_NAMES[e.winner]) or TM.draw
 		end
+		audio.play(e.winner == mine and "vittoria" or "sconfitta")
 		if e.reason == "time" then text = TM.time_up:format(text) end
 		show_message(self, text, true)
 		self.online_end = self.mode == "online"
@@ -4957,8 +4999,12 @@ local function render(self, dt)
 		draw(self.mira, bx, by, self.aim_angle, s, self.aim_power, self.colors[g.current])
 		aim_name.tag(self.mira, bx, by, self.aim_angle, s, aim_name.degrees(self.aim_angle), self.aim_power)
 		-- a micro-vibration at every power tick, if on
-		local notch = aim_name.VIBRATE_TICKS and aim_name.notch(self.aim_power)
-		if notch and self.notch and notch ~= self.notch then vibrate_touch() end
+		-- and a tick a bit higher at every notch of power (one every 5%)
+		local notch = aim_name.notch(self.aim_power)
+		if self.notch and notch ~= self.notch then
+			CP.audio.play("carica", { speed = 0.8 + 0.03 * notch })
+			if aim_name.VIBRATE_TICKS then vibrate_touch() end
+		end
 		self.notch = notch
 		-- in the lessons (the Training, the Fabbro's), as help, the whole trajectory down to the terrain:
 		-- the one of the shot that would fire now, so with the aim from a moment
@@ -5510,6 +5556,7 @@ function update(self, dt)
 	if (playing or self.mode == "scelta" or self.mode == "scelta_online") and menu.door_pass.abort(self.door_pass) then
 		print("passaggio dei menu interrotto dalla partita: chiuso")
 	end
+	flight_sounds(self.g, self.g and (playing or self.mode == "replay") and not self.menu_open)
 	if playing and menu.kit.scene_clear() then
 		print("sfondo dei menu rimasto acceso in partita: spento")
 	end

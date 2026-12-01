@@ -1,0 +1,4 @@
+sound: "/assets/sounds/esplo2.ogg"
+looping: 0
+group: "effetti"
+gain: 0.7

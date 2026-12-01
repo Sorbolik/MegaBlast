@@ -6,7 +6,7 @@
 --
 -- On 19 Nov Sergio asked it two seconds slower, in the suspense: a longer
 -- charge, more air between the blows, a longer held silence; and the sounds of
--- that page (tools/suoni/scatto.py).
+-- that page (since 1 Dec remade softer by tools/suoni/forgia.py).
 --
 --   0.00  the tap: the screen under it goes, the forge's painting dims
 --   0.70  the charge: the piece comes to the middle and grows slowly, under it its
