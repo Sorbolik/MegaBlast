@@ -196,7 +196,9 @@ C.FERRY = { hits = 1.5, speed = 58,
 	-- (Sergio: «diamo all'acqua le stesse traiettorie dei missili», sim/game.lua MISSILE_SPEED and
 	-- MISSILE_GRAVITY) and hurts on touch
 	splash = { damage = 5, push = 40, lift = 30, pad = 8, life = 6 * 60 },
-	look = 40, rethink = 30, sail_max = 6 * 60, late = 150, margin = 12, near = 120, lob = 400 }
+	look = 40, rethink = 30, sail_max = 6 * 60, late = 150, margin = 12, near = 120, lob = 400,
+	-- ashore, the oar going out to the lever takes reach ticks before it pulls it
+	reach = 100 }
 C.BELLOWS = { damage = 10, range = 170, cone = math.rad(35), push = 400, lift = 100, far = 0.35 }
 
 -- New weapons (Sergio, 9 November 2026: "integrale tutte"), the six of the page

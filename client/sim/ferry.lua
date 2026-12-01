@@ -16,7 +16,8 @@
 --   rb.ferry_min, rb.ferry_max   how far the boat sails (its feet), between the banks
 --   rb.oar        the swing going on: { a = angle, t = ticks, reach, fury }
 --   rb.splash     the splashes in flight: { { x, y, vx, vy, t }, ... }
---   rb.ashore     its own turns started ashore; rb.lever_when "first" or "after" its attack
+--   rb.ashore     its own turns started ashore; rb.lever_when "first" or "after" its attack;
+--                 rb.reach the ticks its oar has been going out to the lever
 -- opts.ferry of game.new: { robot = 2, x = , y = }
 
 local C = require "sim.config"
@@ -278,11 +279,11 @@ end
 function M.flipped(g, hz)
 	for _, rb in ipairs(g.robots) do
 		if rb.ferry == 1 and hz.flip == 1 and not rb.dead then
-			rb.ferry, rb.ashore, rb.oar, rb.splash = 0, 0, nil, nil
+			rb.ferry, rb.ashore, rb.oar, rb.splash, rb.reach = 0, 0, nil, nil, nil
 			rb.grounded = false
 			g:emit({ type = "ferry_fall", robot = rb.id })
 		elseif rb.ferry == 0 and hz.flip == 0 and not rb.dead then
-			rb.ferry, rb.ashore, rb.lever_when, rb.oar, rb.splash = 1, 0, nil, nil, nil
+			rb.ferry, rb.ashore, rb.lever_when, rb.oar, rb.splash, rb.reach = 1, 0, nil, nil, nil, nil
 			place(rb)
 			g:emit({ type = "ferry_board", robot = rb.id, x = rb.x, y = rb.y })
 		end
@@ -310,27 +311,40 @@ end
 
 -- every tick (game:advance): the swings, and ashore, on its turn, the lever when it has decided to
 function M.tick(g)
+	local hz = g.hz
 	for _, rb in ipairs(g.robots) do
 		if rb.splash then update_splash(g, rb) end
 		if rb.oar then M.update_oar(g, rb) end
+		-- the oar going out to the lever (Sergio, 1 Dec: «deve esserci un momento dedicato
+		-- all'allungo»): it pulls it when it gets there, if it is still there to pull
+		if rb.reach then
+			rb.reach = rb.reach + 1
+			if rb.dead or not hz or hz.flip ~= 1 then
+				rb.reach = nil
+			elseif rb.reach >= C.FERRY.reach then
+				rb.reach = nil
+				if hz.pull == 0 and hz.freeze == 0 and hz.cool == 0 and not hz.probe then hz.pull = rb.id end
+			end
+		end
 	end
 	local rb = g.robots[g.current]
-	if not rb or rb.ferry ~= 0 or rb.dead or g.phase ~= "aim" or not rb.lever_when then return end
-	local hz = g.hz
+	if not rb or rb.ferry ~= 0 or rb.dead or g.phase ~= "aim" or rb.reach or not rb.lever_when then return end
 	if not hz or hz.flip ~= 1 or hz.probe then return end
-	local now = rb.lever_when == "first" or (g.used.secondary and not rb.oar) or g.timer < C.FERRY.late
+	local now = rb.lever_when == "first" or (g.used.secondary and not rb.oar) or g.timer < C.FERRY.late + C.FERRY.reach
 	if now and hz.pull == 0 and hz.freeze == 0 and hz.cool == 0 then
-		rb.lever_when = nil
-		hz.pull = rb.id
-		-- it reaches the lever with the oar, from wherever it is (battle/ferry.lua)
-		g:emit({ type = "oar_lever", robot = rb.id })
+		rb.lever_when, rb.reach = nil, 0
+		-- it stretches the oar to the lever's knob, from wherever it is (battle/ferry.lua)
+		-- sim.hazards requires this module: taken from the loaded ones (bob refuses a circular require)
+		local kx, ky = package.loaded["sim.hazards"].lever_knob(g, hz)
+		rb.facing = kx < rb.x and -1 or 1
+		g:emit({ type = "oar_lever", robot = rb.id, x = kx, y = ky })
 	end
 end
 
 -- game:respawn: with the map upright it comes back on the boat, else ashore where it respawned
 function M.respawn(g, rb)
 	if not rb.ferry then return end
-	rb.ashore, rb.lever_when, rb.oar, rb.splash = 0, nil, nil, nil
+	rb.ashore, rb.lever_when, rb.oar, rb.splash, rb.reach = 0, nil, nil, nil, nil
 	if g.hz and g.hz.flip == 1 then
 		rb.ferry = 0
 	else

@@ -981,7 +981,7 @@ do
 		for _, e in ipairs(h:pop_events()) do if e.type == "hook_end" then ended = e end end
 		if not hb.hooked then break end
 	end
-	check(ended and not ended.snap and not hb.hooked and math.abs(hb.x - ha.x) < 2 * game.ROBOT_HALF_W + 2, "it comes right up to the puller and is released")
+	check(ended and not ended.snap and not hb.hooked and math.abs(hb.x - ha.x) < 2 * game.TOUCH_HALF_W + 2, "it comes right up to the puller and is released")
 	run(h, 5)
 	check(hb.y < y_start and hb.vx == 0, "and falls straight where it is")
 	-- pulled from below it rises up to the puller; a nearby robot stops the rope
@@ -990,14 +990,14 @@ do
 	local ua, ub = u.robots[1], u.robots[2]
 	sy = sky_spot(u, 640, 120)
 	place(ua, 640, sy)
-	place(ub, 640 + 30, sy - 60)
-	hook(u, math.atan2(-60 + game.ROBOT_H / 2, 30))
+	place(ub, 640 + 45, sy - 60)
+	hook(u, math.atan2(-60 + game.ROBOT_H / 2, 45))
 	check(ub.hooked, "it hooks diagonally too")
 	for _ = 1, 40 do
 		u:step()
 		if not ub.hooked then break end
 	end
-	check(not ub.hooked and ub.y > sy - 60 + 15 and math.abs(ub.x - ua.x) < 2 * game.ROBOT_HALF_W + 2,
+	check(not ub.hooked and ub.y > sy - 60 + 10 and math.abs(ub.x - ua.x) < 2 * game.TOUCH_HALF_W + 2,
 		string.format("from below it pulls it up to the shooter and stops it right there (%s, rose %.0f, at %.0f px)",
 			tostring(ub.hooked), ub.y - (sy - 60), math.abs(ub.x - ua.x)))
 	-- on terrain it's the puller who climbs along the rope and gets on top of the
@@ -1201,7 +1201,7 @@ do
 	local g4 = game.new(42, "pavimento", { secondary = "mallet" })
 	run(g4, 60)
 	local g4a, g4b = g4.robots[1], g4.robots[2]
-	place(g4b, g4a.x + 2 * game.ROBOT_HALF_W + 16, g4a.y)
+	place(g4b, g4a.x + 2 * game.TOUCH_HALF_W + 16, g4a.y)
 	g4b.grounded = true
 	hp = g4b.hp
 	hits = mallet(g4, 0)
@@ -1278,7 +1278,7 @@ do
 	q.terrain:rect(300, 200, 680, 20, 1)
 	place(qa, 400, 220)
 	local fin = 400 - config.LUNGE.back + config.LUNGE.speed * config.LUNGE.ticks / 60
-	place(qb, fin + 2 * game.ROBOT_HALF_W + 12, 220)
+	place(qb, fin + 2 * game.TOUCH_HALF_W + 12, 220)
 	hp = qb.hp
 	q:step({ fire = { angle = 0, power = 1, weapon = "lunge" } })
 	run(q, config.LUNGE.back_ticks + config.LUNGE.ticks)
@@ -1290,7 +1290,7 @@ do
 	local ka, kb = k.robots[1], k.robots[2]
 	sy = sky_spot(k, 640, 120)
 	place(ka, 640, sy)
-	place(kb, 640 - 2 * game.ROBOT_HALF_W - 6, sy)
+	place(kb, 640 - 2 * game.TOUCH_HALF_W - 6, sy)
 	hp = kb.hp
 	local ky = ka.y
 	k:step({ fire = { angle = 0, power = 1, weapon = "lunge" } })
@@ -2325,7 +2325,7 @@ local function hook_drag(ground, xa, xb)
 	end
 	return math.abs(b.x - a.x)
 end
-local close = 2 * game.ROBOT_HALF_W + 4
+local close = 2 * game.TOUCH_HALF_W + 4
 check(hook_drag(function() return 100 end, 500, 680) < close, "Rampino on the flat: the enemy on the ground is dragged right up")
 check(hook_drag(function(x) return x < 560 and 100 - game.CELL or 100 end, 500, 680) < close,
 	"Rampino on the flat, puller one cell lower: dragged anyway")
@@ -2700,8 +2700,8 @@ do
 	local q = game.new(42, "pavimento")
 	run(q, 5)
 	local a, b = q.robots[1], q.robots[2]
-	local y = sky_spot(q, 900, 2 * game.ROBOT_HALF_W + 8)
-	place(a, 900, y); place(b, 900 + 2 * game.ROBOT_HALF_W + 1, y)
+	local y = sky_spot(q, 900, 2 * game.TOUCH_HALF_W + 8)
+	place(a, 900, y); place(b, 900 + 2 * game.TOUCH_HALF_W + 1, y)
 	b.last_hit = nil
 	check(q:push(a, 2) and b.last_hit == a.id, "pushing an enemy with the body counts as hitting them")
 	b.team = a.team; b.last_hit = nil

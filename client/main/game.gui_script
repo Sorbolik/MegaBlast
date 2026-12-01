@@ -5,7 +5,7 @@
 -- server runs it and we draw the state it sends us.
 
 -- how far Caronte is drawn behind its feet, against its facing (its drawing leans forward)
-local CARONTE_DX = 17
+local CARONTE_DX = 12
 local game = require "sim.game"
 local ui = require "ui.ui"
 local audio = require "ui.audio"
@@ -1502,6 +1502,10 @@ local function handle_event(self, e)
 	elseif e.type == "oar" then
 		-- Caronte swings its oar (battle/ferry.lua: the colpo clip)
 		if self.ferry then CP.ferry.event(self.ferry, e, self.clock) end
+	elseif e.type == "oar_lever" then
+		-- Caronte stretches its oar out to the lever's knob (battle/ferry.lua), then pulls it
+		if self.ferry then CP.ferry.event(self.ferry, e, self.clock) end
+		audio.play("lancio")
 	elseif e.type == "oar_strike" then
 		-- Caronte's oar (sim/ferry.lua): each of its four strikes whistles
 		audio.play("lancio")
@@ -4808,10 +4812,12 @@ local function render(self, dt)
 		scoria.update(r.rig, dt, st)
 		if ferry then
 			if rb.ferry then
-				CP.ferry.update(ferry, r.rig, rb, st.x - drawn_dx, st.y, self.spin, RM.hazards.turned(g), RM.sea.sink(self.sea, g), self.sea.back)
+				CP.ferry.update(ferry, r.rig, rb, st.x - drawn_dx, st.y, self.spin, RM.hazards.turned(g), RM.sea.sink(self.sea, g), self.sea.back, self.clock)
 				-- its splashes in flight leave a trail of drops (sim/ferry.lua, the wave)
 				if rb.splash then
-					for _, p in ipairs(rb.splash) do RM.sea.spray(self.sea, p.x, p.y, p.vx * 0.15, p.vy * 0.15, 1, 60, 0.6) end
+					-- the drops feel the splash's own gravity and fade quickly: the trail stays on its path
+					local gy = g.gravity * game.MISSILE_GRAVITY
+					for _, p in ipairs(rb.splash) do RM.sea.spray(self.sea, p.x, p.y, p.vx * 0.3, p.vy * 0.3, 1, 30, 0.6, gy, 0.35) end
 				end
 			else
 				CP.ferry.drop(self.ferry)
