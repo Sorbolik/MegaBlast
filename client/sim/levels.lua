@@ -633,7 +633,7 @@ M.girone_1 = {
 		-- 180 (docs/campagna_gironi.md): with 240 the normal bot won 30% (collaudo)
 		vita = { [2] = 180 },
 		globi_tempo = true,
-		stelle = { punti = { 752, 834 } },
+		stelle = { punti = { 660, 760 } },
 		obiettivo = { { win = true, testo = "Batti il Fabbro" } },
 	},
 	-- the end of the circle: a full 2 v 2 match, with Favilla at your side
