@@ -117,7 +117,7 @@ C.SNIPER = { damage = 42, push = 280, lift = 80, drag = 0.7, drop = 1, drop_ramp
 -- along the terrain it meets. Then the flight goes on with the speed it has,
 -- like every other flight (Sergio, 30 November 2026: much further back, and
 -- it doesn't stop dead when the push ends): gravity bends it, the controls
--- only correct it (rb.sprung, as the Molla).
+-- brake it (C.PUSH, as every push).
 C.EAGLE = { damage = 38, range = 600, recoil = 280, recoil_ticks = 14 }
 -- Headshot: how many times the damage a precise shot on the head does (Cecchino,
 -- Tonante, the Falcetto coming back; game.lua headshot, the head is in sim/body.lua)
@@ -222,8 +222,14 @@ C.DRILL = { speed = 560, dig_speed = 300, dig = 220, radius = 7, after = 200, fl
 -- it the speed loses drag, it barely slows), robots included; at the centre
 -- it lets go (lift added upwards, to fly out of the crater) and the flight goes
 -- on with that speed. max_ticks: at most this long through terrain.
+-- Halved on 1 December 2026 (Sergio: "spinge troppo, dimezziamolo almeno").
+-- Pushes in the air (Sergio, 1 December 2026): the robot on turn flying sideways
+-- faster than its air speed carries a push (game.update_robot, rb.sprung);
+-- holding the opposite direction brakes it by brake px/s every second, down to
+-- zero and normal control. Touching terrain on the side or above removes it.
+C.PUSH = { brake = 700 }
 C.VORTEX = { blast = { r = 125, damage_r = 145, damage = 30, damage_min = 10, impulse = 0,
-	pull = { r = 240, min = 380, max = 800, drag = 0.04, lift = 160, max_ticks = 45 } } }
+	pull = { r = 240, min = 190, max = 400, drag = 0.04, lift = 80, max_ticks = 45 } } }
 -- Cannonata (secondary, cannon): the user is launched as a ballistic body at
 -- speed * power (at least min_power) with gravity times the robots', no control.
 -- It passes through robots hitting each once (damage, and pushes them away at
@@ -267,7 +273,7 @@ C.PETARD = { damage = 28, radius = 60, push = 400, edge = 0.55, tilt = 40, knees
 -- Uova, orbs, crates and items (the board is top pixels above the base); robots
 -- and shots also leave sideways at push_vx in its direction (about 400 px on
 -- flat ground). A robot launched like that keeps the push until it touches
--- ground or opens the parachute: the controls only add or take away its air speed. Staying on it each bounce is lower (decay)
+-- ground, a wall or opens the parachute: the controls brake it (C.PUSH). Staying on it each bounce is lower (decay)
 -- until below min_vy you stop (shots then touch the terrain below, and the
 -- missile explodes).
 C.TRAMPOLINE = { half_w = 18, top = 7, launch_vy = 300, push_vx = 145, decay = 0.6, min_vy = 80 }
