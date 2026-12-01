@@ -475,8 +475,11 @@ local function little_hand(s, point, k)
 	return g
 end
 
--- shows or hides a node, only when it changes
+-- shows or hides a node, only when it changes; on is taken as a boolean (a nil
+-- from an `a and b` would match the unset s.vis[n] and leave the node as it was:
+-- the weapon floating at the feet in the menus, 24 Nov and 1 Dec)
 local function visible(s, n, on)
+	on = on and true or false
 	if s.vis[n] ~= on then
 		s.vis[n] = on
 		gui.set_enabled(n, on)
@@ -1202,9 +1205,8 @@ function M.update(s, dt, st)
 	if st.posa ~= s.posa_name then s.posa_name, s.posa_t = st.posa, 0 end
 	if posing then s.posa_t = s.posa_t + dt end
 	-- st.lancio: the weapon's throw clip (lancio_mestolo, the Forge), played once from
-	-- the start with the weapon in hand; a new value starts it again. Never nil: in_hand
-	-- must end false, or visible() keeps the weapon shown at the feet (home, 24 Nov)
-	local throwing = st.lancio and s.armed[s.chosen_weapon] and s.armed[s.chosen_weapon].lancio or false
+	-- the start with the weapon in hand; a new value starts it again
+	local throwing = st.lancio and s.armed[s.chosen_weapon] and s.armed[s.chosen_weapon].lancio
 	if st.lancio ~= s.lancio_name then s.lancio_name, s.lancio_t = st.lancio, 0 end
 	if throwing then s.lancio_t = s.lancio_t + dt end
 	-- st.clip: a clip of the character's own in place of idle (Caronte, battle/ferry.lua: rema
