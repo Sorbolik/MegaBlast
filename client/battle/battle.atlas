@@ -11,18 +11,6 @@ images {
   image: "/assets/fx/caronte_barca.png"
 }
 images {
-  image: "/assets/fx/caronte_caduto.png"
-}
-images {
-  image: "/assets/fx/caronte_colpo.png"
-}
-images {
-  image: "/assets/fx/caronte_in_piedi.png"
-}
-images {
-  image: "/assets/fx/caronte_remo.png"
-}
-images {
   image: "/assets/fx/caronte_testa.png"
 }
 images {
@@ -81,6 +69,12 @@ images {
 }
 images {
   image: "/assets/fx/part_disco.png"
+}
+images {
+  image: "/assets/fx/part_goccia.png"
+}
+images {
+  image: "/assets/fx/part_goccia_piena.png"
 }
 images {
   image: "/assets/fx/part_sasso.png"

@@ -1,0 +1,26 @@
+# Il mare del Limbo che risale (Sergio, 1 dic): Caronte raddrizza la mappa col remo, il mare torna
+# dal fondo al suo livello mentre la leva si raffredda (sim/hazards.lua river_level)
+imposta prova_missione caronte
+imposta prova_leva 14
+imposta zoom 3
+aspetta 2
+tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
+aspetta_stato modo=local 12
+aspetta 4
+tocca 910 294                       # VAI
+aspetta 2
+cammina destra 560 4
+aspetta_evento flip 6
+aspetta 4
+foto 01_capovolta
+aspetta_evento flip 120
+aspetta 0.8
+foto 02_dal_fondo
+aspetta 0.6
+foto 03_sale
+aspetta 0.6
+foto 04_sale
+aspetta 0.6
+foto 05_sale
+aspetta 1.5
+foto 06_al_livello

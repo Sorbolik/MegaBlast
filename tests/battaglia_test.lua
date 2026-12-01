@@ -669,6 +669,13 @@ check(math.abs(sx0 + sx1 - 1280) < 1, "farthest zoom: the play space in the cent
 for _ = 1, 600 do camera.follow(c, 1 / 60, 900, 120, camera.zoom(c)) end
 local _, fell = camera.to_screen(c, 900, 120)
 check(fell >= camera.BELOW - 0.5, "farthest zoom: whoever is below the play space doesn't end up under the HUD")
+for _ = 1, 600 do camera.follow(c, 1 / 60, 900, 1060, camera.zoom(c)) end
+local _, high = camera.to_screen(c, 900, 1060)
+check(high <= 720 - camera.ABOVE - camera.HEAD_ROOM + 0.5 and math.abs(camera.zoom(c) - camera.whole(c)) < 1e-6,
+	"farthest zoom: high up the camera rises and keeps room above the character")
+for _ = 1, 600 do camera.follow(c, 1 / 60, 900, 600, camera.zoom(c)) end
+check(math.abs(camera.to_screen(c, 0, 0) + camera.to_screen(c, 1920, 0) - 1280) < 1
+	and select(2, camera.to_screen(c, 1920, 960)) <= 720 - camera.ABOVE + 0.5, "and back down it frames the play space again")
 
 camera.drag(c, 1)
 camera.jump(c, 640, 360, 2.2)

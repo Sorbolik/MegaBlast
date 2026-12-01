@@ -762,6 +762,12 @@ local function new_match(self, seed, map, opts)
 	self.speak = nil
 	if self.carta then self.carta:close_view(); self.carta = nil end
 	self.flights = nil
+	-- Caronte's boat and cut-out (battle/ferry.lua) go with the match before it, before the rigs are
+	-- dressed again (the cut-out hangs on its rig): the new match puts them back if it has a ferry
+	if self.ferry then
+		require("battle.ferry").drop(self.ferry)
+		self.ferry = nil
+	end
 	self.ricetta = replay.new(seed, map, opts)
 	-- the bots' keys too: the replay of a moment (profile, PARTITE) gets there at once
 	self.ricetta.bot_keys = true
@@ -931,7 +937,7 @@ end
 
 -- Grapple and Bellows as drawn, in a single table: the file is close to the
 -- 200 locals Lua allows
-local RM = { MAX_FLY = 3, fune = require "battle.rope", chain = require "battle.chain", cannon = require "battle.cannon", hazards = require "battle.hazards", hitbox = require "battle.hitbox", focus = require "battle.turn_focus", layout = require "battle.hud_layout",
+local RM = { MAX_FLY = 3, fune = require "battle.rope", chain = require "battle.chain", cannon = require "battle.cannon", hazards = require "battle.hazards", sea = require "battle.sea", hitbox = require "battle.hitbox", focus = require "battle.turn_focus", layout = require "battle.hud_layout",
 	-- the images of the new shots in flight (battle/weapons.lua, shots), by projectile kind
 	NEW_SHOTS = { boomerang = "falce", tar = "fiasco", drill = "punta", petard = "petardo_volo", janus = "giano", vortex = "voragine_volo" } }
 -- The weapons' own particles on a blast (battle/impact.lua, impact.signature), by the last shot fired
@@ -962,6 +968,7 @@ function RM.flip(self, e)
 	local c = self.cam
 	camera.jump(c, W2 - c.x, H - c.y, c.s)
 	RM.hazards.flip(self.pericoli, e, self.clock)
+	RM.sea.flip(self.sea, self.clock)
 	draw_terrain(self)
 	-- the next match on this map starts the right way up: the whole mask again
 	self.drawn_map = nil
@@ -1487,11 +1494,16 @@ local function handle_event(self, e)
 			RM.fune.fall(self.fune, x0, y0, v.x, v.y + game.DISEGNO_H / 2)
 			impact.signature(self.fx, "hook_snap", (x0 + v.x) / 2, (y0 + v.y + game.DISEGNO_H / 2) / 2)
 		end
-	elseif e.type == "bellows" and self.ferry and e.robot == self.ferry.id then
-		-- Caronte's oar (battle/ferry.lua): the swing, no bellows
-		CP.ferry.event(self.ferry, e, self.clock)
-		audio.play("remo")
-		impact.signature(self.fx, "bellows", e.x + math.cos(e.angle) * 12, e.y + math.sin(e.angle) * 12, e.angle)
+	elseif e.type == "oar" then
+		-- Caronte swings its oar (battle/ferry.lua: the colpo clip)
+		if self.ferry then CP.ferry.event(self.ferry, e, self.clock) end
+	elseif e.type == "oar_strike" then
+		-- Caronte's oar (sim/ferry.lua): each of its four strikes whistles
+		audio.play("lancio")
+	elseif e.type == "oar_splash" or e.type == "splash_end" then
+		-- the oar slaps the water and throws a splash; where it lands it bursts
+		if e.type == "oar_splash" then audio.play("remo") end
+		RM.sea.spray(self.sea, e.x, e.y, 0, e.type == "oar_splash" and 120 or 260, 16, 520, 1.3)
 	elseif e.type == "bellows" then
 		-- the gust: the bellows squash and a fan of air leaves the nozzle
 		scoria.fire(self.robots[e.robot].rig, "missile")
@@ -4676,6 +4688,8 @@ local function render(self, dt)
 		-- pushed stays idle
 		local by_itself = i == g.current and not rb.knocked and not rb.hooked
 		st.x, st.y, st.grounded, st.moving = v.x, v.y, rb2.g, by_itself and vx or 0
+		-- Caronte's boat rides the sea while it rises back from the bottom (battle/sea.lua)
+		if rb.ferry then st.y = st.y - RM.sea.sink(self.sea, g) end
 		st.facing = rb.facing
 		st.turno = i == g.current
 		st.paracadute = rb.parachute and not rb.dead
@@ -4755,6 +4769,8 @@ local function render(self, dt)
 			st.aim = dir > 0 and a or math.pi - a
 			st.facing = dir
 		end
+		-- Caronte (sim/ferry.lua) always holds its oar: whatever it fires, it hits with that
+		if rb.ferry then weapon = "remo" end
 		scoria.set_weapon(r.rig, weapon)
 		scoria.empty_hands(r.rig, rb.disarmed == true)
 		-- the terrain, for the cape (battle/cloth.lua: graphics only)
@@ -4770,12 +4786,23 @@ local function render(self, dt)
 		if st.rannicchia or st.nascosto or st.palla then scoria.empty_hands(r.rig, true) end
 		-- steps, jump and landing are heard only on the battlefield (ui/audio.lua)
 		st.sounds = not st.nascosto and not st.palla
-		scoria.update(r.rig, dt, st)
-		-- Caronte on its boat (battle/ferry.lua): its cut-out in place of the devil's body
+		-- Caronte on its boat (battle/ferry.lua): its boat, and its clips (rows, strikes), its oar in front of the boat
 		if rb.ferry and not self.ferry then self.ferry = CP.ferry.new(self.mondo, i) end
-		if self.ferry and self.ferry.id == i then
+		local ferry = self.ferry and self.ferry.id == i and self.ferry
+		-- always in its own pieces (its pelle in the level), whatever the campaign's gear dressed
+		if ferry and r.look[1] ~= "caronte" then
+			dress(self, i, { "caronte" })
+			r = self.robots[i]
+		end
+		if ferry and rb.ferry then CP.ferry.pose(ferry, rb, st, self.clock) else st.clip = nil end
+		scoria.update(r.rig, dt, st)
+		if ferry then
 			if rb.ferry then
-				CP.ferry.update(self.ferry, r.rig, rb, st.x, st.y, self.clock, self.spin, RM.hazards.turned(g))
+				CP.ferry.update(ferry, r.rig, rb, st.x, st.y, self.spin, RM.hazards.turned(g), RM.sea.sink(self.sea, g), self.sea.back)
+				-- its splashes in flight leave a trail of drops (sim/ferry.lua, the wave)
+				if rb.splash then
+					for _, p in ipairs(rb.splash) do RM.sea.spray(self.sea, p.x, p.y, p.vx * 0.35, p.vy * 0.35, 2, 160, 1.5) end
+				end
 			else
 				CP.ferry.drop(self.ferry)
 				self.ferry = nil
@@ -5337,6 +5364,8 @@ function init(self)
 	self.oggetti = items.new(TEAM_COLORS)
 	-- the map's hazards: the hail's shadows and stones, the storm's pill (battle/hazards.lua)
 	self.pericoli = RM.hazards.new()
+	-- the Limbo's sea, drawn by the game: at rest over the robots, falling in front of all (battle/sea.lua)
+	self.sea = RM.sea.new()
 	self.sagome = RM.hitbox.new()
 
 	-- crates (at most CRATE_MAX are needed, plus the items that drop visible),
@@ -5394,6 +5423,8 @@ function init(self)
 	-- passes in front of it (Sergio, 1 Dec)
 	for _, c in ipairs(self.crate_nodes) do world[#world + 1] = c.node end
 	for i = 1, game.MAX_PLAYERS do world[#world + 1] = self.robots[i].rig.root end
+	-- the sea at rest over the robots: whoever is in it is under water (Caronte rising with it too)
+	for _, n in ipairs(RM.sea.back_nodes(self.sea)) do world[#world + 1] = n end
 	for _, n in ipairs(self.mira.nodi) do world[#world + 1] = n end
 	for _, n in ipairs(self.trail) do world[#world + 1] = n end
 	world[#world + 1] = self.projectile
@@ -5409,6 +5440,7 @@ function init(self)
 	for _, n in ipairs(RM.hazards.nodes(self.pericoli)) do world[#world + 1] = n end
 	for _, n in ipairs(self.rm_nodes) do world[#world + 1] = n end
 	for _, n in ipairs(impact.nodes(self.fx)) do world[#world + 1] = n end
+	for _, n in ipairs(RM.sea.front_nodes(self.sea)) do world[#world + 1] = n end
 	for _, n in ipairs(self.sagome.roots) do world[#world + 1] = n end
 	-- the plates: first all the bars, then the arrow, then all the texts (three
 	-- draw calls in all; the names and the announcements pass over the arrow)
@@ -5732,6 +5764,7 @@ function update(self, dt)
 	RM.cannon.update(self.cannone, dt_world)
 	light_up(self, dt_world)
 	impact.update(self.fx, dt_world)
+	RM.sea.update(self.sea, dt_world, self.clock, self.g)
 	frames.scope_end()
 	if self.mode == "menu" then
 		home.update(self.home, dt)

@@ -29,6 +29,7 @@ from PIL import Image, ImageDraw
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.abspath(os.path.join(QUI, "..", ".."))
 sys.path.insert(0, os.path.join(QUI, "gironi"))
+import limbo_nuvole   # noqa: E402
 from tavole import FORGIA, LIMBO, LUSSURIA, GOLA, AVARIZIA, IRA, ERESIA, VIOLENZA, FRODE, TRADIMENTO, tronco   # noqa: E402
 from mondo import blocco, scheggia, fungo, arco                # noqa: E402
 from scena import acqua                                        # noqa: E402
@@ -111,9 +112,7 @@ def stringi_rett(x, y, w, h):
 # davvero (client/sim/hazards.lua, lever): «limbo_sotto» è lo stesso disegno capovolto, dipinto con la
 # luce dall'alto (solo il dipinto: la maschera è quella dritta, specchiata dal gioco).
 LIMBO_ISOLE = [
-    [(0, 0), (360, 0), (360, 80), (300, 80), (300, 122), (260, 122), (260, 80), (130, 80), (112, 106), (72, 106), (54, 80), (0, 80)],
-    [(440, 0), (760, 0), (760, 58), (642, 58), (642, 168), (722, 168), (722, 196), (520, 196), (520, 168), (600, 168), (600, 58), (440, 58)],
-    [(830, 0), (1280, 0), (1280, 92), (1180, 92), (1150, 130), (1060, 130), (1030, 100), (930, 100), (900, 70), (830, 70)],
+    # i tre blocchi in alto ora sono le nuvole e l'ancora di Codex (limbo_nuvole.py)
     [(120, 330), (330, 330), (330, 350), (300, 372), (150, 372), (120, 350)],
     [(560, 380), (720, 380), (720, 446), (692, 446), (692, 412), (588, 412), (588, 446), (560, 446)],
     [(930, 300), (1150, 300), (1150, 322), (1082, 322), (1060, 346), (1000, 346), (978, 322), (930, 322)],
@@ -128,7 +127,7 @@ LIMBO_TRAVI = [(40, 200, 110, 16), (230, 440, 120, 16), (470, 300, 90, 16), (590
                # gradino alto e, per la mappa girata, nella volta sopra
                (1234, 522, 46, 16), (1234, 76, 46, 16)]
 # le borchie della leva: il centro, sul bordo della faccia (il gioco: maps.lua, levers)
-LIMBO_BORCHIE = [(150, 80), (280, 122), (700, 196), (600, 120), (1100, 130), (900, 70), (200, 330), (120, 340),
+LIMBO_BORCHIE = [(150, 80), (280, 122), (700, 184), (600, 140), (1100, 130), (900, 70), (200, 330), (120, 340),
                  (640, 412), (640, 380), (1030, 346), (1150, 310), (450, 58), (380, 562), (685, 602), (850, 640),
                  (1090, 562), (1000, 100), (1220, 92), (60, 580)]
 
@@ -138,15 +137,24 @@ LIMBO_BORCHIE = [(150, 80), (280, 122), (700, 196), (600, 120), (1100, 130), (90
 ACHERONTE_VIA = [(685, 602), (850, 640)]
 
 
+# Le nuvole e l'ancora (Sergio, 1 dic 2026, WB-114): al posto dei tre blocchi in alto (la T in mezzo)
+# le nuvole di Codex e l'ancora (limbo_nuvole.py), anche nella maschera; le borchie dentro le nuvole non
+# ci sono più (in client/sim/maps.lua hanno sky = true: la leva non ci va).
+LIMBO_CIELO = [(150, 80), (280, 122), (450, 58), (1100, 130), (900, 70), (1000, 100), (1220, 92)]
+
+
 def limbo(capovolto, fiume=False):
     """Il Limbo dritto o girato di mezzo giro attorno al centro (Sergio, 27 nov: la mappa ruota).
     fiume: senza il ponte ad arco (l'Acheronte)."""
-    isole = [p for i, p in enumerate(LIMBO_ISOLE) if not (fiume and i == 8)]
+    isole = [p for i, p in enumerate(LIMBO_ISOLE) if not (fiume and i == 5)]
     isole = [[(1280 - x, 720 - y) for x, y in p] if capovolto else p for p in isole]
-    travi = LIMBO_TRAVI + [(x - 10, y - 10, 20, 20) for x, y in LIMBO_BORCHIE if not (fiume and (x, y) in ACHERONTE_VIA)]
+    travi = LIMBO_TRAVI + [(x - 10, y - 10, 20, 20) for x, y in LIMBO_BORCHIE
+                           if not (fiume and (x, y) in ACHERONTE_VIA) and (x, y) not in LIMBO_CIELO]
     if capovolto:
         travi = [(1280 - x - w, 720 - y - h, w, h) for x, y, w, h in travi]
-    return dict(LIMBO, isole=isole, travi=travi, stile="")
+    # niente acqua dietro (sotto=None) né davanti: il mare lo disegna il gioco (client/battle/sea.lua)
+    return dict(LIMBO, isole=isole, travi=travi, stile="", sotto=None,
+                sopra=lambda r, c=capovolto: limbo_nuvole.disegno(c, MARGINE), terra=limbo_nuvole.maschera)
 
 
 # II · Lussuria, la bufera: due scogliere a zig-zag diverse (larga a sinistra, stretta e alta a destra)
@@ -436,6 +444,8 @@ def maschera(g, nome, disegna=None):
         d = ImageDraw.Draw(im)
         for p in forma(g["isole"], g.get("stile")):
             d.polygon([(x * .5 + o, y * .5) for x, y in p], fill="white")
+        if g.get("terra"):
+            g["terra"](im, o)
         for x, y, w, h in g.get("travi", []):
             d.rectangle([x * .5 + o, y * .5, (x + w) * .5 + o - 1, (y + h) * .5 - 1], fill="red")
         for p in g.get("acciaio", []):

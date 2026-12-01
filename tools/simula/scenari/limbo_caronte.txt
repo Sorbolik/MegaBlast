@@ -1,7 +1,8 @@
-# Il custode del Limbo, Caronte (Sergio, 30 nov: «per Caronte mi fido della tua proposta»): sta sulla
-# barca sopra l'Acheronte (il ritaglio di WB-106 al posto del diavoletto, col remo in mano), la barca
-# scende di un gradino a ogni giro. Il giocatore entra nella leva (borchia 14): la mappa si capovolge e
-# Caronte cade dalla barca, stordito per un turno; al turno dopo raddrizza il mondo ed è di nuovo a bordo.
+# Il custode del Limbo, Caronte (Sergio, 1 dic: «deve essere capace di navigare veramente a destra e
+# sinistra»): sulla barca naviga l'Acheronte e colpisce quattro volte col remo allungato, davanti
+# alla barca; se non arriva a nessuno ogni colpo sbatte sull'acqua e lancia uno schizzo (l'onda).
+# Il giocatore entra nella leva (borchia 14): il mare cade e la barca con lui, Caronte è a terra;
+# al suo secondo turno a terra tira lui la leva col remo e torna in barca, col mare che risale.
 imposta prova_missione caronte
 imposta prova_leva 14
 aspetta 2
@@ -13,18 +14,26 @@ tocca 910 294                       # VAI
 aspetta 2
 foto 02_partita
 zoom 03_caronte_da_vicino 3
+aspetta_stato turno=2 fase=aim 40
+aspetta_evento oar 15
+aspetta 0.5
+zoom 04_remo_allungato 2
+aspetta 0.25
+zoom 05_secondo_colpo 2
+aspetta 0.4
+foto 06_schizzi
+aspetta_stato turno=1 fase=aim 40
 cammina destra 560 4
 aspetta_evento flip 6
 aspetta 0.3
-foto 04_gira
-aspetta 4
-foto 05_caronte_caduto
-aspetta_stato turno=2 40
-aspetta 0.5
-zoom 06_caduto_stordito 3
-aspetta_evento ferry_board 90
-aspetta 1.5
-foto 07_di_nuovo_a_bordo
-zoom 08_a_bordo_da_vicino 3
-aspetta 25
-foto 09_scende
+foto 07_gira
+aspetta 2.5
+foto 08_senza_mare_ne_barca
+aspetta_stato turno=2 fase=aim 40
+aspetta 1
+zoom 09_caronte_a_terra 3
+aspetta_evento ferry_board 150
+aspetta 1
+foto 10_di_nuovo_a_bordo
+aspetta 5
+foto 11_mare_tornato

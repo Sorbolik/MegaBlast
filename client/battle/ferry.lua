@@ -1,50 +1,36 @@
--- Caronte on its boat (the Limbo's keeper; sim/ferry.lua has the rules): Codex's cut-out in three
--- poses (WB-106, cut by tools/grafica/caronte.py) in place of the devil's body, the oar in its
--- hands and the boat in the river. What is under the water line doesn't show: the boat sinks a
--- step each round and its hull goes under, Caronte's robe with it.
+-- Caronte on its boat (the Limbo's keeper; sim/ferry.lua has the rules): the character cut in
+-- pieces (WB-113, battle/characters/caronte, twice the devil), its oar in hand and its boat in the
+-- river (WB-106). Here the boat, which of its clips it plays (on the boat it rows, rema; when it
+-- swings the oar it stretches it and strikes four times, colpo, on the beats of sim/ferry.lua) and
+-- the oar drawn again in front of the boat (Sergio, 1 Dec: «il remo deve essere avanti alla barca
+-- nell'asse z»). The map upside down the boat has gone with the sea (battle/sea.lua): it isn't
+-- drawn, and comes back rising with it.
 --
 --   local ferry = require "battle.ferry"
 --   local f = ferry.new(world, id)              -- world: the world node; id: Caronte's robot
---   ferry.update(f, rig, rb, x, y, clock, spin, turned)   -- every frame, after scoria.update:
+--   ferry.pose(f, rb, st, clock)                -- every frame, before scoria.update: the clip in st
+--   ferry.update(f, rig, rb, x, y, spin, turned, sink, sea) -- every frame, after scoria.update:
 --                         -- rig: its scoria rig; rb: the robot (sim); x, y: where it is drawn;
---                         -- spin: the world turning (the lever); turned: hazards.turned
---   ferry.event(f, e, clock)                    -- the match's events: it swings when it attacks
---   ferry.drop(f)                               -- out of the level: the devil's body is back
+--                         -- spin: the world turning (the lever); turned: hazards.turned;
+--                         -- sink, sea: how far under its level the sea is, the sea's node
+--   ferry.event(f, e, clock)                    -- the match's events: the oar's swing
+--   ferry.drop(f)                               -- out of the level
 
 local game = require "sim.game"
+local scoria = require "battle.scoria"
 
 local M = {}
 
--- as big as in the world (tools/grafica/caronte.py prints them), feet in the middle at the bottom
-local POSE = {
-	in_piedi = { 27.6, 70.0 },
-	colpo = { 50.9, 64.7 },
-	caduto = { 54.0, 49.1 },
-}
-local BOAT, OAR = { 150, 42 }, { 96, 8.4 }
--- the oar, in front of it: where the fists grip it (from the feet), which way the blade points
--- (degrees: 0 to the left, as drawn; -90 up, like a staff), how far from the blade's end the fists
--- hold it (standing the handle goes down behind the boat's side, swinging the blade is far out) and
--- whether it goes behind the body
-local GRIP = { in_piedi = { -3.5, 37.8, -90, 52, true }, colpo = { -22.3, 21, 40, 77, false } }
+-- the boat, as big as in the world (tools/grafica/caronte.py prints it)
+local BOAT = { 240, 67.1 }
 -- the boat under the feet: its bottom so far below them, its middle so far towards the prow
-local BOAT_DOWN, BOAT_BACK = 19, 25
--- the river's surface (tools/grafica/gironi/tavole.py, the Limbo's water at 680 of 720)
+local BOAT_DOWN, BOAT_BACK = 6, 40
+-- where the hull meets the water: the sea (battle/sea.lua) has its surface at map.river 88, the hull shows down to here
 local WATER = 63
--- after an attack it stays in the swing this long
-local SWING = 0.55
+-- the attack: the colpo clip (battle/characters/caronte/animations.lua, colpo_remo) plays this long
+local SWING = 2.45
 local V = vmath.vector3()
 local BIG = 4000
-
-local function box(image, w, h, parent, pivot)
-	local n = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(w, h, 0))
-	gui.set_adjust_mode(n, gui.ADJUST_FIT)
-	gui.set_pivot(n, pivot or gui.PIVOT_S)
-	gui.set_texture(n, "battaglia")
-	gui.play_flipbook(n, image)
-	if parent then gui.set_parent(n, parent) end
-	return n
-end
 
 -- a box that only lets through what is above the water line (its bottom edge)
 local function clip(parent)
@@ -57,78 +43,56 @@ local function clip(parent)
 	return n
 end
 
+-- an invisible point in the world (to read where the world is on the screen)
+local function probe(world, x)
+	local n = gui.new_box_node(vmath.vector3(x, 0, 0), vmath.vector3(0, 0, 0))
+	gui.set_parent(n, world)
+	gui.set_visible(n, false)
+	return n
+end
+
 function M.new(world, id)
-	local f = { world = world, id = id, swing_until = -1 }
+	local f = { world = world, id = id, swing_until = -1, swings = 0, w0 = probe(world, 0), w1 = probe(world, 1000) }
 	f.boat_clip = clip(world)
-	f.boat = box("caronte_barca", BOAT[1], BOAT[2], f.boat_clip)
+	local n = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(BOAT[1], BOAT[2], 0))
+	gui.set_adjust_mode(n, gui.ADJUST_FIT)
+	gui.set_pivot(n, gui.PIVOT_S)
+	gui.set_texture(n, "battaglia")
+	gui.play_flipbook(n, "caronte_barca")
+	gui.set_parent(n, f.boat_clip)
+	f.boat = n
 	return f
 end
 
--- the cut-out under the rig's root (it follows the devil's place, its turning and its being there)
-local function build(f, rig)
-	if f.rig then
-		gui.set_enabled(f.rig.corpo, true)
-		f.rig.cima = f.cima
-	end
-	f.rig, f.cima = rig, rig.cima
-	gui.set_enabled(rig.corpo, false)
-	f.clip = clip(rig.root)
-	f.cut = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(1, 1, 0))
-	gui.set_adjust_mode(f.cut, gui.ADJUST_FIT)
-	gui.set_visible(f.cut, false)
-	gui.set_parent(f.cut, f.clip)
-	f.pose = box("caronte_in_piedi", POSE.in_piedi[1], POSE.in_piedi[2], f.cut)
-	f.oar = box("caronte_remo", OAR[1], OAR[2], f.cut, gui.PIVOT_CENTER)
-	f.shown = nil
-	gui.move_above(f.boat_clip, rig.root)
-end
-
-local function show(f, name)
-	if f.shown == name then return end
-	f.shown = name
-	gui.play_flipbook(f.pose, "caronte_" .. name)
-	V.x, V.y, V.z = POSE[name][1], POSE[name][2], 0
-	gui.set_size(f.pose, V)
-	local g = GRIP[name]
-	gui.set_enabled(f.oar, g ~= nil)
-	if g then
-		-- standing it is a staff behind it (the fists drawn over it hold it), swinging it is in front
-		if g[5] then gui.move_below(f.oar, f.pose) else gui.move_above(f.oar, f.pose) end
-		-- the oar's middle: from the fists, towards the blade
-		local a = math.rad(g[3])
-		local d = g[4] - OAR[1] / 2
-		V.x, V.y, V.z = g[1] - math.cos(a) * d, g[2] - math.sin(a) * d, 0
-		gui.set_position(f.oar, V)
-		V.x, V.y, V.z = 0, 0, g[3]
-		gui.set_euler(f.oar, V)
+-- the clip it plays (battle/scoria.lua st.clip): nil, the usual ones
+-- the colpo clip brings the oar down at STRIKE (its arma track at the strikes) from REMO, its angle
+-- at rest (battle/scoria.lua ARMI): turned so that it comes down where the oar strikes
+local REMO, STRIKE = 1.45, -1.65
+function M.pose(f, rb, st, clock)
+	st.clip, st.clip_n, st.weapon_turn = nil, f.swings, nil
+	if clock < f.swing_until then
+		local a = rb.facing == -1 and math.pi - f.angle or f.angle
+		a = (a + math.pi) % (2 * math.pi) - math.pi
+		st.weapon_turn = a - (REMO + STRIKE)
+		st.clip = "colpo"
+	elseif rb.ferry == 1 then
+		st.clip = "rema"
 	end
 end
 
-function M.update(f, rig, rb, x, y, clock, spin, turned)
-	if f.rig ~= rig then build(f, rig) end
-	local name = "in_piedi"
-	if rb.ferry == 0 and ((rb.dazed or 0) > 0 or rb.dazed_now) then
-		name = "caduto"
-	elseif clock < f.swing_until then
-		name = "colpo"
+-- sink: how far under its level the sea still is (battle/sea.lua, rising after the map turns back);
+-- sea: the sea's node, drawn over the robots: the boat goes over it, its hull on the water
+function M.update(f, rig, rb, x, y, spin, turned, sink, sea)
+	-- the boat in front of the devil (the hull hides the legs) and of the sea
+	local over = sea or rig.root
+	if f.over ~= over then
+		f.over = over
+		gui.move_above(f.boat_clip, over)
 	end
-	show(f, name)
-	-- drawn facing left: the other way, mirrored
-	V.x, V.y, V.z = (rb.facing or -1) > 0 and -1 or 1, 1, 1
-	gui.set_scale(f.cut, V)
-	-- the water line, from the feet (no clipping while the world turns over)
-	local still = spin == 0
-	gui.set_clipping_mode(f.clip, still and gui.CLIPPING_MODE_STENCIL or gui.CLIPPING_MODE_NONE)
-	V.x, V.y, V.z = 0, WATER - y, 0
-	gui.set_position(f.clip, V)
-	V.x, V.y, V.z = 0, y - WATER, 0
-	gui.set_position(f.cut, V)
-	-- the name above the head, standing also above the oar's blade
-	local g = GRIP[name]
-	rig.cima = g and g[5] and g[2] + g[4] or POSE[name][2]
 	-- the boat: under the feet while it is aboard, else where it floats (the map turned over: the
-	-- river is the other way round, the boat still on the water)
-	gui.set_enabled(f.boat_clip, still)
+	-- river is the other way round, the boat still on the water); no clipping while the world turns
+	local still = spin == 0
+	gui.set_enabled(f.boat_clip, still and rb.ferry == 1)
 	local bx, by
 	if rb.ferry == 1 then
 		bx, by = x - BOAT_BACK, y - BOAT_DOWN
@@ -136,26 +100,92 @@ function M.update(f, rig, rb, x, y, clock, spin, turned)
 		bx = turned and game.WORLD_W - rb.ferry_x or rb.ferry_x
 		bx, by = bx - BOAT_BACK, rb.ferry_y - BOAT_DOWN
 	end
-	V.x, V.y, V.z = 0, WATER, 0
+	local water = WATER - (sink or 0)
+	V.x, V.y, V.z = 0, water, 0
 	gui.set_position(f.boat_clip, V)
-	V.x, V.y, V.z = bx, by - WATER, 0
+	V.x, V.y, V.z = bx, by - water, 0
 	gui.set_position(f.boat, V)
+	M.oar(f, rig, still and rb.ferry == 1)
 end
 
--- whoever attacks swings the oar (the Mantice is the oar; shots too)
-local SWINGS = { bellows = true, fire = true, sniper = true, grenade = true, shards = true, orb = false }
+-- the oar again, above the boat: where the rig has it (its ends on the screen, brought back into
+-- the world), the rig's own hidden; front: on the boat with the world still, else the rig's
+local function copy(f, src)
+	local n = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(1, 1, 0))
+	gui.set_adjust_mode(n, gui.ADJUST_FIT)
+	gui.set_texture(n, gui.get_texture(src))
+	gui.set_material(n, gui.get_material(src))
+	gui.play_flipbook(n, gui.get_flipbook(src))
+	gui.set_parent(n, f.world)
+	return n
+end
 
+local A, B, E, SIZE, EULER, SCALE = vmath.vector3(), vmath.vector3(), vmath.vector3(), vmath.vector3(0, 0, 0),
+	vmath.vector3(0, 0, 0), vmath.vector3(1, 1, 1)
+function M.oar(f, rig, front)
+	local p0, p1, pe, img, tint = scoria.weapon_ends(rig, "remo", front)
+	local on = front and p0 ~= nil
+	if on and not f.oar_img then
+		f.oar_img = copy(f, img)
+		f.oar_tint = tint and copy(f, tint)
+	end
+	if f.oar_img and f.oar_on ~= on then
+		f.oar_on = on
+		gui.set_enabled(f.oar_img, on)
+		if f.oar_tint then gui.set_enabled(f.oar_tint, on) end
+	end
+	if not on then return end
+	-- the world on the screen: its origin and its x axis (1000 world units), no turn (front only
+	-- with the world still)
+	local o, x = gui.get_screen_position(f.w0), gui.get_screen_position(f.w1)
+	local k = (x.x - o.x) / 1000
+	A.x, A.y = (p0.x - o.x) / k, (p0.y - o.y) / k
+	B.x, B.y = (p1.x - o.x) / k, (p1.y - o.y) / k
+	E.x, E.y = (pe.x - o.x) / k, (pe.y - o.y) / k
+	local dx, dy = B.x - A.x, B.y - A.y
+	local len = math.sqrt(dx * dx + dy * dy)
+	if len < 1 then return end
+	-- its thickness: twice the edge's distance from the axis; on the other side, it is mirrored
+	local mx, my = (A.x + B.x) / 2, (A.y + B.y) / 2
+	local side = dx * (E.y - my) - dy * (E.x - mx)
+	V.x, V.y, V.z = mx, my, 0
+	SIZE.x, SIZE.y = len, 2 * math.abs(side) / len
+	EULER.z = math.deg(math.atan2(dy, dx))
+	SCALE.y = side < 0 and -1 or 1
+	gui.set_position(f.oar_img, V)
+	gui.set_size(f.oar_img, SIZE)
+	gui.set_euler(f.oar_img, EULER)
+	gui.set_scale(f.oar_img, SCALE)
+	if f.oar_tint then
+		gui.set_position(f.oar_tint, V)
+		gui.set_size(f.oar_tint, SIZE)
+		gui.set_euler(f.oar_tint, EULER)
+		gui.set_scale(f.oar_tint, SCALE)
+	end
+	gui.set_color(f.oar_img, gui.get_color(img))
+	if f.oar_tint then gui.set_color(f.oar_tint, gui.get_color(tint)) end
+	-- above the boat
+	if f.oar_over ~= f.boat_clip then
+		f.oar_over = f.boat_clip
+		gui.move_above(f.oar_img, f.boat_clip)
+		if f.oar_tint then gui.move_above(f.oar_tint, f.oar_img) end
+	end
+end
+
+-- the oar's swing (sim/ferry.lua): the colpo clip, as long as its four strikes
 function M.event(f, e, clock)
-	if e.robot == f.id and SWINGS[e.type] then f.swing_until = clock + SWING end
+	if e.robot == f.id and e.type == "oar" then
+		f.swing_until, f.angle = clock + SWING, e.angle
+		f.swings = f.swings + 1
+	end
 end
 
 function M.drop(f)
-	if f.rig then
-		gui.set_enabled(f.rig.corpo, true)
-		gui.delete_node(f.clip)
-		f.rig.cima = f.cima
-	end
 	gui.delete_node(f.boat_clip)
+	gui.delete_node(f.w0)
+	gui.delete_node(f.w1)
+	if f.oar_img then gui.delete_node(f.oar_img) end
+	if f.oar_tint then gui.delete_node(f.oar_tint) end
 end
 
 return M

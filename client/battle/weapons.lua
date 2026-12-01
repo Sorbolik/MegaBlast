@@ -24,6 +24,7 @@ return {
 		cannon = { img = "cannon", tint = "cannon_tinta", x = 3.54, y = -1.00, w = 24.92, h = 18.75 },
 		petard = { img = "petard", tint = "petard_tinta", x = 4.25, y = 3.25, w = 10.85, h = 19.38 },
 		mestolo = { img = "mestolo", tint = "mestolo_tinta", x = 44.46, y = 1.36, w = 126.00, h = 17.71 },
+		remo = { img = "remo", tint = "remo_tinta", x = 22.00, y = 0.00, w = 72.00, h = 6.31 },
 	},
 	pieces = {
 		uncino = { img = "uncino", tint = nil, x = 5.25, y = 0.00, w = 14.50, h = 7.52 },

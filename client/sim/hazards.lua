@@ -587,7 +587,7 @@ local function next_lever(g, hz, by)
 	local L, cand, total = C.LEVER, {}, 0
 	local px, py = hz.lx[by], hz.ly[by]
 	for i = 1, #g.levers do
-		if i ~= hz.at then
+		if i ~= hz.at and not g.levers[i].sky then
 			local x, y = lever_spot(g, hz, i)
 			local wt = 1
 			if px and py >= 0 then
@@ -612,6 +612,12 @@ local function next_lever(g, hz, by)
 		if r < 0 then return c.i end
 	end
 	return cand[#cand].i
+end
+
+-- how high the river is (world units from the bottom): all of it, or rising from the bottom
+-- after the map has turned back upright (hz.cool goes from C.LEVER.cool to 0 after the freeze)
+function M.river_level(g, hz)
+	return g.river * (C.LEVER.cool - hz.cool) / C.LEVER.cool
 end
 
 local function flip(g, hz)
@@ -640,15 +646,36 @@ local function flip(g, hz)
 	g:emit({ type = "flip", robot = by, flip = hz.flip, from = from, at = hz.at })
 end
 
--- a shot or a blast at (x, y) with reach r, by robot by: is the knob in it?
+-- is (x, y) within r of the steel stud the lever stands on (a square C.LEVER.stud from its middle)?
+-- Sergio, 1 Dec 2026: the lever goes also touching its stud, or with a blast that reaches it from
+-- any side, even from under the block
+local function on_stud(g, hz, x, y, r)
+	local sx, sy = lever_spot(g, hz, hz.at)
+	local h = C.LEVER.stud
+	local dx = math.max(math.abs(x - sx) - h, 0)
+	local dy = math.max(math.abs(y - sy) - h, 0)
+	return dx * dx + dy * dy <= r * r
+end
+
+-- a shot or a blast at (x, y) with reach r, by robot by: is the knob or its stud in it?
 local function lever_hit(g, hz, x, y, r, by)
 	if not lever_ready(hz) then return end
 	local kx, ky = lever_knob(g, hz)
 	local dx, dy, rr = x - kx, y - ky, r + (hz.wide == 1 and C.LEVER.wide or C.LEVER.r)
-	if dx * dx + dy * dy <= rr * rr then hz.pull = by or g.current end
+	if dx * dx + dy * dy <= rr * rr or on_stud(g, hz, x, y, r + C.LEVER.stud_pad) then hz.pull = by or g.current end
 end
 
 local MELEE = { "swing", "punch", "mallet", "lunge" }
+
+-- a body touching the stud: the stud's corner nearest to it inside its hurt shape (game.hurt_at)
+local function touches_stud(g, hz, rb)
+	local sx, sy = lever_spot(g, hz, hz.at)
+	local h = C.LEVER.stud
+	local cy = rb.y + g.HURT_Y
+	local px = math.max(sx - h, math.min(rb.x, sx + h))
+	local py = math.max(sy - h, math.min(cy, sy + h))
+	return g.hurt_at(rb, px, py, C.LEVER.stud_pad)
+end
 
 KINDS.lever = {
 	setup = function(g, hz, opts)
@@ -659,16 +686,23 @@ KINDS.lever = {
 		-- 29 Nov: standing on it at the start, the map turned before anyone played)
 		local free = {}
 		for i = 1, #g.levers do
-			hz.at = i
-			local kx, ky = lever_knob(g, hz)
-			local near = false
-			for _, rb in ipairs(g.robots) do
-				local dx, dy = rb.x - kx, rb.y + g.HURT_Y - ky
-				if dx * dx + dy * dy < C.LEVER.start * C.LEVER.start then near = true end
+			if not g.levers[i].sky then
+				hz.at = i
+				local kx, ky = lever_knob(g, hz)
+				local near = false
+				for _, rb in ipairs(g.robots) do
+					local dx, dy = rb.x - kx, rb.y + g.HURT_Y - ky
+					if dx * dx + dy * dy < C.LEVER.start * C.LEVER.start then near = true end
+				end
+				if not near then free[#free + 1] = i end
 			end
-			if not near then free[#free + 1] = i end
 		end
-		if #free == 0 then for i = 1, #g.levers do free[i] = i end end
+		-- studs in the clouds (sky) never hold the lever (Sergio, 1 Dec)
+		if #free == 0 then
+			for i = 1, #g.levers do
+				if not g.levers[i].sky then free[#free + 1] = i end
+			end
+		end
 		hz.at = free[math.floor(g.rng:next() * #free) + 1]
 		if opts.lever then hz.at = opts.lever end
 		hz.fixed = opts.lever_fixed and 1 or 0
@@ -681,11 +715,23 @@ KINDS.lever = {
 	end,
 	tick = function(g, hz)
 		if hz.cool > 0 and hz.freeze == 0 then hz.cool = hz.cool - 1 end
+		-- the river (map.river, the Limbo's sea): whoever touches it drowns; not Caronte, the ferryman,
+		-- nor whoever stands on its boat (sim/ferry.lua). The sea doesn't feel gravity (Sergio, 1 Dec): with the map upside down it
+		-- has fallen away and there is none; turned back upright it rises from the bottom while the
+		-- lever cools down (M.river_level, the same line battle/sea.lua draws)
+		local river = g.river and hz.flip == 0 and hz.freeze == 0 and M.river_level(g, hz)
+		if river then
+			for _, rb in ipairs(g.robots) do
+				if not rb.dead and not rb.gone and not rb.ferry and rb.y < river and not ferry.on_deck(g, rb) then
+					g:kill(rb, "fell")
+				end
+			end
+		end
 		local kx, ky = lever_knob(g, hz)
 		local L = C.LEVER
 		-- bodies: whoever reaches the knob (its hit circle), on entering
 		for i, rb in ipairs(g.robots) do
-			local on = not rb.dead and not rb.gone and g.hurt_at(rb, kx, ky, L.r * 0.5)
+			local on = not rb.dead and not rb.gone and (g.hurt_at(rb, kx, ky, L.r * 0.5) or touches_stud(g, hz, rb))
 			if on and hz.touch[i] == 0 and lever_ready(hz) then hz.pull = i end
 			hz.touch[i] = on and 1 or 0
 			-- a melee hit going on near it
@@ -693,7 +739,7 @@ KINDS.lever = {
 				for _, f in ipairs(MELEE) do
 					if rb[f] then
 						local dx, dy = rb.x - kx, rb.y + g.HURT_Y - ky
-						if dx * dx + dy * dy <= L.melee * L.melee then hz.pull = i end
+						if dx * dx + dy * dy <= L.melee * L.melee or on_stud(g, hz, rb.x, rb.y + g.HURT_Y, L.melee) then hz.pull = i end
 					end
 				end
 			end
@@ -769,7 +815,7 @@ function M.setup(g, map, opts)
 	g.mud, g.blood = map.mud, map.blood
 	g.bridges, g.ice, g.wings = map.bridges, map.ice, map.wings
 	g.rocks, g.water, g.tombs = map.rocks, map.water, map.tombs
-	g.levers = map.levers
+	g.levers, g.river = map.levers, map.river
 	g.hazard = map.hazard
 	if map.hazard then
 		g.hz = {}

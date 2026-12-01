@@ -71,6 +71,8 @@ class Tavolozza(list):
     macchie = 0         # area minima di una macchia di colore ("macchie_min")
     macchie_ombra = 0   # e di un'ombra ("macchie_ombra_min")
     righe = 110         # sotto questo canale più forte un pixel scuro può essere riga
+    occhi_saturi = False    # "occhi_saturi": occhi solo dal giallo quasi puro (le corde color sabbia di Caronte no)
+    senza_squadra = False   # "senza_squadra": niente colore della squadra (la tunica verde di Caronte non è la chiave)
 
 
 def leggi_tavolozza(f):
@@ -81,6 +83,8 @@ def leggi_tavolozza(f):
     tav.macchie = d.get("macchie_min", 0)
     tav.macchie_ombra = d.get("macchie_ombra_min", tav.macchie)
     tav.righe = d.get("righe_max", 110)
+    tav.occhi_saturi = d.get("occhi_saturi", False)
+    tav.senza_squadra = d.get("senza_squadra", False)
     return tav
 
 
@@ -130,6 +134,8 @@ def classi(a, tav):
     if "occhi" in nomi:
         r_, g_, b_ = px[..., 0], px[..., 1], px[..., 2]
         gial = dentro & giallo(r_, g_, b_)
+        if getattr(tav, "occhi_saturi", False):
+            gial &= b_ < 0.3 * r_
         # un altro giallo della tavolozza (i bottoni, le punte della fiamma) resta suo
         altri = [i for i, (n, c) in enumerate(tav) if n != "occhi" and giallo(*rgb(c))]
         gial &= ~np.isin(lab, altri)

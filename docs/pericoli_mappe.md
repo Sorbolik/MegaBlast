@@ -69,7 +69,9 @@ nel fango non rimbalza (Gola, scheda della campagna).
 
 La leva sta su una delle 20 borchie d'acciaio della mappa (indistruttibili), su qualsiasi faccia,
 anche quelle sotto: chi gioca deve pesare se vale un colpo. La colpisci (con un colpo, che conta
-come attacco) o la tocchi col corpo entrandoci, e alla fine del tick **la mappa si capovolge
+come attacco) o la tocchi col corpo entrandoci, e anche la sua borchia conta (Sergio, 1 dic: un corpo che
+tocca la borchia, o un'esplosione che la raggiunge da qualunque lato, anche da sotto il blocco, la tira;
+`C.LEVER.stud`, `stud_pad`), e alla fine del tick **la mappa si capovolge
 davvero, di mezzo giro attorno al centro** (Sergio: «ruota a 360 gradi, non si flippa a specchio»):
 ogni cella si scambia con quella opposta, così si invertono alto e basso **e destra e sinistra**, e
 così tutto quello che c'è sopra (robot coi piedi in basso, colpi, globi, schegge, casse, trappole;
@@ -89,7 +91,15 @@ Dopo lo scatto salta su un'altra borchia, a caso con i pesi (`LEVER`): `min(d, 7
 distanza da dove atterra chi l'ha tirata, per 0,2 entro 250, per 0,5 vicino (350) a un suo compagno;
 mai la borchia di prima. Per `LEVER.cool` = 90 tick dopo il fermo non si può ritirare (se no chi
 atterra lì vicino la tira subito di nuovo). Il client cambia dipinto (`limbo_sotto`, lo stesso
-disegno specchiato con la luce dall'alto: `tools/grafica/mappe_dipinte.py`, `limbo(True)`),
+disegno specchiato con la luce dall'alto: `tools/grafica/mappe_dipinte.py`, `limbo(True)`; dal 1 dic in
+alto ci sono le nuvole e l'ancora di Codex, `tools/grafica/limbo_nuvole.py`, e le borchie nelle nuvole
+hanno `sky = true`: la leva non ci va),
+Il mare davanti ai blocchi in fondo (`river` della mappa: la superficie, 88 sopra la faccia di sotto)
+uccide chi lo tocca a mappa dritta; non Caronte, il traghettatore, né chi sta sulla sua barca. Il mare non sente la gravità
+(Sergio, 1 dic): quando la mappa si gira cade via, e a mappa girata non c'è; quando torna dritta risale
+dal fondo mentre la leva si raffredda (`hazards.river_level`). Lo disegna il gioco, non il dipinto:
+`client/battle/sea.lua` e `client/battle/sea.glsl` (nel materiale del velo dei passaggi: le GUI hanno al
+più 16 materiali), con le gocce come particelle (`part_goccia`).
 ridisegna la maschera specchiata coi crateri e disegna la leva di Codex (`docs/handoff/WB-099`, ritagliata
 da `tools/grafica/leva.py`). I bot non la vedono ancora (niente `risk`): non la tirano apposta.
 
