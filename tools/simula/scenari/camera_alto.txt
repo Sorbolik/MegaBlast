@@ -1,0 +1,31 @@
+# Camera allo zoom massimo con un robot in cima alla mappa (Sergio, 1 dic: «se qualcuno va in
+# alto in alto alla mappa che la camera lo segua anche lì»): sul Limbo il primo robot sale col
+# Rampino sul blocco più alto, la camera resta allo zoom massimo ma sale quanto basta a
+# lasciargli aria sopra la testa; salta e spara in alto, poi la camera torna giù col turno dopo.
+imposta prova_vignette no
+imposta prova_mappa limbo
+imposta prova_leva 13
+imposta zoom 3
+
+aspetta 3
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 8
+aspetta 1.5
+foto 01_partenza
+tocca 1084 62                       # Rampino (tondo accanto al TELE)
+aspetta 0.4
+mira 60 200 0.1                     # in alto a destra, sul blocco a T del soffitto
+aspetta_evento hook_end 3
+aspetta 1.5
+foto 02_in_cima
+premi salta
+aspetta 0.35
+foto 03_salto_in_cima
+aspetta 1.5
+mira 0 200 0.6 04_mira_in_alto
+aspetta_evento explosion 8
+aspetta 1
+foto 05_dopo_il_colpo
+aspetta_stato turno=2 fase=aim 20
+aspetta 2
+foto 06_turno_di_blu
