@@ -103,6 +103,27 @@ Rendering rules, very strict, because this drawing will be traced into vector sh
 - No text, numbers, labels, arrows or signatures. Portrait format 2:3.
 ```
 
+### `1b_tre_quarti` (fase 1, seconda prova: proporzioni dei diavoletti)
+
+Comando: `esegui WB-113 1b`. Riferimenti: `art/WB-113/1_tre_quarti_2.png` (image 1, dal ramo
+`design/WB-113`), `art/WB-009/scelti/tre_quarti_gamba.png` (image 2). 2 varianti, 1024×1536.
+La prima prova era alta e con la testa piccola; nel gioco tutti hanno lo scheletro dell'apprendista.
+
+```
+Image 1 is Charon, a character of our game: keep EVERYTHING of him exactly as drawn there (face, long ram horns, white bushy eyebrows, long hooked nose, long white beard, grey-green skin, amber eyes, ragged green robe with the tan stitched patches, rope belt with tassels, bronze coin with a little boat on it, bare grey-green feet, flat colors, thick black outline), EXCEPT his PROPORTIONS and his hood. Image 2 is another character of the same game, a little imp apprentice: copy EXACTLY its PROPORTIONS and skeleton, nothing else (not its face, horns, colors, neckerchief or tail).
+
+Redraw the Charon of image 1 with the proportions of image 2, as a chibi cartoon character: the HEAD (without the horns) is about ONE THIRD of the whole height, big and readable, the body short, the arms and legs short like in image 2. He is still old, thin and a little hunched, with drooping shoulders and bony hands, but short and big-headed like image 2. The hood is DOWN, lying on his shoulders behind the neck, so the horns and the top of the head are free. The robe ends at mid-shin with ragged points, the thin bare shins and BARE FEET are fully visible, BOTH FEET POINTING TO THE RIGHT.
+
+Draw him ONCE, full body, in the same THREE-QUARTER VIEW FACING RIGHT as image 1 and image 2, standing still in a neutral pose, both arms hanging loosely a little away from the body with open relaxed four-fingered hands, the near arm and near leg (on the right of the picture) fully visible, the far arm and far leg partly behind the body. Nothing in his hands, no oar, no tail, no wings.
+
+Rendering rules, very strict, because this drawing will be traced into vector shapes:
+- FLAT COLORS ONLY: every area is one solid color, plus at most one hard-edged shadow shape in the darker tone listed below. No gradients, no textures, no hatching, no soft shading, no glow.
+- Thick, clean, closed pure-black #000000 outline of even weight around the whole figure, thinner black lines only for inner details.
+- Use ONLY these colors: outline and pupils black #000000; skin #8E9A86, skin shadow #6B7566; robe #2F7A5E, its shadow #1F5644; patches and ropes #B89A62, their shadow #8E7444; horns #9C6B3A, their shadow #6E4724; beard and eyebrows #E9E4D8, their shadow #C4BDAE; coin #D98A2B, its shadow #A8641A; eyes #FFB703 with a small white #FFFFFF highlight; inside of mouth #3A2A22, teeth #F3EEDD.
+- Flat pure white #FFFFFF background, no ground, no shadow on the ground, nothing else in the picture.
+- No text, numbers, labels, arrows or signatures. Portrait format 2:3.
+```
+
 ### `2_espressioni`
 
 ```
@@ -212,5 +233,7 @@ vecchio e curvo invece che più alto; tunica a metà stinco e piedi nudi perché
 cappuccio abbassato per non coprire le corna; tavolozza di WB-106 con le ombre che mancavano.
 
 ## Consegna di Codex
+
+1 dic, fase 1: `1_tre_quarti_1/2` e `2_espressioni` sul ramo `design/WB-113`. Il personaggio e le espressioni sono buoni, ma è alto con la testa piccola e il cappuccio su: Claude propone la seconda prova `1b_tre_quarti` (scelta di Sergio in attesa).
 
 ## Resoconto di Claude
