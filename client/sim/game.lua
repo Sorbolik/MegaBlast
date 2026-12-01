@@ -806,6 +806,25 @@ function M:hit_status(rb, weapon, by)
 	if kind then self:add_status(rb, kind, by) end
 end
 
+-- Every tick of a turn whoever burns loses a little (config.STATUS.burn.dps, times
+-- the power and whoever burned them's burn_mul), a whole point at a time; the kill
+-- goes to whoever burned them
+function M:update_burns()
+	local dps = C.STATUS.burn.dps
+	for _, rb in ipairs(self.robots) do
+		local burn = not rb.dead and rb.status.burn
+		if burn then
+			local by = burn.by and self.robots[burn.by]
+			burn.acc = (burn.acc or 0) + dps * (burn.power or 1) * (by and by.stats.burn_mul or 1) * M.DT
+			if burn.acc >= 1 then
+				local n = math.floor(burn.acc)
+				burn.acc = burn.acc - n
+				self:hurt(rb, n, by, "burn")
+			end
+		end
+	end
+end
+
 -- At the end of rb's turn the effects lose a turn
 function M:age_status(rb)
 	for kind, s in pairs(rb.status) do
@@ -1379,7 +1398,8 @@ end
 
 -- kind: "grenade" (the Uovo), "tar" (Pozza di Pece) or "petard": they all fly and
 -- bounce the same way, what changes is the fuse and what happens at the end
-local FUSES = { grenade = M.GRENADE_FUSE, tar = C.TAR.fuse, petard = C.PETARD.fuse }
+-- (the Pece has no fuse: it breaks only against something)
+local FUSES = { grenade = M.GRENADE_FUSE, petard = C.PETARD.fuse }
 function M:throw_grenade(angle, power, kind)
 	kind = kind or "grenade"
 	local rb = self.robots[self.current]
@@ -1394,7 +1414,7 @@ end
 -- cell grid. On robots it bounces like the teleport orb.
 function M:update_grenade(p)
 	p.age = p.age + 1
-	p.fuse = p.fuse - 1
+	if p.fuse then p.fuse = p.fuse - 1 end
 	p.vy = p.vy - self.gravity * M.GRENADE_GRAVITY * M.DT
 	if p.touched and M.GRENADE_DAMPING > 0 then
 		local k = 1 / (1 + M.DT * M.GRENADE_DAMPING)
@@ -1451,11 +1471,9 @@ function M:update_grenade(p)
 			end
 		end
 	end
-	if p.fuse <= 0 then
+	if p.fuse and p.fuse <= 0 then
 		if p.kind == "petard" then
 			self:petard_blast(p)
-		elseif p.kind == "tar" then
-			self:break_tar(p)
 		else
 			self:explode(p.x, p.y, p.owner, M.GRENADE_BLAST, "grenade")
 		end
@@ -2523,16 +2541,24 @@ end
 
 -- Pozza di Pece (config.TAR) -----------------------------------------------------
 
--- The flask breaks at p (against a robot, hit): damage and burn to it, and the pool
--- on the ground below
+-- Who stands in the fire of a pool at (x, y) with radius r
+local function in_pool(rb, x, y, r)
+	return math.abs(rb.x - x) <= r and rb.y >= y - 12 and rb.y <= y + 30
+end
+
+-- The flask breaks at p (against a robot, hit): the ground below catches fire, and
+-- whoever it hit and whoever the fire reaches (not the thrower) take the whole hit,
+-- damage and burn
 function M:break_tar(p, hit)
 	local s = C.TAR
 	local owner = self.robots[p.owner]
 	self:emit({ type = "tar_break", x = p.x, y = p.y })
-	if hit then
-		if self:hurt(hit, s.damage, owner) > 0 and owner ~= hit then self:hit_status(hit, "tar", owner) end
-	end
 	local gy = self.terrain:ground_below(p.x, p.y) or p.y
+	for _, rb in ipairs(self.robots) do
+		if not rb.dead and (rb == hit or (rb ~= owner and in_pool(rb, p.x, gy, s.radius))) then
+			if self:hurt(rb, s.damage, owner, nil, "tar") > 0 and owner ~= rb then self:hit_status(rb, "tar", owner) end
+		end
+	end
 	-- one pool per team: the old one dies
 	for i = #self.pools, 1, -1 do
 		if self.pools[i].team == owner.team then
@@ -2550,8 +2576,7 @@ end
 function M:update_pools()
 	for _, pool in ipairs(self.pools) do
 		for _, rb in ipairs(self.robots) do
-			if not rb.dead and math.abs(rb.x - pool.x) <= pool.r and rb.y >= pool.y - 12 and rb.y <= pool.y + 30
-				and pool.lit[rb.id] ~= self.turn_no then
+			if not rb.dead and in_pool(rb, pool.x, pool.y, pool.r) and pool.lit[rb.id] ~= self.turn_no then
 				pool.lit[rb.id] = self.turn_no
 				self:add_status(rb, "burn", self.robots[pool.owner])
 			end
@@ -3613,12 +3638,6 @@ function M:start_turn(player)
 	-- traps placed before this turn are armed
 	for _, o in ipairs(self.placed) do o.armed = true end
 	self:emit({ type = "turn", robot = player })
-	-- whoever is burning takes damage at the start of the turn (the kill goes to whoever burned them)
-	local burn = rb.status.burn
-	if burn then
-		local by = burn.by and self.robots[burn.by]
-		self:hurt(rb, math.floor(C.STATUS.burn.damage * (burn.power or 1) * (by and by.stats.burn_mul or 1) + 0.5), by, "burn")
-	end
 	-- every crate_every turns a crate drops
 	self.turn_no = self.turn_no + 1
 	if self.turn_no > 1 then
@@ -3943,6 +3962,7 @@ function M:step(input)
 	self:advance(input, self.phase == "aim")
 
 	if self.phase == "aim" then
+		self:update_burns()
 		self.timer = math.max(0, self.timer - 1)
 		local done = false
 		if self.window > 0 then

@@ -66,7 +66,6 @@ local VOID_PULL = { rgb(91, 53, 145), rgb(43, 24, 66) }
 local VOID_SPARK = { rgb(240, 230, 255), rgb(167, 124, 240) }
 local HEAL = { rgb(214, 255, 214), rgb(88, 214, 141), rgb(39, 140, 86) }
 local WOOD = { rgb(147, 97, 58) }
-local FLAME = { rgb(255, 243, 176), rgb(255, 183, 3), rgb(242, 100, 25), rgb(184, 50, 14) }
 local SNOW = { rgb(240, 250, 255), rgb(202, 240, 248), rgb(56, 182, 255) }
 local GREY = { rgb(164, 155, 149), rgb(90, 83, 96) }
 local WIND = { rgb(244, 236, 225), rgb(185, 176, 169) }
@@ -282,10 +281,11 @@ function M.ambient(s, dt, g, view)
 		local v = view[i]
 		local st = v and rb and not rb.dead and rb.status
 		if st and st.burn then
-			for _ = 1, every(s.burn_t, i, dt, 18) do
-				local q = emit(s.amb, "disc", v.x + (rand() * 2 - 1) * 7, v.y + ROBOT_H * 0.9, (rand() * 2 - 1) * 14,
-					45 + rand() * 35, 0.32 + rand() * 0.18, 2, 3.6 + rand() * 1.8, FLAME, -0.1, 1.5)
-				q.peak = 0.3
+			-- the explosions' fire (fireball): puffs that start white and cool to red
+			for _ = 1, every(s.burn_t, i, dt, 12) do
+				local q = emit(s.amb, "disc", v.x + (rand() * 2 - 1) * 7, v.y + ROBOT_H * 0.85, (rand() * 2 - 1) * 12,
+					50 + rand() * 35, 0.38 + rand() * 0.2, 2.2, 4.6 + rand() * 2, FIRE, -0.08, 1.4)
+				q.peak = 0.22
 			end
 		end
 		if st and st.slow then
@@ -297,11 +297,20 @@ function M.ambient(s, dt, g, view)
 			end
 		end
 	end
+	-- the burning pitch: the explosions' fire (fireball) rising from all over the pool,
+	-- the puffs bigger in the middle, and a few embers flying up
 	for i, pl in ipairs(g.pools) do
-		for _ = 1, every(s.pool_t, i, dt, 4 + pl.r * 0.22) do
-			local q = emit(s.amb, "disc", pl.x + (rand() * 2 - 1) * pl.r * 0.85, pl.y + 3, (rand() * 2 - 1) * 8,
-				35 + rand() * 30, 0.35 + rand() * 0.2, 1.4, 2.6 + rand() * 1.6, FLAME, -0.1, 1.5)
-			q.peak = 0.3
+		for _ = 1, every(s.pool_t, i, dt, 6 + pl.r * 0.15) do
+			local u = rand() * 2 - 1
+			local big = 1 - 0.45 * u * u
+			local q = emit(s.amb, "disc", pl.x + u * pl.r * 0.85, pl.y + 2, (rand() * 2 - 1) * 10, (45 + rand() * 40) * big,
+				0.45 + rand() * 0.25, 3, (6 + rand() * 4) * big, FIRE, -0.08, 1.2)
+			q.peak = 0.22
+		end
+		for _ = 1, every(s.pool_t, -i, dt, 3) do
+			local q = emit(s.amb, "dot", pl.x + (rand() * 2 - 1) * pl.r * 0.7, pl.y + 6, (rand() * 2 - 1) * 30,
+				60 + rand() * 60, 0.6 + rand() * 0.4, 1.2, 1.4 + rand() * 0.6, EMBER, -0.04, 1.5)
+			q.peak, q.outline = 0.1, false
 		end
 	end
 end
@@ -525,15 +534,13 @@ end
 function SIG.tar(s, x, y)
 	stones(s, x, y, 6, 320, CLAY, 3.4)
 	drops(s, x, y, 14, 290, TAR, 3.4, 1.1)
-	for _ = 1, 7 do
-		local q = emit(s.back, "disc", x + (rand() * 2 - 1) * 34, y, 0, 10 + rand() * 12, 1.2 + rand() * 0.6, 1.5,
-			3 + rand() * 2.2, TAR, -0.01)
-		q.peak, q.delay = 0.7, 0.2 + rand() * 0.7
-	end
-	for _ = 1, 7 do
-		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * 32, y + 2, 0, 15 + rand() * 22, 0.6 + rand() * 0.4, 1.5,
-			3 + rand() * 1.5, LOW_FLAME, -0.03)
-		q.peak, q.delay = 0.3, 0.3 + rand() * 0.9
+	-- the ground catches fire: the explosions' fireball, low and wide
+	flash(s, x, y, 18)
+	fireball(s, x, y + 4, 22, 10)
+	for _ = 1, 8 do
+		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * 46, y + 2, (rand() * 2 - 1) * 20, 50 + rand() * 50,
+			0.45 + rand() * 0.25, 3, 6 + rand() * 4, FIRE, -0.08, 1.2)
+		q.peak, q.delay = 0.22, rand() * 0.25
 	end
 end
 
@@ -964,7 +971,7 @@ function SIG.pool(s, x, y, r)
 	stones(s, x, y, 6, 220, TAR, 3)
 	for _ = 1, 5 do
 		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * (r or 20) * 0.6, y + 3, 0, 60 + rand() * 40, 0.4, 2, 4,
-			FLAME, -0.1, 2)
+			FIRE, -0.1, 2)
 		q.peak = 0.25
 	end
 end

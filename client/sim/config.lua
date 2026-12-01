@@ -191,11 +191,15 @@ C.BELLOWS = { damage = 10, range = 170, cone = math.rad(35), push = 400, lift = 
 -- too, like the Lanciarune.
 C.BOOMERANG = { damage = 18, speed = 450, range = 400, back_speed = 520, radius = 14, life = 4 * 60 }
 -- Pozza di Pece (primary, tar): a flask lobbed like the Uovo that breaks on the
--- first thing it touches: damage to whoever it hits and a pool of burning pitch
--- on the spot. Whoever stands in the pool (radius pixels around the spot) when
--- it appears, or walks in later, is set alight (status burn, once per turn).
--- It lasts turns turns (the thrower's and the next); only one pool per team.
-C.TAR = { damage = 45, radius = 60, turns = 3, fuse = 4 * 60 }
+-- first thing it touches, never by itself in the air (Sergio, 1 Dec: "deve
+-- esplodere quando colpisce qualcosa"), and sets the ground alight: a pool of
+-- burning pitch on the spot. Whoever it hits and whoever the fire reaches when it
+-- breaks (radius pixels around the spot on the ground, the thrower excepted) takes
+-- the whole hit, damage and burn (Sergio: "ti fa la hit piena anche se ti prende
+-- solo con il suo fuoco"); whoever walks in later is set alight (status burn,
+-- once per turn). It lasts turns turns (the thrower's and the next); only one
+-- pool per team.
+C.TAR = { damage = 45, radius = 60, turns = 3 }
 -- Trapano (primary, drill): flies like the rocket until it touches terrain, then
 -- bores straight on, digging a tunnel of radius pixels at speed px/s for at most
 -- dig pixels. If it touches a robot it blows up there (damage, slow); if it comes
@@ -306,10 +310,13 @@ C.SECONDARY_SHOTS = { draft = 2, max = 2 }
 -- Status effects (strategy 9): they last until the end of the next turn of
 -- whoever suffers them (stats.status_turns of the attacker) and show on the robot.
 -- The shield stops them: they only pass if the hit reaches life.
--- Burn: damage at the start of each of your turns. Slow: run, air speed and
--- jump reduced. Cracked armour: you take more damage.
+-- Burn: a little damage all the time, in everyone's turns (Sergio, 1 Dec:
+-- "pochissimi, ma costanti"): dps a second while a turn runs (not while shots
+-- settle), a whole point at a time; worth: about what a burn costs in all, for the
+-- bots' risk of a hazard. Slow: run, air speed and jump reduced. Cracked armour:
+-- you take more damage.
 C.STATUS = {
-	burn = { damage = 17 },
+	burn = { dps = 0.4, worth = 17 },
 	slow = { move = 0.6, jump = 0.8 },
 	cracked = { damage = 1.25 },
 }

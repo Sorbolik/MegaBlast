@@ -522,7 +522,7 @@ do
 	-- tombs: standing in one burns
 	g, f = risk_of("eresia")
 	local t = g.tombs[1]
-	check(f({ x = (t[1] + t[2]) / 2, y = (t[3] + t[4]) / 2 }) == C.STATUS.burn.damage, "risk: eresia: a tomb burns")
+	check(f({ x = (t[1] + t[2]) / 2, y = (t[3] + t[4]) / 2 }) == C.STATUS.burn.worth, "risk: eresia: a tomb burns")
 	-- bridges: on a bridge that stands it kills, once fallen it does not
 	g, f = risk_of("malebolge")
 	local b = g.bridges[1]

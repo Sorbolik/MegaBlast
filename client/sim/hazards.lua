@@ -174,7 +174,7 @@ local function hail_kind(cfg, weapon, fire)
 					local d = math.sqrt(dx * dx + dy * dy)
 					if d < B.damage_r then
 						hp = hp + B.damage_min + (B.damage - B.damage_min) * (1 - d / B.damage_r)
-						if fire then hp = hp + C.STATUS.burn.damage end
+						if fire then hp = hp + C.STATUS.burn.worth end
 					end
 				end
 				return hp
@@ -480,7 +480,7 @@ KINDS.tombs = {
 	risk = function(g, hz)
 		return function(rb)
 			for _, t in ipairs(g.tombs) do
-				if rb.x >= t[1] and rb.x <= t[2] and rb.y >= t[3] and rb.y <= t[4] then return C.STATUS.burn.damage end
+				if rb.x >= t[1] and rb.x <= t[2] and rb.y >= t[3] and rb.y <= t[4] then return C.STATUS.burn.worth end
 			end
 			return 0
 		end
