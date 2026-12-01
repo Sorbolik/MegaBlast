@@ -1,8 +1,7 @@
-# Le nuvole, l'ancora e l'acqua del Limbo (WB-114, variante 1; Sergio, 1 dic 2026: «Le nuvole e
+# Le nuvole e l'ancora del Limbo (WB-114, variante 1; Sergio, 1 dic 2026: «Le nuvole e
 # l'ancora anche nella mappa normale, se prendiamo una decisione deve essere per tutto»).
 # I tre blocchi appesi in alto sono nuvole con il cielo fra loro, la T è un'ancora che trafigge la
-# nuvola di mezzo, e l'acqua sta davanti a tutti i blocchi in fondo: capovolta la mappa, si vede che
-# sopra c'è il cielo e sotto il mare. I disegni sono di Codex, ritagliati dal magenta in
+# nuvola di mezzo. Il mare davanti ai blocchi in fondo lo disegna il gioco (client/battle/sea.lua). I disegni sono di Codex, ritagliati dal magenta in
 # art/WB-114/scelti/ e art/WB-115/scelti/ (alla risoluzione del foglio, mai ingranditi per il gioco normale).
 # Le nuvole e l'ancora sono terra: la maschera segue il loro contorno bombato (alfa > metà).
 import base64
@@ -23,8 +22,6 @@ PEZZI = [("ancora", 515.69, 71.69, 210.94),
          ("nuvola_3", 813.05, 3, 486.29)]
 # dove sta ogni disegno: le nuvole intere di WB-115, l'ancora e l'acqua di WB-114
 CARTELLA = {"nuvola_1": "WB-115", "nuvola_2": "WB-115", "nuvola_3": "WB-115"}
-# la striscia d'acqua: dove comincia (y nella scena), larga 430 nella scena, ripetuta da bordo a bordo
-ACQUA_Y, ACQUA_W = 661.3, 430.08
 
 
 def _img(nome):
@@ -52,12 +49,8 @@ def disegno(capovolto, margine=120):
     for nome, x, y, w in PEZZI:
         im = _img(nome)
         s.append(_immagine(_href(nome), x, y, w, w * im.height / im.width, capovolto))
-    im, href = _img("acqua"), _href("acqua")
-    h = ACQUA_W * im.height / im.width
-    x = -margine
-    while x < 1280 + margine:
-        s.append(_immagine(href, x, ACQUA_Y, ACQUA_W + .5, h, capovolto))
-        x += ACQUA_W
+    # l'acqua di WB-114 non c'è più: il mare lo disegna il gioco (client/battle/sea.lua, Sergio 1 dic:
+    # «il mare non sente la gravità»), che lo fa cadere quando la mappa si gira
     return "".join(s)
 
 
