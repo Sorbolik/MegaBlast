@@ -1351,7 +1351,7 @@ local function jackpot(a, r)
 				-- the medal of WB-094 jumps out under the words, turns a little and goes
 				local md = piece(fx.hud, "medaglia_jackpot", cx, 215, 170)
 				local life = JACKPOT_T - BANG_AT - 0.7
-				gui.set_scale(md, vmath.vector3(0.1, 0.1, 1))
+		gui.set_scale(md, vmath.vector3(0.1, 0.1, 1))
 				gui.animate(md, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.45)
 				gui.set_rotation(md, vmath.vector3(0, 0, -25))
 				gui.animate(md, "euler.z", 0, gui.EASING_OUTBACK, 0.6)
@@ -1374,19 +1374,16 @@ local function land(a)
 	local last = fx.path[#fx.path]
 	gui.set_enabled(fx.drop, false)
 	fx.phase, fx.t = "after", 0
-	-- a record of knocks on the moulds' iron in one throw (6, 10: the medals)
+	-- a record of knocks on the moulds' iron in one throw (6, 8, 10: the medals)
 	if r.knocks then
 		shout(a, T.knocks:format(r.knocks), 540, KC.SAND, 1.8, 44)
-		-- its medal (WB-095) jumps out under the words the first time
-		local name = "medaglia_rintocchi_" .. r.knocks
-		if PIECES[name] then
-			local md = piece(fx.hud, name, (screen.x0 + screen.x1) / 2, 420, 130)
-			gui.set_scale(md, vmath.vector3(0.1, 0.1, 1))
-			gui.animate(md, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.45, 0.15)
-			gui.set_rotation(md, vmath.vector3(0, 0, -25))
-			gui.animate(md, "euler.z", 0, gui.EASING_OUTBACK, 0.6, 0.15)
-			gui.animate(md, "color.w", 0, gui.EASING_INQUAD, 0.3, 1.6, function() gui.delete_node(md) end)
-		end
+		-- its medal (WB-095, WB-096) jumps out under the words the first time
+		local md = piece(fx.hud, "medaglia_rintocchi_" .. r.knocks, (screen.x0 + screen.x1) / 2, 420, 130)
+		gui.set_scale(md, vmath.vector3(0.1, 0.1, 1))
+		gui.animate(md, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.45, 0.15)
+		gui.set_rotation(md, vmath.vector3(0, 0, -25))
+		gui.animate(md, "euler.z", 0, gui.EASING_OUTBACK, 0.6, 0.15)
+		gui.animate(md, "color.w", 0, gui.EASING_INQUAD, 0.3, 1.6, function() gui.delete_node(md) end)
 		if fx.got then fx.got.knocks = math.max(fx.got.knocks or 0, r.knocks) end
 	end
 	if r.esito == "stampo" then
@@ -1522,7 +1519,7 @@ function recap(a)
 	if got.bonus then rows[#rows + 1] = { icon = "goccia_hud", label = T.recap_bonus, value = "", color = KC.HOT } end
 	if got.jackpot then rows[#rows + 1] = { icon = "scaglia", label = T.recap_jackpot, value = "+" .. coins.format(got.jackpot), color = KC.HOT } end
 	if got.medal then rows[#rows + 1] = { icon = "medaglia_jackpot", label = T.medal, value = "", color = KC.HOT } end
-	if got.knocks and PIECES["medaglia_rintocchi_" .. got.knocks] then
+	if got.knocks then
 		rows[#rows + 1] = { icon = "medaglia_rintocchi_" .. got.knocks, label = T.knocks_medal:format(got.knocks), value = "", color = KC.HOT }
 	end
 	local h = 96 + #rows * RECAP_ROW + 104

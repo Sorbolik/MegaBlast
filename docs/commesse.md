@@ -317,8 +317,7 @@ sei e cosa sono le cose:
   che un tiro ne fa **6**, **8** e **10** si vince una medaglia: bronzo, acciaio, argento con
   l'Ossidiana (`forge.KNOCKS`, il record in `fornace.rintocchi`). Nel gioco la scritta «6
   RINTOCCHI!», la medaglia che salta fuori e la sua riga nel riepilogo; nel profilo sono badge come
-  quella del jackpot (`orders.FORGE_BADGES`). Disegni di Codex: 6 e 10 da WB-095, 8 da WB-096 (la
-  regola la conta già; la medaglia compare quando c'è il disegno). Misurato su 611.780 tiri a caso
+  quella del jackpot (`orders.FORGE_BADGES`). Disegni di Codex: 6 e 10 da WB-095, 8 da WB-096. Misurato su 611.780 tiri a caso
   su 20 muri: 6 o più circa 1 tiro su 2.900, 10 mai (il massimo è 8): Sergio la vuole lo stesso.
 - **Quando la goccia entra e quando lo stampo è preso** (Sergio, 24 nov, sulla pagina
   https://claude.ai/artifact/LcTuEFuH5XKmmmeDPgtGN2): entrando, **la fiammata**, una colonna di

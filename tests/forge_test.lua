@@ -314,7 +314,7 @@ check(medal and milestones.valid(medal) and not milestones.valid({ id = orders.J
 p.fornace.rintocchi = 8
 local ids = {}
 for _, b in ipairs(orders.badges(p)) do ids[b.id] = milestones.valid(b) and b.grado end
-check(ids.fornace_rintocchi_6 == 1 and not ids.fornace_rintocchi_10
+check(ids.fornace_rintocchi_6 == 1 and ids.fornace_rintocchi_8 == 2 and not ids.fornace_rintocchi_10
 	and milestones.valid({ id = "fornace_rintocchi_10", grado = 4 }) and not milestones.valid({ id = "fornace_rintocchi_6", grado = 2 }),
 	"le medaglie dei rintocchi sono badge del profilo, una misura sola ciascuna")
 

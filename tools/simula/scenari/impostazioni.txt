@@ -36,7 +36,7 @@ aspetta 0.3
 foto 05_tolto
 pad a                               # di nuovo: aspetta il tasto
 pad a                               # SALTA su A
-tocca_centro 506 443               # POTENZA: GRILLETTO
+tocca_centro 506 467               # POTENZA: GRILLETTO
 aspetta 0.3
 foto 06_grilletto
 pad b                               # B (CERCHIO) torna indietro

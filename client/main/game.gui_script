@@ -130,6 +130,11 @@ local function bar_group(w)
 	if w == "hook" or w == "janus" then return 4 end
 	return game.SECONDARY[w] and 2 or (game.TOOLS[w] and 3 or 1)
 end
+-- the teleport orb in flight rolls as if this round (world units): about a turn every 75
+local ORB_ROLL_R = 12
+-- how far behind the Lanciarune gem's center its trail starts (world units: about the
+-- back of the iron claw, weapons.lua shots.razzo is 27 long)
+local RAZZO_TAIL = 11
 -- icons of the bar and of the draft (weapons atlas, tools/grafica/armi.py)
 local WEAPON_ICON = {}
 for _, w in ipairs({ "missile", "sniper", "grenade", "shards", "punch", "sword", "eagle", "mallet", "lunge", "bellows", "hook",
@@ -889,7 +894,7 @@ end
 
 -- Grapple and Bellows as drawn, in a single table: the file is close to the
 -- 200 locals Lua allows
-local RM = { MAX_FLY = 3, fune = require "battle.rope", chain = require "battle.chain", cannon = require "battle.cannon", hazards = require "battle.hazards", focus = require "battle.turn_focus", layout = require "battle.hud_layout",
+local RM = { MAX_FLY = 3, fune = require "battle.rope", chain = require "battle.chain", cannon = require "battle.cannon", hazards = require "battle.hazards", hitbox = require "battle.hitbox", focus = require "battle.turn_focus", layout = require "battle.hud_layout",
 	-- the images of the new shots in flight (battle/weapons.lua, shots), by projectile kind
 	NEW_SHOTS = { boomerang = "falce", tar = "fiasco", drill = "punta", petard = "petardo_volo", janus = "giano", vortex = "voragine_volo" } }
 -- The weapons' own particles on a blast (battle/impact.lua, impact.signature), by the last shot fired
@@ -1518,6 +1523,10 @@ local function handle_event(self, e)
 		impact.signature(self.fx, "molten", e.x, e.y)
 		plate.announcement(self.robots[e.target].plate, TM.knocked)
 		self.shot_x, self.shot_y, self.shot_t = e.x, e.y, self.clock
+	elseif e.type == "headshot" then
+		-- a precise shot on the head: TESTA! over whoever took it (after the weapon's own shout)
+		plate.announcement(self.robots[e.target].plate, TM.headshot)
+		impact.signature(self.fx, "seal", e.x, e.y)
 	elseif e.type == "gust" then
 		RM.hazards.gust(self.pericoli)
 		show_message(self, TM.gust)
@@ -4413,11 +4422,17 @@ function RM.draw_shot(self, v, prev, cur, kind, fuse, owner, k, dt)
 			gui.set_scale(v.projectile, VK)
 			v.sniper_shape = false
 		end
-		impact.trail(self.fx, dt, x, y, 40)
+		-- the Lanciarune gem is long: the trail leaves from its back, not over it
+		local tx, ty = x, y
+		if not sniper and not newer then
+			local a = math.rad(SNIPER_EULER.z)
+			tx, ty = x - math.cos(a) * RAZZO_TAIL, y - math.sin(a) * RAZZO_TAIL
+		end
+		impact.trail(self.fx, dt, tx, ty, 40)
 		local n = #v.trail
 		v.trail_i = v.trail_i % n + 1
 		local tp = v.trail_pos[v.trail_i]
-		tp.x, tp.y = x, y
+		tp.x, tp.y = tx, ty
 		v.trail_n = math.min(n, v.trail_n + 1)
 		for j = 1, n do
 			local node = v.trail[j]
@@ -4796,6 +4811,9 @@ local function render(self, dt)
 	items.update(self.oggetti, g, self.view, self.clock)
 	impact.ambient(self.fx, dt, g, self.view)
 	RM.hazards.update(self.pericoli, g, self.clock)
+	-- the hit shapes over the robots: a test view (IMPOSTAZIONI, or imposta prova_hitbox si)
+	RM.hitbox.update(self.sagome, g, profile.setting(self.profilo, "hitbox") == "accese"
+		or (SIMULATE and sys.get_config_string("megablast.prova_hitbox", "") ~= ""))
 
 	-- crates: they fall swaying, lock and teeth pulse
 	for _, n in ipairs(self.crate_nodes) do
@@ -4845,11 +4863,16 @@ local function render(self, dt)
 			local o0 = find_orb(pa, ob.id) or ob
 			local x, y = o0.x + (ob.x - o0.x) * k, o0.y + (ob.y - o0.y) * k
 			set_pos(node.root, x, y)
+			-- it rolls the way it flies (Sergio, 30 Nov: always facing the same way it looked
+			-- wrong): the turn follows how far it went sideways, like a ball rolling in the air
+			EULER.z = -math.deg(x / ORB_ROLL_R)
+			gui.set_euler(node.root, EULER)
 			CP.notch(self, x, y)
 			gui.set_color(node.light, self.colors[g.current])
 			gui.set_color(node.glow, self.colors[g.current])
 		end
 	end
+	EULER.z = 0
 
 	CP.notches_end(self, self.colors[g.current])
 	CP.strip_covers(self)
@@ -5227,6 +5250,7 @@ function init(self)
 	self.oggetti = items.new(TEAM_COLORS)
 	-- the map's hazards: the hail's shadows and stones, the storm's pill (battle/hazards.lua)
 	self.pericoli = RM.hazards.new()
+	self.sagome = RM.hitbox.new()
 
 	-- crates (at most CRATE_MAX are needed, plus the items that drop visible),
 	-- with a glow above while falling: Gabriella's chest (tools/grafica/cassa.py,
@@ -5291,6 +5315,7 @@ function init(self)
 	for _, n in ipairs(RM.hazards.nodes(self.pericoli)) do world[#world + 1] = n end
 	for _, n in ipairs(self.rm_nodes) do world[#world + 1] = n end
 	for _, n in ipairs(impact.nodes(self.fx)) do world[#world + 1] = n end
+	for _, n in ipairs(self.sagome.roots) do world[#world + 1] = n end
 	-- the plates: first all the bars, then the arrow, then all the texts (three
 	-- draw calls in all; the names and the announcements pass over the arrow)
 	for i = 1, game.MAX_PLAYERS do world[#world + 1] = self.robots[i].plate.bars end
