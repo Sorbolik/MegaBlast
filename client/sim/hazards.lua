@@ -715,14 +715,14 @@ KINDS.lever = {
 	end,
 	tick = function(g, hz)
 		if hz.cool > 0 and hz.freeze == 0 then hz.cool = hz.cool - 1 end
-		-- the river (map.river, the Limbo's sea): whoever touches it drowns; not Caronte, the ferryman
-		-- (sim/ferry.lua). The sea doesn't feel gravity (Sergio, 1 Dec): with the map upside down it
+		-- the river (map.river, the Limbo's sea): whoever touches it drowns; not Caronte, the ferryman,
+		-- nor whoever stands on its boat (sim/ferry.lua). The sea doesn't feel gravity (Sergio, 1 Dec): with the map upside down it
 		-- has fallen away and there is none; turned back upright it rises from the bottom while the
 		-- lever cools down (M.river_level, the same line battle/sea.lua draws)
 		local river = g.river and hz.flip == 0 and hz.freeze == 0 and M.river_level(g, hz)
 		if river then
 			for _, rb in ipairs(g.robots) do
-				if not rb.dead and not rb.gone and not rb.ferry and rb.y < river then
+				if not rb.dead and not rb.gone and not rb.ferry and rb.y < river and not ferry.on_deck(g, rb) then
 					g:kill(rb, "fell")
 				end
 			end

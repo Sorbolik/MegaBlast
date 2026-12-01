@@ -24,6 +24,7 @@ local C = require "sim.config"
 local rng = require "sim.rng"
 local net = require "sim.rete"
 local hazards = require "sim.hazards"
+local ferry = require "sim.ferry"
 
 local M = {}
 
@@ -317,7 +318,7 @@ local function quiet(w)
 	end
 	for _, rb in ipairs(w.robots) do
 		if not rb.dead and (not rb.grounded or rb.swing or rb.punch or rb.lunge or rb.recoil or rb.hooked or rb.hook_shot or rb.mallet
-			or rb.cannon or rb.whip) then
+			or rb.cannon or rb.whip or rb.oar) then
 			return false
 		end
 	end
@@ -1406,6 +1407,8 @@ function M.input(b, g)
 		b.turno = nil
 		return IDLE
 	end
+	-- Caronte on its boat has its own brain (sim/ferry.lua); ashore it is a bot like the others
+	if rb.ferry == 1 then return ferry.keys(g, rb, b) end
 	if b.turno ~= g.turn_no then
 		b.turno, b.sheltered, b.inizio = g.turn_no, false, g.tick
 		b.piano = b.piano or b.own_plan

@@ -193,6 +193,7 @@ local function seg_hits_robot(r, x0, y0, x1, y1, pad)
 	end
 	return false
 end
+M.seg_hits = seg_hits_robot
 
 -- Teleport (Passo d'Ombra): an orb that flies like the missile, bounces and
 -- rolls on terrain, and after
@@ -572,7 +573,7 @@ end
 -- Does the box of the robot with feet at (x, y) touch terrain or another robot?
 -- me is the robot itself (so it doesn't bump into itself); without me all robots count.
 function M:robot_collides(x, y, me)
-	return self:terrain_collides(x, y) or self:robot_at(x, y, me) ~= nil
+	return self:terrain_collides(x, y) or self:robot_at(x, y, me) ~= nil or (self.ferry ~= nil and ferry.deck_hits(self, x, y, me))
 end
 
 -- Half width of the capsule at the height of the cell row [a, b) (from the feet in y)
@@ -1174,8 +1175,8 @@ end
 -- active: it's the robot on turn and it can move (it receives the controls)
 function M:update_robot(rb, input, active)
 	if rb.dead then return end
-	-- Caronte on its boat: nothing moves it (sim/ferry.lua)
-	if rb.ferry and ferry.hold(rb, input) then return end
+	-- Caronte on its boat: it sails, nothing else moves it (sim/ferry.lua)
+	if rb.ferry and ferry.hold(self, rb, input) then return end
 	-- during the Affondo the dash drives the movement, in the Tonante's recoil the
 	-- push, in the Voragine's pull the whip; hanging from the Rampino, the rope
 	if rb.lunge then return self:update_lunge(rb) end
@@ -1206,7 +1207,7 @@ function M:update_robot(rb, input, active)
 	local dir = (input.right and 1 or 0) - (input.left and 1 or 0)
 	-- in a trap: feet locked, it doesn't walk or jump (it still turns, to aim); rb.pinned: the
 	-- same for a whole level (sim/missions.lua, fermo: the Limbo's seven walls)
-	local locked = rb.trapped or rb.pinned or rb.dazed_now
+	local locked = rb.trapped or rb.pinned
 	if dir ~= 0 then rb.facing = dir end
 	if locked then dir = 0 end
 
@@ -2305,13 +2306,15 @@ end
 -- how far rb's Mantice reaches: Soffio di forgia (the Smith's gloves) adds half its value
 function M.bellows_range(rb)
 	-- Caronte's oar is its Mantice, longer (sim/ferry.lua)
-	if rb.ferry then return C.FERRY.oar.range end
+	if rb.ferry then return rb.ferry == 1 and C.FERRY.oar.reach or C.FERRY.oar.ashore end
 	return C.BELLOWS.range * (1 + rb.stats.sig_bellows / 2)
 end
 
 function M:fire_bellows(angle)
 	local rb = self.robots[self.current]
-	local s = rb.ferry and C.FERRY.oar or C.BELLOWS
+	-- Caronte's oar: four strikes, stretched (sim/ferry.lua)
+	if rb.ferry then return ferry.swing(self, rb, angle) end
+	local s = C.BELLOWS
 	-- Soffio di forgia (the Smith's gloves): it pushes further and reaches half as much further
 	local soffio = rb.stats.sig_bellows
 	local range = M.bellows_range(rb)
@@ -3391,6 +3394,8 @@ end
 -- rb.disarmed: none, until it finds the Lanciarune in a crate (the first lesson)
 function M.has_weapon(rb, weapon)
 	if rb.disarmed then return false end
+	-- Caronte has only its oar (its secondary, never used up) and the orbs (sim/ferry.lua)
+	if rb.ferry then return weapon == "teleport" or weapon == rb.secondary end
 	if weapon == "sword" then return true end
 	if M.SECONDARY[weapon] then return weapon == rb.secondary and rb.ammo[weapon] > 0 end
 	if M.FREE_WEAPONS[weapon] then return true end
@@ -3751,7 +3756,7 @@ function M:attack(weapon, fire)
 	if M.SHOOTS[weapon] then self:park_shot() end
 	local first = not (self.used.primary or self.used.secondary)
 	if M.SECONDARY[weapon] then self.used.secondary = true else self.used.primary = true end
-	if not M.FREE_WEAPONS[weapon] then rb.ammo[weapon] = rb.ammo[weapon] - 1 end
+	if not M.FREE_WEAPONS[weapon] and not (rb.ferry and weapon == rb.secondary) then rb.ammo[weapon] = rb.ammo[weapon] - 1 end
 	if weapon == "sword" then
 		self:swing_sword(fire.angle)
 	elseif weapon == "eagle" then
@@ -3927,7 +3932,6 @@ function M:end_turn()
 			self:emit({ type = "final_round" })
 		end
 		hazards.round_end(self)
-		ferry.round_end(self)
 	end
 	self.order_pos = next_pos
 	self:start_turn(self.order[self.order_pos])
@@ -4036,7 +4040,7 @@ function M:step(input)
 		end
 		for _, rb in ipairs(self.robots) do
 			if not rb.dead and (not rb.grounded or rb.swing or rb.punch or rb.lunge or rb.recoil or rb.hooked or rb.hook_shot or rb.mallet
-				or rb.cannon or rb.whip) then still = false end
+				or rb.cannon or rb.whip or rb.oar) then still = false end
 		end
 		self.settle = still and self.settle + 1 or 0
 		if self.settle >= M.SETTLE_TICKS or self.settle_total >= M.MAX_SETTLE_TICKS then

@@ -1475,10 +1475,15 @@ local function handle_event(self, e)
 			RM.fune.fall(self.fune, x0, y0, v.x, v.y + game.DISEGNO_H / 2)
 			impact.signature(self.fx, "hook_snap", (x0 + v.x) / 2, (y0 + v.y + game.DISEGNO_H / 2) / 2)
 		end
-	elseif e.type == "bellows" and self.ferry and e.robot == self.ferry.id then
-		-- Caronte's oar (battle/ferry.lua): the swing, no bellows
-		CP.ferry.event(self.ferry, e, self.clock)
-		impact.signature(self.fx, "bellows", e.x + math.cos(e.angle) * 12, e.y + math.sin(e.angle) * 12, e.angle)
+	elseif e.type == "oar" then
+		-- Caronte swings its oar (battle/ferry.lua: the colpo clip)
+		if self.ferry then CP.ferry.event(self.ferry, e, self.clock) end
+	elseif e.type == "oar_strike" then
+		-- Caronte's oar (sim/ferry.lua): each of its four strikes whistles
+		audio.play("lancio")
+	elseif e.type == "oar_splash" or e.type == "splash_end" then
+		-- the oar slaps the water and throws a splash; where it lands it bursts
+		RM.sea.spray(self.sea, e.x, e.y, 0, e.type == "oar_splash" and 120 or 260, 16, 520, 1.3)
 	elseif e.type == "bellows" then
 		-- the gust: the bellows squash and a fan of air leaves the nozzle
 		scoria.fire(self.robots[e.robot].rig, "missile")
@@ -4761,7 +4766,7 @@ local function render(self, dt)
 		if st.rannicchia or st.nascosto or st.palla then scoria.empty_hands(r.rig, true) end
 		-- steps, jump and landing are heard only on the battlefield (ui/audio.lua)
 		st.sounds = not st.nascosto and not st.palla
-		-- Caronte on its boat (battle/ferry.lua): its boat, and its clips (rows, hits, lies dazed)
+		-- Caronte on its boat (battle/ferry.lua): its boat, and its clips (rows, strikes), its oar in front of the boat
 		if rb.ferry and not self.ferry then self.ferry = CP.ferry.new(self.mondo, i) end
 		local ferry = self.ferry and self.ferry.id == i and self.ferry
 		-- always in its own pieces (its pelle in the level), whatever the campaign's gear dressed
@@ -4774,6 +4779,10 @@ local function render(self, dt)
 		if ferry then
 			if rb.ferry then
 				CP.ferry.update(ferry, r.rig, rb, st.x, st.y, self.spin, RM.hazards.turned(g), RM.sea.sink(self.sea, g), self.sea.back)
+				-- its splashes in flight leave a trail of drops (sim/ferry.lua, the wave)
+				if rb.splash then
+					for _, p in ipairs(rb.splash) do RM.sea.spray(self.sea, p.x, p.y, p.vx * 0.35, p.vy * 0.35, 2, 160, 1.5) end
+				end
 			else
 				CP.ferry.drop(self.ferry)
 				self.ferry = nil

@@ -1,0 +1,24 @@
+# Caronte in barca (Sergio, 1 dic): naviga verso chi è più vicino e colpisce quattro volte col remo
+# allungato davanti alla barca, dove mira; da lontano ogni colpo sbatte sull'acqua e lancia uno
+# schizzo che vola verso di te (l'onda, sim/ferry.lua).
+imposta prova_missione caronte
+aspetta 2
+tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
+aspetta_stato modo=local 12
+aspetta 4
+tocca 910 294                       # VAI
+aspetta 2
+aspetta_stato turno=2 fase=aim 40
+aspetta 1
+foto 01_naviga
+aspetta_evento oar 15
+aspetta 0.5
+foto 02_primo_colpo
+aspetta 0.3
+foto 03_schizzo
+aspetta 0.3
+foto 04_schizzi
+aspetta 0.4
+foto 05_arrivano
+aspetta 1
+foto 06_dopo

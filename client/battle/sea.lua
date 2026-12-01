@@ -14,6 +14,7 @@
 --   sea.flip(s, clock)                      -- the "flip" event
 --   sea.update(s, dt, clock, g)             -- every frame
 --   local dy = sea.sink(s, g)               -- how far under its level the sea is now (Caronte's boat rides it)
+--   sea.spray(s, x, y, vx, vy, n, spread, size)   -- drops of water thrown (Caronte's oar)
 --
 -- Client only: it reads the match and never changes it.
 local sim_hazards = require "sim.hazards"
@@ -221,6 +222,16 @@ function M.update(s, dt, clock, g)
 		if level then set(s, s.back, 0.05 + (max(-100, level) + 100) / 1000, clock) end
 	end
 	step_drops(s, dt)
+end
+
+-- n drops of water at (x, y) world, thrown along (vx, vy) world / s, spread wide (Caronte's oar
+-- splashes, sim/ferry.lua: battle/ferry.lua, game.gui_script)
+function M.spray(s, x, y, vx, vy, n, spread, size)
+	size = size or 1
+	for _ = 1, n do
+		drop(s, x / 1.5 + (rand() - 0.5) * 6, 720 - y / 1.5 + (rand() - 0.5) * 6,
+			(vx + (rand() - 0.5) * spread) / 1.5, -(vy + (rand() - 0.5) * spread) / 1.5, (2 + rand() * 4) * size)
+	end
 end
 
 function M.sink(s, g)

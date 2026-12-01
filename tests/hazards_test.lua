@@ -625,6 +625,71 @@ do
 	check(died, "risk: lucifero: somewhere the ice or the wings kill")
 end
 
+-- Caronte (sim/ferry.lua, Sergio 1 Dec): it sails the river carrying whoever is on the boat, strikes
+-- four times with the stretched oar, never used up; the fury at whoever is on board when its turn
+-- starts; the map upside down, it is ashore and at its second turn there it pulls the lever itself
+do
+	local missions = require "sim.missions"
+	local ferry = require "sim.ferry"
+	local function caronte()
+		local r = missions.new("caronte")
+		local seed, map_name, opts = missions.match(r, 1)
+		local g = game.new(seed, map_name, opts)
+		run(g, 5)
+		return g, g.robots[1], g.robots[2]
+	end
+	local g, me, ch = caronte()
+	check(ch.ferry == 1 and g.ferry == ch.id and ch.ferry_min < ch.x and ch.x < ch.ferry_max,
+		"caronte: on its boat, between the banks")
+	-- on the deck: a floor, not the sea
+	g:start_turn(2)
+	me.x, me.y, me.vx, me.vy, me.grounded = ch.x - 60, ch.y + 30, 0, 0, false
+	g.robots[1].hp = me.max_hp
+	run(g, 60, {})
+	check(not me.dead and me.grounded and ferry.on_deck(g, me), "caronte: you can stand on its boat, the sea doesn't drown you there")
+	local x0, mx0 = ch.x, me.x
+	run(g, 60, { right = true })
+	check(ch.x > x0 + 40 and math.abs((me.x - mx0) - (ch.x - x0)) < 1, "caronte: it sails and carries whoever is on board")
+	-- the fury at its next turn
+	g.current = 1
+	local hp = me.hp
+	g:start_turn(2)
+	check(ch.oar and ch.oar.fury == 1, "caronte: on board at its turn: the fury")
+	local strikes, died = 0, false
+	for _ = 1, 160 do
+		g:step({})
+		for _, e in ipairs(g:pop_events()) do if e.type == "oar_strike" then strikes = strikes + 1 end end
+		died = died or me.dead
+	end
+	check(strikes == 4 and (died or (me.hp < hp and not ferry.on_deck(g, me))),
+		"caronte: four strikes, and you are dead or off the boat")
+	-- the oar in reach: four strikes, never used up
+	g, me, ch = caronte()
+	g:start_turn(2)
+	me.x, me.y, me.vx, me.vy = ch.x - 200, ch.y + 150, 0, 0
+	local ammo = ch.ammo[ch.secondary]
+	local a = math.atan2(me.y + g.HURT_Y - (ch.y + g.BODY_TOP * 1.1), me.x - ch.x)
+	hp = me.hp
+	g:step({ fire = { weapon = ch.secondary, angle = a, power = 1 } })
+	run(g, 200, {})
+	check(ch.ammo[ch.secondary] == ammo and game.has_weapon(ch, ch.secondary), "caronte: the oar is never used up")
+	-- upside down: ashore, and at its second turn there it pulls the lever itself
+	g, me, ch = caronte()
+	local hz = g.hz
+	local kx, ky = hazards.lever_knob(g, hz)
+	hazards.blast(g, kx, ky, 10, 1)
+	g:step()
+	check(hz.flip == 1 and ch.ferry == 0, "caronte: the map upside down, it is off its boat")
+	run(g, C.LEVER.freeze + C.LEVER.cool + 10)
+	g:start_turn(2)
+	run(g, 30, {})
+	check(hz.flip == 1, "caronte: at its first turn ashore it doesn't pull the lever")
+	g:start_turn(1)
+	g:start_turn(2)
+	run(g, C.FERRY.late + 30, {})
+	check(hz.flip == 0 and hz.by == ch.id and ch.ferry == 1, "caronte: at its second it pulls it and is back on board")
+end
+
 -- The bots mind it more or less according to their level
 do
 	local bot = require "sim.bot"
