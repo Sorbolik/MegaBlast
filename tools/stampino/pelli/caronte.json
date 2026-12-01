@@ -14,8 +14,8 @@
    "img": "caronte_testa_1",
    "x": 5.1,
    "y": 41.7,
-   "w": 89.9,
-   "h": 104.5,
+   "w": 110.6,
+   "h": 128.5,
    "modo": "sostituisce"
   },
   "busto_1": {
@@ -30,8 +30,8 @@
    "img": "caronte_busto_1",
    "x": 0.0,
    "y": 13.8,
-   "w": 64.9,
-   "h": 117.9,
+   "w": 97.4,
+   "h": 176.9,
    "modo": "sostituisce"
   },
   "braccio_1": {
@@ -46,8 +46,8 @@
    "img": "caronte_braccio_1",
    "x": 1.2,
    "y": -21.5,
-   "w": 24.0,
-   "h": 67.1,
+   "w": 36.0,
+   "h": 100.6,
    "modo": "sostituisce"
   },
   "braccio_dietro_1": {
@@ -62,8 +62,8 @@
    "img": "caronte_braccio_dietro_1",
    "x": 1.5,
    "y": -24.1,
-   "w": 26.2,
-   "h": 67.2,
+   "w": 39.3,
+   "h": 100.8,
    "modo": "sostituisce"
   },
   "gamba_1": {
@@ -78,8 +78,8 @@
    "img": "caronte_gamba_1",
    "x": 3.0,
    "y": -22.0,
-   "w": 41.1,
-   "h": 64.0,
+   "w": 50.6,
+   "h": 78.7,
    "modo": "sostituisce"
   },
   "gamba_dietro_1": {
@@ -94,8 +94,8 @@
    "img": "caronte_gamba_dietro_1",
    "x": 3.3,
    "y": -22.1,
-   "w": 45.1,
-   "h": 63.8,
+   "w": 55.5,
+   "h": 78.5,
    "modo": "sostituisce"
   },
   "pugno_1": {
@@ -126,8 +126,8 @@
    "img": "caronte_testa_colpita_1",
    "x": 5.1,
    "y": 41.7,
-   "w": 90.0,
-   "h": 104.5,
+   "w": 110.7,
+   "h": 128.5,
    "modo": "sostituisce"
   },
   "testa_felice_1": {
@@ -142,8 +142,8 @@
    "img": "caronte_testa_felice_1",
    "x": 5.1,
    "y": 41.7,
-   "w": 90.4,
-   "h": 104.5,
+   "w": 111.2,
+   "h": 128.5,
    "modo": "sostituisce"
   },
   "testa_ko_1": {
@@ -158,8 +158,8 @@
    "img": "caronte_testa_ko_1",
    "x": 5.1,
    "y": 41.7,
-   "w": 90.7,
-   "h": 104.5,
+   "w": 111.6,
+   "h": 128.5,
    "modo": "sostituisce"
   },
   "testa_mira_1": {
@@ -174,8 +174,8 @@
    "img": "caronte_testa_mira_1",
    "x": 5.1,
    "y": 41.7,
-   "w": 91.0,
-   "h": 104.5,
+   "w": 111.9,
+   "h": 128.5,
    "modo": "sostituisce"
   },
   "testa_arrabbiata_1": {
@@ -190,8 +190,8 @@
    "img": "caronte_testa_arrabbiata_1",
    "x": 5.2,
    "y": 41.7,
-   "w": 91.6,
-   "h": 104.5,
+   "w": 112.7,
+   "h": 128.5,
    "modo": "sostituisce"
   },
   "testa_sconfitta_1": {
@@ -206,8 +206,8 @@
    "img": "caronte_testa_sconfitta_1",
    "x": 5.1,
    "y": 41.7,
-   "w": 89.9,
-   "h": 104.5,
+   "w": 110.6,
+   "h": 128.5,
    "modo": "sostituisce"
   },
   "testa_paura_1": {
@@ -222,8 +222,8 @@
    "img": "caronte_testa_paura_1",
    "x": 5.0,
    "y": 41.7,
-   "w": 87.9,
-   "h": 104.5,
+   "w": 108.1,
+   "h": 128.5,
    "modo": "sostituisce"
   },
   "testa_provocazione_1": {
@@ -238,8 +238,8 @@
    "img": "caronte_testa_provocazione_1",
    "x": 5.1,
    "y": 41.7,
-   "w": 90.9,
-   "h": 104.5,
+   "w": 111.8,
+   "h": 128.5,
    "modo": "sostituisce"
   },
   "ala": {

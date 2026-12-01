@@ -24,6 +24,9 @@ end
 
 function M.setup(g, o)
 	local rb = g.robots[o.robot]
+	-- the boss: hit where its drawing is, twice the apprentice (sim/body.lua; the walking
+	-- capsule stays everyone's)
+	g.own_hit(rb, "caronte")
 	rb.ferry, rb.ferry_x, rb.ferry_y, rb.ferry_low, rb.ferry_step = 1, o.x, o.y, o.low or o.y, o.step or 0
 	rb.dazed = 0
 	place(rb)

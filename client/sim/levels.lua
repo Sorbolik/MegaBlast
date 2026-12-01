@@ -803,13 +803,14 @@ M.girone_2 = {
 		giocatori = {
 			{ team = 1 },
 			-- it never turns the map upside down itself (dritta)
-			{ team = 2, bot = 7, nome = "Caronte", secondary = "bellows", battute = "caronte", pesi = { dritta = 1000 } },
+			{ team = 2, bot = 7, nome = "Caronte", pelle = "caronte", secondary = "bellows", battute = "caronte", pesi = { dritta = 1000 } },
 		},
 		vita = { [2] = 200 },
 		regole = { ferry = { robot = 2, x = 990, y = 66 }, spawns = { { x = 540, from = 400 }, { x = 1380, from = 400 } } },
 		globi_tempo = true,
-		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec: the normal bot wins 75%)
-		stelle = { punti = { 459, 519 } },
+		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec, Caronte hit twice as big:
+		-- the normal bot wins 75%)
+		stelle = { punti = { 577, 617 } },
 		obiettivo = { { win = true, testo = "Batti Caronte" } },
 	},
 }

@@ -510,7 +510,8 @@ local function weapon_in_hand(s, po, in_hand, lx, q)
 	local g = s.grips[s.chosen_weapon] or WEAPON0
 	local ax, ay = g.shoulder[1] + po.arma_x, g.shoulder[2] + po.arma_y
 	pos(s.presa, ax * s.k, ay * s.k)
-	scale(s.presa, 1 / lx, 1 / q)
+	local ws = s.size
+	scale(s.presa, ws / lx, ws / q)
 	rot(s.giro, s.weapon_a)
 	local ox = -min(s.x[KICK] * s.w * 0.6, GRIP * s.h / 200 / game.CORPO * 0.8)
 	-- the weapon can be enlarged (scale, from the editor): grip and pivot stay in
@@ -525,7 +526,7 @@ local function weapon_in_hand(s, po, in_hand, lx, q)
 	pos(node, ox - g.pivot[1] * sc * L, -g.pivot[2] * sc)
 	local dx, dy = (g.grip[1] - g.pivot[1]) * sc * L + ox, (g.grip[2] - g.pivot[2]) * sc
 	local c, sn = cos(s.weapon_a), sin(s.weapon_a)
-	return ax + (dx * c - dy * sn) / s.k / lx, ay + (dx * sn + dy * c) / s.k / q
+	return ax + (dx * c - dy * sn) * ws / s.k / lx, ay + (dx * sn + dy * c) * ws / s.k / q
 end
 
 -- puts the pieces in the clip's order (from the back), only when it changes;
@@ -643,6 +644,9 @@ local function make_armed(anim)
 			mira = anim["mira_" .. name] or anim.mira,
 			-- the throw of a weapon swung by the arm (the Forge's ladle: lancio_mestolo)
 			lancio = anim["lancio_" .. name] or anim.lancio,
+			-- Caronte's oar (st.clip): rowing on the boat, the attack
+			rema = anim["rema_" .. name] or anim.rema,
+			colpo = anim["colpo_" .. name] or anim.colpo,
 		}
 	end
 	return armed
@@ -664,10 +668,6 @@ end
 -- lit: a devil of the battle, that takes its lights (battle/lights.lua: the
 -- lit materials and the cape's ambient); the figures of the menus and cards don't
 function M.new(color, look, weapon_only, lit, shadow)
-	local H = game.DISEGNO_H
-	-- three quarters of the height wide, like the starting capsule (sim/body.lua)
-	local Wd = H * 0.75
-	local k = H / D.height
 	-- the character worn (its animations, pivots and grips), else everyone's
 	local char_name = M.PERSONAGGIO[1]
 	for _, name in ipairs(look or {}) do
@@ -677,7 +677,14 @@ function M.new(color, look, weapon_only, lit, shadow)
 		end
 	end
 	local anim_data = character(char_name)
-	local s = { color = color, h = H, w = Wd, k = k, armi = {}, tinte = {}, weapon_tints = {}, flashes = {},
+	-- a big character (Caronte, the boss: scale in battle/characters.lua) is drawn bigger,
+	-- the weapon in hand with it
+	local size = CHARACTERS[char_name].scale or 1
+	local H = game.DISEGNO_H * size
+	-- three quarters of the height wide, like the starting capsule (sim/body.lua)
+	local Wd = H * 0.75
+	local k = H / D.height
+	local s = { color = color, h = H, w = Wd, k = k, size = size, armi = {}, tinte = {}, weapon_tints = {}, flashes = {},
 		fire = {}, fire_nodes = {}, fire_col = vmath.vector4(1, 1, 1, 1), white = 0,
 		personaggio = char_name, A = anim_data.A, armed = anim_data.armed, rig = anim_data.rig, grips = anim_data.grips,
 		teste = {}, heads_t = {}, facce = {}, vis = {},
@@ -1179,8 +1186,15 @@ function M.update(s, dt, st)
 	local throwing = st.lancio and s.armed[s.chosen_weapon] and s.armed[s.chosen_weapon].lancio or false
 	if st.lancio ~= s.lancio_name then s.lancio_name, s.lancio_t = st.lancio, 0 end
 	if throwing then s.lancio_t = s.lancio_t + dt end
-	local in_hand = (st.turno or st.aim ~= nil or s.holding_weapon or throwing) and not s.morte and not st.vittoria and not para
-		and not posing
+	-- st.clip: a clip of the character's own in place of idle (Caronte, battle/ferry.lua: rema
+	-- and colpo with the weapon in hand, caduto without), from the start whenever st.clip or
+	-- st.clip_n changes; a clip that doesn't loop stays on its last frame
+	local own = st.clip and not s.morte and ((s.armed[s.chosen_weapon] or {})[st.clip] or s.A[st.clip]) or nil
+	if st.clip ~= s.clip_name or st.clip_n ~= s.clip_n then s.clip_name, s.clip_n, s.clip_t = st.clip, st.clip_n, 0 end
+	if own then s.clip_t = s.clip_t + dt end
+	local own_armed = own and (s.armed[s.chosen_weapon] or {})[st.clip] == own
+	local in_hand = (st.turno or st.aim ~= nil or s.holding_weapon or throwing or own_armed) and not s.morte and not st.vittoria
+		and not para and not posing and not (own and not own_armed)
 	local aim_name = st.aim ~= nil and not s.morte and not para
 	-- the clips: with the weapon in hand the _arma ones, aiming while still mira
 	-- (the weapon's own if any)
@@ -1231,6 +1245,8 @@ function M.update(s, dt, st)
 		pose.add(po, posing, s.posa_t, 1)
 	elseif throwing then
 		pose.add(po, throwing, s.lancio_t, 1)
+	elseif own then
+		pose.add(po, own, s.clip_t, 1)
 	elseif not st.turno and not aim_name and not st.fermo then
 		-- idle, not their turn: a skit now and then
 		waiting(s, dt)
@@ -1269,9 +1285,9 @@ function M.update(s, dt, st)
 	s.braccia[2] = s.braccia[2] + (po.braccio_d - s.braccia[2]) * follow
 	-- the weapon turns around its pivot: aiming toward the aim, otherwise at rest
 	-- plus the clip
-	if in_hand and aim_name then
+	if in_hand and aim_name and not own then
 		s.weapon_a = a - s.x[LEAN] - po.corpo
-	elseif throwing then
+	elseif throwing or own_armed then
 		-- the throw's whip: the clip's angle at once, no chasing
 		s.weapon_a = ARMI[s.chosen_weapon] + po.arma
 	else
