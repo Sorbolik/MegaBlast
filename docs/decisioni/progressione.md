@@ -9,7 +9,7 @@ futuro in [../roadmap.md](../roadmap.md) (aree 9, 10).
 
 | Data | Decisione | Dove |
 |---|---|---|
-| 19 ott | L'equipaggiamento modifica le statistiche (velocità a terra, salto, velocità in aria). | PR #7 | (velocità in aria tolta il 1 dic)
+| 19 ott | L'equipaggiamento modifica le statistiche (velocità a terra, salto, velocità in aria; tolta il 1 dic). | PR #7 |
 | 20 ott | **Niente pay-to-win**: in partita contano abilità e strategia; le personalizzazioni a pagamento sono solo estetiche. | docs/design.md |
 | 23 ott | Equipaggiamento = **sidegrade** (più/meno in %) + **tier** solo estetici; niente ranked permanente: modalità Torneo a tempo con normalizzazione. | game_design_competitivo.md |
 | 23 ott | **Albero delle abilità**: sì, piccolo, sempre rispeccabile gratis; meno punti che nodi (20 su 70), nodi misti (statistiche + risorse), divario ≤ 10% in partita normale; nel Torneo tutti al massimo. 3 loadout salvati. La differenza di livello si deve sentire ma deve essere colmabile con la strategia. | game_design_competitivo.md, PR #33 |
