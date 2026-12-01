@@ -73,7 +73,7 @@ come attacco) o la tocchi col corpo entrandoci, e alla fine del tick **la mappa 
 davvero, di mezzo giro attorno al centro** (Sergio: «ruota a 360 gradi, non si flippa a specchio»):
 ogni cella si scambia con quella opposta, così si invertono alto e basso **e destra e sinistra**, e
 così tutto quello che c'è sopra (robot coi piedi in basso, colpi, globi, schegge, casse, trappole;
-cerchi di cura e pozze di pece cadono sul terreno sotto o spariscono). Non si gioca mai a testa in
+le pozze di pece cadono sul terreno sotto o spariscono). Non si gioca mai a testa in
 giù. Il client lo fa vedere girando la mappa e lo sfondo attorno al centro dello schermo in 0,7 s
 (il mondo rimpicciolisce un po' a metà giro, i diavoletti e le targhe restano dritti), poi la leva
 vola in 0,55 s dalla borchia vecchia alla nuova. Poi il tempo si ferma per

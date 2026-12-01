@@ -65,8 +65,8 @@ M.VOID = VOID
 local VOID_PULL = { rgb(91, 53, 145), rgb(43, 24, 66) }
 local VOID_SPARK = { rgb(240, 230, 255), rgb(167, 124, 240) }
 local HEAL = { rgb(214, 255, 214), rgb(88, 214, 141), rgb(39, 140, 86) }
+local HEAL_CROSS = { rgb(150, 240, 180), rgb(88, 214, 141), rgb(54, 170, 104) }
 local WOOD = { rgb(147, 97, 58) }
-local FLAME = { rgb(255, 243, 176), rgb(255, 183, 3), rgb(242, 100, 25), rgb(184, 50, 14) }
 local SNOW = { rgb(240, 250, 255), rgb(202, 240, 248), rgb(56, 182, 255) }
 local GREY = { rgb(164, 155, 149), rgb(90, 83, 96) }
 local WIND = { rgb(244, 236, 225), rgb(185, 176, 169) }
@@ -80,6 +80,7 @@ local KIND = {
 	spark = { fill = "part_scintilla", ink = "part_scintilla", k = 1, along = true },
 	chunk = { fill = "part_sasso", ink = "part_sasso_pieno", k = 68 / 64 },
 	paper = { fill = "part_carta", ink = "part_carta_piena", k = 1 },
+	cross = { fill = "part_croce", ink = "part_croce_piena", k = 68 / 64 },
 }
 
 -- damage tiers (points of life lost in one hit)
@@ -282,10 +283,11 @@ function M.ambient(s, dt, g, view)
 		local v = view[i]
 		local st = v and rb and not rb.dead and rb.status
 		if st and st.burn then
-			for _ = 1, every(s.burn_t, i, dt, 18) do
-				local q = emit(s.amb, "disc", v.x + (rand() * 2 - 1) * 7, v.y + ROBOT_H * 0.9, (rand() * 2 - 1) * 14,
-					45 + rand() * 35, 0.32 + rand() * 0.18, 2, 3.6 + rand() * 1.8, FLAME, -0.1, 1.5)
-				q.peak = 0.3
+			-- the explosions' fire (fireball): puffs that start white and cool to red
+			for _ = 1, every(s.burn_t, i, dt, 12) do
+				local q = emit(s.amb, "disc", v.x + (rand() * 2 - 1) * 7, v.y + ROBOT_H * 0.85, (rand() * 2 - 1) * 12,
+					50 + rand() * 35, 0.38 + rand() * 0.2, 2.2, 4.6 + rand() * 2, FIRE, -0.08, 1.4)
+				q.peak = 0.22
 			end
 		end
 		if st and st.slow then
@@ -297,11 +299,20 @@ function M.ambient(s, dt, g, view)
 			end
 		end
 	end
+	-- the burning pitch: the explosions' fire (fireball) rising from all over the pool,
+	-- the puffs bigger in the middle, and a few embers flying up
 	for i, pl in ipairs(g.pools) do
-		for _ = 1, every(s.pool_t, i, dt, 4 + pl.r * 0.22) do
-			local q = emit(s.amb, "disc", pl.x + (rand() * 2 - 1) * pl.r * 0.85, pl.y + 3, (rand() * 2 - 1) * 8,
-				35 + rand() * 30, 0.35 + rand() * 0.2, 1.4, 2.6 + rand() * 1.6, FLAME, -0.1, 1.5)
-			q.peak = 0.3
+		for _ = 1, every(s.pool_t, i, dt, 6 + pl.r * 0.15) do
+			local u = rand() * 2 - 1
+			local big = 1 - 0.45 * u * u
+			local q = emit(s.amb, "disc", pl.x + u * pl.r * 0.85, pl.y + 2, (rand() * 2 - 1) * 10, (45 + rand() * 40) * big,
+				0.45 + rand() * 0.25, 3, (6 + rand() * 4) * big, FIRE, -0.08, 1.2)
+			q.peak = 0.22
+		end
+		for _ = 1, every(s.pool_t, -i, dt, 3) do
+			local q = emit(s.amb, "dot", pl.x + (rand() * 2 - 1) * pl.r * 0.7, pl.y + 6, (rand() * 2 - 1) * 30,
+				60 + rand() * 60, 0.6 + rand() * 0.4, 1.2, 1.4 + rand() * 0.6, EMBER, -0.04, 1.5)
+			q.peak, q.outline = 0.1, false
 		end
 	end
 end
@@ -525,15 +536,13 @@ end
 function SIG.tar(s, x, y)
 	stones(s, x, y, 6, 320, CLAY, 3.4)
 	drops(s, x, y, 14, 290, TAR, 3.4, 1.1)
-	for _ = 1, 7 do
-		local q = emit(s.back, "disc", x + (rand() * 2 - 1) * 34, y, 0, 10 + rand() * 12, 1.2 + rand() * 0.6, 1.5,
-			3 + rand() * 2.2, TAR, -0.01)
-		q.peak, q.delay = 0.7, 0.2 + rand() * 0.7
-	end
-	for _ = 1, 7 do
-		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * 32, y + 2, 0, 15 + rand() * 22, 0.6 + rand() * 0.4, 1.5,
-			3 + rand() * 1.5, LOW_FLAME, -0.03)
-		q.peak, q.delay = 0.3, 0.3 + rand() * 0.9
+	-- the ground catches fire: the explosions' fireball, low and wide
+	flash(s, x, y, 18)
+	fireball(s, x, y + 4, 22, 10)
+	for _ = 1, 8 do
+		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * 46, y + 2, (rand() * 2 - 1) * 20, 50 + rand() * 50,
+			0.45 + rand() * 0.25, 3, 6 + rand() * 4, FIRE, -0.08, 1.2)
+		q.peak, q.delay = 0.22, rand() * 0.25
 	end
 end
 
@@ -820,14 +829,41 @@ function SIG.parachute(s, x, y)
 	end
 end
 
--- a cure: green drops rising around the devil, lighter at the top
+-- a cure (a life crate taken, Sergio 1 Dec: «dei + verdi attorno a chi si cura»): green
+-- crosses rise all around the devil, one after the other, turning a little, and a few
+-- light drops between them; x, y is the middle of the body
 function SIG.heal(s, x, y)
-	for k = 1, 9 do
-		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * 20, y - 14 + rand() * 20, 0, 55 + rand() * 50,
-			0.6 + rand() * 0.3, 1.5, 3 + rand() * 2, HEAL, -0.05, 1)
-		q.peak, q.delay = 0.3, k * 0.035
+	for k = 1, 14 do
+		local side = k % 2 == 1 and 1 or -1
+		local q = emit(s.front, "cross", x + side * (9 + rand() * 9), y - 18 + rand() * 36, side * (4 + rand() * 8),
+			28 + rand() * 26, 0.9 + rand() * 0.4, 0.6, 2.6 + rand() * 1.8, HEAL_CROSS, 0, 0.6)
+		q.peak, q.delay, q.rot, q.vr = 0.15, 0.1 + k * 0.055, (rand() * 2 - 1) * 15, (rand() * 2 - 1) * 40
 	end
-	sparks(s, x, y, 4, 150, HEAL, 1.3, nil, nil, true, 0)
+	for k = 1, 6 do
+		local q = emit(s.front, "dot", x + (rand() * 2 - 1) * 16, y - 10 + rand() * 24, 0, 40 + rand() * 30,
+			0.6 + rand() * 0.3, 0.4, 1.2 + rand() * 0.6, HEAL, 0, 1)
+		q.peak, q.delay, q.outline = 0.3, 0.2 + k * 0.09, false
+	end
+end
+
+-- a life crate opens: it bursts into green crosses thrown up and out, with a puff of
+-- green drops; x, y is the middle of the crate
+function SIG.heal_crate(s, x, y)
+	for k = 1, 10 do
+		local a = pi * (0.1 + 0.8 * (k - 1) / 9) + (rand() * 2 - 1) * 0.12
+		local v = 150 + rand() * 90
+		local q = emit(s.front, "cross", x, y, cos(a) * v, sin(a) * v, 0.6 + rand() * 0.25, 1, 3 + rand() * 1.5,
+			HEAL_CROSS, 0.55, 1.2)
+		q.peak, q.rot, q.vr = 0.12, (rand() * 2 - 1) * 20, (rand() * 2 - 1) * 260
+	end
+	for _ = 1, 5 do
+		local a = rand() * 2 * pi
+		local v = 70 + rand() * 80
+		local q = emit(s.front, "disc", x + cos(a) * 4, y + sin(a) * 4, cos(a) * v, sin(a) * v + 30, 0.4, 1.2,
+			2 + rand(), HEAL, 0, 3)
+		q.peak = 0.2
+	end
+	sparks(s, x, y, 6, 240, HEAL, 1.5, nil, nil, true)
 end
 
 -- a crate opened: planks flying, gold sparks, a puff of dust
@@ -946,14 +982,6 @@ function SIG.air_jump(s, x, y)
 	end
 end
 
--- a used healing circle goes out: green drops rising from the ring
-function SIG.heal_gone(s, x, y)
-	for k = 1, 7 do
-		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * 22, y + 2, 0, 45 + rand() * 40, 0.55, 1.5, 3, HEAL, -0.05, 1)
-		q.peak, q.delay = 0.3, k * 0.03
-	end
-end
-
 -- a trap or springboard too many goes away: a puff of dust
 function SIG.placed_gone(s, x, y)
 	dust(s, x, y, 5, 120, 4.5)
@@ -975,7 +1003,7 @@ function SIG.pool(s, x, y, r)
 	stones(s, x, y, 6, 220, TAR, 3)
 	for _ = 1, 5 do
 		local q = emit(s.front, "disc", x + (rand() * 2 - 1) * (r or 20) * 0.6, y + 3, 0, 60 + rand() * 40, 0.4, 2, 4,
-			FLAME, -0.1, 2)
+			FIRE, -0.1, 2)
 		q.peak = 0.25
 	end
 end

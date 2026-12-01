@@ -551,7 +551,7 @@ do
 	check(game.new(42, "pavimento").mode == "1v1", "without players it's a 1 v 1")
 end
 
--- Tactical items: traps, shields, trampolines, parachutes, healing circles -------------
+-- Tactical items: traps, shields, trampolines, parachutes, life crates -------------
 do
 	-- crates contain only weapons; items drop on their own, visible
 	local mix = game.new(5, "pavimento")
@@ -767,28 +767,27 @@ do
 	check(not pc:can_use("parachute"), "once the match's parachutes are used up it no longer opens")
 	game.FALL_SAFE, game.FALL_DAMAGE, game.FALL_DAMAGE_MAX = safe, dmg, max
 
-	-- healing circle: at the end of the turn whoever has their feet inside is
-	-- healed and the circle disappears (at the start of a turn another can appear)
+	-- life crate (Sergio, 1 Dec): it drops like the others, whoever touches it is
+	-- healed at once and it goes; whoever has full life goes through and it stays
 	local hg = game.new(42, "pavimento")
 	run(hg, 60)
-	local function has_heal(id)
-		for _, x in ipairs(hg.heals) do if x.id == id then return true end end
+	local function has_crate(id)
+		for _, x in ipairs(hg.crates) do if x.id == id then return true end end
 		return false
 	end
-	local h = hg:spawn_heal()
 	local ha, hb = hg.robots[1], hg.robots[2]
-	ha.x, ha.y, ha.hp = h.x, h.y, 50
-	hg:end_turn()
-	check(ha.hp == 50 + config.HEAL.hp and not has_heal(h.id), "at the end of the turn in the circle you heal and the circle disappears")
-	hg.heals = {}
-	local h2 = hg:spawn_heal()
-	hb.x, hb.y, hb.hp = h2.x, h2.y, hb.max_hp
-	hg:end_turn()
-	check(has_heal(h2.id), "with full life the circle stays")
-	hb.hp = 10
-	hb.x = h2.x + config.HEAL.r + 10
-	hg:end_turn()
-	check(hb.hp == 10 and has_heal(h2.id), "outside the circle no healing")
+	local h = hg:spawn_crate("medkit", ha.x + 200)
+	check(h and h.heal and hg:count_crates("heal") == 1 and hg:count_crates(false) == 0, "a life crate is its own kind")
+	h.y = hg.terrain:ground_below(h.x, game.WORLD_H - 1)
+	hb.x, hb.y, hb.hp = h.x, h.y, hb.max_hp
+	hg:update_crates()
+	check(has_crate(h.id) and hb.hp == hb.max_hp, "with full life you go through the life crate")
+	hb.hp = 50
+	hg:update_crates()
+	check(hb.hp == 50 + config.HEAL.hp and not has_crate(h.id), "touching it heals at once and it goes")
+	hb.x = hb.x + 300
+	for _ = 1, config.HEAL.max + 1 do hg:spawn_crate("medkit") end
+	check(hg:count_crates("heal") == config.HEAL.max, "at most HEAL.max life crates on the map")
 end
 
 -- The Uovo bounces on robots, like the teleport orb
@@ -1339,12 +1338,17 @@ do
 	check(not fb.status.burn, "with the Fornace set the missile doesn't burn")
 	f:explode(fb.x + 20, fb.y + 4, 1, nil, "grenade")
 	check(fb.status.burn and fb.status.burn.by == 1, "with the Fornace set the Uovo burns")
-	-- at the start of the turn whoever is burning takes damage, and at the end of the turn the effect ends
+	-- whoever is burning loses a little all the time, in anyone's turn, and at the end of its turn the effect ends
 	run(f, 200)
+	to_turn(f, 1)
 	fb.hp = 50 -- the three blasts above nearly finished it: the burn would kill it
 	local before, points = fb.hp, fa.points
+	local acc = fb.status.burn.acc or 0
+	run(f, 5 * 60)
+	check(f.current == 1 and f.phase == "aim", "(still the burner's turn)")
+	check(fb.hp == before - math.floor(acc + 5 * config.STATUS.burn.dps + 1e-9) and fa.points > points,
+		"the burn does a little damage all the time, also in the others' turn, and gives points")
 	to_turn(f, 2)
-	check(fb.hp == before - config.STATUS.burn.damage and fa.points > points, "the burn does damage at the start of the turn and gives points")
 	to_turn(f, 1)
 	check(next(fb.status) == nil, "effects end at the end of the owner's turn")
 
@@ -1882,7 +1886,7 @@ local function crate_turns(seed)
 	for _ = 1, 12000 do
 		q:step()
 		for _, e in ipairs(q:pop_events()) do
-			if e.type == "crate" then spawned[#spawned + 1] = { turn = q.turn_no, x = e.x, y = e.y } end
+			if e.type == "crate" and not e.heal then spawned[#spawned + 1] = { turn = q.turn_no, x = e.x, y = e.y } end
 		end
 		if #spawned >= 2 then break end
 	end
@@ -1897,7 +1901,7 @@ local _, cs3 = crate_turns(7)
 check(cs3[1] and cs3[1].x ~= cs[1].x, "with another seed crates drop elsewhere")
 local weapon_crates, item_drops = {}, {}
 for _, k in ipairs(cq.crates) do
-	if k.item then item_drops[#item_drops + 1] = k else weapon_crates[#weapon_crates + 1] = k end
+	if k.item then item_drops[#item_drops + 1] = k elseif not k.heal then weapon_crates[#weapon_crates + 1] = k end
 end
 local c1, c2 = weapon_crates[1], weapon_crates[2]
 check(#weapon_crates == 2 and c2.y > game.WORLD_H, "the new crate drops from the sky")

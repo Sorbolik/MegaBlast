@@ -210,8 +210,8 @@ g, r1, r2 = duel({ max_hp = 300 }, {})
 g:hurt(r1, 20, nil, "fall")
 g:hurt(r2, 20, nil, "fall")
 check(r1.hp == 300 - 60 and r2.hp == BASE.max_hp - 20, "a fall takes the same share of life from everybody")
-r1.hp, g.heals = 100, { { id = 1, x = r1.x, y = r1.y } }
-g:apply_heals()
+r1.hp = 100
+g:take_crate(r1, { id = 1, x = r1.x, y = r1.y, heal = true })
 check(r1.hp == 100 + 3 * require("sim.config").HEAL.hp, "a heal gives the same share too")
 g = game.new(42, "pavimento", { ammo = { shield = 1 }, players = { { team = 1, stats = { max_hp = 300 } }, { team = 2 } } })
 for _ = 1, 60 do g:step({}) end

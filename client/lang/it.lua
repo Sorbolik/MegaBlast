@@ -1066,6 +1066,14 @@ return {
 			vola = { "Volato via!", "Ciao ciao, anima!", "Che gravità di situazione!", "Sottosopra e fuori!",
 				"Buon viaggio!", "Il Limbo non perdona!" },
 		},
+		-- Caronte, the Limbo's keeper, on its boat (sim/ferry.lua)
+		caronte = {
+			turno = { "Nessuno passa senza la moneta.", "L'Acheronte è mio." },
+			colpisce = { "Assaggia il remo!", "In acqua!" },
+			colpito = { "La barca regge.", "Solletico." },
+			abbatte = { "Un'altra anima per il fiume.", "Te l'avevo detto: niente moneta, niente passaggio." },
+			muore = { "Il fiume mi riporta...", "Torno a remare." },
+		},
 		},
 	},
 
@@ -1089,7 +1097,7 @@ return {
 			lunge = "Uno scatto che passa oltre chi hai davanti e lo colpisce",
 			bellows = "Il soffio della forgia: spinge via chi hai davanti",
 			boomerang = "Una falce che va, gira e torna: colpisce due volte, al ritorno incrina l'armatura",
-			tar = "Un fiasco che lascia una pozza di pece: chi ci sta brucia, per due turni",
+			tar = "Incendia il terreno dove si rompe: chi è nel fuoco prende il colpo e brucia",
 			drill = "Scava una galleria nel terreno e scoppia dall'altra parte: rallenta",
 			vortex = "Una sfera nera: dove scoppia apre un buco grande e tira dentro chi e vicino",
 			cannon = "Ti lanci come una palla di cannone: chi trovi sulla strada prende l'urto",
@@ -1183,7 +1191,7 @@ return {
 			lunge = "Scatto che passa oltre chi hai davanti e lo colpisce",
 			bellows = "Soffio della forgia: spinge via chi hai davanti",
 			boomerang = "Va, gira e torna: colpisce due volte e al ritorno incrina l'armatura",
-			tar = "Pozza di pece che brucia chi ci sta, per due turni",
+			tar = "Incendia il terreno: colpisce e brucia chi ci sta",
 			drill = "Scava una galleria e scoppia dall'altra parte: rallenta",
 			vortex = "Apre un buco grande e tira dentro chi e vicino",
 			cannon = "Ti lanci in aria: chi trovi sulla strada prende l'urto",
@@ -1235,7 +1243,7 @@ return {
 		knocked = "SBALZATO!",
 		headshot = "TESTA!",
 		parachute = "Paracadute aperto!",
-		heal_circle = "Un cerchio di cura: chi ci finisce il turno dentro si cura",
+		heal_crate = "Una cassa della vita: chi la tocca si cura",
 		crate = "Una cassa cade dal cielo!",
 		item_drop = "Cade dal cielo %s: chi lo tocca lo prende!",
 		-- the map hazards (battle/hazards.lua): the storm's pill and the messages at the end of the round

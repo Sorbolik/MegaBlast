@@ -61,31 +61,80 @@ che seguono la camera.
 
 Prima ondata dei P1 (30 nov), 19 file fatti da `python3 tools/suoni/forgia.py CARTELLA` con
 i pacchetti di Kenney (kenney.nl, licenza **CC0**: nessun obbligo, nemmeno di citarli):
-Impact Sounds, RPG Audio, Interface Sounds. Gli zip sono nella cartella del progetto
+Impact Sounds, RPG Audio, Interface Sounds; la seconda (1 dic) anche Sci-fi Sounds (solo
+lo splat della Pece) e Music Jingles. Gli zip sono nella cartella del progetto
 (`suoni/kenney/`), non nel repository. Ogni suono è una ricetta di strati (file, ritardo,
-volume, tono) scritta in `forgia.py`: per ritoccarne uno si cambia la ricetta e si rilancia.
+volume, tono, a volte solo un pezzo del file) scritta in `forgia.py`: per ritoccarne uno si
+cambia la ricetta e si rilancia.
 
 | Momento | File | Fatto con |
 |---|---|---|
 | Il tuo turno (e il VIA) | `turno` | campana pesante + metallo pesante |
 | Conto 3-2-1 | `conto` | metallo leggero + click |
-| Passi | `passo1`...`passo5` | passi su cemento, più acuti |
+| Passi | `passo1`...`passo5` | passi sull'erba, più bassi e smorzati, volume basso (1 dic, Sergio: sembravano tacchi) |
 | Salto | `salto` | stoffa, solo il primo fruscio |
-| Atterraggio | `atterra` | impatto morbido + passo pesante |
+| Atterraggio | `atterra` | impatto morbido + un filo di passo, smorzato |
 | Arma presa in mano | `equipaggia` | fibbia di metallo + coltello sfoderato |
 | Non si può | `rifiuto` | legno leggero, più basso |
-| Colpo sul corpo | `botta1`...`botta3` | latta + pugno |
+| Colpo sul corpo | `botta1`...`botta3` | pugno + un filo di latta |
 | Terreno che crolla | `crollo` | piccone su roccia |
 | Cassa presa | `cassa` | tavola + click di metallo |
-| Tocco di una piastra dei menu | `tocco` | metallo leggero acuto + click |
+| Tocco di una piastra dei menu | `tocco` | click morbido + un filo di metallo, volume basso (1 dic, Sergio: il primo era «troppo invasivo») |
 | Indietro, esci, chiudi | `indietro` | vetro, più basso |
 | Partita trovata | `trovata` | due campane, la seconda una quarta sopra |
+| Esplosione (anche Cannonata e la leva) | `esplo1`...`esplo3` | pouf sordo sintetizzato + sassi + tonfo morbido |
+| KO | `ko` | tonfo morbido + rintocco lontano + pouf |
+| Sparo del Lanciarune e della Trivella | `sparo` | sbuffo d'aria + tonfo morbido |
+| Lanci (Uovo, Giano, globo, Falcetto, Vortice, Maglio, Pugno) | `lancio` | fwip d'aria leggero |
+| Schegge | `schegge` | tre fwip piccoli in fila |
+| Cecchino e Tonante | `cecchino` | toc di legno + sbuffo stretto |
+| Rimbalzo del Cecchino | `rimbalzo` | toc di legno leggero |
+| Mantice | `mantice` | sbuffo lungo + cigolio appena |
+| Lama che fende (e il Falcetto che torna) | `fendente` | fwip sottile |
+| Lama o Falcetto che prendono | `lama` | coltello, smorzato |
+| Pugno che prende | `pugno` | pugno + tonfo morbido |
+| Maglio che batte | `maglio` | legno pesante + tonfo morbido |
+| Affondo | `affondo` | soffio rapido |
+| Catena del Patto | `catena` | monete che tintinnano piano |
+| Rampino | `rampino` | fibbia + fwip |
+| Pece | `pece` | splat smorzato |
+| Petardo | `petardo` | pouf piccolo + toc |
+| Cura | `cura` | tre colpetti di metallo che salgono (do-mi-sol) + campana + luccichio d'aria |
+| Carica della forza | `carica` | tic + filo di metallo, più acuto a ogni tacca del 5% |
+| Ultimi 5 secondi per agire | `ultimi` | tic d'orologio + metallo, più acuto a ogni secondo |
+| Vittoria, sconfitta | `vittoria`, `sconfitta` | stacchetti di tamburo d'acciaio (STEEL02 che sale, STEEL07 che scende) |
+| In volo (anelli): Lanciarune, Uovo/Pece/Petardo, Falcetto, Vortice, Trivella | `volo_runa`, `volo_miccia`, `volo_falcetto`, `volo_vortice`, `volo_trapano` | soffi d'aria sintetizzati: caldo con qualche scintilla, sibilo crepitante (miccia), che pulsa girando, basso e lento, che vibra veloce |
 
-Restano sintetizzati da zero (`tools/suoni/genera.sh` e gli altri script lì) i suoni di prima:
-punti, esplosione, KO, monete, martello, foto dello scatto.
+| Punti che salgono | `punto` | click + filo di metallo |
+| Monete, Ossidiana | `scaglia` | metallo leggero acuto, smorzato |
+| Esperienza | `xp` | metallo leggero, smorzato |
+| Livello | `livello` | tre campane che salgono |
+| Martello (firma, commesse, Fornace) | `martello` | metallo medio + legno |
+| Globo | `globo` | due colpetti di metallo, il secondo più acuto |
+| Goccia della Fornace sul muro | `toc` | piastra leggera, smorzata |
+| Goccia della Fornace | `colpo` | tonfo morbido + legno |
+| Fune che si spezza | `strappo` | colpo d'accetta + fwip che cade |
+| Scatto di un pezzo | `scatto_carica`, `scatto_colpo1`...`3`, `scatto_boom`, `scatto_titolo`, `scatto_riga` | fibbia e mantice che sale; tre colpi d'incudine; pouf; legno e piastra; colpetto |
 
-Mancano ancora nei P1: spari delle armi, esplosione e KO nuovi, carica della forza, ultimi
-5 secondi del turno, stacchetti di vittoria e sconfitta (servono altri pacchetti o l'AI).
+1 dic, Sergio: «troppo futuristici [...] mi servono suoni semplici, come soffi di un colpo
+che si muove in aria, non così impattanti [...] tutto più soft e meno esagerato» e «quelli
+futuristici vanno cambiati tutti, anche quelli precedenti». Niente laser, motori né note
+sintetizzate: soffi e tonfi d'aria (`soffio` e `pouf` in `forgia.py`, rumore filtrato), legno,
+stoffa, e il metallo solo dove conferma. Volumi della battaglia più bassi.
+
+I suoni in volo sono `.sound` con `looping: 1`: il gioco ogni frame dice quali devono suonare
+(`audio.hold`, dai colpi in volo della simulazione) e il modulo accende e spegne.
+
+Con la seconda ondata i P1 ci sono tutti. Poi: i P2 (menu, premi, Fornace) e i cursori del
+volume.
 
 Il motore tiene di base 32 componenti suono: `[sound] max_component_count` in
 `client/game.project` è a 128.
+
+
+Ritardo (1 dic, Sergio: «ho la sensazione che ogni tanto i suoni lagghino»): il motore manda
+all'altoparlante blocchi di `[sound] sample_frame_count` campioni e ne tiene alcuni in coda;
+di base 768 (circa 17 ms l'uno), ora 512 (circa 11 ms), così la coda pesa un terzo in meno.
+Se sul telefono si sentono scricchiolii, si torna a 768. I file partono dove il suono arriva
+al 2% del picco (`forgia.py`), non dal primo fruscio quasi muto. Online il tuo colpo suona
+quando il server lo rimanda indietro, come si vede: lì il ritardo è quello della rete.

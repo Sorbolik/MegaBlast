@@ -59,6 +59,13 @@ https://claude.ai/artifact/W8SfXvxVNLSZDAx4Wc8QXJ
 - Sergio: «ti spinge in aria in maniera veramente poco intuitiva e poco prevedibile, dobbiamo fare che l'angolo con cui ti spinge è sempre verso l'alto, e migliora quando lo prendi proprio sotto i piedi». Prima la spinta andava dal centro dello scoppio al petto: di lato al petto quasi orizzontale, sopra la testa verso il basso.
 - Ora la distanza si misura dall'asse del corpo (piedi-petto) e la spinta va sempre in su: dritta sotto i piedi, inclinata via dallo scoppio quanto più è di lato (fino a 40° al bordo del raggio), da 400 px/s sull'asse a 220 al bordo; sotto i piedi (non sopra le ginocchia) fino a 1,2 volte, cioè 480 px/s, che sfuma entro 24 px di lato. Numeri di Claude, da ritarare giocando (`config.PETARD`).
 
+## Pozza di Pece rifatta (1 dic, Sergio)
+
+- Sergio: «è strano che faccia l'hit solo se ti prende in pieno, quella deve solo infuocare il terreno, quindi ti fa la hit piena anche se ti prende solo con il suo fuoco, poi vorrei che il fuoco continuasse a farti danni nel tempo anche nel turno degli altri, pochissimi, ma costanti, e facciamo il fuoco con le particelle usate per l'esplosione [...] ad un certo punto in aria esplode da sola, non va bene, deve esplodere quando colpisce qualcosa».
+- Il fiasco non ha più la miccia (4 s): si rompe solo contro terreno o robot.
+- Quando si rompe, chi è colpito e chi sta nel fuoco (60 px di lato sul terreno) prende il colpo pieno: 45 e bruciatura. Chi l'ha lanciato no (scelta di Claude), ma se resta nella pozza brucia come prima.
+- La bruciatura, per tutti (Pece, Uovo col set Fornace, pioggia di fuoco, tombe, spine): non più 17 all'inizio del proprio turno, ma 0,4 al secondo mentre corre un turno, di chiunque, un punto alla volta (scelta di Claude: un fuoco solo, una regola sola; in un giro di 2v2 fa più o meno quanto prima). Si spegne come prima, a fine del prossimo turno di chi brucia.
+- Fuoco della pozza, di chi brucia e del fiasco che si rompe con le palle di fuoco delle esplosioni (bianco che si raffredda in rosso).
 ## Catena del Patto: morso e risucchio nel turno (30 nov, Sergio)
 
 - Sergio: «vorrei che il suo effetto sia quello che quando ti attacca ti toglie un po' di vita e ne cura un po' a me, ma nel tuo turno deve toglierti vita al secondo e caricarla a me nel tempo finché non esci dal range e un colpetto finale a fine turno nel caso in cui non si fosse già usciti».

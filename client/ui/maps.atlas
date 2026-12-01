@@ -11,6 +11,9 @@ images {
   image: "/assets/maps/miniature/limbo.png"
 }
 images {
+  image: "/assets/maps/miniature/acheronte.png"
+}
+images {
   image: "/assets/maps/miniature/lussuria.png"
 }
 images {
