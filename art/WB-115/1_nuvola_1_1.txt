@@ -1,0 +1,13 @@
+Image 1 is a cartoon CLOUD of our game on a flat magenta #FF00FF background. Its top edge is cut straight: that is wrong, because players walk on top of this cloud too. Image 2 is the game map where this cloud hangs at the top, only to show the style.
+
+Redraw the SAME cloud of image 1, on a 1536x1024 canvas, at the same size and in the same place, keeping EXACTLY its width, its lower edge with its big round puffs, its inner puffs, its colors and its outline. The only change: the cloud is now COMPLETE, with a closed puffy outline all around. Where image 1 has the straight cut on top, draw BIG round puffs of different sizes, like the ones of the lower edge but a little flatter, so the top of the cloud is bumpy and walkable. The new top puffs stay inside the canvas, with a clear margin of magenta above them. The cloud may become a little taller, but no wider.
+
+Rendering rules, very strict, because this cloud will be cut out and placed in the map:
+- FLAT COLORS ONLY: cloud #E2E7E0, its shadows #C4CDC7 and the darkest shadow #9EABA6, each a hard-edged shape. No gradients, no soft shading, no blur, no glow, no texture, no hatching.
+- Thick, clean, closed dark #1E2623 outline around the whole cloud, also along the new top; thinner #1E2623 lines only for a few inner puff edges.
+- Background: flat pure magenta #FF00FF everywhere outside the cloud, with no halo. Nothing else in the picture: no sky, no anchor, no stars, no faces.
+- No text, numbers, labels, arrows or signatures. Landscape 3:2, 1536x1024.
+
+Riferimenti in ordine
+1. art/WB-115/riferimenti/R_nuvola_1.png
+2. art/WB-115/riferimenti/R_mappa_limbo.png

@@ -86,4 +86,13 @@ Approvata da Claude, 2026-12-01: è la richiesta di Sergio, si rifanno solo le n
 
 ## Consegna di Codex
 
+- `1_nuvola_1_1.png` e `1_nuvola_1_1.txt`. Un tentativo. Larghezza 1397 px (riferimento 1400 px), margine superiore 48 px, scarto medio del bordo inferiore 0.4 px. Sfondo campionato #F316F3.
+- `1_nuvola_1_2.png` e `1_nuvola_1_2.txt`. Un tentativo. Larghezza 1395 px (riferimento 1400 px), margine superiore 56 px, scarto medio del bordo inferiore 0.7 px. Sfondo campionato #F311F3.
+- `2_nuvola_2_1.png` e `2_nuvola_2_1.txt`. Un tentativo. Larghezza 1400 px (riferimento 1400 px), margine superiore 34 px, scarto medio del bordo inferiore 0.2 px. Sfondo campionato #F30FF2.
+- `2_nuvola_2_2.png` e `2_nuvola_2_2.txt`. Un tentativo. Larghezza 1401 px (riferimento 1400 px), margine superiore 30 px, scarto medio del bordo inferiore 0.2 px. Sfondo campionato #F311F3.
+- `3_nuvola_3_1.png` e `3_nuvola_3_1.txt`. Un tentativo. Larghezza 1399 px (riferimento 1399 px), margine superiore 53 px, scarto medio del bordo inferiore 0.7 px. Sfondo campionato #F10FF1.
+- `3_nuvola_3_2.png` e `3_nuvola_3_2.txt`. Un tentativo. Larghezza 1400 px (riferimento 1399 px), margine superiore 44 px, scarto medio del bordo inferiore 0.8 px. Sfondo campionato #F311F2.
+
+Sei PNG da 1536 x 1024, con prompt originale e riferimenti in ordine. Controllo visivo: contorni chiusi, bombature grandi anche sopra, bordo inferiore simile al riferimento, nessuna scritta o elemento estraneo. Le misure sono stime da una maschera ricavata dal magenta. Lo sfondo e i colori interni non coincidono esattamente con la tavolozza prescritta. Scontorno, hitbox e resa in mappa da verificare.
+
 ## Resoconto di Claude
