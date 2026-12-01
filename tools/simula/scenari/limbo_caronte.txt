@@ -1,0 +1,30 @@
+# Il custode del Limbo, Caronte (Sergio, 30 nov: «per Caronte mi fido della tua proposta»): sta sulla
+# barca sopra l'Acheronte (il ritaglio di WB-106 al posto del diavoletto, col remo in mano), la barca
+# scende di un gradino a ogni giro. Il giocatore entra nella leva (borchia 14): la mappa si capovolge e
+# Caronte cade dalla barca, stordito per un turno; al turno dopo raddrizza il mondo ed è di nuovo a bordo.
+imposta prova_missione caronte
+imposta prova_leva 14
+aspetta 2
+tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
+aspetta_stato modo=local 12
+aspetta 4
+foto 01_apertura
+tocca 910 294                       # VAI
+aspetta 2
+foto 02_partita
+zoom 03_caronte_da_vicino 3
+cammina destra 560 4
+aspetta_evento flip 6
+aspetta 0.3
+foto 04_gira
+aspetta 4
+foto 05_caronte_caduto
+aspetta_stato turno=2 40
+aspetta 0.5
+zoom 06_caduto_stordito 3
+aspetta_evento ferry_board 90
+aspetta 1.5
+foto 07_di_nuovo_a_bordo
+zoom 08_a_bordo_da_vicino 3
+aspetta 25
+foto 09_scende

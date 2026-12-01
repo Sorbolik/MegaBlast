@@ -1,0 +1,12 @@
+Image 1 shows Charon, the ferryman, a character of our cartoon game: copy THE CHARACTER exactly (two long curved ram horns swept back, long hooked nose, pointed ears, long thin white beard, grey-green skin, glowing amber eyes, ragged hooded green robe with two stitched tan patches, rope belt, a big bronze coin hanging from a rope around his neck). Do NOT copy its drawing style: no hatching, no engraving lines, no parchment. Image 2 is a supply crate from the same game: draw in THIS style, thick slightly irregular black ink outline, flat colors, one flat highlight and one flat shadow per area, no gradients, no texture. Image 3 is the grey-green ruined castle where he stands, only for the mood of the colors.
+
+Draw the SAME Charon THREE TIMES, full body from horns to the hem of the robe, side by side on plain green (#00FF00), well apart, nothing touching, each figure at least 800 px tall, all seen in the same three-quarter view FACING LEFT. He holds NOTHING: no oar, no stick, no boat, no water, no ground.
+1. LEFT, STANDING: upright, a little hunched, both hands closed in front of his chest one above the other as if gripping an invisible vertical pole, stern look.
+2. MIDDLE, STRIKING: leaning forward on a bent front leg, both arms stretched forward and down to the left with the hands closed together as at the end of a big swing, robe and beard flying back, angry open mouth.
+3. RIGHT, FALLEN: sitting on the ground, legs forward under the robe, leaning back on one hand, the other hand on his head, horns tilted, dazed look with small eyes.
+Colors: skin #8E9A86 with shadow #6B7566, robe #2F7A5E with shadow #1F5644, patches #B89A62, horns #9C6B3A, beard #E9E4D8, coin #D98A2B, eyes #FFB703. The robe ends in ragged points and hides the feet. Nothing else: no letters, no numbers, no shadow on the ground, no glow, no drops.
+
+Riferimenti in ordine: art/WB-106/riferimenti/R1_caronte_approvato.png, art/WB-106/riferimenti/R2_cassa.png, art/WB-106/riferimenti/R3_mappa_limbo.jpg
+ImageGen, tre tentativi, selezionato il primo. Ritagliato solo il margine verde laterale e ridimensionato in proporzione su tela verde 1536×1024.
+Pose separate rivolte a sinistra. Altezze indicative 629, 580 e 454 px, sotto 800 px. Verde campionato #03F804.
+Il fondo differisce da #00FF00.
