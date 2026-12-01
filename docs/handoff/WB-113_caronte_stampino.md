@@ -271,6 +271,12 @@ cappuccio abbassato per non coprire le corna; tavolozza di WB-106 con le ombre c
 
 Ho usato i prompt aggiornati della scheda e i riferimenti nell’ordine previsto, compreso il corpo consegnato per le braccia chiuse. Magenta e colori interni variano rispetto ai valori esatti. Nessuna scritta o firma visibile. Allineamento, giunture in movimento e resa in gioco da verificare. La consegna parte dal commit 5fe3fcd8 con le scelte approvate, sul ramo design/WB-113-fase-2.
 
+### Fase 2b
+
+- `art/WB-113/4b_busto.png` e relativo `.txt`. Due tentativi, scelto il secondo per le spalle più pulite. PNG da 1536×1024.
+
+Il busto isolato conserva cappuccio alzato, due toppe, cintura di corda, moneta e orlo sfrangiato. Le maniche pendenti sono assenti e il contorno nero si interrompe alle spalle e al collo. Restano leggere variazioni di verde vicino alle giunture e la sagoma differisce in parte dal riferimento. Magenta campionato in alto a sinistra: #F411F3. Scontorno, allineamento e giunture in movimento da verificare.
+
 ## Resoconto di Claude
 
 1 dic, fase 2 (Claude): teste buone (stessa sagoma, nove espressioni, contorno chiuso, niente collo),
