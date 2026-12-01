@@ -148,7 +148,7 @@ do
 		q4:step()
 		if b4.grounded and not b4.whip then break end
 	end
-	check(b4.x > 800 + 200, "the whip throws past the centre and the flight goes on (" .. math.floor(b4.x) .. ")")
+	check(b4.x > 800 + 80, "the whip throws past the centre and the flight goes on (" .. math.floor(b4.x) .. ")")
 	-- out of reach nothing moves
 	local q5, a5, b5 = arena("vortex", 300, 800 - pull.r - 20)
 	q5:explode(800, 100, a5.id, config.VORTEX.blast, "vortex")

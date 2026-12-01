@@ -83,8 +83,8 @@ M.DEFAULT_STATS = {
 	air_speed = 5 * M.U,     -- horizontal speed in the air
 }
 -- No inertia in the air: holding a direction the speed is air_speed at once,
--- with no direction it stays what it was; the robot on turn never moves
--- sideways faster than its run, not even after an explosion.
+-- with no direction it stays what it was; faster than that only with a push,
+-- which the controls brake (C.PUSH, update_robot).
 -- Fall damage: past FALL_SAFE pixels of fall, FALL_DAMAGE per extra pixel up
 -- to FALL_DAMAGE_MAX (Sergio, 29 October 2026: "ci vogliono 5 turni per
 -- ammazzare qualcuno", all damage went up by 5/3)
@@ -1233,18 +1233,26 @@ function M:update_robot(rb, input, active)
 		-- with the parachute you move a bit faster, even right after being knocked
 		local chute = rb.parachute and C.PARACHUTE.air_mul or 1
 		if rb.parachute and active then rb.knocked, rb.sprung = false, nil end
-		-- no inertia, even right after being knocked; the robot on turn never moves
-		-- sideways faster than its run, except when the Molla throws it
 		local air = st.air_speed * move * chute
-		-- launched by the Molla: its push stays, and the controls add or take away
-		-- the air speed (you counter it a little, Sergio 9 November 2026)
+		-- Every push is the same (Sergio, 1 December 2026: "se vado in direzione opposta
+		-- devo poter influenzare l'accelerazione della botta, fino ad azzerarla"): the
+		-- robot on turn flying sideways faster than its air speed carries a push
+		-- (rb.sprung: explosions, Petardo, Molla, Tonante, Voragine). It stays until it
+		-- lands or touches terrain; the controls add the air speed, and holding the
+		-- opposite direction brakes it (C.PUSH.brake) down to zero, then you steer as
+		-- after a jump. Without a push there is no inertia in the air.
+		if active and not rb.sprung and math.abs(rb.vx) > air then
+			-- the open parachute gives control back
+			if rb.parachute then rb.vx = rb.vx > 0 and air or -air else rb.sprung = rb.vx end
+		end
+		if rb.sprung and active and dir * rb.sprung < 0 then
+			local b = C.PUSH.brake * M.DT
+			rb.sprung = math.abs(rb.sprung) > b and rb.sprung + dir * b or nil
+		end
 		if rb.sprung then
 			rb.vx = rb.sprung + dir * air
 		elseif dir ~= 0 then
 			rb.vx = dir * air
-		end
-		if active and not rb.sprung then
-			rb.vx = math.max(-air, math.min(air, rb.vx))
 		end
 		-- Planata (sim/gear.lua): coming down it falls slower
 		local grav = self.gravity
@@ -1264,9 +1272,10 @@ function M:update_robot(rb, input, active)
 					-- small step in the air: climb over it instead of getting stuck
 					rb.x, rb.y = rb.x + sx, rb.y + 3
 				else
-					-- against a robot in flight: nudge it a little and stop
+					-- against a wall or a robot in flight: nudge it a little and stop;
+					-- the contact rubs the push away (Sergio, 1 December 2026)
 					self:push(rb, sx)
-					rb.vx, sx = 0, 0
+					rb.vx, rb.sprung, sx = 0, nil, 0
 				end
 			end
 			if sy ~= 0 then
@@ -1276,6 +1285,9 @@ function M:update_robot(rb, input, active)
 						rb.knocked = false
 						rb.vx = 0
 						landed = true
+					else
+						-- banging on the ceiling rubs the push away too
+						rb.sprung = nil
 					end
 					rb.vy, sy = 0, 0
 				else
