@@ -108,7 +108,24 @@ def anello(w=40, h=56, spessore=0.26):
     finisci(bianco(m), w + 4, h + 4, "part_anello_pieno")
 
 
+def croce(d=64, braccio=0.38):
+    # la croce verde della cura (cassa della vita, 1 dic): un + con gli angoli tondi
+    n = (d + 4) * SS
+    c, r, a = n / 2, d / 2 * SS, d * braccio / 2 * SS
+    m = Image.new("L", (n, n), 0)
+    dr = ImageDraw.Draw(m)
+    tondo = a * 0.55
+    dr.rounded_rectangle((c - a, c - r, c + a, c + r), radius=tondo, fill=255)
+    dr.rounded_rectangle((c - r, c - a, c + r, c + a), radius=tondo, fill=255)
+    # la faccia in ombra: la metà in basso a destra, tagliata in diagonale
+    luce = Image.new("L", (n, n), 255)
+    ImageDraw.Draw(luce).polygon([(n, c - 0.35 * r), (n, n), (c - 0.35 * r, n)], fill=OMBRA)
+    finisci(bianco(m, luce), d + 4, d + 4, "part_croce")
+    finisci(bianco(m), d + 4, d + 4, "part_croce_piena")
+
+
 if __name__ == "__main__":
+    croce()
     anello()
     disco()
     scintilla()

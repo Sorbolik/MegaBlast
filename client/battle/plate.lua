@@ -6,7 +6,9 @@
 -- from the ChatGPT sheet; the font is the interface's (ui/ui.lua). Damage shows in two
 -- steps: health drops at once, the lost piece turns white, grows with every
 -- consecutive hit and wears away gradually once the hits stop; the bar jolts. Below 30% health pulses. The shield,
--- if any, is a light stretch after the health.
+-- if any, is a light stretch after the health. Health that comes back (a life crate,
+-- Sergio 1 Dec) climbs slowly: the new piece is light green with a bright edge
+-- running ahead, the number counts up with it, then the green settles into the team color.
 --
 --   local tt = targa.nuove(palette, name_list)  -- one plate per color, all together
 --   targa.vita(t, vita, maximum, scudo)   -- when it changes (scudo may be missing)
@@ -81,6 +83,12 @@ local ARROW_GAP, ARROW_BOB, ARROW_T = 3, 1.5, 1.4
 local TRAIL = vmath.vector4(1, 1, 1, 1)
 local TRAIL_WAIT, TRAIL_SPEED = 0.7, 0.5
 local SHIELD = vmath.vector4(0.75, 0.86, 1, 1)
+-- health coming back: it climbs in HEAL_T seconds (fast, then slower), the new piece
+-- light green (HEAL) with the bright edge (HEAL_EDGE, EDGE_W wide) at its front,
+-- then the green fades into the team color in HEAL_SETTLE seconds
+local HEAL = vmath.vector4(0.47, 0.92, 0.63, 1)
+local HEAL_EDGE = vmath.vector4(0.88, 1, 0.9, 1)
+local HEAL_T, HEAL_SETTLE, EDGE_W = 0.8, 0.45, 1.6
 
 local V = vmath.vector3(0, 0, 0)
 local C = vmath.vector4(1, 1, 1, 1)
@@ -154,12 +162,18 @@ function M.create(palette, name_list)
 	-- first the bars of all plates
 	for i, color in ipairs(palette) do
 		local t = { colore = vmath.vector4(color.x, color.y, color.z, 1), hp_f = 1, trail_f = 1,
-			shield_f = 0, max_f = 1, attesa = 0, colpo = 0, t = 0, banner_t = 0 }
+			shield_f = 0, max_f = 1, attesa = 0, colpo = 0, t = 0, banner_t = 0,
+			show_f = 1, heal_from = 1, heal_t = -1, swell = 0, tot = 1, hp_value = 1,
+			banner_col = vmath.vector4(ui.C.LIGHT) }
 		t.bars, t.dentro = root_node()
 		rect(t.dentro, 0, 0, W + 2 * BORDER, H + 2 * BORDER, BAR_BG)
 		t.trail = piece(t, TRAIL)
 		t.scudo = piece(t, SHIELD)
 		t.full = piece(t, color)
+		t.cura = piece(t, HEAL)
+		t.edge = rect(t.dentro, 0, 0, EDGE_W, H + 2 * BORDER, HEAL_EDGE)
+		gui.set_enabled(t.cura, false)
+		gui.set_enabled(t.edge, false)
 		t.crown = image(t.dentro, "targa_corona", 0, NAME_Y, CROWN_W, CROWN_H)
 		gui.set_enabled(t.crown, false)
 		tt[i] = t
@@ -214,7 +228,10 @@ function M.above(t)
 	return max(NAME_TOP, t.arrow_top or 0)
 end
 
-function M.announcement(t, s)
+-- color: the label's (default the light text)
+function M.announcement(t, s, color)
+	local c = color or ui.C.LIGHT
+	t.banner_col.x, t.banner_col.y, t.banner_col.z = c.x, c.y, c.z
 	gui.set_text(t.announcement, s)
 	gui.set_enabled(t.announcement, true)
 	t.banner_t = BANNER_T
@@ -242,11 +259,53 @@ function M.hp(t, hp_value, maximum, shield)
 		t.trail_f = max(t.trail_f, t.hp_f)
 		t.attesa = TRAIL_WAIT
 		t.colpo = 1
-	elseif f > t.trail_f then
-		t.trail_f = f
+		-- a hit stops a climb
+		t.heal_t = -1
+		gui.set_enabled(t.cura, false)
+		gui.set_enabled(t.edge, false)
+	elseif f > t.hp_f + 1e-6 then
+		-- health back: it climbs from where it is drawn now, and the bar swells
+		t.heal_from = t.show_f
+		t.heal_t = 0
+		t.swell = 1
 	end
-	t.hp_f, t.shield_f, t.max_f = f, shield / tot, maximum / tot
-	gui.set_text(t.numero, tostring(math.floor(hp_value + 0.5)))
+	if f > t.trail_f then t.trail_f = f end
+	t.hp_f, t.shield_f, t.max_f, t.tot, t.hp_value = f, shield / tot, maximum / tot, tot, hp_value
+	if t.heal_t < 0 or t.heal_t >= HEAL_T then
+		t.show_f = f
+		gui.set_text(t.numero, tostring(math.floor(hp_value + 0.5)))
+	end
+end
+
+-- the climb of health coming back (M.hp): show_f goes from heal_from to hp_f
+local function heal_update(t, dt)
+	if t.heal_t < 0 then return end
+	t.heal_t = t.heal_t + dt
+	local u = math.min(1, t.heal_t / HEAL_T)
+	local e = 1 - (1 - u) * (1 - u) * (1 - u)
+	local from = t.heal_from
+	if u < 1 then
+		t.show_f = from + (t.hp_f - from) * e
+		gui.set_text(t.numero, tostring(math.floor(t.show_f * t.tot + 0.5)))
+	elseif t.show_f ~= t.hp_f then
+		t.show_f = t.hp_f
+		gui.set_text(t.numero, tostring(math.floor(t.hp_value + 0.5)))
+	end
+	-- the green piece, then it settles into the team color; the edge runs ahead
+	local settle = (t.heal_t - HEAL_T) / HEAL_SETTLE
+	local a = u < 1 and 1 or max(0, 1 - settle)
+	span(t.cura, W * math.min(from, t.show_f), W * max(0, t.show_f - from))
+	C.x, C.y, C.z, C.w = HEAL.x, HEAL.y, HEAL.z, a
+	gui.set_color(t.cura, C)
+	gui.set_enabled(t.edge, u < 1)
+	if u < 1 then
+		V.x, V.y, V.z = -W / 2 + W * t.show_f, 0, 0
+		gui.set_position(t.edge, V)
+	end
+	if a <= 0 then
+		t.heal_t = -1
+		gui.set_enabled(t.cura, false)
+	end
 end
 
 local arrow_update -- further down, with the arrow
@@ -268,7 +327,8 @@ function M.update(t, dt, x, y, scale)
 	end
 	-- jolt of the hit
 	t.colpo = max(0, t.colpo - dt * 5)
-	local k = 1 + 0.25 * t.colpo
+	t.swell = max(0, t.swell - dt * 2.5)
+	local k = 1 + 0.25 * max(t.colpo, math.sin(t.swell * math.pi) * 0.7)
 	V.x, V.y, V.z = k, k, 1
 	gui.set_scale(t.dentro, V)
 	gui.set_scale(t.inside_texts, V)
@@ -280,7 +340,8 @@ function M.update(t, dt, x, y, scale)
 		local f = 1 - max(0, t.banner_t) / BANNER_T
 		V.x, V.y, V.z = 0, BANNER_Y + BANNER_RISE * f, 0
 		gui.set_position(t.announcement, V)
-		C.x, C.y, C.z, C.w = ui.C.LIGHT.x, ui.C.LIGHT.y, ui.C.LIGHT.z, math.min(1, 3 * (1 - f))
+		local bc = t.banner_col
+		C.x, C.y, C.z, C.w = bc.x, bc.y, bc.z, math.min(1, 3 * (1 - f))
 		gui.set_color(t.announcement, C)
 		if t.banner_t <= 0 then gui.set_enabled(t.announcement, false) end
 	end
@@ -293,13 +354,14 @@ function M.update(t, dt, x, y, scale)
 		if t.quip_t <= 0 then gui.set_enabled(t.quip, false) end
 	end
 
+	heal_update(t, dt)
 	span(t.trail, 0, W * t.trail_f)
-	span(t.full, 0, W * t.hp_f)
-	span(t.scudo, W * t.hp_f, W * t.shield_f)
+	span(t.full, 0, W * t.show_f)
+	span(t.scudo, W * t.show_f, W * t.shield_f)
 
 	-- health color: white on a hit, pulsing when low
 	local white = t.colpo
-	if t.hp_f > 0 and t.hp_f < 0.3 * t.max_f then
+	if t.show_f > 0 and t.show_f < 0.3 * t.max_f then
 		white = max(white, 0.3 + 0.3 * math.sin(t.t * 9))
 	end
 	local c = t.colore

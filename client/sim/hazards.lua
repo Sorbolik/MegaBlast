@@ -560,8 +560,8 @@ local function mirror(g)
 		o.x, o.y = W - o.x, H - o.y - 2 * (o.r or g.GRENADE_R)
 		if o.flying then o.vx, o.vy = -(o.vx or 0), -(o.vy or 0) else o.vy = 0 end
 	end
-	-- the healing circles and the pools of pitch lie on the ground: they drop to the one below
-	for _, list in ipairs({ { g.heals, "heal_gone" }, { g.pools, "pool_gone" } }) do
+	-- the pools of pitch lie on the ground: they drop to the one below
+	for _, list in ipairs({ { g.pools, "pool_gone" } }) do
 		local items = list[1]
 		for i = #items, 1, -1 do
 			local o = items[i]

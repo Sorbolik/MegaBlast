@@ -32,13 +32,7 @@ images {
   image: "/assets/fx/chiave.png"
 }
 images {
-  image: "/assets/fx/cura_anello.png"
-}
-images {
   image: "/assets/fx/cura_cuore.png"
-}
-images {
-  image: "/assets/fx/cura_scintilla.png"
 }
 images {
   image: "/assets/fx/targa_corona.png"
@@ -60,6 +54,12 @@ images {
 }
 images {
   image: "/assets/fx/part_carta_piena.png"
+}
+images {
+  image: "/assets/fx/part_croce.png"
+}
+images {
+  image: "/assets/fx/part_croce_piena.png"
 }
 images {
   image: "/assets/fx/part_disco.png"
