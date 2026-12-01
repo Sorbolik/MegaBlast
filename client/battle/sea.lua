@@ -5,7 +5,7 @@
 -- turns back upright the sea rises from the bottom while the lever cools down, the same line that
 -- drowns (sim/hazards.lua river_level).
 --
--- Two shader nodes (battle/sea.glsl): behind the robots the sea at rest, in front of everything the
+-- Two shader nodes (battle/sea.glsl): over the robots the sea at rest (whoever is in it is under water), in front of everything the
 -- falling sea; the drops are particles like the fire's (battle/impact.lua): an ink node under a
 -- shaded one (part_goccia, tools/grafica/particelle.py), all the inks before all the colours.
 --
@@ -13,6 +13,7 @@
 --   sea.back_nodes(s), sea.front_nodes(s)   -- in drawing order, children of the world
 --   sea.flip(s, clock)                      -- the "flip" event
 --   sea.update(s, dt, clock, g)             -- every frame
+--   local dy = sea.sink(s, g)               -- how far under its level the sea is now (Caronte's boat rides it)
 --
 -- Client only: it reads the match and never changes it.
 local sim_hazards = require "sim.hazards"
@@ -169,6 +170,7 @@ end
 
 function M.update(s, dt, clock, g)
 	local hz = g and g.river and g.hz
+	s.level = nil
 	if not hz or hz.flip == nil then
 		show(s, false, false)
 		return
@@ -215,9 +217,14 @@ function M.update(s, dt, clock, g)
 			end
 		end
 		show(s, level ~= nil, false)
+		s.level = level or RISE_FROM
 		if level then set(s, s.back, 0.05 + (max(-100, level) + 100) / 1000, clock) end
 	end
 	step_drops(s, dt)
+end
+
+function M.sink(s, g)
+	return s.level and g.river and max(0, g.river - s.level) or 0
 end
 
 return M

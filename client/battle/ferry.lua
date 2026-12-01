@@ -63,11 +63,14 @@ function M.pose(f, rb, st, clock)
 	end
 end
 
-function M.update(f, rig, rb, x, y, spin, turned)
-	-- the boat in front of the devil: the hull hides the legs
-	if f.rig ~= rig then
-		f.rig = rig
-		gui.move_above(f.boat_clip, rig.root)
+-- sink: how far under its level the sea still is (battle/sea.lua, rising after the map turns back);
+-- sea: the sea's node, drawn over the robots: the boat goes over it, its hull on the water
+function M.update(f, rig, rb, x, y, spin, turned, sink, sea)
+	-- the boat in front of the devil (the hull hides the legs) and of the sea
+	local over = sea or rig.root
+	if f.over ~= over then
+		f.over = over
+		gui.move_above(f.boat_clip, over)
 	end
 	-- the boat: under the feet while it is aboard, else where it floats (the map turned over: the
 	-- river is the other way round, the boat still on the water); no clipping while the world turns
@@ -80,9 +83,10 @@ function M.update(f, rig, rb, x, y, spin, turned)
 		bx = turned and game.WORLD_W - rb.ferry_x or rb.ferry_x
 		bx, by = bx - BOAT_BACK, rb.ferry_y - BOAT_DOWN
 	end
-	V.x, V.y, V.z = 0, WATER, 0
+	local water = WATER - (sink or 0)
+	V.x, V.y, V.z = 0, water, 0
 	gui.set_position(f.boat_clip, V)
-	V.x, V.y, V.z = bx, by - WATER, 0
+	V.x, V.y, V.z = bx, by - water, 0
 	gui.set_position(f.boat, V)
 end
 

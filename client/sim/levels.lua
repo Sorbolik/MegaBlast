@@ -810,7 +810,7 @@ M.girone_2 = {
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec, Caronte hit twice as big:
 		-- the normal bot wins 75%)
-		stelle = { punti = { 577, 617 } },
+		stelle = { punti = { 603, 629 } },
 		obiettivo = { { win = true, testo = "Batti Caronte" } },
 	},
 }

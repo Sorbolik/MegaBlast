@@ -4663,6 +4663,8 @@ local function render(self, dt)
 		-- pushed stays idle
 		local by_itself = i == g.current and not rb.knocked and not rb.hooked
 		st.x, st.y, st.grounded, st.moving = v.x, v.y, rb2.g, by_itself and vx or 0
+		-- Caronte's boat rides the sea while it rises back from the bottom (battle/sea.lua)
+		if rb.ferry then st.y = st.y - RM.sea.sink(self.sea, g) end
 		st.facing = rb.facing
 		st.turno = i == g.current
 		st.paracadute = rb.parachute and not rb.dead
@@ -4771,7 +4773,7 @@ local function render(self, dt)
 		scoria.update(r.rig, dt, st)
 		if ferry then
 			if rb.ferry then
-				CP.ferry.update(ferry, r.rig, rb, st.x, st.y, self.spin, RM.hazards.turned(g))
+				CP.ferry.update(ferry, r.rig, rb, st.x, st.y, self.spin, RM.hazards.turned(g), RM.sea.sink(self.sea, g), self.sea.back)
 			else
 				CP.ferry.drop(self.ferry)
 				self.ferry = nil
@@ -5333,7 +5335,7 @@ function init(self)
 	self.oggetti = items.new(TEAM_COLORS)
 	-- the map's hazards: the hail's shadows and stones, the storm's pill (battle/hazards.lua)
 	self.pericoli = RM.hazards.new()
-	-- the Limbo's sea, drawn by the game: at rest behind the robots, falling in front of all (battle/sea.lua)
+	-- the Limbo's sea, drawn by the game: at rest over the robots, falling in front of all (battle/sea.lua)
 	self.sea = RM.sea.new()
 	self.sagome = RM.hitbox.new()
 
@@ -5387,11 +5389,13 @@ function init(self)
 	gui.set_enabled(self.cancel_label, false)
 
 	-- in the world, in drawing order
-	local world = RM.sea.back_nodes(self.sea)
+	local world = {}
 	-- the crates behind the robots: whoever walks over one (a life crate with full life)
 	-- passes in front of it (Sergio, 1 Dec)
 	for _, c in ipairs(self.crate_nodes) do world[#world + 1] = c.node end
 	for i = 1, game.MAX_PLAYERS do world[#world + 1] = self.robots[i].rig.root end
+	-- the sea at rest over the robots: whoever is in it is under water (Caronte rising with it too)
+	for _, n in ipairs(RM.sea.back_nodes(self.sea)) do world[#world + 1] = n end
 	for _, n in ipairs(self.mira.nodi) do world[#world + 1] = n end
 	for _, n in ipairs(self.trail) do world[#world + 1] = n end
 	world[#world + 1] = self.projectile
