@@ -186,12 +186,12 @@ M.BADGE = "cl_"
 M.JACKPOT_BADGE = "fornace_jackpot"
 -- the Forge's medals as badges (its own drawing each, ui/tag_card.lua forge_badge): the
 -- jackpot's, gold; the knocks' in one throw (Sergio 24-25 Nov: 6, 8, 10), bronze, silver,
--- obsidian. A medal whose drawing is not there yet (art = false) is not given yet.
+-- obsidian.
 M.FORGE_BADGES = {
-	{ id = "fornace_jackpot", grado = 3, art = true },
-	{ id = "fornace_rintocchi_6", grado = 1, knocks = 6, art = true },
-	{ id = "fornace_rintocchi_8", grado = 2, knocks = 8, art = false },
-	{ id = "fornace_rintocchi_10", grado = 4, knocks = 10, art = true },
+	{ id = "fornace_jackpot", grado = 3 },
+	{ id = "fornace_rintocchi_6", grado = 1, knocks = 6 },
+	{ id = "fornace_rintocchi_8", grado = 2, knocks = 8 },
+	{ id = "fornace_rintocchi_10", grado = 4, knocks = 10 },
 }
 M.FORGE_BADGE = {}
 for _, b in ipairs(M.FORGE_BADGES) do M.FORGE_BADGE[b.id] = b end
@@ -213,7 +213,7 @@ function M.badges(p)
 	if f then
 		for _, b in ipairs(M.FORGE_BADGES) do
 			local won = b.knocks and (f.rintocchi or 0) >= b.knocks or not b.knocks and (f.jackpot or 0) > 0
-			if won and b.art then out[#out + 1] = { id = b.id, grado = b.grado } end
+			if won then out[#out + 1] = { id = b.id, grado = b.grado } end
 		end
 	end
 	return out

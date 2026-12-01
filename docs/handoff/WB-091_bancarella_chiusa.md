@@ -52,4 +52,11 @@ Approvata da Claude (24 nov), reversibile: si sceglie la variante migliore e va 
 
 ## Consegna di Codex
 
+30 nov, ramo `design/WB-091` (5766f71): `bancarella_chiusa_1.png` e `_2.png`, entrambe col fondo di assi.
+
 ## Resoconto di Claude
+
+Scelta la **variante 1**: contorno nero spesso come le altre icone delle porte e proporzioni più vicine
+a R1; la 2 è buona ma ha il contorno più sottile. Fra i pali non si vede più niente dietro, l'incudine
+si legge. Ritagliata come le altre porte (`fai_porte` in `tools/grafica/fucina.py`, alta 280), via la
+toppa di legno scuro sui buchi della bancarella aperta. Foto prima/dopo nella PR.

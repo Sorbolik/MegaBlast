@@ -355,6 +355,11 @@ def fai_medaglia_jackpot():
         im = im.resize((128, round(im.size[1] * 128 / im.size[0])), Image.LANCZOS)
         salva(im, nome)
         MISURE[nome] = im.size
+    # quella degli 8, di acciaio azzurrato (WB-096, variante 2)
+    im = stretto(ritaglia(os.path.join(ART, "WB-096", "medaglia_8_2.png")))
+    im = im.resize((128, round(im.size[1] * 128 / im.size[0])), Image.LANCZOS)
+    salva(im, "medaglia_rintocchi_8")
+    MISURE["medaglia_rintocchi_8"] = im.size
 
 
 def fai_perle():
@@ -471,10 +476,12 @@ def lastra(nome, h, ferro, luce):
 # Ferro liscio tinto del colore del posto, e la sua icona grande di WB-089 senza cornice
 # che sporge dal capo verso il bordo. (porta, colore, foglio, posto da 0 a 3 nella riga)
 PORTE = [
-    ("campagna", (214, 62, 42), "porte_scenette_2", 0),
-    ("allenamento", (90, 200, 170), "porte_oggetti_2", 1),
-    ("eventi", (240, 190, 60), "porte_scenette_1", 2),
-    ("armeria", (176, 124, 70), "porte_oggetti_2", 3),
+    ("campagna", (214, 62, 42), "WB-089/porte_scenette_2", 0),
+    ("allenamento", (90, 200, 170), "WB-089/porte_oggetti_2", 1),
+    ("eventi", (240, 190, 60), "WB-089/porte_scenette_1", 2),
+    # la bancarella col fondo di assi (WB-091, variante 1: Sergio, 24 nov, «fa vedere quello
+    # che c'è dietro»): un foglio con una sola icona
+    ("armeria", (176, 124, 70), "WB-091/bancarella_chiusa_1", None),
 ]
 
 
@@ -495,23 +502,15 @@ def fai_porte():
         }.items():
             lastra("porta_%s_%s" % (porta, stato), h, tinta(ferro, col), tinta(luce, col))
         # l'icona: il verde tolto come per le icone delle azioni, via i puntini staccati
-        o = senza_verde(os.path.join(ART, "WB-089", foglio + ".png"))
-        w = o.shape[1] // 4
-        cella = o[:, posto * w:(posto + 1) * w].copy()
+        o = senza_verde(os.path.join(ART, foglio + ".png"))
+        w = o.shape[1] // 4 if posto is not None else o.shape[1]
+        cella = o[:, (posto or 0) * w:((posto or 0) + 1) * w].copy()
         lab, n = ndi.label(cella[..., 3] > 40)
         if n:
             grandi = ndi.sum(np.ones_like(lab), lab, range(1, n + 1))
             for i, g in enumerate(grandi):
                 if g < 400:
                     cella[lab == i + 1, 3] = 0
-        if porta == "armeria":
-            # la bancarella aperta mostrava la home dietro (Sergio, 24 nov): i buchi chiusi
-            # di legno scuro finche' Codex non la rifa' col fondo di assi (WB-091)
-            dentro = cella[..., 3] > 40
-            lab, _ = ndi.label(~dentro)
-            fuori = set(lab[0, :]) | set(lab[-1, :]) | set(lab[:, 0]) | set(lab[:, -1])
-            buchi = ~dentro & ~np.isin(lab, list(fuori))
-            cella[buchi] = (58, 34, 24, 255)
         ys, xs = np.nonzero(cella[..., 3] > 40)
         pezzo = cella[max(0, ys.min() - 4):ys.max() + 5, max(0, xs.min() - 4):xs.max() + 5]
         # alta il doppio di come la mostra la home (136 px a 1280 x 720): nitida fino a 2560

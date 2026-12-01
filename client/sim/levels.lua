@@ -787,6 +787,32 @@ M.girone_2 = {
 		stelle = { punti = { 228, 352 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 	},
+	-- The keeper (Sergio, 30 Nov: «per Caronte mi fido della tua proposta», «La barca si ribalta»):
+	-- a duel on the Acheronte, the Limbo with the river wide in the middle. Caronte doesn't walk: it
+	-- stands on its boat (regole.ferry, sim/ferry.lua), hits with the oar whoever comes near (its
+	-- Mantice, longer) and shoots from afar; the boat starts high over the river, above the banks,
+	-- and every round sinks a step, down to the water (Claude, from the collaudo: in the river from
+	-- the start, below the banks, it could hardly hit anyone). The lever turns
+	-- the map and it falls off: a turn dazed ashore, double damage, it can be pushed out; at the
+	-- turn after it rights the world and is on the boat again. Nobody explains the lever here
+	{
+		id = "caronte",
+		titolo = "Caronte",
+		tipo = "custode",
+		goal_text = "Il traghettatore dell'Acheronte: dalla barca non lo smuovi. Finché il mondo sta dritto",
+		mappa = "acheronte",
+		giocatori = {
+			{ team = 1 },
+			-- it never turns the map upside down itself (dritta)
+			{ team = 2, bot = 7, nome = "Caronte", secondary = "bellows", battute = "caronte", pesi = { dritta = 1000 } },
+		},
+		vita = { [2] = 200 },
+		regole = { ferry = { robot = 2, x = 990, y = 330, low = 66, step = 22 }, spawns = { { x = 540, from = 400 }, { x = 1380, from = 400 } } },
+		globi_tempo = true,
+		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec: the normal bot wins 75%)
+		stelle = { punti = { 491, 559 } },
+		obiettivo = { { win = true, testo = "Batti Caronte" } },
+	},
 }
 
 return M

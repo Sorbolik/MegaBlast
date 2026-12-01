@@ -48,3 +48,15 @@ Nothing else: no ribbon, no letters, no numbers, no shadow on the ground, no glo
 ## Decisione
 
 Approvata da Claude il 25 nov sulla richiesta di Sergio («fai sia medaglia da 6 che da 8 e da 10 ... poi te la faccio con Codex»). Il gioco è già pronto: la medaglia si dà quando c'è il suo disegno (`orders.FORGE_BADGES`, `art = true`).
+
+## Consegna di Codex
+
+30 nov, ramo `design/WB-096` (b2cdaf8): `medaglia_8_1.png` e `_2.png`, acciaio azzurrato, otto stampi e otto rimbalzi.
+
+## Resoconto di Claude
+
+Scelta la **variante 2**: stessi colori degli stampi in ordine come il bronzo di R1, scintille pulite (la 1 ha
+una scintilla sbiadita al terzo rimbalzo). Ritagliata per la Fornace (`tools/grafica/fornace.py`, 400 px) e per il
+profilo (`tools/grafica/fucina.py`, 128 px), niente frange verdi. La medaglia degli 8 ora si vince (via il segno
+`art` in `orders.FORGE_BADGES`, non serve più: tutte e quattro hanno il disegno); chi ha già fatto 8 rintocchi la
+trova nel profilo.

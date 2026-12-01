@@ -31,6 +31,7 @@ return {
 	medaglia_jackpot = { w = 400, h = 409 },
 	medaglia_rintocchi_10 = { w = 400, h = 402 },
 	medaglia_rintocchi_6 = { w = 400, h = 409 },
+	medaglia_rintocchi_8 = { w = 400, h = 414 },
 	monete_1 = { w = 220, h = 108 },
 	monete_2 = { w = 371, h = 152 },
 	monete_3 = { w = 703, h = 197 },

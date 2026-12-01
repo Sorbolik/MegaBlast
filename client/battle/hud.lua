@@ -23,6 +23,7 @@
 --   local why = hud.motivo(g, "teleport")   -- why it can't be used now (or nil: it can)
 --   hud.rifiuta(a, nodo, x, y, d, why)      -- the button shakes its head and the reason shows above
 
+local audio = require "ui.audio"
 local ui = require "ui.ui"
 local config = require "sim.config"
 local game = require "sim.game"
@@ -167,6 +168,8 @@ function M.stopwatch_update(c, dt, stage, left_ones, total, team, clock)
 		if sec and c.sec and sec < c.sec and sec > 0 then
 			c.beat, c.amp = 1, amplitude(stage, left_ones)
 			if c.amp >= WAVE_FROM then c.wave = 1 end
+			-- the last 5 seconds to act tick, a bit higher each
+			if sec <= 5 and stage ~= "riparati" then audio.play("ultimi", { speed = 1 + 0.06 * (5 - sec) }) end
 		end
 		c.sec, c.num_s = sec, sec
 	end
