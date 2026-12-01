@@ -5,6 +5,9 @@ images {
   image: "/assets/crates/cassa_luce.png"
 }
 images {
+  image: "/assets/crates/cassa_vita.png"
+}
+images {
   image: "/assets/fx/caronte_barca.png"
 }
 images {
@@ -48,9 +51,6 @@ images {
 }
 images {
   image: "/assets/fx/chiave.png"
-}
-images {
-  image: "/assets/fx/cura_cuore.png"
 }
 images {
   image: "/assets/fx/targa_corona.png"

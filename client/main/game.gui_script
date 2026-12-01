@@ -3042,11 +3042,13 @@ start_local_match = function(self, picked)
 		self.g.match_left = duration * 60
 		self.ricetta.durata = self.g.match_left
 	end
-	if SIMULATE and config_int("megablast.prova_cura", 0) > 0 then
-		-- the first robot hurt, a life crate dropping just beside it, another somewhere
-		-- and a weapons crate (scenario cassa_vita.txt)
+	local heal_test = SIMULATE and config_int("megablast.prova_cura", 0) or 0
+	if heal_test > 0 then
+		-- the first robot hurt (prova_cura 2: with full life, it walks in front of the crate),
+		-- a life crate dropping just beside it, another somewhere and a weapons crate
+		-- (scenario cassa_vita.txt)
 		local rb = self.g.robots[1]
-		rb.hp = math.floor(rb.max_hp * 0.45)
+		if heal_test == 1 then rb.hp = math.floor(rb.max_hp * 0.45) end
 		local c = self.g:spawn_crate("medkit", rb.x + 60)
 		-- from just above (straight from the sky it could land on a ledge above)
 		if c then c.y = rb.y + 140 end
@@ -4895,20 +4897,14 @@ local function render(self, dt)
 			if n.kind ~= kind then
 				n.kind = kind
 				local box = kind == "heal" and self.heal_box or kind and self.item_box or self.crate_box
-				gui.play_flipbook(n.node, kind and "attrezzo_cubo" or "cassa")
+				-- the life crate is the healer's case of WB-112 (1C); an item is the iron cube with its icon
+				gui.play_flipbook(n.node, kind == "heal" and "cassa_vita" or kind and "attrezzo_cubo" or "cassa")
 				gui.set_size(n.node, box)
 				n.dy = box.y * K / 2
 				gui.set_enabled(n.light, not kind)
-				gui.set_enabled(n.icon, kind and true or false)
-				gui.set_size(n.icon, kind == "heal" and self.crate_look.heal_icon or self.crate_look.item_icon)
-				if kind == "heal" then
-					-- for now the old circle's heart on the cube: the life crate comes from Codex (WB-112)
-					gui.set_texture(n.icon, "battaglia")
-					gui.play_flipbook(n.icon, "cura_cuore")
-				elseif kind then
-					gui.set_texture(n.icon, "armi")
-					gui.play_flipbook(n.icon, kind .. "_icona")
-				end
+				local item = kind and kind ~= "heal"
+				gui.set_enabled(n.icon, item and true or false)
+				if item then gui.play_flipbook(n.icon, kind .. "_icona") end
 			end
 			local ca = pa.c[id] or cb
 			set_pos(n.node, ca.x + (cb.x - ca.x) * k, ca.y + (cb.y - ca.y) * k + n.dy)
@@ -5329,13 +5325,12 @@ function init(self)
 	-- la cassa", game.CRATE_H grew the same); an item is its icon
 	local crate_box = vmath.vector3(29.12 * 111 / 128, 29.12, 0)
 	-- the items' iron cube (tools/grafica/attrezzi.py) as tall as the old chest;
-	-- the life crate as tall as the chest
-	self.crate_box, self.item_box, self.heal_box = crate_box, vmath.vector3(22.4, 22.4, 0), vmath.vector3(29.12, 29.12, 0)
-	-- the icon on the items' cube and on the life crate (bigger, like its cube), and the
-	-- "+N" of a cure over the plate in the crosses' green (not locals of the script: it is
-	-- at the limit of 200)
-	self.crate_look = { item_icon = vmath.vector3(14, 14, 0), heal_icon = vmath.vector3(17.5, 18.4, 0),
-		heal_text = vmath.vector4(0.55, 0.94, 0.68, 1) }
+	-- the life crate (tools/grafica/cassa_vita.py, 141 x 128 pixels) as tall as the chest
+	self.crate_box, self.item_box = crate_box, vmath.vector3(22.4, 22.4, 0)
+	self.heal_box = vmath.vector3(29.12 * 141 / 128, 29.12, 0)
+	-- the icon on the items' cube, and the "+N" of a cure over the plate in the crosses'
+	-- green (not locals of the script: it is at the limit of 200)
+	self.crate_look = { item_icon = vmath.vector3(14, 14, 0), heal_text = vmath.vector4(0.55, 0.94, 0.68, 1) }
 	self.crate_nodes = {}
 	for i = 1, game.CRATE_MAX + gconfig.ITEM_DROPS.max + gconfig.HEAL.max do
 		local n = fit(gui.new_box_node(vmath.vector3(0, 0, 0), crate_box))
@@ -5375,6 +5370,9 @@ function init(self)
 
 	-- in the world, in drawing order
 	local world = {}
+	-- the crates behind the robots: whoever walks over one (a life crate with full life)
+	-- passes in front of it (Sergio, 1 Dec)
+	for _, c in ipairs(self.crate_nodes) do world[#world + 1] = c.node end
 	for i = 1, game.MAX_PLAYERS do world[#world + 1] = self.robots[i].rig.root end
 	for _, n in ipairs(self.mira.nodi) do world[#world + 1] = n end
 	for _, n in ipairs(self.trail) do world[#world + 1] = n end
@@ -5387,7 +5385,6 @@ function init(self)
 		world[#world + 1] = v.egg
 	end
 	for _, n in ipairs(self.shard_nodes) do world[#world + 1] = n end
-	for _, c in ipairs(self.crate_nodes) do world[#world + 1] = c.node end
 	for _, n in ipairs(items.nodes(self.oggetti)) do world[#world + 1] = n end
 	for _, n in ipairs(RM.hazards.nodes(self.pericoli)) do world[#world + 1] = n end
 	for _, n in ipairs(self.rm_nodes) do world[#world + 1] = n end
