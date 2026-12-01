@@ -36,6 +36,7 @@ local T = require("lang.text").backpack
 local TG = require("lang.text").gear_ui
 local TP = require("lang.text").pieces
 local common = require("lang.text").common
+local audio = require "ui.audio"
 
 local M = {}
 
@@ -430,6 +431,7 @@ end
 local function open_window(s, set, slot)
 	local c = s.cards and s.cards["pezzo:" .. set .. ":" .. slot]
 	s.window_from = c and gui.get_screen_position(c.node) or nil
+	audio.play("finestra")
 	s.sel, s.modal, s.sheet, s.just = { set, slot }, { set, slot }, nil, "open"
 	build(s)
 	bench.after(s)
@@ -482,6 +484,7 @@ local function run_cmd(s, ui_action)
 			return nil
 		end
 		s.sel = { a, b }
+		audio.play("prova")
 	elseif kind == "fuori" then
 		s.sel = nil
 	elseif kind == "gettone" then
@@ -500,6 +503,7 @@ local function run_cmd(s, ui_action)
 		profile.active_loadout(p).gear[s.sel[2]] = s.sel[1]
 		profile.act(p, progress.backpack(p))
 		dress(p)
+		audio.play("indossa")
 		s.sel, s.just = nil, "worn"
 	elseif kind == "via" then
 		s.path = x
