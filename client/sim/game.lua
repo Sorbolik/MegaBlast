@@ -49,6 +49,7 @@ function M.fallen(rb)
 	return rb.y < -20 or rb.x < -M.KILL_SIDE or rb.x > M.WORLD_W + M.KILL_SIDE
 end
 M.DT = 1 / 60
+M.TICKS_PER_SECOND = math.floor(1 / M.DT + 0.5)
 
 -- Measures. Jumps, weapons, crates and explosions are measured on a robot
 -- REF_H pixels tall, which is 3.612 U units: many measures below are in U. The
@@ -2038,9 +2039,22 @@ function M:fire_eagle(angle)
 end
 
 -- Catena del Patto (config.CHAIN) ---------------------------------------------
--- The shot chains an enemy hit to the shooter (rb.pact = { by = shooter id });
--- the chain is checked every tick (update_pacts) and drains at the end of the
--- chained one's turn (end_turn).
+-- The shot bites an enemy hit (what it takes goes to the shooter) and chains it to
+-- the shooter (rb.pact = { by = shooter id, t = ticks drained }); the chain is
+-- checked every tick (update_pacts), drains a second at a time during the chained
+-- one's turn and gives a last tap at the end of it (end_turn).
+
+-- The chain takes amount from rb and gives the shooter what it took (not past
+-- full health; nothing if the shooter is dead). kind: "bite", "tick" or "final"
+function M:pact_transfer(rb, by, amount, kind)
+	local before = rb.hp
+	self:hurt(rb, amount, by, nil, "chain")
+	local taken = math.max(0, math.min(before, before - rb.hp))
+	local gain = by.dead and 0 or math.min(taken, by.max_hp - by.hp)
+	by.hp = by.hp + gain
+	self:emit({ type = "chain_drain", robot = by.id, target = rb.id, amount = gain, taken = taken, kind = kind })
+	return taken
+end
 
 function M:fire_chain(angle)
 	local rb = self.robots[self.current]
@@ -2050,10 +2064,14 @@ function M:fire_chain(angle)
 	rb.facing = math.cos(angle) < 0 and -1 or 1
 	local chained = hit and enemies(rb, hit) and not hit.dead
 	self:emit({ type = "chain", robot = rb.id, x0 = x, y0 = y, x1 = ex, y1 = ey, target = hit and hit.id, chained = chained or nil })
-	if hit then self:hurt(hit, C.CHAIN.damage, rb, nil, "chain") end
+	if chained then
+		self:pact_transfer(hit, rb, C.CHAIN.damage, "bite")
+	elseif hit then
+		self:hurt(hit, C.CHAIN.damage, rb, nil, "chain")
+	end
 	if chained and not hit.dead then
 		if hit.pact then self:snap_pact(hit) end
-		hit.pact = { by = rb.id }
+		hit.pact = { by = rb.id, t = 0 }
 	end
 end
 
@@ -2064,30 +2082,31 @@ function M:snap_pact(rb)
 	self:emit({ type = "chain_snap", robot = by.id, target = rb.id, x = rb.x, y = rb.y + M.HURT_Y })
 end
 
--- Every tick: a chain snaps if one of the two is dead or they are too far apart
+-- Every tick: a chain snaps if one of the two is dead or they are too far apart;
+-- while the chained one aims in its own turn it drains rate a second
 function M:update_pacts()
-	local far = C.CHAIN.snap * C.CHAIN.snap
+	local s = C.CHAIN
+	local far = s.snap * s.snap
 	for _, rb in ipairs(self.robots) do
 		local p = rb.pact
 		if p then
 			local by = self.robots[p.by]
 			local dx, dy = rb.x - by.x, rb.y - by.y
-			if rb.dead or by.dead or dx * dx + dy * dy > far then self:snap_pact(rb) end
+			if rb.dead or by.dead or dx * dx + dy * dy > far then
+				self:snap_pact(rb)
+			elseif rb.id == self.current and self.phase == "aim" then
+				p.t = p.t + 1
+				if p.t % M.TICKS_PER_SECOND == 0 then self:pact_transfer(rb, by, s.rate, "tick") end
+			end
 		end
 	end
 end
 
--- At the end of the chained one's turn the chain takes life to the shooter
+-- At the end of the chained one's turn the last tap, then the chain lets go
 function M:drain_pact(rb)
 	local by = self.robots[rb.pact.by]
 	rb.pact = nil
-	local before = rb.hp
-	self:hurt(rb, C.CHAIN.drain, by, nil, "chain")
-	local taken = math.max(0, math.min(before, before - rb.hp))
-	local gain = math.min(taken, by.max_hp - by.hp)
-	if by.dead then gain = 0 end
-	by.hp = by.hp + gain
-	self:emit({ type = "chain_drain", robot = by.id, target = rb.id, amount = gain, taken = taken })
+	self:pact_transfer(rb, by, C.CHAIN.final, "final")
 end
 
 -- One tick of the Tonante's recoil, in place of the robot's normal physics:

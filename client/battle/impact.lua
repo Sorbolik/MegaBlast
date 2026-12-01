@@ -774,6 +774,17 @@ function SIG.chain_drain(s, x, y, a, b)
 	end
 end
 
+-- one second of the chain's drain (x, y the chained one, a, b the shooter): a few
+-- drops of blood that leave the chained one and fly along the chain to the shooter
+function SIG.chain_sip(s, x, y, a, b)
+	for k = 1, 6 do
+		local q = emit(s.front, "disc", x + (rand() - 0.5) * 12, y + (rand() - 0.5) * 12, 0, 0, 1.6, 1.8 + rand() * 0.6,
+			2.2 + rand() * 0.6, BLOOD)
+		q.peak, q.delay = 0.1, k * 0.06
+		q.pull, q.px, q.py, q.pv, q.pr, q.swirl = true, a, b, 260, 60, 0.15
+	end
+end
+
 -- the teleport, where you leave from: violet drops sucked into a point, then nothing
 function SIG.tele_out(s, x, y)
 	for k = 1, 12 do

@@ -66,6 +66,11 @@ https://claude.ai/artifact/W8SfXvxVNLSZDAx4Wc8QXJ
 - Quando si rompe, chi è colpito e chi sta nel fuoco (60 px di lato sul terreno) prende il colpo pieno: 45 e bruciatura. Chi l'ha lanciato no (scelta di Claude), ma se resta nella pozza brucia come prima.
 - La bruciatura, per tutti (Pece, Uovo col set Fornace, pioggia di fuoco, tombe, spine): non più 17 all'inizio del proprio turno, ma 0,4 al secondo mentre corre un turno, di chiunque, un punto alla volta (scelta di Claude: un fuoco solo, una regola sola; in un giro di 2v2 fa più o meno quanto prima). Si spegne come prima, a fine del prossimo turno di chi brucia.
 - Fuoco della pozza, di chi brucia e del fiasco che si rompe con le palle di fuoco delle esplosioni (bianco che si raffredda in rosso).
+## Catena del Patto: morso e risucchio nel turno (30 nov, Sergio)
+
+- Sergio: «vorrei che il suo effetto sia quello che quando ti attacca ti toglie un po' di vita e ne cura un po' a me, ma nel tuo turno deve toglierti vita al secondo e caricarla a me nel tempo finché non esci dal range e un colpetto finale a fine turno nel caso in cui non si fosse già usciti».
+- All'aggancio toglie 10 e li dà a chi l'ha lanciata; nel turno del legato, mentre mira, toglie 2 al secondo e li passa a chi l'ha lanciata; a fine di quel turno, se la catena tiene ancora, un ultimo morso di 8 e poi lascia. Si strappa oltre 350 px o se il legato colpisce chi l'ha lanciata, come prima. Numeri di Claude (`config.CHAIN`), da ritarare giocando: chi resta fermo tutto il turno (25 s) perde 58 punti di vita.
+- Resta secondaria per ora (Sergio: «me l'ero immaginata come una primaria, non cambiare subito questo, ci devo riflettere»): analisi nella PR.
 
 ## Scartate
 
