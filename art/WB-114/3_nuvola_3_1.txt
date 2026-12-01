@@ -1,0 +1,16 @@
+Image 1 is a SHAPE GUIDE: a white silhouette on a flat magenta #FF00FF background. Image 2 is a rough sketch of the level, only to show the idea: at the top of the map, stone blocks turned into clouds. Image 3 is the painted map of our game: copy its rendering (flat colors, thick dark outline, no texture).
+
+Draw ONE big cartoon CLOUD that fills the white silhouette of image 1 exactly, on the same 1536x1024 canvas, in the same place and at the same size. The cloud must COVER the whole white silhouette and stay almost inside it: its puffy edge may bulge out of the silhouette only a little (about one twentieth of the silhouette's height) and may also go a little inside it. It touches the top edge of the picture exactly where the silhouette does. Ignore the small square notches sticking out of the silhouette: cover them with a normal puff.
+
+The cloud is natural and generous: its edge is made of BIG round puffs of different sizes (not small bubbles, not all the same), and inside the cloud a few more big puffs are drawn, each with a hard-edged darker crescent of shadow on its lower side, so the cloud has volume. The lower edge of the cloud is the most bulging part.
+
+Rendering rules, very strict, because this cloud will be cut out and placed in the map:
+- FLAT COLORS ONLY: cloud #E2E7E0, its shadows #C4CDC7 and the darkest shadow #9EABA6, each a hard-edged shape. No gradients, no soft shading, no blur, no glow, no texture, no hatching.
+- Thick, clean, closed dark #1E2623 outline around the whole cloud, thinner #1E2623 lines only for a few inner puff edges.
+- Background: flat pure magenta #FF00FF everywhere outside the cloud, with no halo. Nothing else in the picture: no sky, no stars, no rain, no faces.
+- No text, numbers, labels, arrows or signatures. Landscape 3:2, 1536x1024.
+
+Riferimenti in ordine
+1. art/WB-114/riferimenti/R_sagoma_nuvola_3.png
+2. art/WB-114/riferimenti/R_schizzo_mappa.jpg
+3. art/WB-114/riferimenti/R_mappa_acheronte.png

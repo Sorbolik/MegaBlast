@@ -158,4 +158,14 @@ nuvola sulla sua sagoma, così la forma resta quella della mappa; le borchie den
 
 ## Consegna di Codex
 
+- `1_nuvola_1_1.png` e `1_nuvola_1_2.png`, con i relativi `.txt`. Nuvola sinistra: circa 15% e 13% di area oltre R1, rispetto all’area della sagoma.
+- `2_nuvola_2_1.png` e `2_nuvola_2_2.png`, con i relativi `.txt`. Nuvola centrale: circa 34% e 22% di area oltre R2. È quella che si discosta di più dal profilo, soprattutto in basso.
+- `3_nuvola_3_1.png` e `3_nuvola_3_2.png`, con i relativi `.txt`. Nuvola destra: circa 19% e 13% di area oltre R3, soprattutto lungo il bordo inferiore.
+- `4_ancora_1.png` e `4_ancora_2.png`, con i relativi `.txt`. Ancora: gambo piatto, marre verso l’alto, punta, rivetti e ruggine. Senza anello né catena. In entrambe circa il 12% della T resta scoperto; le marre e la punta escono dalla sagoma.
+- `5_acqua_1.png` e `5_acqua_2.png`, con i relativi `.txt`. Acqua: strisce a tutta larghezza con cresta chiara, schiuma e fascia più scura. La cresta inizia alla stessa altezza nella prima variante e con 1 px di scarto nella seconda. I pixel dei due bordi differiscono in entrambe, quindi il raccordo non è esatto.
+
+Dieci PNG da 1536×1024 in `art/WB-114/`. Tre tentativi ImageGen per variante, sempre con il prompt originale e i riferimenti in ordine. Ho tenuto le versioni con il miglior confronto di sagoma o di raccordo per ciascuna variante. Il confronto usa una maschera ricavata dal magenta, quindi le percentuali sono indicative.
+
+Tutte le nuvole toccano il bordo alto e hanno bombature grandi anche all’interno. Nessuna scritta o firma visibile. Il magenta e i colori interni presentano lievi variazioni rispetto alla tavolozza prescritta. Scontorno, hitbox e resa in mappa da verificare.
+
 ## Resoconto di Claude

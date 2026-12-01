@@ -1,0 +1,16 @@
+Image 1 is a SHAPE GUIDE: a white T-shaped silhouette on a flat magenta #FF00FF background. Image 2 is a rough sketch showing the idea: a giant iron ANCHOR hanging from a cloud, its shank going up into the cloud. Image 3 is the painted map of our game: copy its rendering (flat colors, thick dark outline, no texture).
+
+Draw ONE giant cartoon iron SHIP ANCHOR that fills the white T silhouette of image 1, on the same 1536x1024 canvas, in the same place and at the same size, hanging straight down: the vertical SHANK fills the vertical bar of the T (its top end is cut flat at the top edge of the silhouette, as if it went up into a cloud), and the curved ARMS fill the horizontal bar of the T, with the two pointed flukes at the ends turning a little upwards and a short pointed crown under the middle. The anchor covers the whole white silhouette and stays inside it, except the fluke tips, which may stick out upwards a little. No ring, no chain, no rope.
+
+It is old dark iron with a few rust streaks and some round rivets.
+
+Rendering rules, very strict, because this anchor will be cut out and placed in the map:
+- FLAT COLORS ONLY: iron #4E5654, iron shadow #343A39 (one hard-edged shadow shape per part), rust #965C34 in a few thin streaks. No gradients, no soft shading, no glow, no texture, no hatching.
+- Thick, clean, closed dark #1E2623 outline around the whole anchor, thinner #1E2623 lines only for inner details (rivets, the joint of shank and arms).
+- Background: flat pure magenta #FF00FF everywhere outside the anchor, with no halo. Nothing else in the picture.
+- No text, numbers, labels, arrows or signatures. Landscape 3:2, 1536x1024.
+
+Riferimenti in ordine
+1. art/WB-114/riferimenti/R_sagoma_ancora.png
+2. art/WB-114/riferimenti/R_schizzo_ancora.jpg
+3. art/WB-114/riferimenti/R_mappa_acheronte.png

@@ -1,0 +1,13 @@
+Image 1 is a rough sketch of a level of our game: at the bottom, a dark teal river in front of the stone blocks, from one side of the map to the other. Image 2 is the painted map of our game: copy its rendering (flat colors, thick dark outline, no texture).
+
+Draw a STRIP OF RIVER WATER, seen from the side, that fills the whole width of a 1536x1024 canvas and is about 300 pixels tall, placed at the bottom of the canvas. The top edge is a gentle wavy line with a light crest, the body is dark teal with a few short horizontal streaks of foam and one hard-edged darker band lower down. The strip must TILE seamlessly from left to right: the wave and the streaks at the left edge continue exactly at the right edge.
+
+Rendering rules, very strict:
+- FLAT COLORS ONLY: water #34545A, deeper band #2C484F, crest and foam #A9C6CC, darker foam #78A0A6. No gradients, no soft shading, no glow, no reflections, no texture.
+- A thin dark #1E2623 line only along the top of the crest.
+- Background: flat pure magenta #FF00FF above the water, with no halo. Nothing else in the picture: no boat, no rocks, no fish.
+- No text, numbers, labels, arrows or signatures. Landscape 3:2, 1536x1024.
+
+Riferimenti in ordine
+1. art/WB-114/riferimenti/R_schizzo_mappa.jpg
+2. art/WB-114/riferimenti/R_mappa_acheronte.png
