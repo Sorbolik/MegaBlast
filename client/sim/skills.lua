@@ -98,7 +98,7 @@ M.PATHS = {
 					effects = { { stat = "knockback_mul", mul = 0.8 } } },
 				{ name = "Scudo pronto", desc = "Si parte con uno scudo", power_name = "scudo pronto",
 					effects = { { stat = "start_shields", add = 1 } } } },
-			{ { name = "Cura calda", desc = "I cerchi di cura ti curano il 50% in più", power_name = "cura calda",
+			{ { name = "Cura calda", desc = "Le casse della vita ti curano il 50% in più", power_name = "cura calda",
 					effects = { { stat = "heal_mul", mul = 1.5 } } },
 				{ name = "Pelle di brace", desc = "La bruciatura non ti tocca", power_name = "pelle di brace",
 					effects = { { stat = "burn_immune", add = 1 } } } },

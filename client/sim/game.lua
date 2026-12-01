@@ -275,8 +275,8 @@ for w in pairs(M.TOOLS) do M.WEAPONS[w] = true end
 -- every so many turns (sim/rules.lua, casse).
 M.CRATE_EVERY = 3
 M.CRATE_MAX = 3          -- crates on the map at most
-M.CRATE_HALF_W = 17.5
-M.CRATE_H = 31.5
+M.CRATE_HALF_W = 22.75     -- 1.3 times since 1 Dec (Sergio: "ingrandiamo la cassa")
+M.CRATE_H = 41
 M.CRATE_FALL = 192.5     -- maximum fall speed (it comes down slowly, with a parachute)
 -- Each turn a probability, depending on how many crates there already are
 -- ({ with 0, with 1, with 2, ... }). With opts.crate_every (event rules,
@@ -403,7 +403,7 @@ end
 -- opts.crate_every = turns between one crate and the next (without: CRATE_CHANCE each turn)
 -- opts.intro = ticks of the 3-2-1 before the first turn (M.INTRO_TICKS in the real matches); step does nothing until it runs out
 -- opts.random_spawns = true: random start points (M.start_points); the real matches, not the campaign
--- opts.heals = false: no healing circles (the lessons)
+-- opts.heals = false: no life crates (the lessons)
 -- opts.hp = starting life (stats.max_hp if missing; for tests)
 -- opts.score = match points different from config.SCORE, only the fields that change (the arena tries variants);
 --   false: no points (the lessons that aren't about points, Sergio 31 Oct)
@@ -508,9 +508,7 @@ function M.new(seed, map_id, opts)
 	g.crates = {}
 	g.placed = {}            -- placed traps and trampolines
 	g.placed_id = 0
-	g.heals = {}             -- healing circles { id, x, y }
 	g.heals_on = opts.heals ~= false
-	g.heal_id = 0
 	g.pools = {}             -- pools of burning pitch { id, x, y, r, turns, owner, team, lit }
 	g.pool_id = 0
 	g.crate_id = 0
@@ -2994,11 +2992,17 @@ function M:crate_content(list)
 	return list[#list][1]
 end
 
--- How many crates (item false) or items (item true) are on the map
-function M:count_crates(item)
+-- What kind of crate c is: "heal" (life crate), true (an item) or false (weapons)
+local function crate_kind(c)
+	if c.heal then return "heal" end
+	return c.item and true or false
+end
+
+-- How many crates of that kind (see crate_kind) are on the map
+function M:count_crates(kind)
 	local n = 0
 	for _, c in ipairs(self.crates) do
-		if (c.item or false) == item then n = n + 1 end
+		if crate_kind(c) == kind then n = n + 1 end
 	end
 	return n
 end
@@ -3007,11 +3011,15 @@ end
 -- drops a crate from the sky there. It uses the match generator, so server and
 -- client put it in the same place. weapon and x: that crate right there (the
 -- lessons, sim/missions.lua casse). An item (game.ITEMS) drops visible, and
--- item = true drops a random one (config.ITEM_DROPS)
+-- item = true drops a random one (config.ITEM_DROPS); weapon "medkit" is a
+-- life crate (config.HEAL), visible too
 function M:spawn_crate(weapon, x, item)
 	if item then weapon = weapon or self:crate_content(C.ITEM_DROPS.contents) end
+	local heal = weapon == "medkit"
 	item = M.ITEM_SET[weapon] or false
-	if self:count_crates(item) >= (item and C.ITEM_DROPS.max or M.CRATE_MAX) then return nil end
+	local kind = heal and "heal" or item
+	local most = heal and C.HEAL.max or item and C.ITEM_DROPS.max or M.CRATE_MAX
+	if self:count_crates(kind) >= most then return nil end
 	weapon = weapon or self:crate_content()
 	local hw = M.CRATE_HALF_W
 	-- far from robots and other crates
@@ -3035,9 +3043,10 @@ function M:spawn_crate(weapon, x, item)
 	end
 	if not x then return nil end
 	self.crate_id = self.crate_id + 1
-	local c = { id = self.crate_id, x = x, y = M.WORLD_H + 20, vy = 0, landed = false, weapon = weapon, item = item or nil }
+	local c = { id = self.crate_id, x = x, y = M.WORLD_H + 20, vy = 0, landed = false, weapon = weapon,
+		item = item or nil, heal = heal or nil }
 	self.crates[#self.crates + 1] = c
-	self:emit({ type = "crate", id = c.id, x = x, y = gy, item = item and weapon or nil })
+	self:emit({ type = "crate", id = c.id, x = x, y = gy, item = item and weapon or nil, heal = heal or nil })
 	return c
 end
 
@@ -3076,10 +3085,7 @@ function M:update_crates()
 			if not rb.dead and not taken
 				and math.abs(rb.x - c.x) <= M.ROBOT_HALF_W + M.CRATE_HALF_W
 				and rb.y < c.y + M.CRATE_H and rb.y + M.ROBOT_H > c.y then
-				M.give(rb, c.weapon)
-				rb.crates = rb.crates + 1
-				self:emit({ type = "crate_pick", id = c.id, robot = rb.id, weapon = c.weapon })
-				taken = true
+				taken = self:take_crate(rb, c)
 			end
 		end
 		if taken or c.y < -20 then
@@ -3118,49 +3124,22 @@ function M:knock_mul(rb, by)
 	return k
 end
 
--- Healing circles (config.HEAL) ------------------------------------------------
-
--- A circle at a random point of the surface, far from other circles
--- (even under a robot: it gets healed, or pushed away)
-function M:spawn_heal()
-	if #self.heals >= C.HEAL.max then return nil end
-	local x, gy = self:surface_spot(function(x)
-		for _, h in ipairs(self.heals) do
-			if math.abs(h.x - x) < 4 * C.HEAL.r then return false end
-		end
+-- Whoever touches crate c takes it: weapons and items go in the pockets, a
+-- life crate heals at once (config.HEAL, it grows with the life: game.nature)
+-- and stays where it is for whoever has full life. True if it was taken.
+-- The bots' copies (sim/bot.lua at_spot) take crates with it too.
+function M:take_crate(rb, c)
+	if c.heal then
+		if rb.hp >= rb.max_hp then return false end
+		local amount = math.min(math.floor(M.nature(rb, C.HEAL.hp) * rb.stats.heal_mul + 0.5), rb.max_hp - rb.hp)
+		rb.hp = rb.hp + amount
+		self:emit({ type = "heal", id = c.id, robot = rb.id, amount = amount, x = c.x, y = c.y })
 		return true
-	end)
-	if not x then return nil end
-	self.heal_id = self.heal_id + 1
-	local h = { id = self.heal_id, x = x, y = gy }
-	self.heals[#self.heals + 1] = h
-	self:emit({ type = "heal_spawn", id = h.id, x = x, y = gy })
-	return h
-end
-
--- At the end of the turn: whoever has their feet in a circle is healed, and the
--- circle that healed someone disappears
-function M:apply_heals()
-	local r2 = C.HEAL.r * C.HEAL.r
-	local i = 1
-	while i <= #self.heals do
-		local h, used = self.heals[i], false
-		for _, rb in ipairs(self.robots) do
-			local dx, dy = rb.x - h.x, rb.y - h.y
-			if not rb.dead and dx * dx + dy * dy <= r2 and rb.hp < rb.max_hp then
-				local amount = math.min(math.floor(M.nature(rb, C.HEAL.hp) * rb.stats.heal_mul + 0.5), rb.max_hp - rb.hp)
-				rb.hp = rb.hp + amount
-				used = true
-				self:emit({ type = "heal", id = h.id, robot = rb.id, amount = amount })
-			end
-		end
-		if used then
-			table.remove(self.heals, i)
-			self:emit({ type = "heal_gone", id = h.id })
-		else
-			i = i + 1
-		end
 	end
+	M.give(rb, c.weapon)
+	rb.crates = rb.crates + 1
+	self:emit({ type = "crate_pick", id = c.id, robot = rb.id, weapon = c.weapon })
+	return true
 end
 
 -- The robot on turn uses an item (already checked with can_use)
@@ -3644,7 +3623,7 @@ function M:start_turn(player)
 			if (self.turn_no - 1) % (2 * self.crate_every) == 0 then self:spawn_crate(nil, nil, true) end
 		end
 	end
-	if self.heals_on and self.turn_no % C.HEAL.every == 0 then self:spawn_heal() end
+	if self.heals_on and self.turn_no % C.HEAL.every == 0 then self:spawn_crate("medkit") end
 end
 
 -- Can the robot on turn use weapon now? "teleport", "sword", a weapon or an
@@ -3860,7 +3839,6 @@ end
 -- play one turn more than the others. The round that starts when less than
 -- final_round_ticks is left is the last, with multiplied points, and then it ends.
 function M:end_turn()
-	self:apply_heals()
 	local rb = self.robots[self.current]
 	if rb.pact and not rb.dead then self:drain_pact(rb) end
 	self:age_status(rb)

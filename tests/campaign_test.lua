@@ -145,7 +145,7 @@ for _, l in ipairs(cap.missioni) do
 end
 end
 
--- In chapter 0 no healing circles: after four turns doing nothing there are none
+-- In chapter 0 no life crates: after four turns doing nothing there are none
 do
 	local _, _, g = play_mission("guidata", function(c)
 		for _ = 1, 3 do
@@ -153,7 +153,7 @@ do
 			c.turn()
 		end
 	end, nil, 60 * 30 * 12)
-	check(#g.heals == 0 and g.turn_no >= 4, "lessons: no healing circles")
+	check(g:count_crates("heal") == 0 and g.turn_no >= 4, "lessons: no life crates")
 end
 
 -- Stammi dietro: walk after Favilla, jump the step, reach her at the gate. No

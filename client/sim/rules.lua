@@ -35,7 +35,7 @@ end
 M.WHITELIST = {
 	-- turns between one crate and the next (the first always drops on the first turn)
 	casse = integer(1, 10),
-	-- false: no healing circles
+	-- false: no life crates
 	cure = function(v) return type(v) == "boolean", "vero o falso" end,
 	-- "fisso": skill tree and gear don't count, everyone has the base stats
 	livello = function(v) return v == "fisso", "solo \"fisso\"" end,

@@ -12,9 +12,9 @@ from PIL import Image, ImageDraw, ImageFilter
 
 SORGENTE = sys.argv[1] if len(sys.argv) > 1 else "/mnt/project-files/gabriella/disegni/2026-10-24_chatgpt/scontornati/baule_aperto.png"
 OUT = Path(__file__).resolve().parents[2] / "client/assets/crates"
-# in gioco è alta 22,4 unità: alla camera vicina (2,2) su un telefono sono ~80
-# pixel veri, 96 lascia margine senza pesare
-ALTO = 96
+# in gioco è alta 29,1 unità (1,3 volte dal 1 dic): alla camera vicina (2,2) su un
+# telefono sono ~104 pixel veri, 128 lascia margine senza pesare
+ALTO = 128
 
 a = np.asarray(Image.open(SORGENTE).convert("RGBA")).astype(float)
 rgb, al = a[..., :3], a[..., 3]
