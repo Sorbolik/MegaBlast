@@ -1,0 +1,4 @@
+sound: "/assets/sounds/volo_miccia.ogg"
+looping: 1
+group: "effetti"
+gain: 0.15

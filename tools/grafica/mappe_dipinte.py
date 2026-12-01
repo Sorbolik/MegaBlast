@@ -133,10 +133,17 @@ LIMBO_BORCHIE = [(150, 80), (280, 122), (700, 196), (600, 120), (1100, 130), (90
                  (1090, 562), (1000, 100), (1220, 92), (60, 580)]
 
 
-def limbo(capovolto):
-    """Il Limbo dritto o girato di mezzo giro attorno al centro (Sergio, 27 nov: la mappa ruota)."""
-    isole = [[(1280 - x, 720 - y) for x, y in p] if capovolto else p for p in LIMBO_ISOLE]
-    travi = LIMBO_TRAVI + [(x - 10, y - 10, 20, 20) for x, y in LIMBO_BORCHIE]
+# L'Acheronte (il custode del Limbo, Caronte: Claude, 30 nov 2026): il Limbo senza il ponte ad arco, con
+# il fiume largo in mezzo fra le due rive, dove sta la barca. Via anche le due borchie del ponte.
+ACHERONTE_VIA = [(685, 602), (850, 640)]
+
+
+def limbo(capovolto, fiume=False):
+    """Il Limbo dritto o girato di mezzo giro attorno al centro (Sergio, 27 nov: la mappa ruota).
+    fiume: senza il ponte ad arco (l'Acheronte)."""
+    isole = [p for i, p in enumerate(LIMBO_ISOLE) if not (fiume and i == 8)]
+    isole = [[(1280 - x, 720 - y) for x, y in p] if capovolto else p for p in isole]
+    travi = LIMBO_TRAVI + [(x - 10, y - 10, 20, 20) for x, y in LIMBO_BORCHIE if not (fiume and (x, y) in ACHERONTE_VIA)]
     if capovolto:
         travi = [(1280 - x - w, 720 - y - h, w, h) for x, y, w, h in travi]
     return dict(LIMBO, isole=isole, travi=travi, stile="")
@@ -308,6 +315,8 @@ MAPPE = {
     "fossa": dict(FORGIA, isole=[SX, DX] + SOPRA, travi=TRAVI, sotto=lava, piegate=PIEGATE_FOSSA),
     "limbo": limbo(False),
     "limbo_sotto": limbo(True),
+    "acheronte": limbo(False, True),
+    "acheronte_sotto": limbo(True, True),
     "lussuria": dict(LUSSURIA, isole=[LUSS_SX, LUSS_DX] + LUSS_SOPRA, travi=[], sopra=None, acciaio=LUSS_SPUNTONI),
     "gola": dict(GOLA, isole=[GOLA_SUOLO] + GOLA_SOPRA, travi=GOLA_TRAVI, sopra=pozze),
     "avarizia": dict(AVARIZIA, isole=[AVAR_SUOLO] + AVAR_SOPRA, travi=AVAR_TRAVI, sopra=monete),
@@ -321,7 +330,7 @@ MAPPE = {
     "lucifero": dict(TRADIMENTO, isole=[LUC_SX, LUC_DX] + LUC_SOPRA, travi=[], sopra=None),
 }
 # il tema (temi.py) di ogni mappa dei gironi: colori dello sfondo e del terreno; le altre hanno quello della Forgia
-TEMA = {"limbo": "limbo", "limbo_sotto": "limbo", "lussuria": "lussuria", "gola": "gola", "avarizia": "avarizia", "ira": "ira", "eresia": "eresia",
+TEMA = {"limbo": "limbo", "limbo_sotto": "limbo", "acheronte": "limbo", "acheronte_sotto": "limbo", "lussuria": "lussuria", "gola": "gola", "avarizia": "avarizia", "ira": "ira", "eresia": "eresia",
         "flegetonte": "violenza", "sabbione": "violenza", "malebolge": "frode", "cocito": "tradimento", "lucifero": "tradimento"}
 # le mappe disegnate a parte, col loro sfondo: terreno svg e maschera
 ALTRE = {"cortile": (cortile.mappa, cortile.maschera, "cortile")}

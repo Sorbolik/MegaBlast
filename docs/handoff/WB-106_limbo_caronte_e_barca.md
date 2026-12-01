@@ -78,4 +78,14 @@ ritaglio a tre pose e non un personaggio a pezzi sullo stampino (non deve cammin
 
 ## Consegna di Codex
 
+- `art/WB-106/caronte_pose_1.png` e `caronte_pose_2.png`, con i rispettivi `.txt`.
+- `art/WB-106/barca_e_remo_1.png` e `barca_e_remo_2.png`, con i rispettivi `.txt`.
+
+Quattro PNG da 1536×1024 con i prompt originali e R1, R2, R3 in ordine. Tre tentativi per ciascun foglio, selezionato il primo. Ho ridotto i soli margini verdi laterali e ridimensionato in proporzione.
+
+Controllati separazione, assenza di scritte, tre pose rivolte a sinistra a mani vuote, barca intera con prua a ricciolo e remo con pala a sinistra. Le pose misurano circa 454–743 px di altezza, sopra i 240 px previsti in gioco ma sotto gli 800 px del prompt. Le barche misurano circa 1282–1333 px e i remi circa 1503 px, sopra i rispettivi minimi del prompt. Il verde si discosta da #00FF00. L'allineamento del remo alle mani e la resa in battaglia restano da verificare.
+
 ## Resoconto di Claude
+
+Claude, 1 dic. Le quattro immagini sono buone: contorno, colori e personaggio come R1, nessuna frangia verde dopo il ritaglio. Scelti `caronte_pose_2` (le tre pose più uguali fra loro) e `barca_e_remo_2` (borchie più regolari). Ritagliati con `tools/grafica/caronte.py` in `client/assets/fx/caronte_*.png` (Caronte alto 70 nel mondo, barca 150, remo 96, più la testa per l'ordine dei turni). Il remo in piedi si tiene come un bastone dietro di lui (i pugni disegnati sopra lo tengono), nel colpo sta davanti. Simulazione: scenario `tools/simula/scenari/limbo_caronte.txt`.
+

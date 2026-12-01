@@ -1,0 +1,11 @@
+Image 1 shows Charon the ferryman with his boat and his oar: copy THE BOAT (a small dark wooden rowing boat of overlapping planks, with a tall bow that ends in a curl) and THE OAR (a long wooden oar, a rope ring near the top, a broad blade with a chipped notch). Do NOT copy its drawing style: no hatching, no engraving lines, no parchment. Image 2 is a supply crate from the same game: draw in THIS style, thick slightly irregular black ink outline, flat colors, one flat highlight and one flat shadow per area, no gradients, no texture. Image 3 is the grey-green ruined castle of the level, only for the mood of the colors.
+
+Draw TWO SEPARATE OBJECTS on plain green (#00FF00), well apart from each other, nothing touching:
+1. TOP: the EMPTY BOAT seen exactly from the side, the curled bow on the LEFT, the low stern on the right, at least 1200 px long and about 330 px tall at the bow. The whole hull is drawn down to the keel (the game hides the part under water). Dark wood #4A3A33 with highlight #6E5A4E and shadow #2B211D, a few planks and nail heads, a rim along the top edge. Nobody inside, no water, no drips, no oar.
+2. BOTTOM: the OAR alone, lying perfectly horizontal, the handle on the RIGHT and the blade on the LEFT, at least 1100 px long. Wood #9C6B3A with highlight #C08A52 and shadow #6E4826, the rope ring #D9B36A near the blade, the blade broad with one chipped notch.
+Nothing else: no figure, no hands, no letters, no numbers, no shadow on the ground, no glow.
+
+Riferimenti in ordine: art/WB-106/riferimenti/R1_caronte_approvato.png, art/WB-106/riferimenti/R2_cassa.png, art/WB-106/riferimenti/R3_mappa_limbo.jpg
+ImageGen, tre tentativi, selezionato il primo. Ritagliato solo il margine verde laterale e ridimensionato in proporzione su tela verde 1536×1024.
+Barca e remo separati, larghi circa 1333 e 1503 px. Verde campionato #03F90A.
+Il fondo differisce da #00FF00.

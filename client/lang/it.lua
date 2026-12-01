@@ -1066,6 +1066,14 @@ return {
 			vola = { "Volato via!", "Ciao ciao, anima!", "Che gravità di situazione!", "Sottosopra e fuori!",
 				"Buon viaggio!", "Il Limbo non perdona!" },
 		},
+		-- Caronte, the Limbo's keeper, on its boat (sim/ferry.lua)
+		caronte = {
+			turno = { "Nessuno passa senza la moneta.", "L'Acheronte è mio." },
+			colpisce = { "Assaggia il remo!", "In acqua!" },
+			colpito = { "La barca regge.", "Solletico." },
+			abbatte = { "Un'altra anima per il fiume.", "Te l'avevo detto: niente moneta, niente passaggio." },
+			muore = { "Il fiume mi riporta...", "Torno a remare." },
+		},
 		},
 	},
 

@@ -19,6 +19,7 @@ local terrain = require "sim.terrain"
 local maps = require "sim.maps"
 local melee = require "sim.melee"
 local hazards = require "sim.hazards"
+local ferry = require "sim.ferry"
 local C = require "sim.config"
 -- the active character's body (sim/body.lua)
 local BODIES = require "sim.body"
@@ -518,6 +519,7 @@ function M.new(seed, map_id, opts)
 	g.order_pos = 1
 	g.intro = opts.intro or 0
 	hazards.setup(g, map, opts) -- the gravity, the mud and the hazard of the map (sim/hazards.lua)
+	if opts.ferry then ferry.setup(g, opts.ferry) end -- Caronte's boat (sim/ferry.lua)
 	g:start_turn(g.order[1])
 	return g
 end
@@ -688,6 +690,8 @@ function M:power(rb, amount, by, weapon)
 	else
 		-- damage = weapon x (100 + Attack) / (100 + Defense) (Sergio, 14 Nov)
 		m = (100 + a.attack) / (100 + d.defense)
+		-- Caronte hits harder (sim/ferry.lua)
+		if by.ferry then m = m * C.FERRY.hits end
 		local up, down = 0, 0
 		if a.sig_sword > 0 and weapon == "sword" then up = up + a.sig_sword end
 		if a.sig_high > 0 and by.y - rb.y >= C.SIG.high then up = up + a.sig_high end
@@ -727,6 +731,8 @@ function M:hurt(rb, amount, by, reason, weapon)
 	-- the chained one who hits its shooter breaks the chain (Catena del Patto)
 	if by and by.pact and by.pact.by == rb.id then self:snap_pact(by) end
 	if rb.status.cracked then amount = math.floor(amount * C.STATUS.cracked.damage + 0.5) end
+	-- Caronte off its boat (sim/ferry.lua)
+	if rb.ferry == 0 then amount = math.floor(amount * C.FERRY.ashore_damage + 0.5) end
 	if rb.shield then
 		-- the shield absorbs first
 		local absorbed = math.min(rb.shield, amount)
@@ -1060,6 +1066,7 @@ function M:respawn(rb)
 	rb.hook_shot, rb.whip, rb.lunge_wind = nil, nil, nil
 	rb.hp, rb.dead, rb.shield, rb.status, rb.respawn_in = rb.max_hp, false, nil, {}, nil
 	rb.parachute, rb.life_damage = false, {}
+	ferry.respawn(self, rb)
 	self:emit({ type = "respawn", robot = rb.id, x = rb.x, y = rb.y })
 end
 
@@ -1135,6 +1142,8 @@ end
 -- active: it's the robot on turn and it can move (it receives the controls)
 function M:update_robot(rb, input, active)
 	if rb.dead then return end
+	-- Caronte on its boat: nothing moves it (sim/ferry.lua)
+	if rb.ferry and ferry.hold(rb, input) then return end
 	-- during the Affondo the dash drives the movement, in the Tonante's recoil the
 	-- push, in the Voragine's pull the whip; hanging from the Rampino, the rope
 	if rb.lunge then return self:update_lunge(rb) end
@@ -1165,7 +1174,7 @@ function M:update_robot(rb, input, active)
 	local dir = (input.right and 1 or 0) - (input.left and 1 or 0)
 	-- in a trap: feet locked, it doesn't walk or jump (it still turns, to aim); rb.pinned: the
 	-- same for a whole level (sim/missions.lua, fermo: the Limbo's seven walls)
-	local locked = rb.trapped or rb.pinned
+	local locked = rb.trapped or rb.pinned or rb.dazed_now
 	if dir ~= 0 then rb.facing = dir end
 	if locked then dir = 0 end
 
@@ -2234,12 +2243,14 @@ end
 
 -- how far rb's Mantice reaches: Soffio di forgia (the Smith's gloves) adds half its value
 function M.bellows_range(rb)
+	-- Caronte's oar is its Mantice, longer (sim/ferry.lua)
+	if rb.ferry then return C.FERRY.oar.range end
 	return C.BELLOWS.range * (1 + rb.stats.sig_bellows / 2)
 end
 
 function M:fire_bellows(angle)
 	local rb = self.robots[self.current]
-	local s = C.BELLOWS
+	local s = rb.ferry and C.FERRY.oar or C.BELLOWS
 	-- Soffio di forgia (the Smith's gloves): it pushes further and reaches half as much further
 	local soffio = rb.stats.sig_bellows
 	local range = M.bellows_range(rb)
@@ -3592,6 +3603,7 @@ function M:start_turn(player)
 	-- traps placed before this turn are armed
 	for _, o in ipairs(self.placed) do o.armed = true end
 	self:emit({ type = "turn", robot = player })
+	if rb.ferry then ferry.turn(self, rb) end
 	-- whoever is burning takes damage at the start of the turn (the kill goes to whoever burned them)
 	local burn = rb.status.burn
 	if burn then
@@ -3853,6 +3865,7 @@ function M:end_turn()
 			self:emit({ type = "final_round" })
 		end
 		hazards.round_end(self)
+		ferry.round_end(self)
 	end
 	self.order_pos = next_pos
 	self:start_turn(self.order[self.order_pos])
@@ -3890,6 +3903,7 @@ function M:advance(input, can_move)
 	if #self.crates > 0 then self:update_crates() end
 	if #self.placed > 0 then self:update_placed() end
 	if #self.pools > 0 then self:update_pools() end
+	ferry.tick(self)
 	hazards.tick(self)
 end
 
