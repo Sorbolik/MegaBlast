@@ -1,6 +1,6 @@
 # WB-116 · I frammenti dei set
 
-- **Stato:** PROPOSTA (aspetta la scelta di Sergio fra A e B sulla pagina delle bozze; scritta sulla A, la consigliata)
+- **Stato:** APPROVATA (Sergio ha scelto la A, scheggia del pezzo, 1 dic)
 - **Data:** 2026-12-01
 - **Ramo della scheda:** `claude/project-thread-squ1e9` (eseguila da questo ramo: `git fetch origin claude/project-thread-squ1e9`; non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-116`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-116` senza chiedere conferma (il repository è privato).
@@ -74,6 +74,8 @@ Drawing style, very strict (same hand as image 3):
 ---
 
 ## Decisione
+
+Sergio, 1 dic: strada A, la scheggia del pezzo (pagina delle bozze https://claude.ai/artifact/RCy4VCV1AKezmqrJ7Goaka).
 
 ## Consegna di Codex
 
