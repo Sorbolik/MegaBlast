@@ -69,7 +69,9 @@ nel fango non rimbalza (Gola, scheda della campagna).
 
 La leva sta su una delle 20 borchie d'acciaio della mappa (indistruttibili), su qualsiasi faccia,
 anche quelle sotto: chi gioca deve pesare se vale un colpo. La colpisci (con un colpo, che conta
-come attacco) o la tocchi col corpo entrandoci, e alla fine del tick **la mappa si capovolge
+come attacco) o la tocchi col corpo entrandoci, e anche la sua borchia conta (Sergio, 1 dic: un corpo che
+tocca la borchia, o un'esplosione che la raggiunge da qualunque lato, anche da sotto il blocco, la tira;
+`C.LEVER.stud`, `stud_pad`), e alla fine del tick **la mappa si capovolge
 davvero, di mezzo giro attorno al centro** (Sergio: «ruota a 360 gradi, non si flippa a specchio»):
 ogni cella si scambia con quella opposta, così si invertono alto e basso **e destra e sinistra**, e
 così tutto quello che c'è sopra (robot coi piedi in basso, colpi, globi, schegge, casse, trappole;

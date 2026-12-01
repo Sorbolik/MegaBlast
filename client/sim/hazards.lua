@@ -640,15 +640,36 @@ local function flip(g, hz)
 	g:emit({ type = "flip", robot = by, flip = hz.flip, from = from, at = hz.at })
 end
 
--- a shot or a blast at (x, y) with reach r, by robot by: is the knob in it?
+-- is (x, y) within r of the steel stud the lever stands on (a square C.LEVER.stud from its middle)?
+-- Sergio, 1 Dec 2026: the lever goes also touching its stud, or with a blast that reaches it from
+-- any side, even from under the block
+local function on_stud(g, hz, x, y, r)
+	local sx, sy = lever_spot(g, hz, hz.at)
+	local h = C.LEVER.stud
+	local dx = math.max(math.abs(x - sx) - h, 0)
+	local dy = math.max(math.abs(y - sy) - h, 0)
+	return dx * dx + dy * dy <= r * r
+end
+
+-- a shot or a blast at (x, y) with reach r, by robot by: is the knob or its stud in it?
 local function lever_hit(g, hz, x, y, r, by)
 	if not lever_ready(hz) then return end
 	local kx, ky = lever_knob(g, hz)
 	local dx, dy, rr = x - kx, y - ky, r + (hz.wide == 1 and C.LEVER.wide or C.LEVER.r)
-	if dx * dx + dy * dy <= rr * rr then hz.pull = by or g.current end
+	if dx * dx + dy * dy <= rr * rr or on_stud(g, hz, x, y, r + C.LEVER.stud_pad) then hz.pull = by or g.current end
 end
 
 local MELEE = { "swing", "punch", "mallet", "lunge" }
+
+-- a body touching the stud: the stud's corner nearest to it inside its hurt shape (game.hurt_at)
+local function touches_stud(g, hz, rb)
+	local sx, sy = lever_spot(g, hz, hz.at)
+	local h = C.LEVER.stud
+	local cy = rb.y + g.HURT_Y
+	local px = math.max(sx - h, math.min(rb.x, sx + h))
+	local py = math.max(sy - h, math.min(cy, sy + h))
+	return g.hurt_at(rb, px, py, C.LEVER.stud_pad)
+end
 
 KINDS.lever = {
 	setup = function(g, hz, opts)
@@ -685,7 +706,7 @@ KINDS.lever = {
 		local L = C.LEVER
 		-- bodies: whoever reaches the knob (its hit circle), on entering
 		for i, rb in ipairs(g.robots) do
-			local on = not rb.dead and not rb.gone and g.hurt_at(rb, kx, ky, L.r * 0.5)
+			local on = not rb.dead and not rb.gone and (g.hurt_at(rb, kx, ky, L.r * 0.5) or touches_stud(g, hz, rb))
 			if on and hz.touch[i] == 0 and lever_ready(hz) then hz.pull = i end
 			hz.touch[i] = on and 1 or 0
 			-- a melee hit going on near it
@@ -693,7 +714,7 @@ KINDS.lever = {
 				for _, f in ipairs(MELEE) do
 					if rb[f] then
 						local dx, dy = rb.x - kx, rb.y + g.HURT_Y - ky
-						if dx * dx + dy * dy <= L.melee * L.melee then hz.pull = i end
+						if dx * dx + dy * dy <= L.melee * L.melee or on_stud(g, hz, rb.x, rb.y + g.HURT_Y, L.melee) then hz.pull = i end
 					end
 				end
 			end

@@ -177,6 +177,33 @@ do
 	check(g.hz.at == 14 and g.robots[g.order[1]].x == 390, "limbo: the level's lever and start point")
 end
 
+-- Limbo: the lever goes also from its stud (Sergio, 1 Dec 2026): a blast that reaches the stud from
+-- the other side of the block, or a body touching the stud
+do
+	local function fresh()
+		local g = started(1, "limbo", { players = C.MODES["1v1"], lever = 14,
+			spawns = { { x = 1380, from = 400 }, { x = 1665, from = 400 } } })
+		return g, g.hz
+	end
+	local g, hz = fresh()
+	local sx, sy = hazards.lever_spot(g, hz, hz.at)
+	local _, dy = select(3, hazards.lever_spot(g, hz, hz.at))
+	-- from behind: the side opposite the knob, 40 beyond the stud's edge
+	local bx, by = sx, sy - dy * (C.LEVER.stud + 40)
+	hazards.blast(g, bx, by, 30, 1)
+	g:step()
+	check(hz.n == 0, "limbo: a blast that doesn't reach the stud leaves the lever")
+	hazards.blast(g, bx, by, 45, 1)
+	g:step()
+	check(hz.n == 1, "limbo: a blast reaching the stud from behind the block pulls the lever")
+	g, hz = fresh()
+	sx, sy = hazards.lever_spot(g, hz, hz.at)
+	local o = g.robots[2]
+	o.x, o.y = sx + C.LEVER.stud + g.BODY_R, sy - g.HURT_Y
+	g:step()
+	check(hz.n == 1 and hz.by ~= nil, "limbo: a body touching the stud pulls the lever")
+end
+
 -- Limbo: in a bot's copy the lever is a probe (sim/bot.lua, M.world): a shot on the knob is seen
 -- there (w.hz.n, w.hz.flip) but nothing turns, neither the copy nor the real match
 do
