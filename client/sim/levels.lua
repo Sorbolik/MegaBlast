@@ -598,7 +598,7 @@ M.girone_1 = {
 		mappa = "fossa",
 		giocatori = { { team = 1 }, { team = 2, bot = 3, carattere = "spingitore", nome = "Lo spingitore" } },
 		globi_tempo = true,
-		stelle = { punti = { 626, 783 } },
+		stelle = { punti = { 626, 675 } },
 		obiettivo = { { win = true, testo = "Vinci la partita" } },
 		righe = {
 			{ testo = "Chi cade nella lava è abbattuto subito: altri 50 punti a chi ce l'ha buttato",
@@ -615,7 +615,7 @@ M.girone_1 = {
 		globi_tempo = true,
 		-- the real bot that learned to shelter: the evolved specialist (sim/bot.lua, Sergio 15 Nov)
 		giocatori = { { team = 1 }, { team = 2, bot = 4, carattere = "sopravvissuto", nome = "Il codardo", battute = "codardo" } },
-		stelle = { punti = { 580, 670 } },
+		stelle = { punti = { 690, 744 } },
 		obiettivo = { { win = true, testo = "Vinci la partita" } },
 	},
 	{
