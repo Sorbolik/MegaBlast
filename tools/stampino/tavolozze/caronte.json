@@ -1,0 +1,27 @@
+{
+ "_": "La tavolozza di Caronte (docs/handoff/WB-113): i soli colori degli SVG, dal basso in alto. Il primo riempie tutta la sagoma, il nero è il contorno e va sopra a tutto. righe_max 80: l'ombra scura della tunica (#1F5644) non diventa riga nera. occhi_saturi: le corde e le toppe color sabbia non diventano occhi; senza_squadra: la tunica verde non prende il colore della squadra.",
+ "macchie_min": 300,
+ "macchie_ombra_min": 1500,
+ "righe_max": 80,
+ "occhi_saturi": true,
+ "senza_squadra": true,
+ "colori": [
+  ["pelle", "#8E9A86"],
+  ["pelle_ombra", "#6B7566"],
+  ["tunica", "#2F7A5E"],
+  ["tunica_ombra", "#1F5644"],
+  ["toppe", "#B89A62"],
+  ["toppe_ombra", "#8E7444"],
+  ["moneta", "#D98A2B"],
+  ["moneta_ombra", "#A8641A"],
+  ["corna", "#9C6B3A"],
+  ["corna_ombra", "#6E4724"],
+  ["barba", "#E9E4D8"],
+  ["barba_ombra", "#C4BDAE"],
+  ["occhi", "#FFB703"],
+  ["bocca", "#3A2A22"],
+  ["denti", "#F3EEDD"],
+  ["bianco", "#FFFFFF"],
+  ["nero", "#000000"]
+ ]
+}

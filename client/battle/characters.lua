@@ -20,4 +20,10 @@ return {
 		pivots = require "battle.characters.favilla.pivots",
 		grips = require "battle.characters.favilla.grips",
 	},
+	-- Caronte, the Limbo's boss (WB-113): his own proportions, twice the size in the game
+	caronte = {
+		animations = require "battle.characters.caronte.animations",
+		pivots = require "battle.characters.caronte.pivots",
+		grips = require "battle.characters.caronte.grips",
+	},
 }
