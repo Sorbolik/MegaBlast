@@ -3,6 +3,8 @@
 #   client/assets/fx/caronte_in_piedi.png, caronte_colpo.png, caronte_caduto.png
 #   client/assets/fx/caronte_barca.png, caronte_remo.png
 #   client/assets/fx/caronte_testa.png   la testa (dalla posa in piedi), per la sua faccia nell'ordine dei turni
+#   art/armi/remo.png, remo_icona.png    il remo come arma (WB-113: Caronte a pezzi lo impugna), per
+#                                        tools/grafica/armi.py: alla risoluzione del foglio, la pala a destra
 # rimpiccioliti a PX pixel per unità del mondo, e stampa le misure (nel mondo) che usa
 # client/battle/ferry.lua.
 #   python3 tools/grafica/caronte.py     (dalla cartella del repository)
@@ -40,6 +42,14 @@ def main():
         kk = lungo / im.width
         rimpicciolisci(im, PX * kk).save(os.path.join(FX, nome + ".png"), optimize=True)
         print("%s: %.1f x %.1f mondo (foglio %d x %d)" % (nome, im.width * kk, im.height * kk, im.width, im.height))
+    armi = os.path.join(RADICE, "art", "armi")
+    dritto = remo.transpose(Image.FLIP_LEFT_RIGHT)
+    dritto.save(os.path.join(armi, "remo.png"), optimize=True)
+    # l'icona: in diagonale, la pala in alto
+    tela = Image.new("RGBA", (dritto.width, dritto.width), (0, 0, 0, 0))
+    tela.alpha_composite(dritto, (0, (dritto.width - dritto.height) // 2))
+    tela = tela.rotate(40, resample=Image.BICUBIC)
+    tela.crop(tela.getchannel("A").getbbox()).save(os.path.join(armi, "remo_icona.png"), optimize=True)
 
 
 if __name__ == "__main__":

@@ -493,6 +493,7 @@ local ARMI = {
 	mestolo = 2.5,  -- the Forge's ladle (menu/forge_ui.lua): back over the shoulder, held like the sword
 	mallet = 2,  -- on the shoulder: as long as it is, pointing down it would go into the terrain
 	lunge = 1.3,  -- straight up: pointing down it would go into the terrain
+	remo = 1.45,  -- Caronte's oar (WB-106): upright like a staff, the blade up
 }
 -- the recoil at most (world units per 200)
 local GRIP = 20
@@ -514,9 +515,15 @@ local function weapon_in_hand(s, po, in_hand, lx, q)
 	local ox = -min(s.x[KICK] * s.w * 0.6, GRIP * s.h / 200 / game.CORPO * 0.8)
 	-- the weapon can be enlarged (scale, from the editor): grip and pivot stay in
 	-- units of the image as it is, and the image grows around the pivot
-	local sc = g.scale or 1
-	pos(s.armi[s.chosen_weapon], ox - g.pivot[1] * sc, -g.pivot[2] * sc)
-	local dx, dy = (g.grip[1] - g.pivot[1]) * sc + ox, (g.grip[2] - g.pivot[2]) * sc
+	-- arma_lunga stretches it along its length around the weapon's origin (Caronte's oar)
+	local sc, L = g.scale or 1, po.arma_lunga
+	local node = s.armi[s.chosen_weapon]
+	if L ~= s.weapon_l then
+		s.weapon_l = L
+		scale(node, sc * L, sc)
+	end
+	pos(node, ox - g.pivot[1] * sc * L, -g.pivot[2] * sc)
+	local dx, dy = (g.grip[1] - g.pivot[1]) * sc * L + ox, (g.grip[2] - g.pivot[2]) * sc
 	local c, sn = cos(s.weapon_a), sin(s.weapon_a)
 	return ax + (dx * c - dy * sn) / s.k / lx, ay + (dx * sn + dy * c) / s.k / q
 end
@@ -1358,6 +1365,7 @@ function M.set_weapon(s, name)
 	s.chosen_weapon = name
 	local sc = s.grips[name] and s.grips[name].scale or 1
 	scale(s.armi[name], sc, sc)
+	s.weapon_l = 1
 	-- dead, the weapon is gone
 	gui.set_enabled(s.armi[name], not s.morte and not s.vuote)
 end
