@@ -112,9 +112,7 @@ def stringi_rett(x, y, w, h):
 # davvero (client/sim/hazards.lua, lever): «limbo_sotto» è lo stesso disegno capovolto, dipinto con la
 # luce dall'alto (solo il dipinto: la maschera è quella dritta, specchiata dal gioco).
 LIMBO_ISOLE = [
-    [(0, 0), (360, 0), (360, 80), (300, 80), (300, 122), (260, 122), (260, 80), (130, 80), (112, 106), (72, 106), (54, 80), (0, 80)],
-    [(440, 0), (760, 0), (760, 58), (642, 58), (642, 168), (722, 168), (722, 196), (520, 196), (520, 168), (600, 168), (600, 58), (440, 58)],
-    [(830, 0), (1280, 0), (1280, 92), (1180, 92), (1150, 130), (1060, 130), (1030, 100), (930, 100), (900, 70), (830, 70)],
+    # i tre blocchi in alto ora sono le nuvole e l'ancora di Codex (limbo_nuvole.py)
     [(120, 330), (330, 330), (330, 350), (300, 372), (150, 372), (120, 350)],
     [(560, 380), (720, 380), (720, 446), (692, 446), (692, 412), (588, 412), (588, 446), (560, 446)],
     [(930, 300), (1150, 300), (1150, 322), (1082, 322), (1060, 346), (1000, 346), (978, 322), (930, 322)],
@@ -139,17 +137,16 @@ LIMBO_BORCHIE = [(150, 80), (280, 122), (700, 184), (600, 120), (1100, 130), (90
 ACHERONTE_VIA = [(685, 602), (850, 640)]
 
 
-# Le nuvole e l'ancora (Sergio, 1 dic 2026, WB-114): i tre blocchi in alto (0, 1 la T, 2) diventano le
-# nuvole di Codex e l'ancora (limbo_nuvole.py), anche nella maschera; le borchie dentro le nuvole non ci
-# sono più (in client/sim/maps.lua hanno sky = true: la leva non ci va).
-LIMBO_NUVOLE = (0, 1, 2)
+# Le nuvole e l'ancora (Sergio, 1 dic 2026, WB-114): al posto dei tre blocchi in alto (la T in mezzo)
+# le nuvole di Codex e l'ancora (limbo_nuvole.py), anche nella maschera; le borchie dentro le nuvole non
+# ci sono più (in client/sim/maps.lua hanno sky = true: la leva non ci va).
 LIMBO_CIELO = [(150, 80), (280, 122), (450, 58), (1100, 130), (900, 70), (1000, 100), (1220, 92)]
 
 
 def limbo(capovolto, fiume=False):
     """Il Limbo dritto o girato di mezzo giro attorno al centro (Sergio, 27 nov: la mappa ruota).
     fiume: senza il ponte ad arco (l'Acheronte)."""
-    isole = [p for i, p in enumerate(LIMBO_ISOLE) if not (fiume and i == 8) and i not in LIMBO_NUVOLE]
+    isole = [p for i, p in enumerate(LIMBO_ISOLE) if not (fiume and i == 5)]
     isole = [[(1280 - x, 720 - y) for x, y in p] if capovolto else p for p in isole]
     travi = LIMBO_TRAVI + [(x - 10, y - 10, 20, 20) for x, y in LIMBO_BORCHIE
                            if not (fiume and (x, y) in ACHERONTE_VIA) and (x, y) not in LIMBO_CIELO]
