@@ -213,4 +213,14 @@ cappuccio abbassato per non coprire le corna; tavolozza di WB-106 con le ombre c
 
 ## Consegna di Codex
 
+### Fase 1
+
+- `art/WB-113/1_tre_quarti_1.png` e relativo `.txt`, 1024×1536. Un tentativo.
+- `art/WB-113/1_tre_quarti_2.png` e relativo `.txt`, 1024×1536. Un tentativo.
+- `art/WB-113/2_espressioni.png` e relativo `.txt`, 1024×1024. Un tentativo, ridimensionato in proporzione da 1254×1254.
+
+Prompt originali e riferimenti R1, R2, R3 in ordine. Entrambe le pose sono intere, a tre quarti verso destra, con corna, barba, moneta, due toppe, cintura e piedi nudi rivolti a destra. Nessun remo, barca, coda, ala o scritta. Il foglio presenta nove teste separate in griglia 3×3 con il breve collo previsto per la fase 1. L'espressione di mira è vicina a quella severa e le sagome differiscono lievemente fra le teste.
+
+Il fondo è quasi bianco (campioni #FDFDFF, #FEFFFF e #FEFDFF); colori e tratto sono stati confrontati a vista, senza verifica puntuale della tavolozza o dello scheletro. Altezza sullo stampino e resa in gioco da verificare.
+
 ## Resoconto di Claude

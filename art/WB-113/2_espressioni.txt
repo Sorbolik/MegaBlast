@@ -1,0 +1,18 @@
+Image 1 is Charon, the ferryman, a character of our game: copy his head EXACTLY (head shape, long curved ram horns swept back, long hooked nose, pointed ears, long thin white beard, amber eyes). Do NOT copy its hatching or parchment. Image 2 is the same Charon in our game's style. Image 3 is another character of the same game drawn in the game's clean style: copy ONLY its rendering (flat colors, thick black outline).
+
+Draw an EXPRESSION SHEET: NINE copies of his head only (with the beard and a short neck stub, no body, no coin), all in three-quarter view facing RIGHT, all the same size, in a 3 by 3 grid, well apart from each other. The head outline, horns, ears, nose and the shape of the beard are IDENTICAL in all nine: only the eyes, eyebrows and mouth change.
+Row 1: 1) STERN: his default face, cold and severe, thin closed lips; 2) HIT: just hit and in pain, eyes squeezed shut like > <, mouth open in a jagged shape; 3) VICTORY: eyes half closed, a wide mean grin showing a few teeth.
+Row 2: 4) KNOCKED OUT: dizzy spiral pupils, wobbly wavy mouth; 5) AIMING: focused, near eye wide open and far eye squinting, eyebrows low, lips pressed; 6) ANGRY: eyebrows down in a V, shouting with teeth showing.
+Row 3: 7) DEFEATED: tired and sad, eyebrows up in the middle, eyes looking down; 8) SCARED: eyes wide with tiny pupils, mouth a small open oval, eyebrows high; 9) TAUNT: one eye closed in a wink, a crooked sly smile.
+
+Rendering rules, very strict, because these drawings will be traced into vector shapes:
+- FLAT COLORS ONLY: every area is one solid color, plus at most one hard-edged shadow shape in the darker tone listed below. No gradients, no textures, no hatching, no soft shading, no glow.
+- Thick, clean, closed pure-black #000000 outline around each head, thinner black lines only for inner details. The bottom end of the neck stub has NO black outline: the outline gets thinner as it reaches the stub's lower end and stops, and the skin color runs right to the edge.
+- Use ONLY these colors: outline and pupils black #000000; skin #8E9A86, skin shadow #6B7566; horns #9C6B3A, their shadow #6E4724; beard and eyebrows #E9E4D8, their shadow #C4BDAE; eyes #FFB703 with a small white #FFFFFF highlight; inside of mouth #3A2A22, teeth #F3EEDD.
+- Flat pure white #FFFFFF background.
+- No text, numbers, labels, arrows or signatures. Square format.
+
+Riferimenti in ordine
+1. art/WB-106/riferimenti/R1_caronte_approvato.png
+2. art/WB-106/caronte_pose_2.png
+3. art/WB-009/scelti/tre_quarti_gamba.png

@@ -1,0 +1,17 @@
+Image 1 is Charon, the ferryman, a character of our game: copy THE CHARACTER exactly (two long curved ram horns swept back, long hooked nose, pointed ears, long thin white beard, grey-green skin, amber eyes, ragged green robe with the hood down on his shoulders and two stitched tan patches, rope belt, a big bronze coin hanging from a rope around his neck). Do NOT copy its drawing style: no hatching, no engraving lines, no parchment. Image 2 shows the same Charon drawn in our game's style: copy that rendering (thick black ink outline, flat colors). Image 3 is another character of the same game, a little imp apprentice, drawn in the game's clean style: copy ONLY its HEIGHT, its body skeleton and its three-quarter angle. Do not copy its face, horns, neckerchief or tail.
+
+In our game every character has the SAME height and skeleton as image 3, so draw Charon exactly as tall as image 3, with a big head (about one third of his height), but OLD, THIN and a little HUNCHED: narrow drooping shoulders, long bony arms, thin legs. His robe is SHORT: it ends at mid-shin with a ragged hem of a few points, so that his thin bony shins and his BARE grey-green FEET are fully visible under it.
+
+Draw him ONCE, full body, in a clean THREE-QUARTER VIEW FACING RIGHT (images 1 and 2 face left: here he faces right), standing still in a neutral pose: weight on both feet, legs slightly apart, BOTH BARE FEET POINTING TO THE RIGHT, both arms hanging loosely a little away from the body with open relaxed four-fingered hands, the near arm and near leg (on the right of the picture) fully visible, the far arm and far leg (on the left) partly behind the body. The face is turned to the right in three-quarter view, stern. No oar, no stick, no boat, nothing in his hands, no tail, no wings.
+
+Rendering rules, very strict, because this drawing will be traced into vector shapes:
+- FLAT COLORS ONLY: every area is one solid color, plus at most one hard-edged shadow shape in the darker tone listed below. No gradients, no textures, no hatching, no brush strokes, no noise, no soft shading, no glow.
+- Thick, clean, closed pure-black #000000 outline of even weight around the whole figure, with thinner black lines only for inner details (eyes, eyebrows, beard strands, mouth, fingers, toes, horn ridges, patch stitches, robe folds).
+- Use ONLY these colors: outline and pupils black #000000; skin #8E9A86, skin shadow #6B7566; robe #2F7A5E, its shadow #1F5644; patches and ropes #B89A62, their shadow #8E7444; horns #9C6B3A, their shadow #6E4724; beard and eyebrows #E9E4D8, their shadow #C4BDAE; coin #D98A2B, its shadow #A8641A; eyes #FFB703 with a small white #FFFFFF highlight; inside of mouth #3A2A22, teeth #F3EEDD.
+- Flat pure white #FFFFFF background, no ground, no shadow on the ground, nothing else in the picture.
+- No text, numbers, labels, arrows or signatures. Portrait format 2:3.
+
+Riferimenti in ordine
+1. art/WB-106/riferimenti/R1_caronte_approvato.png
+2. art/WB-106/caronte_pose_2.png
+3. art/WB-009/scelti/tre_quarti_gamba.png
