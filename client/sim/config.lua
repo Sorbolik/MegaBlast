@@ -374,7 +374,9 @@ C.ICE = { decay = 0.97, max = 1.2, min = 0.05 }
 -- within near of it, times mate_mul within mate of one of their teammates. At the start of the match
 -- it never stands within start of anyone (the knob from the middle of the body).
 C.LEVER = { out = 53, tilt = math.rad(35), r = 22, wide = 90, melee = 52, freeze = 90, cool = 90, far = 700, near = 250, near_mul = 0.2,
-	mate = 350, mate_mul = 0.5, start = 120 }
+	mate = 350, mate_mul = 0.5, start = 120,
+	-- the steel stud under it: half its side, and how close a body or a blast's edge pulls the lever from it
+	stud = 15, stud_pad = 4 }
 
 -- Which weapon gives which effect (our choice). Burn comes from the Uova of
 -- whoever has stats.burning_blasts (the Fornace set).

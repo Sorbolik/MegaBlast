@@ -762,6 +762,12 @@ local function new_match(self, seed, map, opts)
 	self.speak = nil
 	if self.carta then self.carta:close_view(); self.carta = nil end
 	self.flights = nil
+	-- Caronte's boat and cut-out (battle/ferry.lua) go with the match before it, before the rigs are
+	-- dressed again (the cut-out hangs on its rig): the new match puts them back if it has a ferry
+	if self.ferry then
+		require("battle.ferry").drop(self.ferry)
+		self.ferry = nil
+	end
 	self.ricetta = replay.new(seed, map, opts)
 	-- the bots' keys too: the replay of a moment (profile, PARTITE) gets there at once
 	self.ricetta.bot_keys = true

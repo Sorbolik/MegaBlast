@@ -711,7 +711,7 @@ M.girone_2 = {
 		chiave = { x = 960, y = 430 },
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12 sottosopra, 29 Nov: the normal bot wins 67%)
-		stelle = { punti = { 583, 725 } },
+		stelle = { punti = { 526, 700 } },
 		obiettivo = { { win = true, testo = "Vinci il duello" } },
 	},
 	-- a puzzle (Sergio, 29 Nov): you can't move, no turn time, only the Lanciarune and ten shots.
@@ -766,7 +766,7 @@ M.girone_2 = {
 		-- the wall and walk through. Won with it, the ford to Caronte opens (Sergio, 30 Nov)
 		chiave = { x = 933, y = 849, murata = true },
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 30 Nov)
-		stelle = { punti = { 204, 295 } },
+		stelle = { punti = { 222, 397 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 	},
 	{
@@ -810,7 +810,7 @@ M.girone_2 = {
 		regole = { ferry = { robot = 2, x = 990, y = 330, low = 66, step = 22 }, spawns = { { x = 540, from = 400 }, { x = 1380, from = 400 } } },
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec: the normal bot wins 75%)
-		stelle = { punti = { 491, 559 } },
+		stelle = { punti = { 418, 468 } },
 		obiettivo = { { win = true, testo = "Batti Caronte" } },
 	},
 }
