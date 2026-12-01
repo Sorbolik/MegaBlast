@@ -647,9 +647,16 @@ do
 	g.robots[1].hp = me.max_hp
 	run(g, 60, {})
 	check(not me.dead and me.grounded and ferry.on_deck(g, me), "caronte: you can stand on its boat, the sea doesn't drown you there")
-	local x0, mx0 = ch.x, me.x
+	-- an orb of the teleport rests on it too (Sergio, 1 Dec)
+	local orb = { id = 99, x = ch.x - 110, y = ch.y + 120, vx = 0, vy = 0, owner = 1, timer = 100000, age = 0 }
+	g.orbs[#g.orbs + 1] = orb
+	run(g, 90, {})
+	check(math.abs(orb.y - game.ORB_R - (ch.y + 32)) < 2, "caronte: an orb stops on the boat")
+	local x0, mx0, ox0 = ch.x, me.x, orb.x
 	run(g, 60, { right = true })
 	check(ch.x > x0 + 40 and math.abs((me.x - mx0) - (ch.x - x0)) < 1, "caronte: it sails and carries whoever is on board")
+	check(math.abs((orb.x - ox0) - (ch.x - x0)) < 1, "caronte: and the orb on it")
+	g.orbs = {}
 	-- the fury at its next turn
 	g.current = 1
 	local hp = me.hp

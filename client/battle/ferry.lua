@@ -175,7 +175,8 @@ end
 -- the oar's swing (sim/ferry.lua): the colpo clip, as long as its four strikes
 function M.event(f, e, clock)
 	if e.robot == f.id and e.type == "oar" then
-		f.swing_until, f.angle = clock + SWING, e.angle
+		-- the splashes: the oar comes down on the water (sim/ferry.lua)
+		f.swing_until, f.angle = clock + SWING, e.water or e.angle
 		f.swings = f.swings + 1
 	end
 end

@@ -5,6 +5,15 @@
 imposta prova_missione caronte
 aspetta 4
 tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
+aspetta_stato modo=scelta 12        # il draft, come negli altri livelli (Sergio, 1 dic)
+aspetta 0.5
+tocca 640 360                       # alle armi
+aspetta 0.4
+tocca 815 410                       # primaria
+aspetta 0.3
+tocca 559 410                       # secondaria
+aspetta 0.3
+tocca_bordo 175 52 basso destra     # GIOCA
 aspetta_stato modo=local 12
 aspetta 4
 tocca 910 294                       # VAI
