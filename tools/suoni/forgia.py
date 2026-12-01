@@ -190,6 +190,111 @@ RICETTE.update({
     "scatto_titolo": ([("impact/impactWood_heavy_002", 0, 0, -2), ("impact/impactPlate_heavy_001", 0, -6, 0)], 0.4),
     "scatto_riga": ([("impact/impactMetal_light_000", 0, -2, 5)], 0.15),
 })
+# terzo giro (1 dic, Sergio: «ne mancano tantissimi»): i momenti ancora muti o con un suono
+# provvisorio, sempre morbidi
+def grandine():
+    return [("impact/impactGeneric_light_%03d" % (k % 5), t, -4 - 2 * (k % 3), 6 + k % 4)
+            for k, t in enumerate((0, 0.07, 0.15, 0.2, 0.31, 0.38, 0.47, 0.55, 0.66, 0.78))]
+
+
+RICETTE.update({
+    # il cartello IL TUO TURNO che atterra: tonfo morbido e un fwip
+    "annuncio": ([("impact/impactSoft_medium_001", 0.05, 0, 0),
+                  (soffio(0.18, (400, 1200), (800, 2000), att=0.12, seme=30), 0, -6, 0)], 0.35),
+    # teletrasporto: l'aria risucchiata e il pop dove arriva
+    "teletrasporto": ([(soffio(0.32, (300, 900), (1500, 4500), att=0.3, seme=31), 0, 0, 0),
+                       ("impact/impactSoft_medium_003", 0.3, -4, 5)], 0.55),
+    # Giano: due fwip che si incrociano e un tin
+    "scambio": ([(soffio(0.25, (400, 1200), (1500, 3500), att=0.15, seme=32), 0, 0, 0),
+                 (soffio(0.25, (1500, 3500), (400, 1200), att=0.05, seme=33), 0.12, -2, 0),
+                 ("impact/impactMetal_light_001", 0.12, -10, 7)], 0.45),
+    # una stella del sigillo (il gioco la alza a ogni stella)
+    "stella": ([("impact/impactBell_heavy_000", 0, 0, 12)], 0.45),
+    # colpo in testa: bonk di legno e un ding piccolo
+    "testa": ([("impact/impactWood_medium_000", 0, 0, 3), ("impact/impactBell_heavy_002", 0.03, -10, 12)], 0.45),
+    # paracadute che si apre, e che si chiude
+    "paracadute": ([("rpg/cloth1", 0, 0, -2, 0.05, 0.45)], 0.45, 4000),
+    "paracadute_chiude": ([("rpg/cloth3", 0, 0, -3, 0.1, 0.2)], 0.2, 4000),
+    # scudo: piastra che si alza, che prende un colpo, che si spezza (vetro)
+    "scudo": ([("impact/impactPlate_medium_000", 0, 0, 0), ("impact/impactMetal_light_002", 0, -10, 3)], 0.35),
+    "scudo_colpo": ([("impact/impactPlate_heavy_002", 0, 0, 0)], 0.35, 4000),
+    "scudo_rotto": ([("impact/impactGlass_medium_001", 0, -2, -2)], 0.45, 5000),
+    # trappola: posata (cuoio), che scatta, che si libera
+    "posa": ([("rpg/dropLeather", 0, 0, 0)], 0.25),
+    "tagliola": ([("rpg/metalLatch", 0, 0, -4), ("impact/impactMetal_medium_002", 0, -8, 0)], 0.35),
+    "libera": ([("rpg/metalClick", 0, 0, -3), ("rpg/cloth2", 0.03, -8, 3, 0, 0.12)], 0.25),
+    # rinascita dopo il KO: soffio che sale e un filo di campana
+    "rinascita": ([(soffio(0.45, (200, 700), (900, 2600), att=0.35, seme=34), 0, 0, 0),
+                   ("impact/impactBell_heavy_004", 0.35, -14, 12)], 0.8),
+    # Fenice dei Sigilli: vampata che crepita e campana
+    "fenice": ([(soffio(0.6, (300, 1200), (600, 2000), att=0.08, crepita=20, seme=35), 0, 0, 0),
+                ("impact/impactBell_heavy_003", 0.05, -8, 7)], 0.9),
+    # Cannonata: dentro il cannone, la miccia che sfrigola; la palla che atterra
+    "miccia": ([("rpg/metalClick", 0, -4, 0),
+                (soffio(0.9, (2500, 7000), att=0.05, crepita=30, seme=36), 0.05, -2, 0)], 1.0),
+    "palla": ([("impact/impactPlank_medium_001", 0, 0, -3), ("impact/impactSoft_heavy_002", 0, -2, 0)], 0.45),
+    # Rampino che aggancia
+    "aggancio": ([("rpg/metalClick", 0, 0, 0), ("impact/impactMetal_light_000", 0, -8, -2)], 0.25),
+    # Catena del Patto che risucchia
+    "risucchio": ([(soffio(0.3, (1500, 3500), (300, 900), att=0.1, seme=37), 0, 0, 0)], 0.3),
+    # la leva: lo scatto, il cigolio e la mappa che gira con un soffio lungo, poi il tonfo
+    "leva": ([("rpg/metalLatch", 0, 0, -6), ("rpg/creak1", 0.05, -4, -4),
+              (soffio(0.75, (150, 500), (300, 1200), att=0.5, seme=38), 0.05, 2, 0),
+              (pouf(0.6, 400, 39), 0.75, 0, 0), ("impact/impactMining_001", 0.76, -8, -3)], 1.5),
+    # pericoli delle mappe
+    "raffica": ([(soffio(1.3, (200, 800), (400, 1500), att=0.45, onda=0.7, seme=40), 0, 0, 0)], 1.3),
+    "grandine": (grandine(), 1.0, 6000),
+    "massi": ([(pouf(1.0, 250, 41), 0, 0, 0), ("impact/impactMining_000", 0.1, -4, -5),
+               ("impact/impactMining_003", 0.35, -6, -6), ("impact/impactMining_002", 0.6, -8, -7)], 1.2, 2500),
+    "acqua": ([("scifi/slime_001", 0, 0, -9), (soffio(0.8, (150, 600), att=0.3, onda=2, seme=42), 0, -6, 0)], 0.9, 1800),
+    "tombe": ([("impact/impactPlate_heavy_001", 0, 0, -5), ("rpg/creak2", 0.05, -4, -6)], 0.8, 3000),
+    "ponte": ([("rpg/creak3", 0, 0, -3), ("rpg/creak1", 0.25, -4, -5)], 0.9, 3500),
+    "ali": ([("rpg/cloth2", 0, 0, -4, 0, 0.15), ("rpg/cloth2", 0.22, -2, -5, 0, 0.15)], 0.45, 3000),
+    # ultimo giro (punti doppi): due rintocchi
+    "ultimo_giro": ([("impact/impactBell_heavy_000", 0, 0, -2), ("impact/impactBell_heavy_000", 0.35, -2, -2)], 1.3),
+    # l'arma che torna (Lama): clic
+    "ricarica": ([("rpg/metalClick", 0, 0, 4), ("impact/impactMetal_light_003", 0.02, -12, 7)], 0.2),
+    # trampolino: tavola che spinge
+    "molla": ([("impact/impactPlank_medium_002", 0, 0, 5),
+               (soffio(0.2, (400, 1000), (900, 2500), att=0.05, seme=43), 0.02, -6, 0)], 0.3),
+    # Trivella che entra ed esce dal terreno
+    "scavo": ([("impact/impactMining_004", 0, 0, 2)], 0.35, 2500),
+    # una cassa che arriva in campo
+    "cassa_cade": ([("impact/impactPlank_medium_003", 0, 0, -2), ("rpg/dropLeather", 0, -6, 0)], 0.35),
+    # Caronte: il remo nell'acqua
+    "remo": ([(soffio(0.3, (200, 700), att=0.06, seme=44), 0, 0, 0), ("scifi/slime_000", 0.04, -4, -8)], 0.45, 1800),
+    # menu: le porte della home (la pagina che scorre), qualcuno che arriva nella coda o nella sala
+    "porta": ([(soffio(0.3, (250, 800), (500, 1500), att=0.12, seme=45), 0, 0, 0)], 0.3),
+    "arriva": ([("impact/impactBell_heavy_004", 0, 0, 14)], 0.35),
+    # comprare, barattare, prendere fondi: manciata di monete
+    "compra": ([("rpg/handleCoins2", 0, 0, 0)], 0.6, 6000),
+    # potenziare: incudine e un filo di campana che sale
+    "potenzia": ([("impact/impactMetal_medium_003", 0, 0, 0), ("impact/impactBell_heavy_004", 0.05, -10, 7)], 0.7),
+    # Fornace: la goccia che salta, la gemma
+    "salto_goccia": ([("impact/impactSoft_medium_002", 0, 0, 5)], 0.2),
+    "gemma": ([("impact/impactBell_heavy_004", 0, 0, 19)], 0.35, 7000),
+    # quarto giro (1 dic): campagna, menu e gli ultimi della battaglia
+    # tabellone: la pedina di legno che atterra; la chiave presa
+    "pedina": ([("impact/impactWood_light_004", 0, 0, 3)], 0.15, 4000),
+    "chiave": ([("rpg/metalLatch", 0, 0, 5), ("impact/impactBell_heavy_004", 0.04, -10, 19)], 0.5),
+    # vignette: la carta che si apre, la pagina che gira, il VAI che chiude; la striscia che scende
+    "vignetta": ([("rpg/bookOpen", 0, 0, 0)], 0.4, 5000),
+    "pagina": ([("rpg/bookFlip2", 0, 0, 0)], 0.3, 5000),
+    "vai": ([("rpg/bookClose", 0, 0, 2), ("impact/impactMetal_light_000", 0.03, -12, 7)], 0.35),
+    "battuta": ([("rpg/bookPlace1", 0, -2, 4)], 0.2, 4000),
+    # menu: una scheda che cambia (un foglio), un pezzo provato, indossato, la finestra POTENZIA
+    "scheda": ([("rpg/bookFlip1", 0, 0, 2)], 0.25, 5000),
+    "prova": ([("rpg/clothBelt", 0, 0, 2, 0, 0.25)], 0.25, 5000),
+    "indossa": ([("rpg/beltHandle1", 0, 0, 0), ("rpg/metalLatch", 0.05, -6, 2)], 0.4),
+    "finestra": ([(soffio(0.2, (300, 900), (700, 2000), att=0.1, seme=50), 0, 0, 0),
+                  ("impact/impactWood_light_002", 0.15, -6, 2)], 0.3),
+    # battaglia: gli stati, la catena che si spezza, l'ultima resistenza, il tempo dei globi
+    "brucia": ([(soffio(0.35, (500, 1800), att=0.03, crepita=40, seme=51), 0, 0, 0)], 0.35),
+    "lento": ([(soffio(0.45, (900, 2200), (150, 500), att=0.05, seme=52), 0, 0, 0)], 0.45),
+    "incrinato": ([("impact/impactPlate_light_003", 0, 0, 0), ("impact/impactGlass_light_003", 0.02, -6, -3)], 0.35),
+    "catena_rotta": ([("rpg/metalPot1", 0, -4, 3, 0.05, 0.25), ("rpg/handleCoins", 0.03, -8, -3, 0.12, 0.2)], 0.35, 5000),
+    "resiste": ([("impact/impactBell_heavy_001", 0, 0, -5), ("impact/impactSoft_heavy_001", 0, -6, 0)], 1.0),
+})
 for k in range(3):
     # i tre colpi d'incudine, ognuno più acuto
     RICETTE["scatto_colpo%d" % (k + 1)] = ([("impact/impactMetal_medium_001", 0, 0, 3 * k),

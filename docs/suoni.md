@@ -105,6 +105,38 @@ cambia la ricetta e si rilancia.
 | Vittoria, sconfitta | `vittoria`, `sconfitta` | stacchetti di tamburo d'acciaio (STEEL02 che sale, STEEL07 che scende) |
 | In volo (anelli): Lanciarune, Uovo/Pece/Petardo, Falcetto, Vortice, Trivella | `volo_runa`, `volo_miccia`, `volo_falcetto`, `volo_vortice`, `volo_trapano` | soffi d'aria sintetizzati: caldo con qualche scintilla, sibilo crepitante (miccia), che pulsa girando, basso e lento, che vibra veloce |
 
+| Il cartello IL TUO TURNO che atterra | `annuncio` | tonfo morbido + fwip |
+| Teletrasporto | `teletrasporto` | aria risucchiata + pop |
+| Giano che scambia | `scambio` | due fwip che si incrociano + tin |
+| Stelle del sigillo | `stella` | campanella, più acuta a ogni stella |
+| Colpo in testa | `testa` | bonk di legno + ding |
+| Paracadute che si apre, che si chiude | `paracadute`, `paracadute_chiude` | stoffa |
+| Scudo su, colpito, rotto | `scudo`, `scudo_colpo`, `scudo_rotto` | piastra + metallo; piastra pesante; vetro |
+| Trappola posata, che scatta, che si libera | `posa`, `tagliola`, `libera` | cuoio; scatto + metallo; clic + stoffa |
+| Rinascita dopo il KO | `rinascita` | soffio che sale + campanella |
+| Fenice dei Sigilli | `fenice` | vampata che crepita + campana |
+| Cannonata: la miccia, la palla che atterra | `miccia`, `palla` | clic + sfrigolio; tavola + tonfo |
+| Rampino che aggancia | `aggancio` | clic + metallo |
+| Catena che risucchia | `risucchio` | soffio che scende |
+| Leva (la mappa che gira e atterra) | `leva` | scatto, cigolio, soffio lungo, pouf + sassi |
+| Pericoli: raffica, grandine, massi, acqua, tombe, ponte, ali | `raffica`, `grandine`, `massi`, `acqua`, `tombe`, `ponte`, `ali` | soffio lungo; colpetti fitti; rimbombo + sassi; splash + soffio; pietra + cigolio; cigolii; due battiti di stoffa |
+| Ultimo giro (punti doppi) | `ultimo_giro` | due rintocchi |
+| Arma che torna (Lama) | `ricarica` | clic + metallo |
+| Trampolino | `molla` | tavola + fwip |
+| Trivella nel terreno | `scavo` | piccone smorzato |
+| Cassa che arriva | `cassa_cade` | tavola + cuoio |
+| Remo di Caronte | `remo` | soffio + splash |
+| Porte della home e ZAINO | `porta` | soffio |
+| Qualcuno in coda o nella sala | `arriva` | campanella |
+| Comprare, barattare, fondi | `compra` | manciata di monete |
+| Potenziare | `potenzia` | incudine + campanella |
+| Fornace: la goccia che salta, la gemma | `salto_goccia`, `gemma` | tonfo; campanella acuta |
+| Tabellone: pedina che atterra, chiave presa | `pedina`, `chiave` | legno leggero; scatto + campanella |
+| Stelle di fine livello | `stella` | campanella, più acuta a ogni stella |
+| Vignette: si apre, pagina, VAI, battuta nella striscia | `vignetta`, `pagina`, `vai`, `battuta` | libro che si apre, pagina, libro che si chiude + filo di metallo, foglio posato |
+| Menu: scheda che cambia, pezzo provato, indossato, POTENZIA | `scheda`, `prova`, `indossa`, `finestra` | pagina; cintura; fibbia + scatto; soffio + legno |
+| Stati: brucia, lento, incrinato | `brucia`, `lento`, `incrinato` | soffio che crepita; soffio che scende; piastra + vetro |
+| Catena che si spezza, ultima resistenza | `catena_rotta`, `resiste` | pentola + monete; campana bassa + tonfo |
 | Punti che salgono | `punto` | click + filo di metallo |
 | Monete, Ossidiana | `scaglia` | metallo leggero acuto, smorzato |
 | Esperienza | `xp` | metallo leggero, smorzato |
@@ -129,7 +161,7 @@ Con la seconda ondata i P1 ci sono tutti. Poi: i P2 (menu, premi, Fornace) e i c
 volume.
 
 Il motore tiene di base 32 componenti suono: `[sound] max_component_count` in
-`client/game.project` è a 128.
+`client/game.project` è a 128, come i suoni diversi (`max_sound_data`): oggi ne usiamo 121. Alzarlo a 192 (1 dic) blocca la home nella simulazione: prima di superare 128 va capito perché.
 
 
 Ritardo (1 dic, Sergio: «ho la sensazione che ogni tanto i suoni lagghino»): il motore manda
