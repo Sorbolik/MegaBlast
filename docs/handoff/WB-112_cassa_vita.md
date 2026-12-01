@@ -1,6 +1,6 @@
 # WB-112 · La cassa della vita (medikit)
 
-- **Stato:** APPROVATA (Claude, 1 dic: Sergio ha chiesto «inventati una cassa nuova per la vita», senza numero sopra; solo immagini nuove, reversibile)
+- **Stato:** IMPLEMENTATA (Claude, 1 dic: Sergio ha scelto la 1C, la valigetta del guaritore del foglio 1)
 - **Data:** 2026-12-01
 - **Ramo della scheda:** `claude/project-thread-xbqhtd` (eseguila da questo ramo: `git fetch origin claude/project-thread-xbqhtd`; non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-112`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-112` senza chiedere conferma (il repository è privato).
@@ -61,8 +61,15 @@ Drawing style, very strict (same hand as images 1 and 3):
 
 ## Decisione
 
-(Sergio sceglie una delle tre idee; poi Claude ritaglia e mette in gioco)
+Sergio, 1 dic: «1c, mettila, e chi gli passa sopra full vita non farlo nascondere dietro la borsa, gli deve passare avanti».
 
 ## Consegna di Codex
 
+- `art/WB-112/cassa_vita_1.png` e `cassa_vita_1.txt`. Un tentativo. La barra centrale copre in parte il cuore.
+- `art/WB-112/cassa_vita_2.png` e `cassa_vita_2.txt`. Un tentativo. La croce della valigetta è priva delle cuciture richieste.
+
+Prompt originale e riferimenti R1, R2, R3 in ordine. I fogli panoramici da 2172×724 sono stati ridimensionati in proporzione e centrati su 1536×1024. Ogni foglio mostra lanterna, barilotto e valigetta separati, senza denti, paracadute, scritte o numeri. In anteprima a circa 60 px le croci restano leggibili in entrambi i fogli. Nella prima lanterna il cuore è meno netto, ma resta la croce sulla base. Il magenta generato differisce da #FF00FF e presenta lievi variazioni. Il verde rispetta visivamente il tono della cura, con sfumature oltre i tre valori esatti. Scontorno e resa in gioco da verificare.
+
 ## Resoconto di Claude
+
+Usata la **1C** (valigetta del guaritore, `cassa_vita_1.png`), ritagliata da `tools/grafica/cassa_vita.py` in `client/assets/crates/cassa_vita.png` (141 × 128): alfa dalla distanza dal magenta vero del foglio, magenta tolto dai pixel di bordo e contorno esterno riportato a china (Codex aveva sbavato un filo di viola). Controllata a 4× su fondo scuro e chiaro: niente frange. In gioco è alta come la cassa delle armi (29,1 unità) e prende il posto del cubo col cuore; le casse ora si disegnano dietro ai diavoletti, così chi ci passa sopra con la vita piena le passa davanti. Scartate: 1A (magenta dentro la gabbia), le altre per scelta di Sergio. Tolti il cuore verde provvisorio (`cura_cuore.png`) e `tools/grafica/cura.py`. Verificato con la simulazione (`cassa_vita.txt`, `cassa_vita_piena.txt`); non verificato su telefono.

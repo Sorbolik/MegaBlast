@@ -1,0 +1,12 @@
+# La cassa della vita con la vita piena (Sergio, 1 dic): il diavoletto ci passa sopra,
+# davanti alla valigetta, e la cassa resta lì.
+imposta prova_cura 2
+imposta prova_vignette no
+
+aspetta 3
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 10
+aspetta 2
+foto 01_cassa_a_terra
+tieni destra 0.9
+foto 02_davanti_alla_cassa
