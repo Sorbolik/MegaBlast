@@ -4,6 +4,7 @@
 --   local audio = require "ui.audio"
 --   audio.play("esplosione", { gain =, speed = })   -- gain and speed multiply the moment's own
 --   audio.stop("foto_carica")
+--   audio.hold({ volo_runa = true })                -- the loops that sound now, every frame
 --   audio.volume("effetti", 0.8)                    -- a group's volume, 0..1
 --
 -- Each moment says which sound component plays it (on the "game" object of
@@ -33,7 +34,7 @@ M.MOMENTS = {
 	conto = { s = "conto" },                        -- 3-2-1 before your turn (a scale)
 	annuncio = { s = "punto" },                     -- a big announcement on the battlefield
 	-- battle
-	esplosione = { s = "boom", var = 0.05 },
+	esplosione = { s = { "esplo1", "esplo2", "esplo3" }, var = 0.05 },
 	colpo = { s = { "botta1", "botta2", "botta3" }, var = 0.05 }, -- a blow on a body
 	crollo = { s = "crollo", var = 0.05, max = 2 }, -- the ground collapses
 	cassa = { s = "cassa", var = 0.04 },            -- a crate picked up
@@ -44,9 +45,36 @@ M.MOMENTS = {
 	-- the battle's controls
 	equipaggia = { s = "equipaggia", var = 0.04 },  -- a weapon taken in hand
 	rifiuto = { s = "rifiuto", var = 0.04 },        -- a weapon or move that can't be used now
-	cannonata = { s = "boom", gain = 0.8, var = 0.04 },
+	cannonata = { s = "esplo2", gain = 0.8, var = 0.04 },
 	ko = { s = "ko", gain = 0.9 },
-	terra_scossa = { s = "boom", gain = 0.6 },     -- the lever's map turn lands
+	terra_scossa = { s = "esplo3", gain = 0.6 },   -- the lever's map turn lands
+	carica = { s = "carica", max = 2 },             -- a notch of the shot's power (a scale)
+	ultimi = { s = "ultimi" },                      -- each of the turn's last 5 seconds
+	vittoria = { s = "vittoria" },                  -- end of the match
+	sconfitta = { s = "sconfitta" },
+	cura = { s = "cura", var = 0.03 },              -- someone heals: the life notch climbs
+	-- the weapons: the shot leaving, what it does when it lands
+	sparo = { s = "sparo", var = 0.05 },            -- Rune launcher, Drill
+	lancio = { s = "lancio", var = 0.06 },          -- a throw: Uovo, Giano, orb, Falcetto, Vortice, Maglio, Pugno
+	schegge = { s = "schegge", var = 0.05 },
+	cecchino = { s = "cecchino", var = 0.04 },      -- Cecchino, Tonante
+	rimbalzo = { s = "rimbalzo", var = 0.06 },      -- the sniper's shot bounces
+	mantice = { s = "mantice", var = 0.05 },
+	fendente = { s = "fendente", var = 0.06 },      -- the Blade swung, the Falcetto turning back
+	lama = { s = "lama", var = 0.05 },              -- the Blade or the Falcetto cutting someone
+	pugno = { s = "pugno", var = 0.05 },
+	maglio = { s = "maglio", var = 0.05 },
+	affondo = { s = "affondo", var = 0.06 },
+	catena = { s = "catena", var = 0.05 },
+	rampino = { s = "rampino", var = 0.05 },
+	pece = { s = "pece", var = 0.05 },
+	petardo = { s = "petardo", var = 0.05 },
+	-- shots in flight: loops (looping .sound), on while audio.hold names them
+	volo_runa = { s = "volo_runa" },
+	volo_miccia = { s = "volo_miccia" },            -- the fuse of Uovo, Pece, Petardo
+	volo_falcetto = { s = "volo_falcetto" },
+	volo_vortice = { s = "volo_vortice" },
+	volo_trapano = { s = "volo_trapano" },
 	sigillo = { s = "punto" },                      -- a shot's seal: stars, a note higher each
 	giano = { s = "globo", var = 0.04 },            -- the Giano swaps two places
 	globo = { s = "globo" },                        -- the orbs of the turn clock (a scale)
@@ -118,15 +146,16 @@ local function jitter(v)
 	return 1 + (math.random() * 2 - 1) * v
 end
 
+-- true if it sounds
 function M.play(name, opts)
 	local m = M.MOMENTS[name]
 	if not m then
 		print("audio: momento sconosciuto " .. tostring(name))
-		return
+		return false
 	end
 	local now = socket.gettime()
 	local list = count(name, now)
-	if #list >= (m.max or M.MAX_COPIES) or total(now) >= M.MAX_VOICES then return end
+	if #list >= (m.max or M.MAX_COPIES) or total(now) >= M.MAX_VOICES then return false end
 	local var = m.var or 0
 	local gain = (m.gain or 1) * (opts and opts.gain or 1) * jitter(var * 2)
 	local speed = (opts and opts.speed or 1) * jitter(var)
@@ -140,6 +169,7 @@ function M.play(name, opts)
 	sound.play("#" .. s, { gain = math.min(1, gain), speed = speed }, function()
 		table.remove(list, 1)
 	end)
+	return true
 end
 
 -- stops every copy of the moment's sound (its count goes down with the callbacks)
@@ -147,6 +177,23 @@ function M.stop(name)
 	local m = M.MOMENTS[name]
 	if not m then return end
 	for _, s in ipairs(type(m.s) == "table" and m.s or { m.s }) do sound.stop("#" .. s) end
+end
+
+-- The loops sounding: wanted names the moments that must sound now (or nil:
+-- none), the others stop. Called every frame; a loop refused by the voice limit
+-- is tried again at the next one
+local held = {}
+function M.hold(wanted)
+	for name in pairs(held) do
+		if not (wanted and wanted[name]) then
+			M.stop(name)
+			held[name] = nil
+		end
+	end
+	if not wanted then return end
+	for name in pairs(wanted) do
+		if not held[name] and M.play(name) then held[name] = true end
+	end
 end
 
 function M.volume(group, v)
