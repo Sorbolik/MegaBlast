@@ -93,6 +93,9 @@ def main():
         "animazioni": leggi("client/battle/characters/%s/animations.lua" % n),
         "perni": leggi("client/battle/characters/%s/pivots.lua" % n),
         "impugnature": leggi("client/battle/characters/%s/grips.lua" % n),
+        # quanto è grande nel gioco (Caronte il doppio): l'editor ci misura le hitbox
+        "scala": float((re.search(r"^\t%s = \{\n\t\tscale = ([0-9.]+)," % n, leggi("client/battle/characters.lua"), re.M)
+                        or [None, 1])[1]),
     } for n in nomi_p}
     corpo = leggi("client/sim/body.lua")
     attivo = re.search(r'active = "(\w+)"', corpo).group(1)

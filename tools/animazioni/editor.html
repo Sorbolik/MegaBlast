@@ -431,6 +431,9 @@ const LARGO = D.altezza * 0.75; // largo come in battle/scoria.lua, per l'ombra
 // "Copia da" (Sergio, 19 nov). Il gioco usa quelli del personaggio di tutti
 // (DATI.attivo, scoria.PERSONAGGIO).
 const PERSONAGGI = DATI.personaggi;
+// pixel del mondo per unità del disegno di chi lavori adesso: un personaggio grande (Caronte, scale
+// in characters.lua) nel gioco è disegnato più grande, quindi le sue hitbox qui si misurano con lui
+const KH = () => K * ((PERSONAGGI[pers] && PERSONAGGI[pers].scala) || 1);
 let pers = DATI.attivo; // il personaggio su cui lavori adesso
 // il testo di un file del personaggio (animazioni, perni, impugnature); uno
 // nuovo, senza file, parte da quelli del personaggio di tutti
@@ -1369,14 +1372,15 @@ function disegna(dt) {
 		g.font = `${12 * dpr}px ${css.getPropertyValue("--f-testo")}`;
 		g.fillText(etichetta[2], ex + 8 * dpr, ey);
 	};
-	const r = hb.cammina.largo / 2 / K, a = hb.cammina.alto / K;
+	const kh = KH();
+	const r = hb.cammina.largo / 2 / kh, a = hb.cammina.alto / kh;
 	forma_hb("vedi-cammina", "--hitbox", () => {
 		g.arc(0, a - r, r, 0, Math.PI); g.arc(0, r, r, Math.PI, 2 * Math.PI); g.closePath();
 	}, [r, a * 0.2, "camminare"], [["largo", r, a / 2, "ew-resize"], ["alto", 0, a, "ns-resize"]]);
-	const cr = hb.colpi.testa.raggio / K, cc = hb.colpi.testa.centro / K;
+	const cr = hb.colpi.testa.raggio / kh, cc = hb.colpi.testa.centro / kh;
 	forma_hb("vedi-colpi", "--colpi", () => { g.arc(0, cc, cr, 0, 2 * Math.PI); },
 		[cr * 0.7, cc + cr * 0.75, "testa"], [["raggio", -cr, cc, "ew-resize"], ["centro", 0, cc, "ns-resize"]]);
-	const br = hb.colpi.corpo.largo / 2 / K, ba = hb.colpi.corpo.alto / K;
+	const br = hb.colpi.corpo.largo / 2 / kh, ba = hb.colpi.corpo.alto / kh;
 	forma_hb("vedi-colpi", "--colpi", () => {
 		g.arc(0, ba - br, br, 0, Math.PI); g.arc(0, br, br, Math.PI, 2 * Math.PI); g.closePath();
 	}, [-br * 1.9, ba * 0.2, "corpo"], [["clargo", -br, ba / 2, "ew-resize"], ["calto", 0, ba, "ns-resize"]]);
@@ -1577,8 +1581,9 @@ palco.addEventListener("pointermove", (e) => {
 		// dal canvas alle unità del disegno (piedi in 0, 0) e poi ai pixel del mondo
 		const [u, v] = punto(inversa(schermo), px, py);
 		const id = presa.maniglia;
-		cambiaCorpo(id, id === "largo" || id === "clargo" ? 2 * Math.abs(u) * K : id === "alto" || id === "calto" || id === "centro" ? v * K
-			: Math.hypot(u, v - hb.colpi.testa.centro / K) * K);
+		const kh = KH();
+		cambiaCorpo(id, id === "largo" || id === "clargo" ? 2 * Math.abs(u) * kh : id === "alto" || id === "calto" || id === "centro" ? v * kh
+			: Math.hypot(u, v - hb.colpi.testa.centro / kh) * kh);
 		return;
 	}
 	let v;
