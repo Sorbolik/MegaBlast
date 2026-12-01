@@ -79,4 +79,11 @@ Sergio, 1 dic: strada A, la scheggia del pezzo (pagina delle bozze https://claud
 
 ## Consegna di Codex
 
+- `art/WB-116/frammenti_1.png` e relativo `.txt`. Un tentativo.
+- `art/WB-116/frammenti_2.png` e relativo `.txt`. Un tentativo.
+
+Due fogli da 1536 × 1024. Ho mantenuto le proporzioni dei fogli originali da 2172 × 724 e li ho centrati sul formato richiesto. Prompt originale e riferimenti R1–R4 in ordine. In entrambi i fogli ho verificato cinque schegge separate nell’ordine Corvo, Fabbro, Fornace, Leviatano, Vuoto, ciascuna con bordi spezzati e una scheggia staccata. La Fornace è di ferro grigio, con tre barre arancioni, un bullone ciano e la brace sul bordo. Nessuna scritta. In anteprima a 30 px si distinguono i cinque segni.
+
+Lo spazio orizzontale minimo tra i gruppi è di circa 25 px nel primo foglio e 21 px nel secondo, sotto i 40 richiesti. Il magenta campionato è #F10EF1 e #F10CF2. La brace è più spessa in alcuni punti e alcuni materiali presentano più di due toni. Scontorno e resa in gioco da verificare.
+
 ## Resoconto di Claude
