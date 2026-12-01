@@ -76,6 +76,13 @@ M.MOMENTS = {
 	cassa_cade = { s = "cassa_cade", var = 0.05 },  -- a crate arrives
 	ultimo_giro = { s = "ultimo_giro" },            -- the last lap, double points
 	remo = { s = "remo", var = 0.06 },              -- Caronte's oar
+	chiave = { s = "chiave" },                      -- a level's key taken
+	-- statuses, and the last moments of a devil
+	brucia = { s = "brucia", var = 0.05 },
+	lento = { s = "lento", var = 0.05 },
+	incrinato = { s = "incrinato", var = 0.05 },
+	catena_rotta = { s = "catena_rotta", var = 0.05 }, -- the Catena del Patto snaps
+	resiste = { s = "resiste" },                    -- the last stand
 	-- the maps' hazards
 	raffica = { s = "raffica", var = 0.04 },
 	grandine = { s = "grandine", var = 0.04 },
@@ -129,7 +136,17 @@ M.MOMENTS = {
 	partita_trovata = { s = "trovata" },
 	sala_entra = { s = "arriva" },                   -- a player joins the private room
 	-- menus
-	porta = { s = "porta", var = 0.05 },            -- a home door's page sliding (ui/door_pass.lua)
+	porta = { s = "porta", var = 0.05 },
+	scheda = { s = "scheda", var = 0.05 },          -- a tab changes (ui/kit.lua tabs)
+	prova = { s = "prova", var = 0.05 },            -- a piece tried on in the ZAINO
+	indossa = { s = "indossa", var = 0.04 },        -- and worn
+	finestra = { s = "finestra", var = 0.04 },      -- POTENZIA opens over the screen
+	-- the campaign: the board's pawns, the vignettes
+	pedina = { s = "pedina", var = 0.06, max = 4 },
+	vignetta = { s = "vignetta", var = 0.04 },      -- the big vignette opens
+	pagina = { s = "pagina", var = 0.05 },          -- its next page
+	vai = { s = "vai", var = 0.04 },                -- VAI! closes it
+	battuta = { s = "battuta", var = 0.06 },        -- a line drops in the strip            -- a home door's page sliding (ui/door_pass.lua)
 	tocco = { s = "tocco", var = 0.06 },            -- a plate of the kit touched (ui/kit.lua)
 	indietro = { s = "indietro", var = 0.05 },      -- back, close: cold glass
 	compra = { s = "compra", var = 0.04 },

@@ -131,6 +131,12 @@ cambia la ricetta e si rilancia.
 | Comprare, barattare, fondi | `compra` | manciata di monete |
 | Potenziare | `potenzia` | incudine + campanella |
 | Fornace: la goccia che salta, la gemma | `salto_goccia`, `gemma` | tonfo; campanella acuta |
+| Tabellone: pedina che atterra, chiave presa | `pedina`, `chiave` | legno leggero; scatto + campanella |
+| Stelle di fine livello | `stella` | campanella, più acuta a ogni stella |
+| Vignette: si apre, pagina, VAI, battuta nella striscia | `vignetta`, `pagina`, `vai`, `battuta` | libro che si apre, pagina, libro che si chiude + filo di metallo, foglio posato |
+| Menu: scheda che cambia, pezzo provato, indossato, POTENZIA | `scheda`, `prova`, `indossa`, `finestra` | pagina; cintura; fibbia + scatto; soffio + legno |
+| Stati: brucia, lento, incrinato | `brucia`, `lento`, `incrinato` | soffio che crepita; soffio che scende; piastra + vetro |
+| Catena che si spezza, ultima resistenza | `catena_rotta`, `resiste` | pentola + monete; campana bassa + tonfo |
 | Punti che salgono | `punto` | click + filo di metallo |
 | Monete, Ossidiana | `scaglia` | metallo leggero acuto, smorzato |
 | Esperienza | `xp` | metallo leggero, smorzato |
@@ -155,7 +161,7 @@ Con la seconda ondata i P1 ci sono tutti. Poi: i P2 (menu, premi, Fornace) e i c
 volume.
 
 Il motore tiene di base 32 componenti suono: `[sound] max_component_count` in
-`client/game.project` è a 128 (oggi ne usiamo 106; anche i suoni diversi, `max_sound_data`, sono al massimo 128 di base).
+`client/game.project` è a 128, come i suoni diversi (`max_sound_data`): oggi ne usiamo 121. Alzarlo a 192 (1 dic) blocca la home nella simulazione: prima di superare 128 va capito perché.
 
 
 Ritardo (1 dic, Sergio: «ho la sensazione che ogni tanto i suoni lagghino»): il motore manda
