@@ -158,4 +158,20 @@ nuvola sulla sua sagoma, così la forma resta quella della mappa; le borchie den
 
 ## Consegna di Codex
 
+Due varianti per foglio sul ramo `design/WB-114`. Sergio (1 dic): «Perfetta l'ancora», «variante 1 per
+le nuvole», e «Le nuvole e l'ancora anche nella mappa normale, se prendiamo una decisione deve essere
+per tutto, l'unica modifica tra la mappa principale e quella con Caronte è la mancanza del blocco
+grande centrale».
+
 ## Resoconto di Claude
+
+Presa la variante 1 di tutti e cinque i fogli, ritagliata dal magenta alla risoluzione del foglio in
+`art/WB-114/scelti/` (nuvola_1, nuvola_2, nuvola_3, ancora, acqua). `tools/grafica/limbo_nuvole.py` le
+mette nei dipinti di Limbo e Acheronte, dritti e capovolti (`mappe_dipinte.py`, `limbo()`), e nella
+maschera: nuvole e ancora sono terra col loro contorno bombato (alfa sopra la metà). L'acqua di Codex
+sta davanti a tutti i blocchi in fondo (in alto a mappa girata) al posto di quella disegnata dietro.
+Scelte di Claude: le borchie dentro le nuvole hanno `sky = true` in `client/sim/maps.lua` (la leva
+non ci va, gli indici restano); la borchia sotto il braccio dell'ancora sale di 12 (y 804) per
+toccarlo; nel livello 3 (I sette muri) i due sigilli sotto le nuvole scendono sotto il bordo nuovo
+(805, 918 e 1435, 907) e l'ultimo tiro del test diventa 141 gradi, forza 30. Nella densità HD (PC)
+la nuvola 3 è 1,5 volte il foglio: l'unica ingrandita.

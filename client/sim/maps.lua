@@ -58,20 +58,22 @@ add("cortile", "Il cortile", { spawns = { { x = 210, from = 450 }, { x = 1710, f
 -- upside down (sim/hazards.lua, lever); then it jumps to another of the 20 steel studs (levers: the
 -- middle of the stud and the face it sticks out of, tools/grafica/mappe_dipinte.py LIMBO_BORCHIE).
 -- As big as the Fabbro's pit, 12 respawns on the 8 steel beams, free on both faces: y2 is the top of
--- the beam when the map is upside down.
+-- the beam when the map is upside down. The three blocks hanging from the top are clouds and the T is an
+-- anchor (Sergio, 1 Dec 2026, WB-114): the studs in the clouds (sky = true) are gone, the lever never goes
+-- there (the indices stay, the levels name studs by number).
 add("limbo", "Il Limbo", { hazard = "lever",
 	spawns = { { x = 540, from = 400 }, { x = 1665, from = 400 }, { x = 150, from = 400 }, { x = 1800, from = 400 } },
 	respawns = { { x = 90, y = 780, y2 = 324 }, { x = 180, y = 780, y2 = 324 }, { x = 375, y = 420, y2 = 684 },
 		{ x = 480, y = 420, y2 = 684 }, { x = 772.5, y = 630, y2 = 474 }, { x = 915, y = 705, y2 = 399 },
 		{ x = 1020, y = 705, y2 = 399 }, { x = 1207.5, y = 555, y2 = 549 }, { x = 1350, y = 405, y2 = 699 },
 		{ x = 1470, y = 405, y2 = 699 }, { x = 1800, y = 750, y2 = 354 }, { x = 1887, y = 297, y2 = 138 } },
-	levers = { { x = 225, y = 960, dx = 0, dy = -1 }, { x = 420, y = 897, dx = 0, dy = -1 }, { x = 1050, y = 786, dx = 0, dy = -1 },
-		{ x = 900, y = 900, dx = -1, dy = 0 }, { x = 1650, y = 885, dx = 0, dy = -1 }, { x = 1350, y = 975, dx = 0, dy = -1 },
+	levers = { { x = 225, y = 960, dx = 0, dy = -1, sky = true }, { x = 420, y = 897, dx = 0, dy = -1, sky = true }, { x = 1050, y = 804, dx = 0, dy = -1 },
+		{ x = 900, y = 900, dx = -1, dy = 0 }, { x = 1650, y = 885, dx = 0, dy = -1, sky = true }, { x = 1350, y = 975, dx = 0, dy = -1, sky = true },
 		{ x = 300, y = 585, dx = 0, dy = 1 }, { x = 180, y = 570, dx = -1, dy = 0 }, { x = 960, y = 462, dx = 0, dy = -1 },
 		{ x = 960, y = 510, dx = 0, dy = 1 }, { x = 1545, y = 561, dx = 0, dy = -1 }, { x = 1725, y = 615, dx = 1, dy = 0 },
-		{ x = 675, y = 993, dx = 0, dy = -1 }, { x = 570, y = 237, dx = 0, dy = 1 }, { x = 1027.5, y = 177, dx = 0, dy = -1 },
-		{ x = 1275, y = 120, dx = 1, dy = 0 }, { x = 1635, y = 237, dx = 0, dy = 1 }, { x = 1500, y = 930, dx = 0, dy = -1 },
-		{ x = 1830, y = 942, dx = 0, dy = -1 }, { x = 90, y = 210, dx = 0, dy = 1 } },
+		{ x = 675, y = 993, dx = 0, dy = -1, sky = true }, { x = 570, y = 237, dx = 0, dy = 1 }, { x = 1027.5, y = 177, dx = 0, dy = -1 },
+		{ x = 1275, y = 120, dx = 1, dy = 0 }, { x = 1635, y = 237, dx = 0, dy = 1 }, { x = 1500, y = 930, dx = 0, dy = -1, sky = true },
+		{ x = 1830, y = 942, dx = 0, dy = -1, sky = true }, { x = 90, y = 210, dx = 0, dy = 1 } },
 	build = function(t) t:load(mapdata.limbo) end })
 -- The Acheronte, where Caronte keeps the Limbo (Claude, 30 Nov 2026): the Limbo without the arched
 -- bridge, the river wide between the two banks, for its boat (sim/ferry.lua). The same lever, the

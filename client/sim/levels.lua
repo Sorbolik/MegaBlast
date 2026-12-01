@@ -736,7 +736,7 @@ M.girone_2 = {
 		colpi = 10,
 		bersagli = {
 			{ x = 125, y = 215 }, { x = 655, y = 255 }, { x = 1125, y = 265 }, { x = 965, y = 265 },
-			{ x = 805, y = 965 }, { x = 235, y = 735 }, { x = 1435, y = 925 },
+			{ x = 805, y = 918 }, { x = 235, y = 735 }, { x = 1435, y = 907 },
 		},
 		obiettivo = { { rompi = 7, testo = "Rompi i sette sigilli" } },
 		righe = {
@@ -766,7 +766,7 @@ M.girone_2 = {
 		-- the wall and walk through. Won with it, the ford to Caronte opens (Sergio, 30 Nov)
 		chiave = { x = 933, y = 849, murata = true },
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 30 Nov)
-		stelle = { punti = { 222, 397 } },
+		stelle = { punti = { 278, 326 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 	},
 	{
@@ -784,7 +784,7 @@ M.girone_2 = {
 		},
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 30 Nov)
-		stelle = { punti = { 228, 352 } },
+		stelle = { punti = { 314, 374 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 	},
 	-- The keeper (Sergio, 30 Nov: «per Caronte mi fido della tua proposta», «La barca si ribalta»):
@@ -810,7 +810,7 @@ M.girone_2 = {
 		regole = { ferry = { robot = 2, x = 990, y = 330, low = 66, step = 22 }, spawns = { { x = 540, from = 400 }, { x = 1380, from = 400 } } },
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec: the normal bot wins 75%)
-		stelle = { punti = { 418, 468 } },
+		stelle = { punti = { 459, 519 } },
 		obiettivo = { { win = true, testo = "Batti Caronte" } },
 	},
 }
