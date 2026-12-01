@@ -114,6 +114,7 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 | Pezzo | Dove | Oggi |
 |---|---|---|
 | `coins.wallet`, `coins.vouchers`: piastra + moneta | HOME, ZAINO, BOTTEGA, PROFILO, i tiri della FORNACE (le gemme partono da qui) | ⚠️ piastra bombata |
+| il frammento della famiglia (`frammento_<famiglia>`, WB-116, Sergio 1 dic): una scheggia strappata dalla corazza del set, col suo materiale e il suo segno (piume del Corvo, cinghie del Fabbro, griglia della Fornace, squame del Leviatano, occhio del Vuoto), i bordi spezzati di brace e una schegginetta che salta via; mai tonda né d'oro, così non si confonde con la Scaglia | finestra POTENZIA, BOTTEGA (COI FRAMMENTI), COMMESSE, FORNACE | ✅ |
 
 ## 12. Stato della coda
 

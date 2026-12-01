@@ -177,8 +177,8 @@ def fai_monete():
 
 
 def fai_commesse():
-    """I frammenti di famiglia e i materiali delle Commesse (WB-084, 23 nov): frammenti_1
-    (fabbro, corvo, fornace, leviatano, vuoto), materiali_a_1 (due file da tre) e materiali_b_2.
+    """I materiali delle Commesse (WB-084, 23 nov): materiali_a_1 (due file da tre) e
+    materiali_b_2 (i frammenti di famiglia sono in fai_frammenti).
     Il verde si toglie solo fuori dalla china (l'Acqua dello Stige e il Leviatano sono verdi
     dentro). Ognuno al centro di un quadrato, cosi' in una griglia hanno tutti lo stesso
     ingombro: 192 px, il doppio della misura piu' grande sullo schermo (96)."""
@@ -203,10 +203,6 @@ def fai_commesse():
         salva(q, nome)
         MISURE[nome] = (lato, lato)
 
-    fr = sorted(pezzi(fuori(os.path.join(p, "frammenti_1.png"))), key=lambda t: t[1])
-    assert len(fr) == 5, len(fr)
-    for nome, t in zip(FAMIGLIE, fr):
-        quadrato("frammento_" + nome, t[2])
     a = pezzi(fuori(os.path.join(p, "materiali_a_1.png")))
     assert len(a) == 6, len(a)
     ymid = np.mean([t[0] for t in a])
@@ -217,6 +213,58 @@ def fai_commesse():
     for nome, t in zip(nomi, a + b):
         quadrato("materiale_" + nome, t[2])
 
+
+
+def fai_frammenti(lato=192):
+    """I frammenti di famiglia di WB-116 (Sergio, 1 dic: la strada A, la scheggia strappata
+    dalla corazza del set, e il secondo foglio): cinque schegge in fila nell'ordine corvo,
+    fabbro, fornace, leviatano, vuoto, ognuna con la sua schegginetta. Sfondo magenta:
+    l'alfa viene dalla distanza dal magenta del foglio, che nei pixel di bordo si toglie
+    dal colore (niente frange rosa), e il contorno di fuori torna a china. Le schegge si
+    separano per colonne vuote (cosi' la schegginetta resta con la sua). Ognuna al centro
+    di un quadrato di 192 px, il doppio della misura piu' grande sullo schermo (96),
+    ridotta premoltiplicata."""
+    im = np.asarray(Image.open(os.path.join(ART, "WB-116", "frammenti_2.png")).convert("RGB")).astype(float)
+    bordo = np.concatenate([im[0], im[-1], im[:, 0], im[:, -1]])
+    fondo = np.median(bordo, axis=0)
+    d = np.sqrt(((im - fondo) ** 2).sum(axis=2))
+    al = np.clip((d - 40.0) / 70.0, 0, 1)
+    # niente pulviscolo: solo le macchie grandi
+    lab, _ = ndi.label(al > 0.5)
+    conta = np.bincount(lab.ravel())
+    grandi = np.isin(lab, np.nonzero(conta > 300)[0][1:])
+    al = al * ndi.binary_dilation(grandi, iterations=4)
+    a3 = al[..., None]
+    rgb = np.clip(np.where(a3 > 0.01, (im - (1 - a3) * fondo) / np.maximum(a3, 0.01), 0), 0, 255)
+    fascia = ndi.binary_dilation(al < 0.5, iterations=4)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    viola = (b > g + 12) & (r + g + b < 360)
+    rgb[fascia & (viola | (al < 1)) & (al > 0)] = (20, 12, 10)
+    colonne = (al > 0.5).any(axis=0)
+    corse, x = [], 0
+    while x < len(colonne):
+        if colonne[x]:
+            x0 = x
+            while x < len(colonne) and colonne[x]:
+                x += 1
+            corse.append((x0, x))
+        x += 1
+    corse = [c for c in corse if c[1] - c[0] > 40]
+    assert len(corse) == 5, corse
+    for nome, (x0, x1) in zip(["corvo", "fabbro", "fornace", "leviatano", "vuoto"], corse):
+        ys = np.nonzero((al[:, x0:x1] > 0).any(axis=1))[0]
+        y0, y1 = ys[0], ys[-1] + 1
+        sa = al[y0:y1, x0:x1, None]
+        pre = np.dstack([rgb[y0:y1, x0:x1] * sa, sa * 255]).astype(np.uint8)
+        pz = Image.fromarray(pre, "RGBa")
+        k = (lato - 4) / max(pz.size)
+        pz = pz.resize((round(pz.size[0] * k), round(pz.size[1] * k)), Image.LANCZOS)
+        q = Image.new("RGBa", (lato, lato), (0, 0, 0, 0))
+        q.paste(pz, ((lato - pz.size[0]) // 2, (lato - pz.size[1]) // 2))
+        q = np.asarray(q.convert("RGBA")).copy()
+        q[q[..., 3] == 0, :3] = (20, 12, 10)
+        salva(Image.fromarray(q, "RGBA"), "frammento_" + nome)
+        MISURE["frammento_" + nome] = (lato, lato)
 
 def fai_bottega():
     """La carta dei cartellini e il Fabbro al banco delle Commesse (WB-085, 23 nov).
@@ -1180,6 +1228,7 @@ if __name__ == "__main__":
     fai_pezzi()
     fai_monete()
     fai_commesse()
+    fai_frammenti()
     fai_bottega()
     fai_perle()
     fai_stendardo()
