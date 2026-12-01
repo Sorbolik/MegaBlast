@@ -864,7 +864,10 @@ SND.EVENT = {
 	-- the maps' hazards (docs/pericoli_mappe.md)
 	gust = { "raffica" }, hail = { "grandine" }, boulders = { "massi" }, water = { "acqua" },
 	tombs = { "tombe" }, bridge_shaking = { "ponte" }, wings = { "ali" },
+	key = { "chiave" }, chain_snap = { "catena_rotta" }, last_stand = { "resiste" }, orb_time = { "globo" },
 }
+-- a status taken (burn, slow, cracked) -> moment
+SND.STATUS = { burn = "brucia", slow = "lento", cracked = "incrinato" }
 
 -- The loop of each shot in flight (projectile kind -> moment, ui/audio.lua)
 SND.FLIGHT = { missile = "volo_runa", grenade = "volo_miccia", tar = "volo_miccia", petard = "volo_miccia",
@@ -1630,6 +1633,7 @@ local function handle_event(self, e)
 		if v then impact.signature(self.fx, "parachute", v.x, v.y + game.DISEGNO_H * 1.9) end
 	elseif e.type == "status" then
 		plate.announcement(self.robots[e.robot].plate, TM.status_shout[e.kind])
+		if SND.STATUS[e.kind] then audio.play(SND.STATUS[e.kind]) end
 	elseif e.type == "heal" then
 		-- a life crate taken: it bursts into green crosses, the crosses rise around whoever
 		-- is healed and the plate's bar climbs (battle/plate.lua), with the green "+N"

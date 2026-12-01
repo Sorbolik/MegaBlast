@@ -39,7 +39,7 @@ M.STEPS = M.PATH_MAX / M.STEP
 -- levels and 6% at every tenth level (10, 20, 30, 40, 50), so a round level
 -- is felt.
 M.LEVEL_BONUS = { attack = 46, defense = 46, max_hp = 46 }
-M.LEVEL_MOVE = { walk_speed = 0.195, jump_height = 0.195, air_speed = 0.195 }
+M.LEVEL_MOVE = { walk_speed = 0.2925, jump_height = 0.2925 }
 function M.level_share(level)
 	level = math.max(1, math.min(M.LEVEL_MAX, level or 1))
 	return 0.7 * (level - 1) / (M.LEVEL_MAX - 1) + 0.06 * math.floor(level / 10)
@@ -64,12 +64,11 @@ end
 -- card calls it (ui/tag_card.lua).
 M.PATHS = {
 	{ id = "wings", name = "ALI", desc = "Muoversi: salto, corsa, globi, Rampino",
-		per_point = { { stat = "jump_height", share = 0.013 }, { stat = "walk_speed", share = 0.013 },
-			{ stat = "air_speed", share = 0.013 } },
-		per_point_desc = "salto, corsa e aria +%s%%", shown = 1.3,
+		per_point = { { stat = "jump_height", share = 0.0195 }, { stat = "walk_speed", share = 0.0195 } },
+		per_point_desc = "salto e corsa +%s%%", shown = 1.95,
 		steps = {
 			{ { name = "Passo di brace", desc = "Corsa +13%", effects = { { stat = "walk_speed", mul = 1.13 } } },
-				{ name = "Salto lungo", desc = "Salto +13%", effects = { { stat = "jump_height", mul = 1.13 } } } },
+				{ name = "Salto alto", desc = "Salto +13%", effects = { { stat = "jump_height", mul = 1.13 } } } },
 			{ { name = "Balzo nel vuoto", desc = "Un salto in aria", power_name = "salto in aria",
 					effects = { { stat = "air_jumps", add = 1 } } },
 				{ name = "Ali di riserva", desc = "Un paracadute in più", power_name = "paracadute in più",
@@ -81,8 +80,8 @@ M.PATHS = {
 			{ { name = "Corda lunga", desc = "Il Rampino arriva il 40% più lontano", power_name = "corda lunga",
 					effects = { { stat = "hook_range", mul = 1.4 } } },
 				-- (the safe height, not the damage: the pieces that lower the fall damage still count with it)
-				{ name = "Piedi di gatto", desc = "Cadi senza farti male dal doppio dell'altezza", power_name = "piedi di gatto",
-					effects = { { stat = "sig_soft", add = 1 } } } },
+				{ name = "Piedi di gatto", desc = "Cadi senza farti male dal doppio dell'altezza e scendi il 25% più in fretta",
+					power_name = "piedi di gatto", effects = { { stat = "sig_soft", add = 1 }, { stat = "descent", mul = 1.25 } } } },
 			{ { name = "Scia d'ombra", desc = "Dopo un teletrasporto, prima di attaccare: 3 secondi in più nel turno",
 					power_name = "scia d'ombra", effects = { { stat = "orb_time", add = 180 } } },
 				{ name = "Doppio Rampino", desc = "Il Rampino due volte per turno", power_name = "doppio Rampino",

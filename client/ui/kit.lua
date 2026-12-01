@@ -952,6 +952,7 @@ function M.tabs(g, list_of, x, y, tabs, active, accent, tag, cut)
 				gui.set_blend_mode(glow, gui.BLEND_ADD)
 				local last = tab_line[key]
 				if last and last ~= mid then
+					audio.play("scheda")
 					-- from where it was, across to the new one
 					local to = gui.get_position(glow)
 					gui.set_position(glow, to + vec(last - mid, 0))

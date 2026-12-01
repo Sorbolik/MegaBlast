@@ -1,0 +1,4 @@
+sound: "/assets/sounds/prova.ogg"
+looping: 0
+group: "interfaccia"
+gain: 0.45

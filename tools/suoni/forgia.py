@@ -273,6 +273,27 @@ RICETTE.update({
     # Fornace: la goccia che salta, la gemma
     "salto_goccia": ([("impact/impactSoft_medium_002", 0, 0, 5)], 0.2),
     "gemma": ([("impact/impactBell_heavy_004", 0, 0, 19)], 0.35, 7000),
+    # quarto giro (1 dic): campagna, menu e gli ultimi della battaglia
+    # tabellone: la pedina di legno che atterra; la chiave presa
+    "pedina": ([("impact/impactWood_light_004", 0, 0, 3)], 0.15, 4000),
+    "chiave": ([("rpg/metalLatch", 0, 0, 5), ("impact/impactBell_heavy_004", 0.04, -10, 19)], 0.5),
+    # vignette: la carta che si apre, la pagina che gira, il VAI che chiude; la striscia che scende
+    "vignetta": ([("rpg/bookOpen", 0, 0, 0)], 0.4, 5000),
+    "pagina": ([("rpg/bookFlip2", 0, 0, 0)], 0.3, 5000),
+    "vai": ([("rpg/bookClose", 0, 0, 2), ("impact/impactMetal_light_000", 0.03, -12, 7)], 0.35),
+    "battuta": ([("rpg/bookPlace1", 0, -2, 4)], 0.2, 4000),
+    # menu: una scheda che cambia (un foglio), un pezzo provato, indossato, la finestra POTENZIA
+    "scheda": ([("rpg/bookFlip1", 0, 0, 2)], 0.25, 5000),
+    "prova": ([("rpg/clothBelt", 0, 0, 2, 0, 0.25)], 0.25, 5000),
+    "indossa": ([("rpg/beltHandle1", 0, 0, 0), ("rpg/metalLatch", 0.05, -6, 2)], 0.4),
+    "finestra": ([(soffio(0.2, (300, 900), (700, 2000), att=0.1, seme=50), 0, 0, 0),
+                  ("impact/impactWood_light_002", 0.15, -6, 2)], 0.3),
+    # battaglia: gli stati, la catena che si spezza, l'ultima resistenza, il tempo dei globi
+    "brucia": ([(soffio(0.35, (500, 1800), att=0.03, crepita=40, seme=51), 0, 0, 0)], 0.35),
+    "lento": ([(soffio(0.45, (900, 2200), (150, 500), att=0.05, seme=52), 0, 0, 0)], 0.45),
+    "incrinato": ([("impact/impactPlate_light_003", 0, 0, 0), ("impact/impactGlass_light_003", 0.02, -6, -3)], 0.35),
+    "catena_rotta": ([("rpg/metalPot1", 0, -4, 3, 0.05, 0.25), ("rpg/handleCoins", 0.03, -8, -3, 0.12, 0.2)], 0.35, 5000),
+    "resiste": ([("impact/impactBell_heavy_001", 0, 0, -5), ("impact/impactSoft_heavy_001", 0, -6, 0)], 1.0),
 })
 for k in range(3):
     # i tre colpi d'incudine, ognuno più acuto

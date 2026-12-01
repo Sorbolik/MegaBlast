@@ -31,6 +31,7 @@ local kit = require "ui.kit"
 local T = require("lang.text").vignette
 local common = require("lang.text").common
 local scoria = require "battle.scoria"
+local audio = require "ui.audio"
 
 local M = {}
 
@@ -235,6 +236,7 @@ local function show_strip(v, s)
 	gui.set_text(v.strip_text, s.testo)
 	layout_strip(v, s.testo)
 	gui.set_enabled(v.strip, true)
+	audio.play("battuta")
 	-- it comes in with a small drop from the top
 	gui.cancel_animations(v.strip, "position.y")
 	gui.set_position(v.strip, vec(STRIP_X, strip_y(v) + 24))
@@ -745,6 +747,7 @@ local function show_page(view)
 end
 
 function M.open(v, pages, pad)
+	audio.play("vignetta")
 	local view = setmetatable({ pages = pages, i = 1, dots = {}, owner = v }, View)
 	view.radice = gui.new_box_node(vec(640, 360), vec(0, 0))
 	local veil = gui.new_box_node(vec(0, 0), vec(1280 * 4, 720 * 4))
@@ -818,7 +821,11 @@ function View.animate(view, dt)
 end
 
 local function advance(view)
-	if view.i >= #view.pages then return true end
+	if view.i >= #view.pages then
+		audio.play("vai")
+		return true
+	end
+	audio.play("pagina")
 	view.i = view.i + 1
 	show_page(view)
 	return false

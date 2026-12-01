@@ -26,6 +26,7 @@ local kit = require "ui.kit"
 local missions = require "sim.missions"
 local PIECES = require "menu.board_pieces"
 local T = require("lang.text").campaign
+local audio = require "ui.audio"
 
 local M = {}
 
@@ -596,6 +597,7 @@ local function dash(p, x, y, delay, done)
 	p.x, p.y = x, y
 	gui.animate(p.root, "position", vmath.vector3(x, -y * p.L.sq, 0), gui.EASING_INOUTSINE, time, delay, function()
 		gui.set_scale(p.body, vmath.vector3(1.15, 0.85, 1))
+		audio.play("pedina", { gain = p == p.L.me and 1 or 0.6, speed = p == p.L.me and 1 or 0.8 })
 		gui.animate(p.body, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.16)
 		done()
 	end)
@@ -606,6 +608,7 @@ end
 
 -- a no: the apprentice shakes on the spot
 local function nope(p)
+	audio.play("rifiuto")
 	local n = 0
 	local function swing()
 		n = n + 1
@@ -697,6 +700,7 @@ function M.shop(c, id)
 	local L = c.board
 	if not L or L.walking or L.e < 0.98 then return nil end
 	if c.regali[id] == "open" then return { bottega = id } end
+	audio.play("rifiuto")
 	gui.animate(L.shop, "euler.z", 14, gui.EASING_INOUTSINE, 0.1, 0, function()
 		gui.animate(L.shop, "euler.z", 0, gui.EASING_OUTELASTIC, 0.4)
 	end)

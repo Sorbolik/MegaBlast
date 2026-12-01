@@ -27,6 +27,7 @@ local game = require "sim.game"
 local receipt = require "ui.receipt"
 local T = require("lang.text").level_end
 local common = require("lang.text").common
+local audio = require "ui.audio"
 
 local M = {}
 
@@ -144,7 +145,7 @@ function M.update(f, dt)
 	gui.animate(s.alone, "color.w", 0.7, gui.EASING_OUTQUAD, M.SHOT * 0.5, 0, function()
 		gui.animate(s.alone, "color.w", 0.3, gui.EASING_INOUTQUAD, 0.5)
 	end)
-	if f.sound then f.sound(1 + 0.15 * (i - 1)) end
+	audio.play("stella", { speed = 0.75 + 0.12 * i })
 end
 
 function M.on_input(f, action_id, action)
