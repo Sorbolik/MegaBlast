@@ -32,7 +32,7 @@ M.MOMENTS = {
 	-- turn
 	turno = { s = "turno" },                        -- your turn starts (and the VIA after 3-2-1)
 	conto = { s = "conto" },                        -- 3-2-1 before your turn (a scale)
-	annuncio = { s = "punto" },                     -- a big announcement on the battlefield
+	annuncio = { s = "annuncio" },                     -- a big announcement on the battlefield
 	-- battle
 	esplosione = { s = { "esplo1", "esplo2", "esplo3" }, var = 0.05 },
 	colpo = { s = { "botta1", "botta2", "botta3" }, var = 0.05 }, -- a blow on a body
@@ -47,12 +47,43 @@ M.MOMENTS = {
 	rifiuto = { s = "rifiuto", var = 0.04 },        -- a weapon or move that can't be used now
 	cannonata = { s = "esplo2", gain = 0.8, var = 0.04 },
 	ko = { s = "ko", gain = 0.9 },
-	terra_scossa = { s = "esplo3", gain = 0.6 },   -- the lever's map turn lands
+	terra_scossa = { s = "leva" },                 -- the lever: the map turns half a circle and lands
 	carica = { s = "carica", max = 2 },             -- a notch of the shot's power (a scale)
 	ultimi = { s = "ultimi" },                      -- each of the turn's last 5 seconds
 	vittoria = { s = "vittoria" },                  -- end of the match
 	sconfitta = { s = "sconfitta" },
 	cura = { s = "cura", var = 0.03 },              -- someone heals: the life notch climbs
+	-- items, effects and the shots' other moments
+	teletrasporto = { s = "teletrasporto", var = 0.04 },
+	testa = { s = "testa", var = 0.04 },            -- a shot on the head
+	fenice = { s = "fenice" },                      -- the Sigilli's Fenice
+	rinascita = { s = "rinascita" },                -- back after a KO
+	paracadute = { s = "paracadute", var = 0.05 },
+	paracadute_chiude = { s = "paracadute_chiude", var = 0.05 },
+	scudo = { s = "scudo", var = 0.04 },
+	scudo_colpo = { s = "scudo_colpo", var = 0.05 },
+	scudo_rotto = { s = "scudo_rotto", var = 0.04 },
+	posa = { s = "posa", var = 0.05 },              -- a trap or item placed
+	tagliola = { s = "tagliola", var = 0.04 },      -- a trap snaps
+	libera = { s = "libera", var = 0.05 },          -- out of a trap
+	molla = { s = "molla", var = 0.06 },            -- a springboard
+	miccia = { s = "miccia" },                      -- into the cannon, the fuse
+	palla = { s = "palla", var = 0.05 },            -- the cannonball lands
+	aggancio = { s = "aggancio", var = 0.05 },      -- the Rampino hooks
+	risucchio = { s = "risucchio", var = 0.05, max = 1 }, -- the Catena del Patto drains
+	ricarica = { s = "ricarica", var = 0.04 },      -- a shot given back
+	scavo = { s = "scavo", var = 0.06, max = 2 },   -- the Drill in and out of the ground
+	cassa_cade = { s = "cassa_cade", var = 0.05 },  -- a crate arrives
+	ultimo_giro = { s = "ultimo_giro" },            -- the last lap, double points
+	remo = { s = "remo", var = 0.06 },              -- Caronte's oar
+	-- the maps' hazards
+	raffica = { s = "raffica", var = 0.04 },
+	grandine = { s = "grandine", var = 0.04 },
+	massi = { s = "massi", var = 0.04 },
+	acqua = { s = "acqua", var = 0.04 },
+	tombe = { s = "tombe", var = 0.04 },
+	ponte = { s = "ponte", var = 0.04 },
+	ali = { s = "ali", var = 0.05 },
 	-- the weapons: the shot leaving, what it does when it lands
 	sparo = { s = "sparo", var = 0.05 },            -- Rune launcher, Drill
 	lancio = { s = "lancio", var = 0.06 },          -- a throw: Uovo, Giano, orb, Falcetto, Vortice, Maglio, Pugno
@@ -75,8 +106,8 @@ M.MOMENTS = {
 	volo_falcetto = { s = "volo_falcetto" },
 	volo_vortice = { s = "volo_vortice" },
 	volo_trapano = { s = "volo_trapano" },
-	sigillo = { s = "punto" },                      -- a shot's seal: stars, a note higher each
-	giano = { s = "globo", var = 0.04 },            -- the Giano swaps two places
+	sigillo = { s = "stella" },                      -- a shot's seal: stars, a note higher each
+	giano = { s = "scambio", var = 0.04 },            -- the Giano swaps two places
 	globo = { s = "globo" },                        -- the orbs of the turn clock (a scale)
 	strappo = { s = "strappo", var = 0.05 },        -- the Rampino's rope snaps
 	punti = { s = "punto" },                        -- the points ticking up (a scale)
@@ -94,29 +125,30 @@ M.MOMENTS = {
 	foto_titolo = { s = "scatto_titolo" },
 	foto_riga = { s = "scatto_riga" },
 	-- online
-	coda_arriva = { s = "punto" },                  -- someone joins the queue
+	coda_arriva = { s = "arriva" },                  -- someone joins the queue
 	partita_trovata = { s = "trovata" },
-	sala_entra = { s = "punto" },                   -- a player joins the private room
+	sala_entra = { s = "arriva" },                   -- a player joins the private room
 	-- menus
+	porta = { s = "porta", var = 0.05 },            -- a home door's page sliding (ui/door_pass.lua)
 	tocco = { s = "tocco", var = 0.06 },            -- a plate of the kit touched (ui/kit.lua)
 	indietro = { s = "indietro", var = 0.05 },      -- back, close: cold glass
-	compra = { s = "scaglia", var = 0.04 },
-	potenzia = { s = "scaglia", var = 0.04 },
+	compra = { s = "compra", var = 0.04 },
+	potenzia = { s = "potenzia", var = 0.04 },
 	firma = { s = "martello", var = 0.04 },
 	firma_xp = { s = "xp" },                        -- lighting a signature (ui/sign_light.lua)
 	firma_livello = { s = "livello", gain = 0.6 },
 	firma_moneta = { s = "scaglia" },
 	commessa_colpo = { s = "martello" },            -- the delivery's hammer blows (a scale)
 	commessa_premio = { s = "scaglia" },
-	baratto = { s = "scaglia", var = 0.04 },
-	fondi = { s = "scaglia", var = 0.04 },
+	baratto = { s = "compra", var = 0.04 },
+	fondi = { s = "compra", var = 0.04 },
 	-- the Fornace (menu/forge_ui.lua)
 	fornace_goccia = { s = "colpo" },
 	fornace_lampada = { s = "scaglia", var = 0.04 },
 	fornace_colpo = { s = "martello", var = 0.04 },  -- jackpot, the mould filled, the heap bursts
 	fornace_moneta = { s = "scaglia", var = 0.05, max = 8 },
-	fornace_salto = { s = "punto" },
-	fornace_gemma = { s = "punto", var = 0.05 },
+	fornace_salto = { s = "salto_goccia" },
+	fornace_gemma = { s = "gemma", var = 0.05 },
 	fornace_fusione = { s = "scaglia", var = 0.04 },
 	fornace_rintocco = { s = "martello", var = 0.04 },
 	fornace_muro = { s = "toc", var = 0.05 },

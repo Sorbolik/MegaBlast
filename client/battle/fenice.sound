@@ -1,0 +1,4 @@
+sound: "/assets/sounds/fenice.ogg"
+looping: 0
+group: "effetti"
+gain: 0.6

@@ -1,0 +1,4 @@
+sound: "/assets/sounds/salto_goccia.ogg"
+looping: 0
+group: "interfaccia"
+gain: 0.5

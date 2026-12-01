@@ -1,0 +1,4 @@
+sound: "/assets/sounds/scambio.ogg"
+looping: 0
+group: "effetti"
+gain: 0.55

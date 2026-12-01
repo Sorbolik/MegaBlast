@@ -1,0 +1,4 @@
+sound: "/assets/sounds/compra.ogg"
+looping: 0
+group: "interfaccia"
+gain: 0.55
