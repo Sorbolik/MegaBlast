@@ -6,7 +6,7 @@
 -- The boat is a floor anyone can stand on, carried along as it sails; but whoever is on it when
 -- Caronte's turn starts meets its fury (four full strikes and a shove into the water).
 -- The lever turns the map upside down: the sea falls away with the boat and Caronte is ashore, a
--- normal bot with only the oar, shorter (C.FERRY.oar.ashore), taking double damage. At its second
+-- normal bot with only the oar, shorter (C.FERRY.oar.ashore), and the orbs. At its second
 -- turn ashore, if nobody has turned the map back, it pulls the lever itself with the oar, first or
 -- after its attack, and is back on the boat.
 --
@@ -27,7 +27,9 @@ local IDLE = {}
 
 -- the boat (client/battle/ferry.lua draws it): its middle is BACK behind the feet, the deck is
 -- the feet's height, DECK wide; the hull HULL high from the feet (for the banks)
-local BACK, DECK, HULL, HULL_W = 40, 210, 55, 240
+-- where whoever climbs on it stands: DECK_UP over Caronte's feet (Sergio, 1 Dec: «fai il fondo della
+-- barca leggermente più alto, quando ci entro dentro sparisco quasi»)
+local BACK, DECK, HULL, HULL_W, DECK_UP = 40, 210, 55, 240, 32
 
 local function place(rb)
 	rb.x, rb.y, rb.vx, rb.vy = rb.ferry_x, rb.ferry_y, 0, 0
@@ -58,12 +60,12 @@ function M.setup(g, o)
 	place(rb)
 end
 
--- the deck: from x0 to x1, at the height of the feet (nil: no boat on the water)
+-- the deck: from x0 to x1, a little above Caronte's feet (nil: no boat on the water)
 local function deck(g)
 	local rb = g.ferry and g.robots[g.ferry]
 	if not rb or not afloat(g, rb) then return nil end
 	local cx = rb.ferry_x - BACK
-	return cx - DECK / 2, cx + DECK / 2, rb.ferry_y, rb
+	return cx - DECK / 2, cx + DECK / 2, rb.ferry_y + DECK_UP, rb
 end
 
 -- game:robot_collides: the deck is a floor for everyone but Caronte (a robot's feet at (x, y))
@@ -72,6 +74,21 @@ function M.deck_hits(g, x, y, me)
 	local x0, x1, top, rb = deck(g)
 	if not x0 or me == rb then return false end
 	return x > x0 and x < x1 and y < top and y > top - 12
+end
+
+-- a ball of radius r falling from y0 to y1 at x lands on the deck: where its middle stops (the
+-- teleport's orbs, game:update_orb; nil: it misses the deck)
+function M.deck_under(g, x, y0, y1, r)
+	local x0, x1, top = deck(g)
+	if not x0 or x <= x0 or x >= x1 then return nil end
+	if y0 - r >= top - 1 and y1 - r < top then return top + r end
+	return nil
+end
+
+-- an orb resting on the deck
+local function orb_on_deck(g, o)
+	local x0, x1, top = deck(g)
+	return x0 ~= nil and o.x > x0 and o.x < x1 and math.abs(o.y - g.ORB_R - top) < 2
 end
 
 -- standing on the deck (the river doesn't drown it: sim/hazards.lua)
@@ -94,6 +111,9 @@ function M.hold(g, rb, input)
 			for _, o in ipairs(g.robots) do
 				if o.grounded and M.on_deck(g, o) and not g:terrain_collides(o.x + dx, o.y) then o.x = o.x + dx end
 			end
+			for _, o in ipairs(g.orbs) do
+				if orb_on_deck(g, o) then o.x = o.x + dx end
+			end
 			rb.ferry_x = nx
 		end
 	end
@@ -106,26 +126,38 @@ local function shoulder(g, rb)
 	return rb.x, rb.y + (rb.body_top or g.BODY_TOP) * 1.1
 end
 
--- how far the oar gets from (cx, cy) along a, at most reach: it stops at the terrain
-local function oar_len(g, cx, cy, a, reach)
-	local ux, uy = math.cos(a), math.sin(a)
-	local d = 6
-	while d < reach do
-		if g.terrain:solid(cx + ux * d, cy + uy * d) then return d end
-		d = d + 6
-	end
-	return reach
+-- where the splash leaves the water (Sergio, 1 Dec: «deve partire effettivamente dall'acqua»): where
+-- the oar slaps it, SPLASH_OUT beside the boat towards the aim a (feet at x), on the surface
+local SPLASH_OUT = 150
+local function splash_from(g, rb, x, a)
+	return x + (math.cos(a) < 0 and -SPLASH_OUT or SPLASH_OUT), g.river or rb.ferry_y + 22
 end
 
 -- the oar's swing (game:fire_bellows for Caronte): four strikes, at you or in the air; the oar
--- stretches up to its reach, or to the terrain in the way (len)
-function M.swing(g, rb, angle, fury)
+-- stretches up to its reach through anything (Sergio, 1 Dec: «ti deve colpire attraverso qualsiasi
+-- cosa», like every weapon up close)
+function M.swing(g, rb, angle, fury, power)
 	rb.facing = math.cos(angle) < 0 and -1 or 1
 	local o = C.FERRY.oar
 	local reach = rb.ferry == 1 and o.reach or o.ashore
 	local cx, cy = shoulder(g, rb)
-	rb.oar = { a = angle, t = 0, reach = reach, len = oar_len(g, cx, cy, angle, reach), fury = fury and 1 or 0 }
-	g:emit({ type = "oar", robot = rb.id, angle = angle, reach = rb.oar.len, fury = fury or nil })
+	rb.oar = { a = angle, t = 0, reach = reach, len = reach, fury = fury and 1 or 0,
+		power = math.max(0.1, math.min(1, power or 1)) }
+	-- nobody in the oar's way: it will slap the water (the splashes), where battle/ferry.lua
+	-- brings it down
+	local water
+	if not fury and rb.ferry == 1 then
+		local x1, y1 = cx + math.cos(angle) * rb.oar.len, cy + math.sin(angle) * rb.oar.len
+		local free = true
+		for _, e in ipairs(g.robots) do
+			if e.team ~= rb.team and not e.dead and not e.gone and g.seg_hits(e, cx, cy, x1, y1, o.pad) then free = false end
+		end
+		if free then
+			local sx, sy = splash_from(g, rb, rb.x, angle)
+			water = math.atan2(sy - cy, sx - cx)
+		end
+	end
+	g:emit({ type = "oar", robot = rb.id, angle = angle, reach = rb.oar.len, fury = fury or nil, water = water })
 end
 
 local function strike(g, rb, last)
@@ -157,13 +189,14 @@ local function strike(g, rb, last)
 			hit = true
 		end
 	end
-	-- nobody there and nothing in the way: the oar slaps the water and throws a splash on along the
-	-- aim (Sergio, 1 Dec), that falls like a lob
-	if not hit and not fury and rb.ferry == 1 and f.len >= f.reach then
-		local w = C.FERRY.splash
+	-- nobody there: the oar slaps the water beside the boat and throws a splash along the aim
+	-- (Sergio, 1 Dec), as fast as the swing's power; it flies like the Lanciarune's missile
+	if not hit and not fury and rb.ferry == 1 then
 		rb.splash = rb.splash or {}
-		rb.splash[#rb.splash + 1] = { x = x1, y = y1, vx = ux * w.speed, vy = uy * w.speed, t = 0 }
-		g:emit({ type = "oar_splash", robot = rb.id, x = x1, y = y1 })
+		local v = g.MISSILE_SPEED * f.power
+		local sx, sy = splash_from(g, rb, rb.x, f.a)
+		rb.splash[#rb.splash + 1] = { x = sx, y = sy, vx = ux * v, vy = uy * v, t = 0 }
+		g:emit({ type = "oar_splash", robot = rb.id, x = sx, y = sy })
 	end
 end
 
@@ -174,10 +207,11 @@ local function update_splash(g, rb)
 	while i <= #list do
 		local p = list[i]
 		p.t = p.t + 1
-		p.vy = p.vy - g.gravity * w.fall * g.DT
+		p.vy = p.vy - g.gravity * g.MISSILE_GRAVITY * g.DT
 		local x0, y0 = p.x, p.y
 		p.x, p.y = p.x + p.vx * g.DT, p.y + p.vy * g.DT
-		local over = p.t > w.life or g:terrain_between(x0, y0, p.x, p.y)
+		local over = p.t > w.life or g:terrain_between(x0, y0, p.x, p.y) or p.y < -50 or p.x < -300
+			or p.x > g.WORLD_W + 300
 		if not over then
 			for _, o in ipairs(g.robots) do
 				if o ~= rb and not o.dead and not o.gone and o.team ~= rb.team and g.seg_hits(o, x0, y0, p.x, p.y, w.pad) then
@@ -315,35 +349,34 @@ local function aim_from(g, rb, x, o)
 	return math.sqrt(dx * dx + dy * dy), math.atan2(dy, dx), cx, cy, tx, ty
 end
 
--- the oar's angle for a splash from x that lands on o (nil: none clear): the oar stretches to its
--- reach, the splash leaves its tip and falls; the low arc first, then the high one
+-- the oar's angle and power for a splash from x that lands on o (nil: none clear), as a player
+-- aims the Lanciarune: the splash leaves the water beside the boat and flies like the missile; for
+-- each power from the strongest, the low arc first, then the high one
+local POWERS = { 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 }
 local function lob(g, rb, x, o)
-	local w, reach = C.FERRY.splash, C.FERRY.oar.reach
-	local v, gr = w.speed, g.gravity * w.fall
-	local cx, cy = x, rb.ferry_y + (rb.body_top or g.BODY_TOP) * 1.1
+	local w = C.FERRY.splash
+	local gr = g.gravity * g.MISSILE_GRAVITY
 	local tx, ty = o.x, o.y + g.HURT_Y
-	for arc = -1, 1, 2 do
-		local a = math.atan2(ty - cy, tx - cx)
-		local ok = true
-		-- from the shoulder, then again from the tip it gives, twice
-		for _ = 1, 3 do
-			local sx, sy = cx + math.cos(a) * reach, cy + math.sin(a) * reach
-			local dx, dy = math.abs(tx - sx), ty - sy
-			local disc = v * v * v * v - gr * (gr * dx * dx + 2 * dy * v * v)
-			if disc < 0 or dx < 1 then ok = false break end
-			a = math.atan((v * v + arc * math.sqrt(disc)) / (gr * dx))
-			if tx < sx then a = math.pi - a end
-		end
-		if ok and oar_len(g, cx, cy, a, reach) >= reach then
-			-- fly it as the match does (update_splash): does it touch o before anything else?
-			local px, py = cx + math.cos(a) * reach, cy + math.sin(a) * reach
-			local vx, vy = math.cos(a) * v, math.sin(a) * v
-			for _ = 1, w.life do
-				vy = vy - gr * g.DT
-				local nx, ny = px + vx * g.DT, py + vy * g.DT
-				if g.seg_hits(o, px, py, nx, ny, w.pad) then return a end
-				if g:terrain_between(px, py, nx, ny) then break end
-				px, py = nx, ny
+	local sx, sy = splash_from(g, rb, x, tx < x and math.pi or 0)
+	local dx, dy = math.abs(tx - sx), ty - sy
+	if dx < 1 then return nil end
+	for _, power in ipairs(POWERS) do
+		local v = g.MISSILE_SPEED * power
+		local disc = v * v * v * v - gr * (gr * dx * dx + 2 * dy * v * v)
+		if disc >= 0 then
+			for arc = -1, 1, 2 do
+				local a = math.atan((v * v + arc * math.sqrt(disc)) / (gr * dx))
+				if tx < sx then a = math.pi - a end
+				-- fly it as the match does (update_splash): does it touch o before anything else?
+				local px, py = sx, sy
+				local vx, vy = math.cos(a) * v, math.sin(a) * v
+				for _ = 1, w.life do
+					vy = vy - gr * g.DT
+					local nx, ny = px + vx * g.DT, py + vy * g.DT
+					if g.seg_hits(o, px, py, nx, ny, w.pad) then return a, power end
+					if g:terrain_between(px, py, nx, ny) or ny < -50 then break end
+					px, py = nx, ny
+				end
 			end
 		end
 	end
@@ -359,12 +392,12 @@ local function plan(g, rb)
 		if o.team ~= rb.team and not o.dead and not o.gone then
 			local x = rb.ferry_min
 			while x <= rb.ferry_max do
-				local d, _, cx, cy, tx, ty = aim_from(g, rb, x, o)
+				local d = aim_from(g, rb, x, o)
 				local far = math.abs(x - rb.ferry_x)
 				local cost
-				if d <= reach and not g:terrain_between(cx, cy, tx, ty) then
+				if d <= reach then
 					cost = far
-				elseif (not bd or C.FERRY.lob + far < bd) and lob(g, rb, x, o) then
+				elseif (x - rb.ferry_min) % 24 == 0 and (not bd or C.FERRY.lob + far < bd) and lob(g, rb, x, o) then
 					cost = C.FERRY.lob + far
 				else
 					cost = 100000 + 3 * d + far
@@ -395,12 +428,14 @@ function M.keys(g, rb, b)
 		return IDLE
 	end
 	if math.abs(x - rb.ferry_x) < 3 or b.ferry_t > C.FERRY.sail_max or g.timer < C.FERRY.late then
-		local d, a, cx, cy, tx, ty = aim_from(g, rb, rb.ferry_x, o)
-		-- out of reach (or behind something): the splash's lob, if there is one
-		if d > C.FERRY.oar.reach - C.FERRY.margin or g:terrain_between(cx, cy, tx, ty) then
-			a = lob(g, rb, rb.ferry_x, o) or a
+		local d, a = aim_from(g, rb, rb.ferry_x, o)
+		local power = 1
+		-- out of reach: the splash's shot, if there is one
+		if d > C.FERRY.oar.reach - C.FERRY.margin then
+			local la, lp = lob(g, rb, rb.ferry_x, o)
+			if la then a, power = la, lp end
 		end
-		return { fire = { weapon = rb.secondary, angle = a, power = 1 } }
+		return { fire = { weapon = rb.secondary, angle = a, power = power } }
 	end
 	return x < rb.ferry_x and { left = true } or { right = true }
 end

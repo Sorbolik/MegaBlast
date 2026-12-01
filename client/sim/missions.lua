@@ -527,7 +527,8 @@ function M.match(r, seed, picks, help, own)
 		-- Favilla who shows the moves never plays a turn of her own
 		if q.insegna then q.dummy = true end
 		if picks and picks[i] then
-			q.pick, q.secondary = picks[i].pick, picks[i].secondary
+			-- a secondary the level gives (Caronte's oar) stays, whatever the draft picked
+			q.pick, q.secondary = picks[i].pick, q.secondary or picks[i].secondary
 		end
 		players[i] = q
 	end

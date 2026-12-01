@@ -793,7 +793,7 @@ M.girone_2 = {
 	-- «molto forte in barca»); you can stand on the boat, but not when its turn starts. The boat
 	-- floats on the water, never in the air (Sergio, 1 Dec: «lo vedo fluttuante in aria, non sul
 	-- fiume»). The lever turns the map, the sea falls away with the boat: ashore Caronte is a normal
-	-- bot with a shorter oar and the orbs, taking double damage; at its second turn ashore it pulls
+	-- bot with a shorter oar and the orbs; at its second turn ashore it pulls
 	-- the lever itself and is on the boat again. Nobody explains the lever here
 	{
 		id = "caronte",
@@ -801,6 +801,8 @@ M.girone_2 = {
 		tipo = "custode",
 		goal_text = "Il traghettatore dell'Acheronte: in barca è fortissimo. Fallo scendere",
 		mappa = "acheronte",
+		-- the draft as always (Sergio, 1 Dec: «mi sembra un debuff togliere il draft da questo livello»)
+		draft = true,
 		giocatori = {
 			{ team = 1 },
 			-- it never turns the map upside down itself (dritta)
@@ -809,9 +811,10 @@ M.girone_2 = {
 		vita = { [2] = 200 },
 		regole = { ferry = { robot = 2, x = 990, y = 66 }, spawns = { { x = 540, from = 400 }, { x = 1380, from = 400 } } },
 		globi_tempo = true,
-		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec, the real ferryman: it
-		-- sails, strikes and throws splashes; the normal bot wins 67%)
-		stelle = { punti = { 334, 468 } },
+		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec, the ferryman stronger:
+		-- longer oar through walls, splashes like missiles; the normal bot, without the draft, wins
+		-- 50%: harder, as Sergio asked, and the draft gives the player more)
+		stelle = { punti = { 512, 542 } },
 		obiettivo = { { win = true, testo = "Batti Caronte" } },
 	},
 }

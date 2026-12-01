@@ -4,6 +4,8 @@
 -- The game logic lives in sim/ (pure Lua). Locally we run it here, online the
 -- server runs it and we draw the state it sends us.
 
+-- how far Caronte is drawn behind its feet, against its facing (its drawing leans forward)
+local CARONTE_DX = 17
 local game = require "sim.game"
 local ui = require "ui.ui"
 local audio = require "ui.audio"
@@ -4690,6 +4692,10 @@ local function render(self, dt)
 		st.x, st.y, st.grounded, st.moving = v.x, v.y, rb2.g, by_itself and vx or 0
 		-- Caronte's boat rides the sea while it rises back from the bottom (battle/sea.lua)
 		if rb.ferry then st.y = st.y - RM.sea.sink(self.sea, g) end
+		-- Caronte's drawing leans forward of its feet: drawn back over its hit shapes (sim/body.lua),
+		-- its boat stays where the simulation has it (battle/ferry.lua)
+		local drawn_dx = rb.ferry and -rb.facing * CARONTE_DX or 0
+		st.x = st.x + drawn_dx
 		st.facing = rb.facing
 		st.turno = i == g.current
 		st.paracadute = rb.parachute and not rb.dead
@@ -4798,10 +4804,10 @@ local function render(self, dt)
 		scoria.update(r.rig, dt, st)
 		if ferry then
 			if rb.ferry then
-				CP.ferry.update(ferry, r.rig, rb, st.x, st.y, self.spin, RM.hazards.turned(g), RM.sea.sink(self.sea, g), self.sea.back)
+				CP.ferry.update(ferry, r.rig, rb, st.x - drawn_dx, st.y, self.spin, RM.hazards.turned(g), RM.sea.sink(self.sea, g), self.sea.back)
 				-- its splashes in flight leave a trail of drops (sim/ferry.lua, the wave)
 				if rb.splash then
-					for _, p in ipairs(rb.splash) do RM.sea.spray(self.sea, p.x, p.y, p.vx * 0.35, p.vy * 0.35, 2, 160, 1.5) end
+					for _, p in ipairs(rb.splash) do RM.sea.spray(self.sea, p.x, p.y, p.vx * 0.15, p.vy * 0.15, 1, 60, 0.6) end
 				end
 			else
 				CP.ferry.drop(self.ferry)

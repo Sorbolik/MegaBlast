@@ -1099,7 +1099,8 @@ do
 	local _, _, b3, hp3 = bellows(60, math.pi)
 	check(b3.hp == hp3, "it doesn't reach behind the back")
 	local _, _, b4, hp4 = bellows(90, 0, function(q2) q2.terrain:rect(640, 100, 9, 60, 1) end)
-	check(b4.hp == hp4, "terrain in between shelters")
+	-- the weapons up close hit through walls (Sergio, 1 Dec 2026)
+	check(b4.hp < hp4, "terrain in between doesn't shelter")
 	-- category rule: no secondary leaves status effects
 	local rq = game.new(42, "pavimento")
 	for w in pairs(game.SECONDARY) do

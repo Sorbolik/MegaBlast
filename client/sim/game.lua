@@ -745,8 +745,6 @@ function M:hurt(rb, amount, by, reason, weapon)
 	-- the chained one who hits its shooter breaks the chain (Catena del Patto)
 	if by and by.pact and by.pact.by == rb.id then self:snap_pact(by) end
 	if rb.status.cracked then amount = math.floor(amount * C.STATUS.cracked.damage + 0.5) end
-	-- Caronte off its boat (sim/ferry.lua)
-	if rb.ferry == 0 then amount = math.floor(amount * C.FERRY.ashore_damage + 0.5) end
 	if rb.shield then
 		-- the shield absorbs first
 		local absorbed = math.min(rb.shield, amount)
@@ -1786,6 +1784,14 @@ function M:update_orb(o)
 	local leaning, x0, y0 = nil, o.x, o.y
 	for _ = 1, steps do
 		local nx, ny = o.x + o.vx * h, o.y + o.vy * h
+		-- Caronte's boat holds an orb as it holds a robot (sim/ferry.lua, Sergio 1 Dec)
+		local deck = self.ferry and o.vy < 0 and ferry.deck_under(self, nx, o.y, ny, M.ORB_R)
+		if deck then
+			ny = deck
+			o.vy = o.vy < -60 and -o.vy * M.ORB_BOUNCE or 0
+			o.vx = o.vx * M.ORB_FRICTION
+			o.touched = true
+		end
 		local hit = self:body_hits_robot(o, nx, ny, M.ORB_R)
 		local ground = not hit and orb_touches(t, nx, ny)
 		if hit then
@@ -2289,7 +2295,7 @@ end
 -- Mantice (config.BELLOWS) --------------------------------------------------------
 -- The forge's blast: instant, a fan in front of the user.
 -- It hits every robot with its centre within range and within cone of the aim,
--- if there's no terrain between the two (other robots don't shelter), and
+-- through anything (Sergio, 1 Dec: the weapons up close hit through walls), and
 -- pushes it along the aim: hard up close, far times less at the edge. The user
 -- stays where they are.
 
@@ -2310,10 +2316,10 @@ function M.bellows_range(rb)
 	return C.BELLOWS.range * (1 + rb.stats.sig_bellows / 2)
 end
 
-function M:fire_bellows(angle)
+function M:fire_bellows(angle, power)
 	local rb = self.robots[self.current]
-	-- Caronte's oar: four strikes, stretched (sim/ferry.lua)
-	if rb.ferry then return ferry.swing(self, rb, angle) end
+	-- Caronte's oar: four strikes, stretched; the power throws its splashes (sim/ferry.lua)
+	if rb.ferry then return ferry.swing(self, rb, angle, nil, power) end
 	local s = C.BELLOWS
 	-- Soffio di forgia (the Smith's gloves): it pushes further and reaches half as much further
 	local soffio = rb.stats.sig_bellows
@@ -2329,7 +2335,7 @@ function M:fire_bellows(angle)
 			local dx, dy = ox - cx, oy - cy
 			local d = math.sqrt(dx * dx + dy * dy)
 			-- inside the fan: the angle from the aim within cone (cosine, no acos)
-			if d <= range and dx * ux + dy * uy >= d * math.cos(s.cone) and not self:terrain_between(cx, cy, ox, oy) then
+			if d <= range and dx * ux + dy * uy >= d * math.cos(s.cone) then
 				local f = (1 - (1 - s.far) * d / range) * self:knock_mul(o, rb) * (1 + soffio)
 				o.vx, o.vy = ux * s.push * f, (uy * s.push + s.lift) * f
 				o.hooked = nil
@@ -3766,7 +3772,7 @@ function M:attack(weapon, fire)
 	elseif weapon == "lunge" then
 		self:start_lunge(fire.angle)
 	elseif weapon == "bellows" then
-		self:fire_bellows(fire.angle)
+		self:fire_bellows(fire.angle, fire.power)
 	elseif weapon == "vortex" then
 		self:fire_vortex(fire.angle, fire.power)
 	elseif weapon == "cannon" then
