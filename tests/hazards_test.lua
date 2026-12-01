@@ -118,6 +118,11 @@ do
 	check(hz.ly[1] ~= nil, "limbo: where each one lands is known")
 	run(g, C.LEVER.freeze)
 	check(rb.y < ry, "limbo: after the freeze everyone falls")
+	-- the sea doesn't feel gravity (Sergio, 1 Dec): upside down it has fallen away, nobody drowns up there
+	local sw = g.robots[3]
+	sw.x, sw.y, sw.vx, sw.vy = 960, g.WORLD_H - 40, 0, 0
+	g:step()
+	check(not sw.dead, "limbo: upside down there is no sea where it was")
 	-- the respawns swapped face
 	check(g.spawn_spots[1].y == map.respawns[1].y2 and g.spawn_spots[1].x == g.WORLD_W - map.respawns[1].x,
 		"limbo: the respawns are on the other face of the beams, on the other side")
@@ -138,6 +143,19 @@ do
 	o.x, o.y = kx, ky - g.HURT_Y
 	g:step()
 	check(hz.n == 2 and hz.flip == 0 and hz.by == 2, "limbo: touching the knob with the body flips it back")
+	-- back upright the sea rises from the bottom while the lever cools down
+	check(hazards.river_level(g, hz) == 0, "limbo: turned back, the sea starts from the bottom")
+	run(g, C.LEVER.freeze + C.LEVER.cool / 2)
+	local half = hazards.river_level(g, hz)
+	check(half > 0 and half < g.river, "limbo: the sea rises little by little (" .. half .. ")")
+	run(g, C.LEVER.cool)
+	check(hazards.river_level(g, hz) == g.river, "limbo: then it is back at its level")
+	local dr = g.robots[4]
+	if not dr.dead then
+		dr.x, dr.y = 960, g.river - 20
+		g:step()
+		check(dr.dead, "limbo: whoever touches the sea upright drowns")
+	end
 	-- the same seed gives the same flips: client and server agree
 	local function play(seed)
 		local a = started(seed, "limbo", { players = C.MODES["2v2"] })
@@ -186,7 +204,7 @@ do
 	check(g.hz.at == 14 and g.robots[g.order[1]].x == 390, "limbo: the level's lever and start point")
 end
 
--- Limbo: the sea drowns whoever touches it, below upright and above upside down (Sergio, 1 Dec 2026)
+-- Limbo: the sea drowns whoever touches it upright; upside down it has fallen away (Sergio, 1 Dec 2026)
 do
 	local g = started(1, "limbo", { players = C.MODES["1v1"] })
 	local rb = g.robots[1]
@@ -198,7 +216,7 @@ do
 	rb = g.robots[1]
 	rb.x, rb.y, rb.vx, rb.vy = 720, g.WORLD_H - 70 - g.ROBOT_H, 0, 0
 	g:step()
-	check(rb.dead, "limbo: upside down, in the sea above, drowned")
+	check(not rb.dead, "limbo: upside down, where the sea was, nobody drowns")
 	g = started(1, "limbo", { players = C.MODES["1v1"] })
 	rb = g.robots[1]
 	rb.x, rb.y, rb.vx, rb.vy = 720, 120, 0, 0

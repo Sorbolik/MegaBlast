@@ -1,0 +1,30 @@
+# Il mare del Limbo disegnato dal gioco (Sergio, 1 dic: «il mare non sente la gravità»): da fermo
+# è largo quanto lo schermo; il primo robot entra nella leva, la mappa gira col mare, il mare
+# resta appeso in alto, si gonfia e cade a lingue e gocce davanti a tutto; capovolta, niente mare
+imposta prova_vignette no
+imposta prova_mappa limbo
+imposta prova_leva 14
+imposta zoom 3
+aspetta 2
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 8
+aspetta 2.5
+foto 01_fermo
+cammina destra 560 4
+aspetta_evento flip 6
+aspetta 0.35
+foto 02_gira
+aspetta 0.45
+foto 03_appeso
+aspetta 0.25
+foto 04_si_gonfia
+aspetta 0.25
+foto 05_cade
+aspetta 0.25
+foto 06_cade
+aspetta 0.3
+foto 07_cade
+aspetta 0.4
+foto 08_cade
+aspetta 1.5
+foto 09_capovolta_senza_mare

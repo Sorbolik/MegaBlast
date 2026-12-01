@@ -921,7 +921,7 @@ end
 
 -- Grapple and Bellows as drawn, in a single table: the file is close to the
 -- 200 locals Lua allows
-local RM = { MAX_FLY = 3, fune = require "battle.rope", chain = require "battle.chain", cannon = require "battle.cannon", hazards = require "battle.hazards", hitbox = require "battle.hitbox", focus = require "battle.turn_focus", layout = require "battle.hud_layout",
+local RM = { MAX_FLY = 3, fune = require "battle.rope", chain = require "battle.chain", cannon = require "battle.cannon", hazards = require "battle.hazards", sea = require "battle.sea", hitbox = require "battle.hitbox", focus = require "battle.turn_focus", layout = require "battle.hud_layout",
 	-- the images of the new shots in flight (battle/weapons.lua, shots), by projectile kind
 	NEW_SHOTS = { boomerang = "falce", tar = "fiasco", drill = "punta", petard = "petardo_volo", janus = "giano", vortex = "voragine_volo" } }
 -- The weapons' own particles on a blast (battle/impact.lua, impact.signature), by the last shot fired
@@ -952,6 +952,7 @@ function RM.flip(self, e)
 	local c = self.cam
 	camera.jump(c, W2 - c.x, H - c.y, c.s)
 	RM.hazards.flip(self.pericoli, e, self.clock)
+	RM.sea.flip(self.sea, self.clock)
 	draw_terrain(self)
 	-- the next match on this map starts the right way up: the whole mask again
 	self.drawn_map = nil
@@ -4662,6 +4663,8 @@ local function render(self, dt)
 		-- pushed stays idle
 		local by_itself = i == g.current and not rb.knocked and not rb.hooked
 		st.x, st.y, st.grounded, st.moving = v.x, v.y, rb2.g, by_itself and vx or 0
+		-- Caronte's boat rides the sea while it rises back from the bottom (battle/sea.lua)
+		if rb.ferry then st.y = st.y - RM.sea.sink(self.sea, g) end
 		st.facing = rb.facing
 		st.turno = i == g.current
 		st.paracadute = rb.parachute and not rb.dead
@@ -4770,7 +4773,7 @@ local function render(self, dt)
 		scoria.update(r.rig, dt, st)
 		if ferry then
 			if rb.ferry then
-				CP.ferry.update(ferry, r.rig, rb, st.x, st.y, self.spin, RM.hazards.turned(g))
+				CP.ferry.update(ferry, r.rig, rb, st.x, st.y, self.spin, RM.hazards.turned(g), RM.sea.sink(self.sea, g), self.sea.back)
 			else
 				CP.ferry.drop(self.ferry)
 				self.ferry = nil
@@ -5332,6 +5335,8 @@ function init(self)
 	self.oggetti = items.new(TEAM_COLORS)
 	-- the map's hazards: the hail's shadows and stones, the storm's pill (battle/hazards.lua)
 	self.pericoli = RM.hazards.new()
+	-- the Limbo's sea, drawn by the game: at rest over the robots, falling in front of all (battle/sea.lua)
+	self.sea = RM.sea.new()
 	self.sagome = RM.hitbox.new()
 
 	-- crates (at most CRATE_MAX are needed, plus the items that drop visible),
@@ -5389,6 +5394,8 @@ function init(self)
 	-- passes in front of it (Sergio, 1 Dec)
 	for _, c in ipairs(self.crate_nodes) do world[#world + 1] = c.node end
 	for i = 1, game.MAX_PLAYERS do world[#world + 1] = self.robots[i].rig.root end
+	-- the sea at rest over the robots: whoever is in it is under water (Caronte rising with it too)
+	for _, n in ipairs(RM.sea.back_nodes(self.sea)) do world[#world + 1] = n end
 	for _, n in ipairs(self.mira.nodi) do world[#world + 1] = n end
 	for _, n in ipairs(self.trail) do world[#world + 1] = n end
 	world[#world + 1] = self.projectile
@@ -5404,6 +5411,7 @@ function init(self)
 	for _, n in ipairs(RM.hazards.nodes(self.pericoli)) do world[#world + 1] = n end
 	for _, n in ipairs(self.rm_nodes) do world[#world + 1] = n end
 	for _, n in ipairs(impact.nodes(self.fx)) do world[#world + 1] = n end
+	for _, n in ipairs(RM.sea.front_nodes(self.sea)) do world[#world + 1] = n end
 	for _, n in ipairs(self.sagome.roots) do world[#world + 1] = n end
 	-- the plates: first all the bars, then the arrow, then all the texts (three
 	-- draw calls in all; the names and the announcements pass over the arrow)
@@ -5727,6 +5735,7 @@ function update(self, dt)
 	RM.cannon.update(self.cannone, dt_world)
 	light_up(self, dt_world)
 	impact.update(self.fx, dt_world)
+	RM.sea.update(self.sea, dt_world, self.clock, self.g)
 	frames.scope_end()
 	if self.mode == "menu" then
 		home.update(self.home, dt)

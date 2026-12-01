@@ -152,7 +152,7 @@ def limbo(capovolto, fiume=False):
                            if not (fiume and (x, y) in ACHERONTE_VIA) and (x, y) not in LIMBO_CIELO]
     if capovolto:
         travi = [(1280 - x - w, 720 - y - h, w, h) for x, y, w, h in travi]
-    # l'acqua di Codex davanti ai blocchi prende il posto di quella dietro (sotto)
+    # niente acqua dietro (sotto=None) né davanti: il mare lo disegna il gioco (client/battle/sea.lua)
     return dict(LIMBO, isole=isole, travi=travi, stile="", sotto=None,
                 sopra=lambda r, c=capovolto: limbo_nuvole.disegno(c, MARGINE), terra=limbo_nuvole.maschera)
 

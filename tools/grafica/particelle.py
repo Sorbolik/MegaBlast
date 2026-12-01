@@ -67,6 +67,27 @@ def scintilla(w=128, h=16):
     finisci(bianco(m), w + 4, h + 4, "part_scintilla")
 
 
+def goccia(w=72, h=40):
+    # la goccia del mare del Limbo che cade (Sergio, 1 dic): testa tonda a destra, coda a punta a
+    # sinistra, come la scintilla ma più tozza; l'ombra in basso e il riflesso chiaro sulla testa
+    W, H = (w + 4) * SS, (h + 4) * SS
+    m = Image.new("L", (W, H), 0)
+    dr = ImageDraw.Draw(m)
+    r = h / 2 * SS
+    cx, cy = W - 2 * SS - r, H / 2
+    dr.ellipse((cx - r, cy - r, cx + r, cy + r), fill=255)
+    tx = 2 * SS
+    a = math.asin(r / (cx - tx))
+    px, py = cx - r * math.sin(a), r * math.cos(a)
+    dr.polygon([(tx, cy), (px, cy - py), (cx, cy - r), (cx, cy + r), (px, cy + py)], fill=255)
+    luce = Image.new("L", (W, H), OMBRA)
+    ImageDraw.Draw(luce).ellipse((cx - r * 3.2, cy - r * 1.25, cx + r * 0.75, cy + r * 0.45), fill=255)
+    # il riflesso: un puntino bianco sulla testa (resta bianco anche tinto di chiaro)
+    luce = ImageChops.multiply(luce, Image.new("L", (W, H), 255))
+    finisci(bianco(m, luce), w + 4, h + 4, "part_goccia")
+    finisci(bianco(m), w + 4, h + 4, "part_goccia_piena")
+
+
 SASSO = [(0.0, -1.0), (0.82, -0.55), (0.95, 0.35), (0.3, 0.95), (-0.6, 0.8), (-0.98, 0.05), (-0.55, -0.75)]
 
 
@@ -129,5 +150,6 @@ if __name__ == "__main__":
     anello()
     disco()
     scintilla()
+    goccia()
     sasso()
     carta()

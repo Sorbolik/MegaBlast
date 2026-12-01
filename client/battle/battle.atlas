@@ -71,6 +71,12 @@ images {
   image: "/assets/fx/part_disco.png"
 }
 images {
+  image: "/assets/fx/part_goccia.png"
+}
+images {
+  image: "/assets/fx/part_goccia_piena.png"
+}
+images {
   image: "/assets/fx/part_sasso.png"
 }
 images {

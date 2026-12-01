@@ -614,6 +614,12 @@ local function next_lever(g, hz, by)
 	return cand[#cand].i
 end
 
+-- how high the river is (world units from the bottom): all of it, or rising from the bottom
+-- after the map has turned back upright (hz.cool goes from C.LEVER.cool to 0 after the freeze)
+function M.river_level(g, hz)
+	return g.river * (C.LEVER.cool - hz.cool) / C.LEVER.cool
+end
+
 local function flip(g, hz)
 	local by = hz.pull
 	-- a bot's copy of the match (M.probe): it only counts the pull, the world doesn't turn
@@ -709,13 +715,14 @@ KINDS.lever = {
 	end,
 	tick = function(g, hz)
 		if hz.cool > 0 and hz.freeze == 0 then hz.cool = hz.cool - 1 end
-		-- the river (map.river, the Limbo's sea): whoever touches it drowns, below with the map upright,
-		-- above with it upside down (Sergio, 1 Dec); not Caronte, the ferryman (sim/ferry.lua)
-		local river = g.river
-		if river and hz.freeze == 0 then
+		-- the river (map.river, the Limbo's sea): whoever touches it drowns; not Caronte, the ferryman
+		-- (sim/ferry.lua). The sea doesn't feel gravity (Sergio, 1 Dec): with the map upside down it
+		-- has fallen away and there is none; turned back upright it rises from the bottom while the
+		-- lever cools down (M.river_level, the same line battle/sea.lua draws)
+		local river = g.river and hz.flip == 0 and hz.freeze == 0 and M.river_level(g, hz)
+		if river then
 			for _, rb in ipairs(g.robots) do
-				if not rb.dead and not rb.gone and not rb.ferry
-					and (hz.flip == 0 and rb.y < river or hz.flip == 1 and rb.y + g.ROBOT_H > g.WORLD_H - river) then
+				if not rb.dead and not rb.gone and not rb.ferry and rb.y < river then
 					g:kill(rb, "fell")
 				end
 			end

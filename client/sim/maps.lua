@@ -61,7 +61,8 @@ add("cortile", "Il cortile", { spawns = { { x = 210, from = 450 }, { x = 1710, f
 -- the beam when the map is upside down. The three blocks hanging from the top are clouds and the T is an
 -- anchor (Sergio, 1 Dec 2026, WB-114): the studs in the clouds (sky = true) are gone, the lever never goes
 -- there (the indices stay, the levels name studs by number). The sea in front of the blocks at the
--- bottom (river: its surface, 88 from the bottom face) drowns whoever touches it, on both faces.
+-- bottom (river: its surface, 88 from the bottom face) drowns whoever touches it with the map upright;
+-- upside down it has fallen away (sim/hazards.lua river_level, drawn by battle/sea.lua).
 add("limbo", "Il Limbo", { hazard = "lever", river = 88,
 	spawns = { { x = 540, from = 400 }, { x = 1665, from = 400 }, { x = 150, from = 400 }, { x = 1800, from = 400 } },
 	respawns = { { x = 90, y = 780, y2 = 324 }, { x = 180, y = 780, y2 = 324 }, { x = 375, y = 420, y2 = 684 },
