@@ -79,9 +79,9 @@ run(g, 20, { left = true })
 check(rb.x < sx - 10 and not rb.grounded, "in the air the robot moves left")
 run(g, 120)
 
--- No inertia in the air: the direction changes at once, at air_speed
+-- No inertia in the air: the direction changes at once, at the run speed (walk_speed)
 do
-	local q = game.new(42, "pavimento", { players = { { team = 1, stats = { air_speed = 60 } }, { team = 2 } } })
+	local q = game.new(42, "pavimento", { players = { { team = 1, stats = { walk_speed = 60 } }, { team = 2 } } })
 	run(q, 120)
 	local r = q.robots[1]
 	q:step({ jump = true, right = true })
@@ -755,7 +755,7 @@ do
 	end
 	check(slowest >= -config.PARACHUTE.fall_speed - 1 and p.hp == p.max_hp and not p.parachute,
 		"with the parachute you come down slowly and land without damage")
-	check(fastest > p.stats.air_speed, "with the parachute you go a bit faster horizontally")
+	check(fastest > p.stats.walk_speed, "with the parachute you go a bit faster horizontally")
 	-- closing it doesn't give it back
 	p.parachutes_left = 3
 	place(p, 640, y)
@@ -1980,11 +1980,11 @@ run(ba, 120)
 local ar = ba.robots[1]
 ba:step({ jump = true, right = true })
 run(ba, 5, { right = true })
-check(ar.vx == ar.stats.air_speed, "in the air it goes full speed at once")
+check(ar.vx == ar.stats.walk_speed, "in the air it goes full speed at once")
 ba:step({ left = true })
-check(ar.vx == -ar.stats.air_speed, "and turns sharply")
+check(ar.vx == -ar.stats.walk_speed, "and turns sharply")
 ba:step()
-check(ar.vx == -ar.stats.air_speed and not ar.grounded, "without direction in the air the speed stays")
+check(ar.vx == -ar.stats.walk_speed and not ar.grounded, "without direction in the air the speed stays")
 
 -- Explosion: damage from the nearest point of the square, no push on a direct
 -- hit, maximum at half radius, half damage to oneself

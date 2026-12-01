@@ -248,7 +248,6 @@ return {
 		health = "VITA",
 		jump = "SALTO",
 		run = "CORSA",
-		air = "ARIA",
 	},
 
 	-- menu/campaign.lua: CAMPAGNA, chapters and missions
@@ -410,7 +409,7 @@ return {
 		-- the stats on the right (the effects of the pieces use them in lowercase)
 		stats = {
 			attack = "Attacco", defense = "Difesa",
-			max_hp = "Vita", walk_speed = "Corsa", jump_height = "Salto", air_speed = "In aria",
+			max_hp = "Vita", walk_speed = "Corsa", jump_height = "Salto",
 			teleport_ticks = "Teletrasporto", teleports = "Teletrasporti", parachutes = "Paracadute",
 			air_jumps = "Salti in aria", fall_damage_mul = "Danno da caduta", knockback_mul = "Spinta subita",
 			trap_radius = "Raggio trappole", status_turns = "Turni degli effetti", burning_blasts = "Colpi brucianti",

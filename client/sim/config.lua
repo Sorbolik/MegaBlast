@@ -395,7 +395,7 @@ C.LEVER = { out = 53, tilt = math.rad(35), r = 22, wide = 90, melee = 52, freeze
 C.WEAPON_STATUS = { shards = "slow", punch = "cracked", boomerang = "cracked", tar = "burn", drill = "slow", fire_rain = "burn" }
 
 -- Stats of each robot that aren't physics. Changed by the skill tree and gear
--- (opts.players[i].stats in game.new); run, jump and air speed come from
+-- (opts.players[i].stats in game.new); run and jump come from
 -- sim/game.lua (DEFAULT_STATS).
 C.STATS = {
 	-- 100: every damage is a percentage of life. It was 150 (23 October, for the

@@ -82,9 +82,10 @@ M.MAX_CLIMB = 10.5       -- highest step the robot climbs by itself
 M.DEFAULT_STATS = {
 	walk_speed = 5 * M.U,    -- ground speed, per second
 	jump_height = 5.2 * M.U, -- maximum jump height
-	air_speed = 5 * M.U,     -- horizontal speed in the air
 }
--- No inertia in the air: holding a direction the speed is air_speed at once,
+-- In the air you move sideways at the run speed (Sergio, 1 December 2026: no
+-- separate air speed, or jumping all the time would beat running).
+-- No inertia in the air: holding a direction the speed is the run speed at once,
 -- with no direction it stays what it was; faster than that only with a push,
 -- which the controls brake (C.PUSH, update_robot).
 -- Fall damage: past FALL_SAFE pixels of fall, FALL_DAMAGE per extra pixel up
@@ -1201,7 +1202,7 @@ function M:update_robot(rb, input, active)
 	-- Scia breve (sim/gear.lua): after a teleport, faster until the end of the turn
 	local run = st.walk_speed
 	if st.sig_blink_run > 0 and rb.blink == self.turn_no and rb.id == self.current then run = run * (1 + st.sig_blink_run) end
-	-- slowed: run, air speed and jump reduced
+	-- slowed: run (also in the air) and jump reduced
 	local slow = rb.status.slow and C.STATUS.slow
 	local move, jump = slow and slow.move or 1, slow and slow.jump or 1
 	local dir = (input.right and 1 or 0) - (input.left and 1 or 0)
@@ -1273,7 +1274,7 @@ function M:update_robot(rb, input, active)
 		-- with the parachute you move a bit faster, even right after being knocked
 		local chute = rb.parachute and C.PARACHUTE.air_mul or 1
 		if rb.parachute and active then rb.knocked, rb.sprung = false, nil end
-		local air = st.air_speed * move * chute
+		local air = run * move * chute
 		-- Every push is the same (Sergio, 1 December 2026: "se vado in direzione opposta
 		-- devo poter influenzare l'accelerazione della botta, fino ad azzerarla"): the
 		-- robot on turn flying sideways faster than its air speed carries a push

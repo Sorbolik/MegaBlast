@@ -14,7 +14,7 @@ local loadout = require "sim.loadout"
 
 local FILE = "client/menu/stat_max.lua"
 -- le statistiche con la barra (quelle dove "di più" è meglio)
-local STATISTICHE = { "attack", "defense", "max_hp", "walk_speed", "jump_height", "air_speed", "blast_push" }
+local STATISTICHE = { "attack", "defense", "max_hp", "walk_speed", "jump_height", "blast_push" }
 
 local base = game.base_stats()
 local LIVELLO = skills.LEVEL_MAX
