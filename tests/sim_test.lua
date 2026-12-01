@@ -1338,12 +1338,17 @@ do
 	check(not fb.status.burn, "with the Fornace set the missile doesn't burn")
 	f:explode(fb.x + 20, fb.y + 4, 1, nil, "grenade")
 	check(fb.status.burn and fb.status.burn.by == 1, "with the Fornace set the Uovo burns")
-	-- at the start of the turn whoever is burning takes damage, and at the end of the turn the effect ends
+	-- whoever is burning loses a little all the time, in anyone's turn, and at the end of its turn the effect ends
 	run(f, 200)
+	to_turn(f, 1)
 	fb.hp = 50 -- the three blasts above nearly finished it: the burn would kill it
 	local before, points = fb.hp, fa.points
+	local acc = fb.status.burn.acc or 0
+	run(f, 5 * 60)
+	check(f.current == 1 and f.phase == "aim", "(still the burner's turn)")
+	check(fb.hp == before - math.floor(acc + 5 * config.STATUS.burn.dps + 1e-9) and fa.points > points,
+		"the burn does a little damage all the time, also in the others' turn, and gives points")
 	to_turn(f, 2)
-	check(fb.hp == before - config.STATUS.burn.damage and fa.points > points, "the burn does damage at the start of the turn and gives points")
 	to_turn(f, 1)
 	check(next(fb.status) == nil, "effects end at the end of the owner's turn")
 

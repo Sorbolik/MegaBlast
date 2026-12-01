@@ -86,6 +86,31 @@ do
 	check(#q.pools == before, "after config.TAR.turns turns the pool is gone")
 end
 
+-- Pozza di Pece: the fire hits whoever it reaches with the whole hit, not only whoever
+-- the flask touches; the flask never breaks by itself in the air
+do
+	local q, a, b = arena("tar", 600, 800)
+	local hp = b.hp
+	-- the flask breaks on the ground 40 px from b: b is in the fire, not touched
+	q:break_tar({ x = b.x - 40, y = 101, owner = a.id })
+	check(hp - b.hp == config.TAR.damage and b.status.burn, "the fire alone gives the whole hit and the burn")
+	check(a.hp == a.max_hp, "the thrower isn't hurt by its own fire")
+	-- a long lob straight up: it flies more than the old 4 s fuse and still breaks only on landing
+	local q2, a2 = arena("tar", 600, 1200)
+	q2.terrain:rect(100, 100, 1400, 2000, 0)
+	q2:step({ fire = { angle = math.rad(89), power = 1, weapon = "tar" } })
+	local broke, air
+	for t = 1, 1200 do
+		q2:step()
+		for _, e in ipairs(q2:pop_events()) do
+			if e.type == "tar_break" then broke = t; air = q2.terrain:ground_below(e.x, e.y + 1) and e.y - q2.terrain:ground_below(e.x, e.y + 1) end
+		end
+		if broke then break end
+	end
+	check(broke and broke > 4 * 60, "the flask flies on past four seconds")
+	check(broke and air and air < 12, "and breaks only touching the ground")
+end
+
 -- Trapano: bores a tunnel through a wall and blows up on the other side
 do
 	local q, a, b = arena("drill", 400, 900, function(q2) q2.terrain:rect(600, 100, 60, 120, 1) end)

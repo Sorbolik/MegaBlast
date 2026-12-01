@@ -559,7 +559,7 @@ M.girone_1 = {
 		mappa = "pavimento",
 		giocatori = { { team = 1 }, { team = 2, bot = 2 } },
 		globi_tempo = true,
-		stelle = { punti = { 532, 649 } },
+		stelle = { punti = { 532, 614 } },
 		obiettivo = { { win = true, testo = "Vinci la partita" } },
 		-- in the circles the game never stops: strip only, the Fabbro's face
 		righe = {
@@ -585,7 +585,7 @@ M.girone_1 = {
 		al_posto = true,
 		-- the second enemy is half-done: with two full bots the normal bot won 43% (collaudo)
 		vita = { [4] = 50 },
-		stelle = { punti = { 501, 664 } },
+		stelle = { punti = { 556, 664 } },
 		obiettivo = { { win = true, testo = "Vinci la partita con Favilla" } },
 	},
 	-- Giù dal bordo: a duel on the Fabbro's pit against the bot that evolved to
@@ -784,7 +784,7 @@ M.girone_2 = {
 		},
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 30 Nov)
-		stelle = { punti = { 228, 405 } },
+		stelle = { punti = { 228, 352 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 	},
 	-- The keeper (Sergio, 30 Nov: «per Caronte mi fido della tua proposta», «La barca si ribalta»):
