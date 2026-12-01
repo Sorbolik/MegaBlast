@@ -605,10 +605,16 @@ end
 local function weapon_name(s, name, color)
 	local a = FROM[name]
 	local g = joint(s.giro, 0, 0)
-	weapon_figure(s, g, a.img, a.x, a.y, a.w, a.h)
+	local img = weapon_figure(s, g, a.img, a.x, a.y, a.w, a.h)
+	local tint
 	if a.tint then
-		s.weapon_tints[#s.weapon_tints + 1] = setup(weapon_figure(s, g, a.tint, a.x, a.y, a.w, a.h), nil, color)
+		tint = setup(weapon_figure(s, g, a.tint, a.x, a.y, a.w, a.h), nil, color)
+		s.weapon_tints[#s.weapon_tints + 1] = tint
 	end
+	-- where its two ends and its edge are (M.weapon_ends: battle/ferry.lua draws Caronte's oar
+	-- again in front of its boat)
+	s.weapon_figs[name] = { img = img, tint = tint, joint(g, a.x - a.w / 2, a.y), joint(g, a.x + a.w / 2, a.y),
+		joint(g, a.x, a.y + a.h / 2) }
 	-- the Grapple's hook in the barrel: a piece of its own, it vanishes when it flies off
 	if name == "hook" then
 		local u = require("battle.weapons").pieces.uncino
@@ -616,6 +622,21 @@ local function weapon_name(s, name, color)
 	end
 	gui.set_enabled(g, false)
 	s.armi[name] = g
+end
+
+-- The weapon in hand drawn somewhere else (Caronte's oar in front of its boat, battle/ferry.lua):
+-- its two ends and a point on its edge on the screen, its image and tint nodes; nil when it isn't
+-- in hand. hide: its own drawing hidden (the nodes stay, so do the ends)
+function M.weapon_ends(s, name, hide)
+	local f = s.weapon_figs[name]
+	if not f then return nil end
+	if f.hidden ~= hide then
+		f.hidden = hide
+		gui.set_visible(f.img, not hide)
+		if f.tint then gui.set_visible(f.tint, not hide) end
+	end
+	if s.chosen_weapon ~= name or not s.vis[s.presa] then return nil end
+	return gui.get_screen_position(f[1]), gui.get_screen_position(f[2]), gui.get_screen_position(f[3]), f.img, f.tint
 end
 
 -- The hook is in the barrel (on) or has left with the wire
@@ -684,7 +705,7 @@ function M.new(color, look, weapon_only, lit, shadow)
 	-- three quarters of the height wide, like the starting capsule (sim/body.lua)
 	local Wd = H * 0.75
 	local k = H / D.height
-	local s = { color = color, h = H, w = Wd, k = k, size = size, armi = {}, tinte = {}, weapon_tints = {}, flashes = {},
+	local s = { color = color, h = H, w = Wd, k = k, size = size, armi = {}, weapon_figs = {}, tinte = {}, weapon_tints = {}, flashes = {},
 		fire = {}, fire_nodes = {}, fire_col = vmath.vector4(1, 1, 1, 1), white = 0,
 		personaggio = char_name, A = anim_data.A, armed = anim_data.armed, rig = anim_data.rig, grips = anim_data.grips,
 		teste = {}, heads_t = {}, facce = {}, vis = {},
@@ -1288,8 +1309,9 @@ function M.update(s, dt, st)
 	if in_hand and aim_name and not own then
 		s.weapon_a = a - s.x[LEAN] - po.corpo
 	elseif throwing or own_armed then
-		-- the throw's whip: the clip's angle at once, no chasing
-		s.weapon_a = ARMI[s.chosen_weapon] + po.arma
+		-- the throw's whip: the clip's angle at once, no chasing; st.weapon_turn turns the clip's
+		-- weapon (Caronte's strikes go where it aims, battle/ferry.lua)
+		s.weapon_a = ARMI[s.chosen_weapon] + po.arma + (st.weapon_turn or 0)
 	else
 		s.weapon_a = s.weapon_a + (ARMI[s.chosen_weapon] + po.arma - s.weapon_a) * follow
 	end

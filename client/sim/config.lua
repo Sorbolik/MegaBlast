@@ -178,11 +178,23 @@ C.LUNGE = { damage = 45, speed = 520, ticks = 18, keep = 0.35, reach = 40, climb
 -- it is (at the edge of the fan far of the push). The user doesn't move. The
 -- shield halves the push as for hits. Damage on the life-100 scale (#79): 10,
 -- one tenth
--- Caronte's ferry (sim/ferry.lua): the oar is a longer, harder Mantice; off the boat it takes
--- ashore_damage times the damage and skips dazed turns (a turn of dazed_ticks); its hits do hits
--- times the damage (the keeper in the river shoots from below the banks)
-C.FERRY = { hits = 1.5, oar = { damage = 15, range = 250, cone = math.rad(35), push = 460, lift = 110, far = 0.5 },
-	ashore_damage = 2, dazed = 1, dazed_ticks = 120 }
+-- Caronte's ferry (sim/ferry.lua, Sergio 1 Dec 2026): on the boat it sails at speed (world units a
+-- second, a walk and a half) and strikes with the oar four times (strikes, the first after first
+-- ticks, then one every every, after more to put it down: the colpo clip's beats,
+-- battle/characters/caronte/animations.lua), reaching reach (ashore only ashore);
+-- each strike does damage (times hits, like all its blows), the last pushes; the fury at whoever
+-- stands on its boat: fury.damage a strike and a shove into the water. Off the boat it takes
+-- ashore_damage times the damage. Its brain on the boat: look ticks before moving, it thinks again
+-- every rethink, strikes anyway after sail_max of sailing or with late ticks left, reaches up to
+-- margin short of the oar's end, else where a splash lands (that costs lob more sailing); ashore it pulls the lever after its attack if an enemy is within
+-- the oar's reach plus near (else first)
+C.FERRY = { hits = 1.5, speed = 58, ashore_damage = 2,
+	oar = { damage = 10, reach = 330, ashore = 220, pad = 10, strikes = 4, first = 33, every = 24, after = 42, push = 460, lift = 110 },
+	fury = { damage = 25, push = 700, lift = 260 },
+	-- the wave (Sergio, 1 Dec): a strike that hits nobody slaps the water and throws a splash at the
+	-- aim, from the oar's tip; it falls like a lob (gravity times fall) and hurts on touch
+	splash = { damage = 6, speed = 1100, fall = 0.14, push = 40, lift = 30, pad = 8, life = 120 },
+	look = 40, rethink = 30, sail_max = 6 * 60, late = 150, margin = 12, near = 120, lob = 400 }
 C.BELLOWS = { damage = 10, range = 170, cone = math.rad(35), push = 400, lift = 100, far = 0.35 }
 
 -- New weapons (Sergio, 9 November 2026: "integrale tutte"), the six of the page

@@ -95,7 +95,7 @@ disegno specchiato con la luce dall'alto: `tools/grafica/mappe_dipinte.py`, `lim
 alto ci sono le nuvole e l'ancora di Codex, `tools/grafica/limbo_nuvole.py`, e le borchie nelle nuvole
 hanno `sky = true`: la leva non ci va),
 Il mare davanti ai blocchi in fondo (`river` della mappa: la superficie, 88 sopra la faccia di sotto)
-uccide chi lo tocca a mappa dritta; non Caronte, il traghettatore. Il mare non sente la gravità
+uccide chi lo tocca a mappa dritta; non Caronte, il traghettatore, né chi sta sulla sua barca. Il mare non sente la gravità
 (Sergio, 1 dic): quando la mappa si gira cade via, e a mappa girata non c'è; quando torna dritta risale
 dal fondo mentre la leva si raffredda (`hazards.river_level`). Lo disegna il gioco, non il dipinto:
 `client/battle/sea.lua` e `client/battle/sea.glsl` (nel materiale del velo dei passaggi: le GUI hanno al

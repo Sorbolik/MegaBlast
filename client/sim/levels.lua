@@ -788,17 +788,18 @@ M.girone_2 = {
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 	},
 	-- The keeper (Sergio, 30 Nov: «per Caronte mi fido della tua proposta», «La barca si ribalta»):
-	-- a duel on the Acheronte, the Limbo with the river wide in the middle. Caronte doesn't walk: it
-	-- stands on its boat (regole.ferry, sim/ferry.lua), hits with the oar whoever comes near (its
-	-- Mantice, longer) and shoots from afar; the boat floats on the water, never in the air (Sergio,
-	-- 1 Dec: «lo vedo fluttuante in aria, non sul fiume»). The lever turns
-	-- the map and it falls off: a turn dazed ashore, double damage, it can be pushed out; at the
-	-- turn after it rights the world and is on the boat again. Nobody explains the lever here
+	-- a duel on the Acheronte, the Limbo with the river wide in the middle. On its boat Caronte sails
+	-- the river and strikes four times with the oar, stretched far (sim/ferry.lua, Sergio 1 Dec:
+	-- «molto forte in barca»); you can stand on the boat, but not when its turn starts. The boat
+	-- floats on the water, never in the air (Sergio, 1 Dec: «lo vedo fluttuante in aria, non sul
+	-- fiume»). The lever turns the map, the sea falls away with the boat: ashore Caronte is a normal
+	-- bot with a shorter oar and the orbs, taking double damage; at its second turn ashore it pulls
+	-- the lever itself and is on the boat again. Nobody explains the lever here
 	{
 		id = "caronte",
 		titolo = "Caronte",
 		tipo = "custode",
-		goal_text = "Il traghettatore dell'Acheronte: dalla barca non lo smuovi. Finché il mondo sta dritto",
+		goal_text = "Il traghettatore dell'Acheronte: in barca è fortissimo. Fallo scendere",
 		mappa = "acheronte",
 		giocatori = {
 			{ team = 1 },
@@ -808,9 +809,9 @@ M.girone_2 = {
 		vita = { [2] = 200 },
 		regole = { ferry = { robot = 2, x = 990, y = 66 }, spawns = { { x = 540, from = 400 }, { x = 1380, from = 400 } } },
 		globi_tempo = true,
-		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec, Caronte hit twice as big:
-		-- the normal bot wins 75%)
-		stelle = { punti = { 603, 629 } },
+		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec, the real ferryman: it
+		-- sails, strikes and throws splashes; the normal bot wins 67%)
+		stelle = { punti = { 334, 468 } },
 		obiettivo = { { win = true, testo = "Batti Caronte" } },
 	},
 }
