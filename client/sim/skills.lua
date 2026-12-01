@@ -69,7 +69,7 @@ M.PATHS = {
 		per_point_desc = "salto, corsa e aria +%s%%", shown = 1.3,
 		steps = {
 			{ { name = "Passo di brace", desc = "Corsa +13%", effects = { { stat = "walk_speed", mul = 1.13 } } },
-				{ name = "Salto lungo", desc = "Salto +13%", effects = { { stat = "jump_height", mul = 1.13 } } } },
+				{ name = "Salto alto", desc = "Salto +13%", effects = { { stat = "jump_height", mul = 1.13 } } } },
 			{ { name = "Balzo nel vuoto", desc = "Un salto in aria", power_name = "salto in aria",
 					effects = { { stat = "air_jumps", add = 1 } } },
 				{ name = "Ali di riserva", desc = "Un paracadute in più", power_name = "paracadute in più",
