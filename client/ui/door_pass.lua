@@ -22,6 +22,7 @@
 --   door_pass.drop(dp)        -- the screen went away by another way
 --   door_pass.is_active(dp)
 
+local audio = require "ui.audio"
 local kit = require "ui.kit"
 local screen = require "ui.screen"
 local home = require "menu.home"
@@ -197,6 +198,7 @@ local function measure(h, id)
 end
 
 function M.open(dp, h, id, change)
+	audio.play("porta")
 	dp.busy, dp.h = true, h
 	local d = measure(h, id)
 	dp.d = d
@@ -249,6 +251,7 @@ local function reach(f)
 end
 
 function M.close(dp, h, change)
+	audio.play("porta")
 	if dp.kind == "zaino" then return M.shrink(dp, h, change) end
 	dp.busy, dp.h = true, h
 	local d = measure(h, dp.door)
@@ -362,6 +365,7 @@ local function places(nodes)
 end
 
 function M.grow(dp, h, change, done)
+	audio.play("porta")
 	dp.busy = true
 	-- the apprentice breathes first (menu/home.lua), then the ZAINO comes out of him
 	timer.delay(0.3, false, step(dp, function()
@@ -382,6 +386,7 @@ function M.grow(dp, h, change, done)
 end
 
 function M.shrink(dp, h, change, done)
+	audio.play("porta")
 	dp.busy = true
 	local px, py = home.apprentice_point(h)
 	local page = alive(kit.tracked())

@@ -488,7 +488,7 @@ local function announce_turn(self, robot)
 		local big = self.announce_scale * 1.8
 		gui.set_scale(self.announcement, big * 1.6)
 		gui.animate(self.announcement, "scale", big, gui.EASING_OUTBACK, 0.3)
-		audio.play("annuncio", { speed = 0.5 })
+		audio.play("annuncio")
 	else
 		gui.set_scale(self.announcement, self.announce_scale)
 	end
@@ -839,24 +839,40 @@ local EULER = vmath.vector3(0, 0, 0)
 
 local BRACE = vmath.vector4(1, 0.478, 0.102, 1)
 
+-- Sounds of the battle's events (one table: the chunk is at the 200 locals limit)
+local SND = {}
 -- The weapon's sound when the shot leaves (event type -> moment)
-local SHOT_SOUND = { fire = "sparo", sniper = "cecchino", grenade = "lancio", orb = "lancio", shards = "schegge" }
+SND.SHOT = { fire = "sparo", sniper = "cecchino", grenade = "lancio", orb = "lancio", shards = "schegge" }
+
+-- Events that only need their sound (event type -> moment and its options)
+SND.EVENT = {
+	teleport = { "teletrasporto" }, headshot = { "testa" }, phoenix = { "fenice" }, respawn = { "rinascita" },
+	parachute = { "paracadute" }, parachute_close = { "paracadute_chiude" }, parachute_land = { "atterra" },
+	shield = { "scudo" }, shield_hit = { "scudo_colpo" }, shield_end = { "scudo_rotto" },
+	place = { "posa" }, trap = { "tagliola" }, trap_free = { "libera" }, bounce = { "molla" },
+	cannon = { "miccia" }, cannon_land = { "palla" }, chain_drain = { "risucchio" }, recharge = { "ricarica" },
+	drill_in = { "scavo" }, drill_out = { "scavo", { speed = 1.15 } }, crate = { "cassa_cade" },
+	air_jump = { "salto", { speed = 1.25 } }, final_round = { "ultimo_giro" },
+	-- the maps' hazards (docs/pericoli_mappe.md)
+	gust = { "raffica" }, hail = { "grandine" }, boulders = { "massi" }, water = { "acqua" },
+	tombs = { "tombe" }, bridge_shaking = { "ponte" }, wings = { "ali" },
+}
 
 -- The loop of each shot in flight (projectile kind -> moment, ui/audio.lua)
-local FLIGHT = { missile = "volo_runa", grenade = "volo_miccia", tar = "volo_miccia", petard = "volo_miccia",
+SND.FLIGHT = { missile = "volo_runa", grenade = "volo_miccia", tar = "volo_miccia", petard = "volo_miccia",
 	boomerang = "volo_falcetto", vortex = "volo_vortice", drill = "volo_trapano" }
-local flight_on = {}
+SND.on = {}
 -- every frame: the loops of the shots flying now (on = false: none)
-local function flight_sounds(g, on)
-	for k in pairs(flight_on) do flight_on[k] = nil end
+function SND.flight(g, on)
+	for k in pairs(SND.on) do SND.on[k] = nil end
 	if on then
 		local p = g.projectile
-		if p and FLIGHT[p.kind] then flight_on[FLIGHT[p.kind]] = true end
+		if p and SND.FLIGHT[p.kind] then SND.on[SND.FLIGHT[p.kind]] = true end
 		for _, f in ipairs(g.flying) do
-			if FLIGHT[f.kind] then flight_on[FLIGHT[f.kind]] = true end
+			if SND.FLIGHT[f.kind] then SND.on[SND.FLIGHT[f.kind]] = true end
 		end
 	end
-	audio.hold(flight_on)
+	audio.hold(SND.on)
 end
 
 -- Explosion: particles (battle/impact.lua), the light's flash, the sound, the jolt.
@@ -956,7 +972,7 @@ function RM.flip(self, e)
 		v.x, v.y, v.px = rg.x, rg.y, nil
 	end
 	camera.shake(self.cam, 0, 1, 14)
-	audio.play("terra_scossa", { speed = 0.7 })
+	audio.play("terra_scossa")
 	show_message(self, TM.flip)
 	if e.robot and self.robots[e.robot] then plate.announcement(self.robots[e.robot].plate, TM.flip_by) end
 end
@@ -1334,6 +1350,8 @@ do
 end
 
 local function handle_event(self, e)
+	local es = SND.EVENT[e.type]
+	if es then audio.play(es[1], es[2]) end
 	if SIMULATE then print("SIMULA evento " .. e.type) end
 	if self.conta then CP.conta.event(self.conta, self.g, e) end
 	-- the bots with a character comment (battle/quips.lua): plain text over
@@ -1372,7 +1390,7 @@ local function handle_event(self, e)
 		-- recoil of the Rune launcher (and of the sniper), throw momentum, shard burst
 		local kind = (e.type == "fire" or e.type == "sniper") and "missile" or (e.type == "shards" and "shards" or "throw")
 		scoria.fire(self.robots[e.robot].rig, kind)
-		audio.play(SHOT_SOUND[e.type])
+		audio.play(SND.SHOT[e.type])
 	elseif e.type == "janus" then
 		scoria.fire(self.robots[e.robot].rig, "throw")
 		audio.play("lancio")
@@ -1450,6 +1468,7 @@ local function handle_event(self, e)
 			RM.fune.fall(self.fune, x0, y0, e.x1, e.y1)
 		end
 		if e.target or e.anchor then
+			audio.play("aggancio")
 			impact.signature(self.fx, "hook_hit", e.x1, e.y1, math.atan2(e.y0 - e.y1, e.x0 - e.x1))
 		end
 		if e.target then
@@ -1471,6 +1490,7 @@ local function handle_event(self, e)
 	elseif e.type == "bellows" and self.ferry and e.robot == self.ferry.id then
 		-- Caronte's oar (battle/ferry.lua): the swing, no bellows
 		CP.ferry.event(self.ferry, e, self.clock)
+		audio.play("remo")
 		impact.signature(self.fx, "bellows", e.x + math.cos(e.angle) * 12, e.y + math.sin(e.angle) * 12, e.angle)
 	elseif e.type == "bellows" then
 		-- the gust: the bellows squash and a fan of air leaves the nozzle
@@ -5603,7 +5623,7 @@ function update(self, dt)
 	if (playing or self.mode == "scelta" or self.mode == "scelta_online") and menu.door_pass.abort(self.door_pass) then
 		print("passaggio dei menu interrotto dalla partita: chiuso")
 	end
-	flight_sounds(self.g, self.g and (playing or self.mode == "replay") and not self.menu_open)
+	SND.flight(self.g, self.g and (playing or self.mode == "replay") and not self.menu_open)
 	if playing and menu.kit.scene_clear() then
 		print("sfondo dei menu rimasto acceso in partita: spento")
 	end
