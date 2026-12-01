@@ -130,3 +130,11 @@ volume.
 
 Il motore tiene di base 32 componenti suono: `[sound] max_component_count` in
 `client/game.project` è a 128.
+
+
+Ritardo (1 dic, Sergio: «ho la sensazione che ogni tanto i suoni lagghino»): il motore manda
+all'altoparlante blocchi di `[sound] sample_frame_count` campioni e ne tiene alcuni in coda;
+di base 768 (circa 17 ms l'uno), ora 512 (circa 11 ms), così la coda pesa un terzo in meno.
+Se sul telefono si sentono scricchiolii, si torna a 768. I file partono dove il suono arriva
+al 2% del picco (`forgia.py`), non dal primo fruscio quasi muto. Online il tuo colpo suona
+quando il server lo rimanda indietro, come si vede: lì il ritardo è quello della rete.

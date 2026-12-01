@@ -261,9 +261,14 @@ def fai(nome, strati, coda, dove, basso=None):
         mix = anello
     else:
         # via il silenzio prima e dopo, coda al massimo `coda` secondi con 20 ms di sfumatura
+        # (1 dic, Sergio: «ogni tanto i suoni lagghino»): l'inizio è dove il suono arriva al 2%
+        # del picco, meno 2 ms che sfumano, non al primo fruscio quasi muto
         soglia = 0.003 * np.abs(mix).max()
         sopra = np.nonzero(np.abs(mix) > soglia)[0]
-        mix = mix[sopra[0]:min(sopra[-1] + 1, sopra[0] + int(coda * SR))]
+        inizio = max(0, int(np.argmax(np.abs(mix) > 0.02 * np.abs(mix).max())) - int(0.002 * SR))
+        mix = mix[inizio:min(sopra[-1] + 1, inizio + int(coda * SR))].copy()
+        si = int(0.002 * SR)
+        mix[:si] *= np.linspace(0, 1, si, dtype=np.float32)
         sf = min(len(mix), int(0.02 * SR))
         mix[-sf:] *= np.linspace(1, 0, sf, dtype=np.float32)
     mix *= 10 ** (-1 / 20) / np.abs(mix).max()
