@@ -241,8 +241,8 @@ end
 -- A copy of the match to try moves on: robots, shots, items, crates and
 -- generator are copied, the terrain is shared but never touched. The turn
 -- rules (end of turn, new crates, heals) don't run: it uses game:advance.
--- The copied crates hold nothing ("hook": game.dai gives nothing), because
--- the bot mustn't know what they contain. into: a copy made before (by the
+-- The copied crates hold nothing ("hook": game.give gives nothing), because
+-- the bot mustn't know what they contain (the life crates heal: they show it). into: a copy made before (by the
 -- same caller, no longer used), overwritten instead of making a new one.
 function M.world(g, into)
 	local w = into or setmetatable({}, game)
@@ -251,7 +251,7 @@ function M.world(g, into)
 	w.terrain, w.map, w.tick, w.mode, w.normalized = g.terrain, g.map, g.tick, g.mode, g.normalized
 	w.current, w.phase, w.timer, w.window, w.turn_bonus = g.current, g.phase, g.timer, g.window, g.turn_bonus
 	w.match_left, w.final_round, w.round, w.order, w.order_pos, w.turn_no = g.match_left, g.final_round, g.round, g.order, g.order_pos, g.turn_no
-	w.orb_seq, w.placed_id, w.heals, w.score = g.orb_seq, g.placed_id, g.heals, g.score
+	w.orb_seq, w.placed_id, w.score = g.orb_seq, g.placed_id, g.score
 	w.gravity, w.mud, w.blood = g.gravity, g.mud, g.blood
 	o.rng.state = g.rng.state
 	w.rng = o.rng
@@ -263,7 +263,8 @@ function M.world(g, into)
 	for i = #crates, #g.crates + 1, -1 do crates[i] = nil end
 	for i, c in ipairs(g.crates) do
 		local k = crates[i] or {}
-		k.id, k.x, k.y, k.vy, k.landed, k.weapon = c.id, c.x, c.y, c.vy, c.landed, "hook"
+		-- a life crate shows what it is: the copy heals like the real match
+		k.id, k.x, k.y, k.vy, k.landed, k.weapon, k.heal = c.id, c.x, c.y, c.vy, c.landed, "hook", c.heal
 		crates[i] = k
 	end
 	w.crates = crates
@@ -593,8 +594,7 @@ local function at_spot(w, id, spot)
 		for _, cid in ipairs(spot.casse) do
 			for i, k in ipairs(w.crates) do
 				if k.id == cid then
-					table.remove(w.crates, i)
-					c.crates = c.crates + 1
+					if w:take_crate(c, k) then table.remove(w.crates, i) end
 					break
 				end
 			end

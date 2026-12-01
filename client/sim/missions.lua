@@ -568,7 +568,7 @@ function M.match(r, seed, picks, help, own)
 	-- no crates in the lessons and the sfide: they don't change with chance. In
 	-- the circles' matches they fall as online (Sergio, 15 Nov)
 	if l.aspetta and not opts.crate_every then opts.crate_every = 1000 end
-	-- in the lessons no healing circles popping up at random (Sergio, 29 Oct)
+	-- in the lessons no life crates dropping at random (Sergio, 29 Oct)
 	if l.aspetta then opts.heals = false end
 	-- and no points where the lesson doesn't talk about them (Sergio, 31 Oct)
 	if not M.sees(r, "punti") then opts.score = false end

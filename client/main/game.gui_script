@@ -695,6 +695,7 @@ local function capture(pose, g)
 		end
 		pc.x, pc.y, pc.landed, pc.seen = c.x, c.y, c.landed, true
 		pc.item = c.item and c.weapon or nil
+		pc.heal = c.heal
 	end
 	for id, pc in pairs(pose.c) do
 		if not pc.seen then pose.c[id] = nil end
@@ -1327,7 +1328,6 @@ do
 		drill_in = function(self, e) impact.signature(self.fx, "drill_in", e.x, e.y) end,
 		drill_out = function(self, e) impact.signature(self.fx, "drill_out", e.x, e.y) end,
 		pool = function(self, e) impact.signature(self.fx, "pool", e.x, e.y, e.r) end,
-		heal_gone = fx_gone("heal_gone", "heal"),
 		placed_gone = fx_gone("placed_gone", "placed"),
 		pool_gone = fx_gone("pool_gone", "pool"),
 	}
@@ -1594,10 +1594,11 @@ local function handle_event(self, e)
 		if v then impact.signature(self.fx, "parachute", v.x, v.y + game.DISEGNO_H * 1.9) end
 	elseif e.type == "status" then
 		plate.announcement(self.robots[e.robot].plate, TM.status_shout[e.kind])
-	elseif e.type == "heal_spawn" then
-		show_message(self, TM.heal_circle)
 	elseif e.type == "heal" then
-		plate.announcement(self.robots[e.robot].plate, "+" .. e.amount)
+		-- a life crate taken: it bursts into green crosses, the crosses rise around whoever
+		-- is healed and the plate's bar climbs (battle/plate.lua), with the green "+N"
+		plate.announcement(self.robots[e.robot].plate, "+" .. e.amount, self.crate_look.heal_text)
+		impact.signature(self.fx, "heal_crate", e.x, e.y + self.heal_box.y * K / 2)
 		audio.play("cura")
 		impact.signature(self.fx, "heal", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 2)
 	elseif e.type == "recharge" then
@@ -1605,7 +1606,7 @@ local function handle_event(self, e)
 		plate.announcement(self.robots[e.robot].plate, "+1 " .. (hud.NAMES[e.weapon] or string.upper(e.weapon)))
 		CP.recharge(self, e)
 	elseif e.type == "crate" then
-		show_message(self, e.item and TM.item_drop:format(TM.weapon_found[e.item]) or TM.crate)
+		show_message(self, e.heal and TM.heal_crate or e.item and TM.item_drop:format(TM.weapon_found[e.item]) or TM.crate)
 	elseif e.type == "crate_pick" then
 		local found = (self.mode == "online" and e.robot == self.me) and TM.you_found or TM.found
 		audio.play("cassa")
@@ -3038,6 +3039,17 @@ start_local_match = function(self, picked)
 	if duration > 0 then
 		self.g.match_left = duration * 60
 		self.ricetta.durata = self.g.match_left
+	end
+	if SIMULATE and config_int("megablast.prova_cura", 0) > 0 then
+		-- the first robot hurt, a life crate dropping just beside it, another somewhere
+		-- and a weapons crate (scenario cassa_vita.txt)
+		local rb = self.g.robots[1]
+		rb.hp = math.floor(rb.max_hp * 0.45)
+		local c = self.g:spawn_crate("medkit", rb.x + 60)
+		-- from just above (straight from the sky it could land on a ledge above)
+		if c then c.y = rb.y + 140 end
+		self.g:spawn_crate("medkit")
+		self.g:spawn_crate()
 	end
 	if SIMULATE and config_int("megablast.prova_stati", 0) > 0 then
 		-- everyone starts with the three status effects, to see them (scenario stati.txt)
@@ -4875,15 +4887,26 @@ local function render(self, dt)
 			end
 		end
 		if n then
-			-- chest, or the iron cube with the item's icon (the node is reused:
-			-- change it only when needed)
-			if n.item ~= (cb.item or false) then
-				n.item = cb.item or false
-				gui.play_flipbook(n.node, n.item and "attrezzo_cubo" or "cassa")
-				gui.set_size(n.node, n.item and self.item_box or self.crate_box)
-				gui.set_enabled(n.light, not n.item)
-				gui.set_enabled(n.icon, n.item and true or false)
-				if n.item then gui.play_flipbook(n.icon, n.item .. "_icona") end
+			-- chest, the iron cube with the item's icon or the life crate (the node is
+			-- reused: change it only when needed)
+			local kind = cb.heal and "heal" or cb.item or false
+			if n.kind ~= kind then
+				n.kind = kind
+				local box = kind == "heal" and self.heal_box or kind and self.item_box or self.crate_box
+				gui.play_flipbook(n.node, kind and "attrezzo_cubo" or "cassa")
+				gui.set_size(n.node, box)
+				n.dy = box.y * K / 2
+				gui.set_enabled(n.light, not kind)
+				gui.set_enabled(n.icon, kind and true or false)
+				gui.set_size(n.icon, kind == "heal" and self.crate_look.heal_icon or self.crate_look.item_icon)
+				if kind == "heal" then
+					-- for now the old circle's heart on the cube: the life crate comes from Codex (WB-112)
+					gui.set_texture(n.icon, "battaglia")
+					gui.play_flipbook(n.icon, "cura_cuore")
+				elseif kind then
+					gui.set_texture(n.icon, "armi")
+					gui.play_flipbook(n.icon, kind .. "_icona")
+				end
 			end
 			local ca = pa.c[id] or cb
 			set_pos(n.node, ca.x + (cb.x - ca.x) * k, ca.y + (cb.y - ca.y) * k + n.dy)
@@ -5292,7 +5315,7 @@ function init(self)
 		self.shard_nodes[i] = n
 	end
 
-	-- traps, springboards, healing circles and shields (battle/items.lua)
+	-- traps, springboards and shields (battle/items.lua)
 	self.oggetti = items.new(TEAM_COLORS)
 	-- the map's hazards: the hail's shadows and stones, the storm's pill (battle/hazards.lua)
 	self.pericoli = RM.hazards.new()
@@ -5300,13 +5323,19 @@ function init(self)
 
 	-- crates (at most CRATE_MAX are needed, plus the items that drop visible),
 	-- with a glow above while falling: Gabriella's chest (tools/grafica/cassa.py,
-	-- 83 x 96 pixels), as tall as the old crate and as wide as the drawing; an
-	-- item is its icon
-	local crate_box = vmath.vector3(22.4 * 83 / 96, 22.4, 0)
-	-- the items' iron cube (tools/grafica/attrezzi.py) as tall as the chest
-	self.crate_box, self.item_box = crate_box, vmath.vector3(22.4, 22.4, 0)
+	-- 111 x 128 pixels), 1.3 times the old crate since 1 Dec (Sergio: "ingrandiamo
+	-- la cassa", game.CRATE_H grew the same); an item is its icon
+	local crate_box = vmath.vector3(29.12 * 111 / 128, 29.12, 0)
+	-- the items' iron cube (tools/grafica/attrezzi.py) as tall as the old chest;
+	-- the life crate as tall as the chest
+	self.crate_box, self.item_box, self.heal_box = crate_box, vmath.vector3(22.4, 22.4, 0), vmath.vector3(29.12, 29.12, 0)
+	-- the icon on the items' cube and on the life crate (bigger, like its cube), and the
+	-- "+N" of a cure over the plate in the crosses' green (not locals of the script: it is
+	-- at the limit of 200)
+	self.crate_look = { item_icon = vmath.vector3(14, 14, 0), heal_icon = vmath.vector3(17.5, 18.4, 0),
+		heal_text = vmath.vector4(0.55, 0.94, 0.68, 1) }
 	self.crate_nodes = {}
-	for i = 1, game.CRATE_MAX + gconfig.ITEM_DROPS.max do
+	for i = 1, game.CRATE_MAX + gconfig.ITEM_DROPS.max + gconfig.HEAL.max do
 		local n = fit(gui.new_box_node(vmath.vector3(0, 0, 0), crate_box))
 		gui.set_texture(n, "battaglia")
 		gui.play_flipbook(n, "cassa")
@@ -5318,14 +5347,14 @@ function init(self)
 		gui.set_blend_mode(light, gui.BLEND_ADD)
 		gui.set_parent(light, n)
 		-- the item's icon on the cube's plate
-		local icon = fit(gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(14, 14, 0)))
+		local icon = fit(gui.new_box_node(vmath.vector3(0, 0, 0), self.crate_look.item_icon))
 		gui.set_texture(icon, "armi")
 		gui.set_parent(icon, n)
 		gui.set_enabled(icon, false)
 		gui.set_enabled(n, false)
 		gui.set_scale(n, VK)
 		-- dy: from the center to the feet, which rest on the ground
-		self.crate_nodes[i] = { node = n, dy = crate_box.y * K / 2, chute = chute, light = light, light_col = vmath.vector4(BRACE), item = false, icon = icon }
+		self.crate_nodes[i] = { node = n, dy = crate_box.y * K / 2, chute = chute, light = light, light_col = vmath.vector4(BRACE), kind = false, icon = icon }
 	end
 
 	RM.nodes(self)

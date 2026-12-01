@@ -196,14 +196,14 @@ function N.snapshot(g, aim)
 	local orbs = {}
 	for i, ob in ipairs(g.orbs) do orbs[i] = { i = ob.id, x = ob.x, y = ob.y } end
 	-- shards in flight with their place in the burst, crates (the weapon inside stays
-	-- secret; w: the item, for the items that drop on the map visible)
+	-- secret; w: the item, for the items that drop on the map visible; h: a life crate)
 	local shards, crates = {}, {}
 	for i = 1, game.SHARD_COUNT do
 		local sh = g.shards[i]
 		if sh then shards[#shards + 1] = { i = i, x = sh.x, y = sh.y } end
 	end
 	for _, c in ipairs(g.crates) do
-		crates[#crates + 1] = { i = c.id, x = c.x, y = c.y, l = c.landed, w = c.item and c.weapon or nil }
+		crates[#crates + 1] = { i = c.id, x = c.x, y = c.y, l = c.landed, w = c.item and c.weapon or nil, h = c.heal }
 	end
 	-- pl: traps and trampolines (k: kind, a: armed, tm: team, r: half width, v: in flight,
 	-- d: the side the trampoline leans to, 1 or -1)
@@ -214,9 +214,6 @@ function N.snapshot(g, aim)
 	-- pp: pools of burning pitch (Pozza di Pece; r: radius, tn: turns left)
 	local pools = {}
 	for i, pool in ipairs(g.pools) do pools[i] = { i = pool.id, x = pool.x, y = pool.y, r = pool.r, tn = pool.turns } end
-	-- hl: healing circles
-	local heals = {}
-	for i, h in ipairs(g.heals) do heals[i] = { i = h.id, x = h.x, y = h.y } end
 	-- win: ticks left after the first attack; u: attacks done (1 primary, 2 secondary); tp: teleports
 	-- of the turn; te: orbs earned this turn; fr: last round (multiplied points);
 	-- av, ab: team that opened the pair of turns and its points then (game.ahead);
@@ -235,7 +232,7 @@ function N.snapshot(g, aim)
 	return { t = "state", phase = g.phase, cur = g.current, timer = g.timer, win = g.window,
 		u = used, mt = g.match_left, ai = g.intro > 0 and g.intro or nil, fr = g.final_round, gr = g.round,
 		av = g.ahead, ab = g.ahead_base, r = robots, p = p, pf = pf, o = orbs, s = shards,
-		c = crates, pl = placed, hl = heals, pp = pools, hz = g.hz, aim = aim,
+		c = crates, pl = placed, pp = pools, hz = g.hz, aim = aim,
 		si = b and b.stand_in or nil, n = g.tick, fp = g:fingerprint() }
 end
 

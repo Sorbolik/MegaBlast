@@ -1243,7 +1243,7 @@ return {
 		knocked = "SBALZATO!",
 		headshot = "TESTA!",
 		parachute = "Paracadute aperto!",
-		heal_circle = "Un cerchio di cura: chi ci finisce il turno dentro si cura",
+		heal_crate = "Una cassa della vita: chi la tocca si cura",
 		crate = "Una cassa cade dal cielo!",
 		item_drop = "Cade dal cielo %s: chi lo tocca lo prende!",
 		-- the map hazards (battle/hazards.lua): the storm's pill and the messages at the end of the round

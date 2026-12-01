@@ -1,6 +1,5 @@
--- Tactical items in battle: placed traps and springboards, healing circles,
--- robots' shield and status effects, and the item icons in the bar. The
--- healing circle (tools/grafica/cura.py), traps, springboards and the
+-- Tactical items in battle: placed traps and springboards, robots' shield
+-- and status effects, and the item icons in the bar. Traps, springboards and the
 -- shield bubble (tools/grafica/attrezzi.py) are vector-drawn in the battle
 -- atlas; the crack is a shape. The flames of whoever burns, the frost of whoever is
 -- slowed and the fire over the pitch are particles (battle/impact.lua, ambient).
@@ -10,7 +9,7 @@
 --   oggetti.nodi(o)                            -- to put in the "mondo" node
 --   oggetti.update(o, g, view, clock)          -- every frame, no allocation
 --   oggetti.snap(o, x, y)                      -- a trap snapped shut there
---   oggetti.where(o, kind, id)                 -- where a heal, placed item or pool was last drawn
+--   oggetti.where(o, kind, id)                 -- where a placed item or pool was last drawn
 --   oggetti.reset(o)                           -- new match
 
 local game = require "sim.game"
@@ -27,10 +26,6 @@ local CRACK = vmath.vector4(1, 1, 1, 0.75)
 -- pool of burning pitch (Pozza di Pece): a dark flattened pool (its flames are particles)
 local POOLS = 4
 local PITCH = vmath.vector4(0.09, 0.06, 0.05, 0.92)
--- healing circle: a stone ring on the ground with glowing runes (cura.py, 6
--- pixels per unit), a heart floating above and sparks rising
-local HEAL_PX = 6
-local SPARKS = 3
 
 local function gui_node(w, h, color, parent)
 	local n = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(w, h, 0))
@@ -86,8 +81,8 @@ local function springboard(parent)
 end
 
 function M.new(palette)
-	local o = { colori = palette, posed_ones = {}, cure = {}, pools = {}, shields = {}, crepe = {},
-		at = { heal = {}, placed = {}, pool = {} },
+	local o = { colori = palette, posed_ones = {}, pools = {}, shields = {}, crepe = {},
+		at = { placed = {}, pool = {} },
 		snaps = {}, snap_i = 0, locks = {},
 		col = vmath.vector4(), size = vmath.vector3(), rot = vmath.vector3() }
 	local h = game.DISEGNO_H
@@ -98,16 +93,6 @@ function M.new(palette)
 		gui.set_visible(root, false)
 		gui.set_enabled(root, false)
 		o.posed_ones[i] = { root = root, trap = t, light = light, tramp = b, arrow = arrow, id = nil }
-	end
-	for i = 1, config.HEAL.max do
-		local root = gui_node(0, 0, OPAQUE)
-		gui.set_visible(root, false)
-		local a = image("cura_anello", 336 / HEAL_PX, 124 / HEAL_PX, root)
-		local sparks = {}
-		for j = 1, SPARKS do sparks[j] = image("cura_scintilla", 8, 8, root) end
-		local heart = image("cura_cuore", 20, 21, root)
-		gui.set_enabled(root, false)
-		o.cure[i] = { root = root, ring_node = a, cuore = heart, sparks = sparks }
 	end
 	for i = 1, POOLS do
 		local root = gui_node(0, 0, WHITE)
@@ -157,7 +142,6 @@ end
 -- The nodes to put in the world, in drawing order
 function M.nodes(o)
 	local list = {}
-	for _, c in ipairs(o.cure) do list[#list + 1] = c.root end
 	for _, p in ipairs(o.pools) do list[#list + 1] = p.root end
 	for _, p in ipairs(o.posed_ones) do list[#list + 1] = p.root end
 	for _, n in ipairs(o.snaps) do list[#list + 1] = n end
@@ -187,7 +171,7 @@ function M.reset(o)
 	end
 end
 
--- Where the heal / placed item / pool with that id was last drawn (nil if never),
+-- Where the placed item / pool with that id was last drawn (nil if never),
 -- and forget it
 function M.where(o, kind, id)
 	local p = o.at[kind][id]
@@ -198,32 +182,6 @@ end
 
 
 function M.update(o, g, view, clock)
-	-- healing circles: the ring pulses, the heart floats and sways, the
-	-- sparks rise from the ring and fade
-	for i, c in ipairs(o.cure) do
-		local h = g.heals[i]
-		gui.set_enabled(c.root, h ~= nil)
-		if h then
-			mark(o, "heal", h.id, h.x, h.y)
-			pos(c.root, h.x, h.y)
-			local p = 1 + 0.04 * math.sin(clock * 2.5 + i)
-			o.size.x, o.size.y = p, p
-			o.size.z = 1
-			gui.set_scale(c.ring_node, o.size)
-			pos(c.cuore, 0, 18 + 3 * math.sin(clock * 2.2 + i))
-			o.rot.z = 8 * math.sin(clock * 1.7 + i)
-			gui.set_euler(c.cuore, o.rot)
-			for j, sc in ipairs(c.sparks) do
-				local u = (clock * 0.45 + j / SPARKS + i * 0.37) % 1
-				local a = math.sin(u * math.pi)
-				pos(sc, math.sin(j * 2.1 + i) * 16 + math.sin(clock * 2 + j) * 2, 2 + u * 30)
-				o.col.x, o.col.y, o.col.z, o.col.w = 1, 1, 1, a
-				gui.set_color(sc, o.col)
-				o.size.x, o.size.y = 0.5 + 0.6 * a, 0.5 + 0.6 * a
-				gui.set_scale(sc, o.size)
-			end
-		end
-	end
 	-- pools of pitch: the flattened pool (the flames over it: impact.ambient)
 	for i, pl in ipairs(o.pools) do
 		local pool = g.pools[i]
