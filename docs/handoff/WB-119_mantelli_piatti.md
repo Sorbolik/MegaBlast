@@ -127,6 +127,19 @@ Approvata da Sergio il 2 dic sera dopo il Fabbro nel gioco («Andiamo avanti con
 
 Tre PNG da 1024 × 1536 (ramo `design/WB-119`, 55318f5). La forgiata aggiunge dieci borchie ciano e ha la stessa sagoma della base 1 (differenza 0,06% dei pixel). Rapporto altezza/larghezza circa 1,5 invece di 2,2, sommità larga il 40% dell'orlo invece di un terzo.
 
+### Fase 2
+
+Per Vuoto, Corvo, Fornace e Leviatano, consegnati in `art/WB-119/` i file `<famiglia>_base_1.png`, `<famiglia>_base_2.png` e `<famiglia>_forgiato.png`, ciascuno con il relativo `.txt`. Dodici PNG da 1024 × 1536. Prompt compilati come da scheda, riferimenti R1 e R2 per le basi, R1, R3 e `base_1` per ogni forgiato.
+
+| Famiglia | Tentativo scelto base 1 / base 2 (su tre) | Forgiato | Scarto sagoma rispetto a base 1 |
+|---|---|---|---|
+| Vuoto | 3 / 1 | 1 tentativo. Occhio e bordo ciano. | 0,62% |
+| Corvo | 1 / 2 | Primo di 3 tentativi. Punte viola e filetto ciano. | 4,97% |
+| Fornace | 1 / 2 | 1 tentativo. Orlo arancione. Borchie ciano già presenti anche nella base. | 0,05% |
+| Leviatano | 3 / 1 | Secondo di 3 tentativi. Orlo ciano, punte a freccia poco distinte. | 0,23% |
+
+Ho verificato a vista mantelli singoli, piatti, quasi simmetrici, con contorni chiusi e senza scritte. Gli scarti di sagoma sono stime dai pixel separati dal magenta. Le basi sono più larghe del previsto: altezza/larghezza circa 1,53–1,61 contro 2,2. Il magenta campionato differisce da #FF00FF. Scontorno e comportamento in movimento da verificare. Consegna sul ramo dedicato `design/WB-119-fase-2` dalla scheda aggiornata, poiché il ramo del pilota ha una cronologia distinta.
+
 ## Resoconto di Claude
 
 - **Scelta la base 1** (Claude): orlo e bordo cuciti più puliti della 2; la 2 resta in `art/` ma non entra nel gioco. Forgiata tenuta.
