@@ -5395,9 +5395,11 @@ function init(self)
 	-- la cassa", game.CRATE_H grew the same); an item is its icon
 	local crate_box = vmath.vector3(29.12 * 111 / 128, 29.12, 0)
 	-- the items' iron cube (tools/grafica/attrezzi.py) as tall as the old chest;
-	-- the life crate (tools/grafica/cassa_vita.py, 141 x 128 pixels) as tall as the chest
+	-- the life crate (tools/grafica/cassa_vita.py, 141 x 128 pixels) as big as the chest
+	-- (Sergio, 1 Dec: "della stessa dimensione"): the same area, so a bit lower and wider
 	self.crate_box, self.item_box = crate_box, vmath.vector3(22.4, 22.4, 0)
-	self.heal_box = vmath.vector3(29.12 * 141 / 128, 29.12, 0)
+	local heal_h = 29.12 * math.sqrt(111 / 141)
+	self.heal_box = vmath.vector3(heal_h * 141 / 128, heal_h, 0)
 	-- the icon on the items' cube, and the "+N" of a cure over the plate in the crosses'
 	-- green (not locals of the script: it is at the limit of 200)
 	self.crate_look = { item_icon = vmath.vector3(14, 14, 0), heal_text = vmath.vector4(0.55, 0.94, 0.68, 1) }

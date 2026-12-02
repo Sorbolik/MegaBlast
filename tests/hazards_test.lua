@@ -169,6 +169,23 @@ do
 	local a1, n1, f1 = play(7)
 	local a2, n2, f2 = play(7)
 	check(a1 == a2 and n1 == n2 and f1 == f2 and n1 == 3, "limbo: the flips are the same with the same seed")
+	-- crates: on a random surface you can stand on (not only the highest), never in the void
+	do
+		local cg = started(3, "limbo", { players = C.MODES["1v1"] })
+		local below_top, n, ok = 0, 0, true
+		for _ = 1, 30 do
+			local x, gy, from = cg:crate_drop(function() return true end)
+			if x then
+				n = n + 1
+				if gy < cg.terrain:surface_y(x) then below_top = below_top + 1 end
+				if from < gy or gy <= cg.river then ok = false end
+			end
+		end
+		check(n == 30 and ok and below_top > 5, "crates: random standable surfaces, not only the top ones (" .. below_top .. "/" .. n .. ")")
+		local c = cg:spawn_crate("grenade")
+		run(cg, 900)
+		check(c.landed and cg:object_collides(c.x, c.y - 0.5, cg.CRATE_HALF_W), "crates: it lands on the ground")
+	end
 	-- the next stud is far from whoever pulled it
 	local far, total = 0, 0
 	for seed = 1, 40 do
