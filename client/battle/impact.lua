@@ -39,7 +39,7 @@ local BACK_N, FRONT_N = 40, 140
 -- never steals the particles of a blast
 local AMB_N = 64
 -- the Voragine's ring (SIG.vortex) has its own pool too: the blast's own particles are many
-local RING_N = 56
+local RING_N = 84
 -- a robot's height as drawn: where the flame sits on the head
 local ROBOT_H = require("sim.game").DISEGNO_H
 -- the Voragine's pull: whoever is within its radius flies to the centre
@@ -478,14 +478,24 @@ function SIG.egg(s, x, y, r)
 	end
 end
 
--- the Voragine's ring (Sergio, 2 Dec: you couldn't see how far it pulls): a ring of
+-- the Voragine's rings (Sergio, 2 Dec: you couldn't see how far it pulls): a ring of
 -- dashes right on the pull's radius stands still for a moment, with arrows on it
 -- pointing in, then all of it spirals into the centre with the pull and is
 -- swallowed when it bursts. Its own pool: the blast's particles never steal it.
 local RING_DASHES, RING_ARROWS, RING_HOLD, RING_IN = 40, 12, 0.22, 0.4
 local RING = { rgb(196, 160, 255), rgb(150, 104, 232), rgb(98, 58, 170) }
-local function vortex_ring(s, x, y)
+local CRATER_DASHES = 28
+local CRATER = { rgb(255, 236, 214), rgb(214, 196, 230), rgb(150, 120, 190) }
+local function vortex_ring(s, x, y, r)
 	local R = VORTEX_PULL.r
+	-- inside, a second ring where it breaks the terrain (the blast's radius, r): it stays
+	-- put until the burst, then it is gone with the hole (Sergio, 2 Dec)
+	local c0 = rand() * 2 * pi
+	for k = 1, CRATER_DASHES do
+		local a = c0 + k * 2 * pi / CRATER_DASHES
+		local q = emit(s.ring, "spark", x + cos(a) * r, y + sin(a) * r, -sin(a) * 4, cos(a) * 4, 0.66, 1.6, 2.6, CRATER)
+		q.peak, q.len, q.delay = 0.08, 2 * pi * r / CRATER_DASHES * 0.5, 0.03 + (k % 2) * 0.02
+	end
 	-- the pull speed that brings the rim to the centre in RING_IN seconds (advance:
 	-- going in at pv * (1 + 0.6 * R / d) takes 0.411 * R / pv)
 	local pv = 0.411 * R / RING_IN
@@ -510,7 +520,7 @@ end
 -- the Voragine: the ring of its pull, then for half a second everything around is
 -- sucked in, spinning, then it bursts
 function SIG.vortex(s, x, y, r)
-	vortex_ring(s, x, y)
+	vortex_ring(s, x, y, r)
 	local reach = r * 1.25
 	for k = 1, 44 do
 		local a, d = rand() * 2 * pi, reach * (0.65 + rand() * 0.35)

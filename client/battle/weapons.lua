@@ -44,6 +44,6 @@ return {
 		fiasco = { img = "fiasco", tint = "fiasco_tinta", x = 0.00, y = 0.00, w = 17.60, h = 20.95 },
 		punta = { img = "punta", tint = "punta_tinta", x = 2.00, y = 0.00, w = 23.20, h = 10.80 },
 		petardo_volo = { img = "petardo_volo", tint = "petardo_volo_tinta", x = 0.00, y = 0.80, w = 13.44, h = 24.00 },
-		voragine_volo = { img = "voragine_volo", tint = "voragine_volo_tinta", x = 0.00, y = 0.00, w = 16.00, h = 15.54 },
+		voragine_volo = { img = "voragine_volo", tint = "voragine_volo_tinta", x = 0.00, y = 0.00, w = 25.60, h = 24.87 },
 	},
 }
