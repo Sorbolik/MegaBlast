@@ -691,8 +691,12 @@ def metti_mantello(pezzi, pz, nome, scala, px, perno):
     # il bordo vuoto conta nella misura
     w, h = (pw + 2) / PX_MANTELLO, (ph + 2) / PX_MANTELLO
     cx, cy = ((x0 + x1) / 2 - perno[0]) / scala * g, (perno[1] - (y0 + y1) / 2) / scala * g
+    # quanto è largo il disegno in alto e in fondo (unità): il gioco lo stira
+    # alle larghezze della taratura (battle/cape_tuning.lua)
+    larga = lambda y: (lambda r: (r.max() - r.min() + 1) / scala * g if r.size else 0)(np.nonzero(al[y] > 128)[0])
+    alto, fondo = larga(y0 + (y1 - y0) // 20), larga(y0 + (y1 - y0) * 17 // 20)
     return {"mantello": {"img": nome_img, "x": round(cx, 1), "y": round(cy, 1), "w": round(w, 1), "h": round(h, 1),
-                         "attacco": list(ST.ATTACCO)}}
+                         "alto": round(alto, 1), "fondo": round(fondo, 1), "attacco": list(ST.ATTACCO)}}
 
 
 def leggi_diavoletto():
@@ -742,7 +746,7 @@ def rifai():
            "-- tail has its own lengths, its rest angles (radians) and, if the editor",
            "-- moved it, how far its root is moved (tail_root). A cape: its drawing",
            "-- (client/assets/capes), its center and size from where it is attached",
-           "-- (drawing units) and where it is attached in the devil (at).",
+           "-- (drawing units), how wide it is at the top and at the hem (top, hem; drawing units,\n-- the flat capes of WB-119) and where it is attached in the devil (at).",
            "return {",
            "\treplace = { " + ", ".join(f'"{c}"' for c in SOSTITUISCE) + " },",
            "\tover = { " + ", ".join(f'"{c}"' for c in SOPRA) + " },",
@@ -754,7 +758,8 @@ def rifai():
         forma = "".join(f'{forme[k]} = {{ {", ".join(str(v) for v in p[k])} }}, ' for k in forme if k in p)
         if "mantello" in p:
             m = p["mantello"]
-            forma += (f'cape = {{ img = "{m["img"]}", x = {m["x"]}, y = {m["y"]}, w = {m["w"]}, h = {m["h"]}, '
+            larghe = f'top = {m["alto"]}, hem = {m["fondo"]}, ' if "alto" in m else ""
+            forma += (f'cape = {{ img = "{m["img"]}", x = {m["x"]}, y = {m["y"]}, w = {m["w"]}, h = {m["h"]}, {larghe}'
                       f'at = {{ {m["attacco"][0]}, {m["attacco"][1]} }} }}, ')
         lua.append(f'\t\t{p["nome"]} = {{ category = "{p["categoria"]}", {forma}pieces = {{')
         for posto in sorted(p["pezzi"]):

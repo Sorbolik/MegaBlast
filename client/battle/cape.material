@@ -39,6 +39,36 @@ fragment_constants {
   }
 }
 fragment_constants {
+  name: "chain_d"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: -0.6
+    z: 0.0
+    w: -0.7
+  }
+}
+fragment_constants {
+  name: "chain_e"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: -0.8
+    z: 0.0
+    w: -0.9
+  }
+}
+fragment_constants {
+  name: "shape"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 1.0
+    y: 1.0
+    z: 0.05
+    w: 0.85
+  }
+}
+fragment_constants {
   name: "frame"
   type: CONSTANT_TYPE_USER
   value {

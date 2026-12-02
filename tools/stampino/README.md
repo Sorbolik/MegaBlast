@@ -53,6 +53,10 @@ disegno; il diavoletto è alto 200 unità): `foglio.json`.
   L'attacco è in mezzo al bordo in alto, 4 unità sotto (`ATTACCO_GIU`). I mantelli si salvano
   a 4,5 pixel per unità (`PX_MANTELLO`), sempre dal disegno più grande, mai ingranditi:
   `python3 tools/stampino/taglia.py art/WB-032/vuoto_base_B.png --nome mantello_vuoto --categoria mantello --mantello-px 7.2`
+- **I mantelli piatti di WB-119** (stesi dritti e simmetrici, sfondo magenta) si tagliano allo
+  stesso modo; `taglia.py` misura anche la larghezza naturale in alto e in fondo (`top`, `hem` in
+  `skins.lua`), così la grandezza vera la decide `client/battle/cape_tuning.lua` per famiglia:
+  `python3 tools/stampino/taglia.py art/WB-119/fabbro_base_1.png --nome mantello_fabbro --categoria mantello --mantello-px 14.6`
 - **I pezzi di una famiglia addosso all'apprendista** (cuffia o cappuccio, corazza con le spalline,
   stivali: WB-041, WB-042, WB-055) non passano dallo stampino: Codex li disegna sui fogli
   dell'apprendista e li taglia `python3 tools/stampino/addosso.py tools/stampino/addosso/<famiglia>.json`
