@@ -264,7 +264,9 @@ RICETTE.update({
     # Caronte: il remo nell'acqua
     "remo": ([(soffio(0.3, (200, 700), att=0.06, seme=44), 0, 0, 0), ("scifi/slime_000", 0.04, -4, -8)], 0.45, 1800),
     # menu: le porte della home (la pagina che scorre), qualcuno che arriva nella coda o nella sala
-    "porta": ([(soffio(0.3, (250, 800), (500, 1500), att=0.12, seme=45), 0, 0, 0)], 0.3),
+    # 2 dic, Sergio: suona quando la pagina scorre davvero (ui/door_pass.lua), «leggermente
+    # più dolce»: più scuro, attacco più lento, il picco a metà dello scorrimento
+    "porta": ([(soffio(0.42, (200, 650), (350, 1100), att=0.18, seme=45), 0, 0, 0)], 0.42, 3000),
     "arriva": ([("impact/impactBell_heavy_004", 0, 0, 14)], 0.35),
     # comprare, barattare, prendere fondi: manciata di monete
     "compra": ([("rpg/handleCoins2", 0, 0, 0)], 0.6, 6000),
