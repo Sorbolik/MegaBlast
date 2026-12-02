@@ -18,11 +18,11 @@ tocca_bordo 175 52 basso destra    # GIOCA
 aspetta_stato modo=scelta 5
 aspetta 0.5
 foto 01_schieramento               # il cartellino del bot: pezzi e livello
-tocca 640 360                       # alle armi
+tocca_bordo 175 52 basso destra    # ARMI
 aspetta 0.3
-tocca 559 410                       # primaria
+tocca_bordo 525 194 alto centro     # primaria
 aspetta 0.3
-tocca 559 410                       # secondaria
+tocca_bordo 1015 194 alto centro     # secondaria
 aspetta 0.3
 tocca_bordo 175 52 basso destra    # PRONTO
 aspetta_stato modo=local turno=1 fase=aim 25

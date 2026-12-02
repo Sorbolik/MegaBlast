@@ -1,12 +1,11 @@
-# Scelta d'inizio partita in 2 contro 2 sullo stesso telefono (Sergio, 30 ott),
-# dopo lo schieramento dei cartellini (un tocco lo chiude; in alto resta la striscia):
-# prima la primaria, poi la secondaria, una fila di carte alla volta (x = 559,
-# 815, 1071; y = 410); a sinistra le due scelte fatte (x = 115, y = 544 e 458):
-# toccandone una si torna a quella fila. Le scelte degli altri non si vedono e
-# i doppioni vanno bene. Rosso 1 tiene premuta una carta: si apre la sua
-# scheda e non la sceglie. Non c'è tempo (Sergio, 16 nov): ognuno conferma con
-# PRONTO, nella striscia gli spunta il segno verde e tocca al prossimo; dopo
-# l'ultimo si parte.
+# Scelta d'inizio partita in 2 contro 2 sullo stesso telefono (Sergio, 30 ott; rifatta 2 dic,
+# proposta B): prima lo schieramento dei cartellini (si guardano soltanto: si va avanti con
+# ARMI, in basso a destra; in alto resta la striscia con le facce). Poi le armi su una pagina:
+# primarie a sinistra (x = 525), secondarie a destra (x = 1015), una riga per arma
+# (y = 194, 290, 386); si cambia quando vuoi fino a PRONTO. Le scelte degli altri non si
+# vedono. Rosso 1 tiene premuta un'arma: si apre la sua scheda e non la sceglie. Non c'è
+# tempo (Sergio, 16 nov): i bot sono già pronti (la spunta verde sotto la faccia), Rosso 1
+# conferma con PRONTO e si parte.
 imposta prova_scelta 1
 imposta giocatori 2v2
 
@@ -20,45 +19,23 @@ tocca_bordo 175 52 basso destra    # GIOCA
 aspetta_stato modo=scelta 5
 aspetta 0.5
 foto 00_schieramento                # prima i cartellini di tutti, due squadre
-tocca 640 360                       # un tocco: alle armi
+tocca_bordo 175 52 basso destra    # ARMI
 aspetta 0.4
 foto 01_primaria
-trascina 1071 410 1071 410 1          # tocco lungo sulla terza primaria
+trascina 525 386 525 386 1          # tocco lungo sulla terza primaria
 aspetta 0.5
 foto 01a_scheda
 tocca 640 120                       # un tocco la chiude
 aspetta 0.3
-tocca 559 410                       # Rosso 1: primaria
+tocca_bordo 525 194 alto centro                       # Rosso 1: primaria
 aspetta 0.3
 foto 02_secondaria
-tocca 115 544                       # ripensamento: torna alle primarie
+tocca_bordo 525 290 alto centro                       # ripensamento: un'altra primaria
 aspetta 0.3
-tocca 815 410                       # Rosso 1: un'altra primaria
-aspetta 0.3
-tocca 1071 410                       # Rosso 1: secondaria
+tocca_bordo 1015 386 alto centro                      # Rosso 1: secondaria
 aspetta 0.3
 foto 03_pronto_acceso
-tocca_bordo 175 52 basso destra    # PRONTO: tocca a Blu 1
-aspetta 0.3
-foto 03_blu_1                        # Rosso 1 ha il segno verde
-tocca 815 410                       # Blu 1: primaria
-aspetta 0.3
-tocca 559 410                       # Blu 1: secondaria
-aspetta 0.3
-tocca_bordo 175 52 basso destra    # PRONTO: tocca a Rosso 2
-aspetta 0.3
-tocca 815 410                       # Rosso 2: la stessa primaria di Rosso 1, va bene
-aspetta 0.3
-tocca 1071 410                       # Rosso 2: secondaria
-aspetta 0.3
-tocca_bordo 175 52 basso destra    # PRONTO: tocca a Blu 2
-aspetta 0.3
-tocca 559 410                       # Blu 2: primaria
-aspetta 0.3
-tocca 559 410                       # Blu 2: secondaria
-aspetta 0.3
-foto 04_ultimo
-tocca_bordo 175 52 basso destra    # PRONTO: si parte
+tocca_bordo 175 52 basso destra    # PRONTO: gli altri sono bot, già pronti: si parte
 aspetta_stato modo=local turno=1 fase=aim 25
 aspetta 1
 foto 05_partita

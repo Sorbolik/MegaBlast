@@ -95,10 +95,6 @@ return {
 	-- menu/pick.lua: the weapon draft
 	pick = {
 		title = "ARMI",
-		yours = "LE TUE ARMI",
-		everyone = "LE HANNO TUTTI",
-		shots_label = "COLPI",
-		chosen = "SCELTA",
 		time = "TEMPO",
 		ready_action = "PRONTO",
 		missing_two = "MANCANO 2 ARMI",
@@ -108,25 +104,23 @@ return {
 		step_names = { "PRIMARIA", "SECONDARIA" },
 		shot = "%s colpo",
 		shots = "%s colpi",
-		pick_primary = "scegli la primaria",
-		primary_guided = "Prima di ogni partita scegli due armi in più, una per tipo; quelle degli altri non le vedi. "
-			.. "La primaria ha %s a partita, e il Lanciarune ce l'hai sempre. "
-			.. "Tieni premuta una carta per vedere la sua scheda.",
-		primary = "Ne hai %s; il Lanciarune ce l'hai sempre. Tieni premuta una carta per la sua scheda.",
-		pick_secondary = "scegli la secondaria",
-		secondary_guided = "La secondaria ha %s: ogni volta che colpisci un nemico "
-			.. "con la Lama, che ce l'hai sempre, te ne torna uno. Tieni premuta una carta per la sua scheda.",
-		secondary = "Ne hai %s; colpendo un nemico con la Lama te ne torna uno.",
+		pick_weapons = "scegli le armi",
+		explain_guided = "Prima di ogni partita scegli due armi in più, una per tipo; quelle degli altri non le vedi. "
+			.. "La primaria ha %s a partita, la secondaria %s (colpendo un nemico con la Lama te ne torna uno). "
+			.. "Tieni premuta un'arma per la sua scheda.",
+		explain = "Primaria: %s. Secondaria: %s, colpendo con la Lama te ne torna uno. "
+			.. "Tieni premuta un'arma per la sua scheda.",
 		press_ready = "premi PRONTO",
 		press_play = "premi GIOCA",
-		ready_guided = "Il Rampino ce l'hai sempre. Online la scelta ha un tempo; qui no. "
-			.. "Tocca una scelta per cambiarla, o GIOCA.",
-		ready_text = "Il Rampino ce l'hai sempre. Tocca una scelta per cambiarla, poi PRONTO.",
+		ready_guided = "Online la scelta ha un tempo; qui no. Tocca un'altra arma per cambiarla, o GIOCA.",
+		ready_text = "Tocca un'altra arma per cambiarla, poi PRONTO.",
 		-- with the controller the first becomes the second (%s = the card's button)
-		hold_card = "Tieni premuta una carta",
-		press_on_card = "Premi %s su una carta",
-		tap_pick = "Tocca una scelta",
-		back_to_pick = "Torna su una scelta",
+		hold_card = "Tieni premuta un'arma",
+		press_on_card = "Premi %s su un'arma",
+		always = "SEMPRE CON TE",
+		always_names = { missile = "LANCIARUNE", sword = "LAMA", hook = "RAMPINO", janus = "GIANO" },
+		or_word = "O",
+		one_per_turn = "UNO DEI DUE PER TURNO",
 	},
 
 	-- menu/training.lua: ALLENAMENTO, the mode (tabs), the difficulty, then the map
@@ -323,7 +317,7 @@ return {
 
 	-- menu/lineup.lua: the line-up before the match
 	lineup = {
-		tap_to_pick = "TOCCA PER SCEGLIERE LE ARMI",
+		look_at_tags = "LE ARMI SI SCELGONO COPERTE: GUARDA I CARTELLINI",
 		weapons = "ARMI",
 		weapons_in = "ARMI TRA %d:%02d",
 		versus = "VS",
@@ -842,23 +836,31 @@ return {
 	-- menu/queue.lua: GIOCA ONLINE, the queues online
 	queue = {
 		title = "GIOCA ONLINE",
-		usual_match = "La modalità di sempre",
-		also_counts = "conta anche per: %s",
-		-- a running event: when it ends
-		event = "evento · %s",
-		own_queue = "coda sua",
-		counts_in = "conta nel %s",
+		-- the tabs, in Sergio's order (2 Dec)
+		tabs = { ["2v2"] = "2 CONTRO 2", ffa = "TUTTI CONTRO TUTTI", ["1v1"] = "1 CONTRO 1", privata = "STANZA PRIVATA" },
+		-- what each mode is: a title and a line
+		modes = {
+			["2v2"] = { "LA MODALITÀ DI SEMPRE", "Tu e un compagno contro altri due. Le armi si scelgono coperte." },
+			ffa = { "OGNUNO PER SÉ", "Quattro diavoletti, nessun compagno: vince chi fa più punti." },
+			["1v1"] = { "TU CONTRO UNO", "Un duello: nessuno ti copre, nessuno ti ruba il colpo." },
+		},
+		-- under a tab whose mode has an event with its own queue
+		event_on = "EVENTO IN CORSO",
+		queue_label = "CODA",
+		usual = "DI SEMPRE",
+		also_counts = "QUESTA PARTITA CONTA ANCHE PER",
+		next_event = "PROSSIMO EVENTO",
 		no_event = "Nessun evento in corso",
-		private = "STANZA PRIVATA",
-		private_short = "Con un codice",
-		duel_line = "Tu contro uno",
+		-- name · when
+		name_when = "%s · %s",
+		-- the private room's tab
+		create_sub = "o scrivi un codice",
 	},
 
 
 	-- menu/private.lua: the private match (from GIOCA ONLINE)
 	private = {
 		title = "PARTITA PRIVATA",
-		title_short = "CON UN CODICE",
 		mode = "MODO",
 		modes_short = { ["1v1"] = "1 C 1", ["2v2"] = "2 C 2", ffa = "TUTTI" },
 		versus = "VS",
@@ -908,11 +910,11 @@ return {
 		coming = "IN ARRIVO",
 		tip = "CONSIGLIO",
 		searching = "CERCO GIOCATORI",
-		back_to_menus = "TORNA AI MENU · RESTI IN CODA",
+		-- under the way back: the menus, staying in the queue
+		back_stays = "MENU · RESTI IN CODA",
 		leave_queue = "ESCI DALLA CODA",
-		-- the line at the top: the queue's name, players, time, bots
-		title_sep = "%s  ·  ",
-		status = "%s%d SU %d  ·  %d:%02d%s",
+		-- the line beside CERCO GIOCATORI: players, time, bots
+		status = "%d SU %d  ·  %d:%02d%s",
 		bots_in = "  ·  BOT TRA %d s",
 		bots_coming = "  ·  ARRIVANO I BOT",
 	},
@@ -951,7 +953,7 @@ return {
 		orb = "%s globo",
 		orbs = "%s globi",
 		parachutes = "%s paracad.",
-		air_jumps = "%s in aria",
+		air_jumps = "%s doppi salti",
 		tree = "SIGILLI · %s PUNTI",
 	},
 

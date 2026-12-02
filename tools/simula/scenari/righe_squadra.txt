@@ -16,9 +16,9 @@ aspetta_stato modo=scelta 5
 aspetta 0.8
 foto 01_schieramento
 aspetta 5
-tocca 559 410                       # primaria
+tocca_bordo 525 194 alto centro     # primaria
 aspetta 0.3
-tocca 559 410                       # secondaria
+tocca_bordo 1015 194 alto centro     # secondaria
 aspetta 0.3
 tocca_bordo 175 52 basso destra    # PRONTO: si parte
 aspetta_stato modo=local 30

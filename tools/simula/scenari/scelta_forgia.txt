@@ -1,6 +1,6 @@
 # La prima scelta delle armi della campagna, alla Battaglia della Forgia
 # (Sergio, 30 ott): guidata, senza tempo, con le spiegazioni, e finisce con
-# GIOCA (640 70). Carte come in scelta.txt (x = 320, 640, 960; y = 410). La
+# GIOCA (640 70). Armi come in scelta.txt (x = 525 e 1015; y = 194, 290, 386). La
 # rotellina in alto a sinistra (62 658) apre ESCI accanto (186 658).
 # Nel simulatore si offrono tutte le armi (nel gioco solo quelle già viste).
 imposta prova_vignette no             # le vignette hanno il loro scenario (vignette.txt)
@@ -9,13 +9,13 @@ imposta prova_missione battaglia_forgia
 aspetta_stato modo=scelta 8
 aspetta 0.5
 foto 00_schieramento                # i cartellini, col nome dei personaggi
-tocca 640 360                       # un tocco: alle armi
+tocca_bordo 175 52 basso destra    # ARMI
 aspetta 0.4
 foto 01_primaria
-tocca 815 410                       # primaria
+tocca_bordo 525 290 alto centro     # primaria
 aspetta 0.3
 foto 02_secondaria
-tocca 559 410                       # secondaria
+tocca_bordo 1015 194 alto centro     # secondaria
 aspetta 0.3
 foto 03_pronto
 tocca 62 658                        # rotellina: si vede ESCI

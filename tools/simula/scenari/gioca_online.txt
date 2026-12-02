@@ -1,8 +1,9 @@
-# GIOCA ONLINE del 14 novembre (Figma Consigliata/6) contro un server vero col calendario
-# scenari/eventi_prova.json: 2 CONTRO 2 grande (conta anche per il Torneo), STANZA PRIVATA,
-# gli eventi in corso (il Maglio con la coda sua) e il prossimo. Toccare una
-# coda la sceglie soltanto (bordo acceso, il nome accanto a GIOCA; Sergio, 16 nov):
-# parte con GIOCA (scenari/eventi.txt). Gira anche con --schermo 1600x720 e 960x720.
+# GIOCA ONLINE (Sergio, 2 dic, proposta A): i modi sono i tab sotto il titolo, nell'ordine
+# 2 CONTRO 2, TUTTI CONTRO TUTTI, 1 CONTRO 1, STANZA PRIVATA (x = 132, 400, 668, 908; y = 117
+# dall'alto a sinistra), contro un server vero col calendario scenari/eventi_prova.json. Il
+# tab sceglie soltanto, GIOCA (o CREA) parte. Nel 2 contro 2 il Maglio ha la coda sua: si
+# sceglie in CODA (sotto il tab, in ghiaccio, EVENTO IN CORSO); il Torneo conta anche lì.
+# Gira anche con --schermo 1600x720 e 960x720.
 
 aspetta 3
 server evento:maglio 0 eventi_prova.json
@@ -10,9 +11,15 @@ aspetta 1
 tocca_bordo 230 56 basso destra     # GIOCA online
 aspetta 1.5
 foto 01_gioca_online
-tocca_bordo 274 523 mezzo destra    # il Maglio, con la coda sua: scelto
+tocca_bordo 760 377 alto centro     # CODA: il Maglio, con la coda sua
 aspetta 0.6
 foto 02_maglio
-tocca_bordo 206 310 mezzo sinistra  # 1 CONTRO 1: scelto lui
+tocca_bordo 400 117 alto sinistra   # TUTTI CONTRO TUTTI
 aspetta 0.6
-foto 03_1v1
+foto 03_tutti
+tocca_bordo 668 117 alto sinistra   # 1 CONTRO 1
+aspetta 0.6
+foto 04_1v1
+tocca_bordo 908 117 alto sinistra   # STANZA PRIVATA
+aspetta 0.6
+foto 05_privata

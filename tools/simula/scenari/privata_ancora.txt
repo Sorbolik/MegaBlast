@@ -11,9 +11,9 @@ aspetta_stato modo=menu 5
 aspetta 1.5
 tocca_bordo 175 52 basso destra          # GIOCA
 aspetta 1
-tocca_bordo 676 413 alto centro          # PARTITA PRIVATA
+tocca_bordo 908 117 alto sinistra        # GIOCA ONLINE: tab STANZA PRIVATA
 aspetta 1
-tocca_bordo 576 436 alto centro          # CREA
+tocca_bordo 175 52 basso destra          # CREA
 aspetta 1.5
 tocca_bordo 112 322 alto centro          # 1 CONTRO 1
 aspetta 1

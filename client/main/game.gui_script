@@ -139,7 +139,7 @@ local ORB_ROLL_R = 12
 local RAZZO_TAIL = 11
 -- icons of the bar and of the draft (weapons atlas, tools/grafica/armi.py)
 local WEAPON_ICON = {}
-for _, w in ipairs({ "missile", "sniper", "grenade", "shards", "punch", "sword", "eagle", "mallet", "lunge", "bellows", "hook",
+for _, w in ipairs({ "missile", "sniper", "grenade", "shards", "punch", "sword", "eagle", "mallet", "lunge", "bellows", "hook", "janus",
 	"boomerang", "tar", "drill", "vortex", "cannon", "petard", "chain",
 	"trap", "shield", "trampoline", "parachute" }) do
 	WEAPON_ICON[w] = w .. "_icona"
@@ -2092,12 +2092,17 @@ local function on_server_message(self, m)
 		-- the room; after its match it arrives under the podium, and waits there
 		-- for the way back (CP.leave_end)
 		self.private_room = m
+		if CP.on_screen(self, menu.queue) and self.privata then
+			-- the room is open: its own screen, over the keypad of GIOCA ONLINE
+			close_screen(self)
+			open_screen(self, menu.private)
+		end
 		if CP.private_screen(self) then CP.private_status(self, m) end
-	elseif m.t == "error" and CP.private_screen(self) then
+	elseif m.t == "error" and (CP.private_screen(self) or CP.on_screen(self, menu.queue)) then
 		-- wrong code, room full: said on the keypad (the server closes)
 		self.privata = nil
 		disconnect(self)
-		menu.private.error(self.schermata.obj, TM.server_errors[m.e] or TM.server_error)
+		CP.private_back(self, TM.server_errors[m.e] or TM.server_error)
 	elseif m.t == "draft" and self.queue and self.mode ~= "connecting" then
 		-- the queue filled while you were in the menus or training: three seconds
 		-- on the pill, then the lineup
@@ -2308,10 +2313,10 @@ on_socket = function(self, conn, data)
 			timer.delay(RECONNECT_WAIT, false, function()
 				if (self.mode == "online" or self.mode == "connecting" or self.mode == "scelta_online") and not self.conn then connect(self) end
 			end)
-		elseif CP.private_screen(self) then
+		elseif CP.private_screen(self) or (self.privata and CP.on_screen(self, menu.queue)) then
 			-- the private room is gone with the connection: back to the keypad
 			self.privata = nil
-			menu.private.error(self.schermata.obj, TM.connection_lost)
+			CP.private_back(self, TM.connection_lost)
 		elseif self.queue and self.mode ~= "connecting" then
 			-- in the queue outside the room: the pill says so, a tap and you are back in
 			self.queue.lost = true
@@ -2360,7 +2365,7 @@ end
 function CP.private_connect(self, code)
 	local p = self.schermata.obj
 	if not ws then
-		menu.private.error(p, TM.no_websocket)
+		menu.queue.error(p, TM.no_websocket)
 		return
 	end
 	-- a queue still alive (the pill) is left: one connection at a time
@@ -2368,12 +2373,26 @@ function CP.private_connect(self, code)
 	self.queue, self.coda, self.privata = nil, nil, code
 	self.tok, self.tries = nil, 0
 	self.exited, self.online_teams = {}, nil
-	menu.private.busy(p)
+	menu.queue.busy(p)
 	connect(self)
 end
 
+function CP.on_screen(self, mod)
+	return self.mode == "schermata" and self.schermata and self.schermata.mod == mod
+end
+
 function CP.private_screen(self)
-	return self.mode == "schermata" and self.schermata and self.schermata.mod == menu.private
+	return CP.on_screen(self, menu.private)
+end
+
+-- Out of the private room (or it never opened): GIOCA ONLINE on its STANZA PRIVATA
+-- tab, with the reason under CREA UNA STANZA
+function CP.private_back(self, why)
+	if not CP.on_screen(self, menu.queue) then
+		close_screen(self)
+		open_screen(self, menu.queue, "privata")
+	end
+	menu.queue.error(self.schermata.obj, why)
 end
 
 -- The room on its screen; back from a match we are still on its podium for the
@@ -2593,6 +2612,8 @@ function CP.showcases(self, players, name_list, opt)
 			v.bot = (p.bot or p.dummy) and true or nil
 		end
 		v.tu = i == opt.me or nil
+		-- a keeper of the campaign (Caronte): a boss, his emblem and no tag in the lineup
+		if p.pelle and require("ui.pieces")["badge_" .. p.pelle] then v.boss = p.pelle end
 		out[i] = v
 	end
 	return out
@@ -2611,6 +2632,9 @@ function CP.open_lineup(self, showcases, title, seconds_left, orders)
 	-- they leave with the draft, however it closes
 	menu.pick.when_closing(self.scelta, function() CP.close_choice(self) end)
 	self.vetrine = showcases
+	-- the draft has the lineup's flat backdrop: the teams split by the slanted seam
+	menu.pick.backdrop(self.scelta, menu.lineup.backdrop(showcases))
+	menu.pick.scene_back(self.scelta)
 	if seconds_left and seconds_left <= 0 then
 		self.strip = menu.lineup.strip(showcases)
 		return
@@ -6666,12 +6690,6 @@ function PAD.on_input(self, action_id, action)
 				self.story_id, self.story_next = nil, nil
 				open_screen(self, menu.story, CP.tale.read_again(self.profilo), true)
 			end)
-		elseif end_of == "privata" then
-			-- GIOCA ONLINE: PARTITA PRIVATA
-			CP.slide(self, 1, function()
-				close_screen(self)
-				open_screen(self, menu.private)
-			end)
 		elseif type(end_of) == "table" and end_of.privata then
 			CP.private_connect(self, end_of.privata)
 		elseif type(end_of) == "table" and end_of.invia then
@@ -6682,7 +6700,7 @@ function PAD.on_input(self, action_id, action)
 			self.privata, self.private_room = nil, nil
 			CP.slide(self, -1, function()
 				close_screen(self)
-				open_screen(self, menu.queue)
+				open_screen(self, menu.queue, "privata")
 			end)
 		elseif type(end_of) == "table" and end_of.coda then
 			-- GIOCA ONLINE or GIOCA in an event's detail: the online match
@@ -6750,7 +6768,7 @@ function PAD.on_input(self, action_id, action)
 			if choice == "eventi" then
 				menu.door_pass.open(self.door_pass, self.home, "eventi", function() open_screen(self, mod, hud.NAMES) end)
 			else
-				CP.slide(self, 1, function() open_screen(self, mod, hud.NAMES) end)
+				CP.slide(self, 1, function() open_screen(self, mod) end)
 			end
 			-- not while the slide still moves the screen's nodes: rebuilding deletes
 			-- them, and the slide stopped on a deleted node (simulator, 3 Nov)

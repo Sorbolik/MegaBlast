@@ -7,11 +7,11 @@ tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
 aspetta_stato modo=scelta 10
 aspetta 0.5
 foto 01_draft
-tocca 640 360                       # alle armi
+tocca_bordo 175 52 basso destra    # ARMI
 aspetta 0.4
-tocca 815 410                       # primaria
+tocca_bordo 525 290 alto centro     # primaria
 aspetta 0.3
-tocca 559 410                       # secondaria
+tocca_bordo 1015 194 alto centro     # secondaria
 aspetta 0.3
 tocca_bordo 175 52 basso destra      # GIOCA
 aspetta_stato modo=local 12

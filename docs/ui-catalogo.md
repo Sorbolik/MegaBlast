@@ -41,7 +41,7 @@ Stati: acceso, chiaro (mouse o luce del controller sopra: `ui.lua`, `on_light`),
 
 | Pezzo | Dove | Oggi |
 |---|---|---|
-| `kit.secondary`: `secondario_acceso/chiaro/premuto/spento` + icona a sinistra; le scritte a `kit.BUTTON_PAD` (0,4 × altezza) dal bordo e `kit.BUTTON_GAP` (0,2) dopo l'icona, uguale per tutti; in verticale il blocco di scritte (altezza delle maiuscole, `kit.CAP`) sta al centro della faccia della lastra, con la stessa aria sopra e sotto | accanto all'azione in ogni menù (POTENZIA, PROVA, CHIAMA UN CLIENTE, CAMBIA, SCAMBIA, CALENDARIO, COI FRAMMENTI, FONDI I FRAMMENTI, FONDINE, USA UN BUONO, ACCENDI LA FIRMA, RIPROVA, ELENCO, SALTA, RIVEDI, RILEGGI, TORNA AI MENU · RESTI IN CODA, RIPRISTINA, IMPOSTAZIONI, CREA, i tasti del codice della stanza privata) | ✅ |
+| `kit.secondary`: `secondario_acceso/chiaro/premuto/spento` + icona a sinistra; le scritte a `kit.BUTTON_PAD` (0,4 × altezza) dal bordo e `kit.BUTTON_GAP` (0,2) dopo l'icona, uguale per tutti; in verticale il blocco di scritte (altezza delle maiuscole, `kit.CAP`) sta al centro della faccia della lastra, con la stessa aria sopra e sotto | accanto all'azione in ogni menù (POTENZIA, PROVA, CHIAMA UN CLIENTE, CAMBIA, SCAMBIA, CALENDARIO, COI FRAMMENTI, FONDI I FRAMMENTI, FONDINE, USA UN BUONO, ACCENDI LA FIRMA, RIPROVA, ELENCO, SALTA, RIVEDI, RILEGGI, ESCI DALLA CODA, RIPRISTINA, IMPOSTAZIONI, i tasti del codice della stanza privata) | ✅ |
 | `kit.button_at`: lo stesso, al centro di un nodo | menu della rotellina in battaglia (RIPROVA, ESCI, MIRA, RILEGGI), scelta armi (ESCI) | ✅ |
 | `kit.plate` (`piastrina`) in fondo | CAMPAGNA gironi: i capitoli fatti | ⚠️ |
 | `kit.card` usato come pulsante | ZAINO e BOTTEGA (VEDI TUTTE sotto le statistiche) | ⚠️ |
@@ -54,7 +54,7 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 
 | Pezzo | Dove | Oggi |
 |---|---|---|
-| `kit.header`: la piastra `indietro` con la `freccina` bianca (a vettori, la punta unita) + dove porta | tutti i menù | ✅ |
+| `kit.header`: la piastra `indietro` con la `freccina` bianca (a vettori, la punta unita) + dove porta | tutti i menù; nella coda (CERCO GIOCATORI) porta ai menu e resti in coda («MENU · RESTI IN CODA»): per uscire c'è ESCI DALLA CODA a destra | ✅ |
 | `kit.piece("ingranaggio")` | HOME (IMPOSTAZIONI al posto dell'indietro) | ✅ |
 
 ## 4. Porte della home
@@ -69,13 +69,14 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 
 | Pezzo | Dove | Oggi |
 |---|---|---|
-| `kit.tabs`: la scritta incandescente, l'aperta oro con l'alone (sempre: le piastrine non ci sono più) | ZAINO, BOTTEGA (COMMESSE, FORNACE, BANCO), PROFILO, EVENTI, CAMPAGNA (ADDESTRAMENTO, LA FORGIA, LA STORIA), ALLENAMENTO (i modi, accanto al titolo) | ✅ |
+| `kit.tabs`: la scritta incandescente, l'aperta oro con l'alone (sempre: le piastrine non ci sono più) | ZAINO, BOTTEGA (COMMESSE, FORNACE, BANCO), PROFILO, EVENTI, CAMPAGNA (ADDESTRAMENTO, LA FORGIA, LA STORIA), ALLENAMENTO (i modi, accanto al titolo), GIOCA ONLINE (2 CONTRO 2, TUTTI CONTRO TUTTI, 1 CONTRO 1, STANZA PRIVATA, sotto il titolo; un modo con un evento con la coda sua ha «EVENTO IN CORSO» in ghiaccio sotto) | ✅ |
 
 ## 6. Scelta (una fra poche opzioni)
 
 | Pezzo | Dove | Oggi |
 |---|---|---|
-| `kit.choice`: le parole in fila, la prima allineata alla sua etichetta, una colonna larga `w` ciascuna; la scelta incandescente (`kit.hot_word`) | ALLENAMENTO (DIFFICOLTÀ), stanza privata, IMPOSTAZIONI | ✅ |
+| `kit.choice`: le parole in fila, la prima allineata alla sua etichetta, una colonna larga `w` ciascuna; la scelta incandescente (`kit.hot_word`) | ALLENAMENTO (DIFFICOLTÀ), GIOCA ONLINE (CODA: di sempre o l'evento con la coda sua), stanza privata, IMPOSTAZIONI | ✅ |
+| `kit.hot_text`: una parola che si sceglie dentro una riga (incandescente con l'alone se scelta, fredda se no), allineata a sinistra | ARMI (il nome di ogni arma: si sceglie toccando la riga, icona accesa e nome incandescente, mai una card) | ✅ |
 | `gear_ui.loadouts`: 1 2 3 come parole (`kit.hot_word`) | ZAINO (ASSETTO) | ✅ |
 | `kit.switch` (`interruttore_sx`/`_dx`, a vettori in `fai_interruttore`): una pista scura col contorno d'inchiostro e l'ombra dei pulsanti, divisa a metà, la metà scelta nel ferro rovente del principale, moneta e parola in ognuna; solo per **due modi della stessa azione** | finestra POTENZIA (pagare il livello in Scaglie o in frammenti) | ✅ |
 
@@ -90,7 +91,7 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 
 | Pezzo | Dove | Oggi |
 |---|---|---|
-| card minimale (`pannello`, a vettori in `fai_card_filo`): fondo scuro, un filo nella cornice, un punto in ogni angolo. Il filo dice lo stato: ferro (riposo), oro `pannello_caldo` (scelta, il tuo), gelo, brace, spento | `kit.card`, `kit.panel`, `kit.mode_card` (GIOCA ONLINE): la cornice del muro e SUL MURO della FORNACE, le famiglie da fondere, mappe (ALLENAMENTO: grandi, in una fila che scorre col dito, la rotella o la luce del controller, senza frecce), missioni, armi, posti, record, partite, statistiche, eventi, impostazioni, cartellini dei giocatori (il tuo in oro), conto | ✅ |
+| card minimale (`pannello`, a vettori in `fai_card_filo`): fondo scuro, un filo nella cornice, un punto in ogni angolo. Il filo dice lo stato: ferro (riposo), oro `pannello_caldo` (scelta, il tuo), gelo, brace, spento | `kit.card`, `kit.panel`: la cornice del muro e SUL MURO della FORNACE, le famiglie da fondere, mappe (ALLENAMENTO: grandi, in una fila che scorre col dito, la rotella o la luce del controller, senza frecce), missioni, armi, posti, record, partite, statistiche, eventi, impostazioni, cartellini dei giocatori (tutti col filo di ferro: il tuo si riconosce da «TU»; si guardano soltanto, mai pulsanti), conto | ✅ |
 | card dei pezzi grande `gear_ui.card` (27 nov, `fai_cornice_pezzo`): fondo scuro, cornice d'inchiostro con la fascia nel colore del posto (`gear_ui.TINT`, accesa sulla card scelta), la luce che passa su tutte insieme (`ui/sheen.lua`, la fascia del piedistallo), una linea d'oro dentro se lo indossi, il livello come «+24» in alto a destra (niente pallino: sembrava una notifica), dentro le righe del pezzo (nomi corti `armory.stats_short`); nella BOTTEGA il prezzo (o TUO) sotto il disegno e il bollino dello sconto. Due per riga in una finestra che scorre (`menu/card_list.lua`), quelle indossate prima e una linea d'oro coi punti | ZAINO INVENTARIO, BOTTEGA BANCO, il regalo della BOTTEGA del girone (`menu/gift.lua`: tre card in colonna, senza scorrere) | ✅ (oggetti) |
 | card dei pezzi piccola `gear_ui.mini`: la stessa cornice, solo il disegno e il «+N»; vuota: l'ombra del posto | colonna di quello che indossi (`gear_ui.tokens`, ZAINO e BOTTEGA: il pezzo in prova al suo posto, che ondeggia), finestra POTENZIA, cartellini dei giocatori | ✅ (oggetti) |
 | finestra POTENZIA (`bench.window`): `kit.card` grande su un velo scuro, esce dalla card toccata due volte (il controller: Y); in alto a destra quanto hai (Scaglie e frammenti della famiglia, sulle piastrine del portafoglio) e la X; in basso a sinistra ACCENDI LA FIRMA, a destra un solo +1 LIVELLO con sopra l'interruttore SCAGLIE / FRAMMENTI (`kit.switch`, il prezzo nel pulsante segue la moneta) | ZAINO | ✅ |
@@ -128,6 +129,7 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 | Pezzo | Dove | Oggi |
 |---|---|---|
 | `kit.title`, `kit.caption`, `kit.heading`, `kit.foot_text` | tutti i menù | ✅ |
+| lo sfondo `schieramento` (`ui/flat_backdrops.lua`, `"schieramento:1C0E12,0E1322"`): una fascia scura per squadra divisa in obliquo (8°), col VS acceso in mezzo (`lineup.versus`: per ora il font, poi il disegno di Codex WB-118) | schieramento, ARMI, la coda; tutti contro tutti: quattro fasce, niente VS; contro un custode (Caronte) il suo emblema e il nome, niente cartellino | ✅ (VS col font) |
 
 ## 14. Regolatori
 
@@ -145,7 +147,7 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 
 | Pezzo | Dove | Oggi |
 |---|---|---|
-| caselle delle armi, anelli, facce del punteggio | battaglia | ✅ (restyle dell'HUD a parte) |
+| caselle delle armi, anelli, facce del punteggio (`score.face`) | battaglia; le stesse facce, col colore della squadra, nome accanto e spunta verde del pronto sotto la testa, nella striscia in alto delle ARMI | ✅ (restyle dell'HUD a parte) |
 | avvisi (`ui.panel`) | battaglia | ⚠️ |
 | la chiave presa (Sergio, 2 dic): vola dalla mappa in arco, girando, sotto la scritta dell'obiettivo in alto e lì resta fino alla fine (`client/battle/key.lua`) | battaglia | ✅ |
 | il custode che diventa cliente: sopra la fine del livello, sul foglio delle commesse, il busto che chiede, le sue parole e la sua carta di benvenuto già piena; CONSEGNA (azione principale) e poi busto contento, righe del premio, «Le commesse sono aperte», AVANTI (`client/menu/keeper_client.lua`) | fine del livello | ✅ |

@@ -225,19 +225,61 @@ THEMES.voragine = {
 	wide = true,
 }
 
+-- SCHIERAMENTO, before the match (Sergio, 2 Dec: the flat split of 5 Nov
+-- with the VS, proposal B): the screen cut in slanted bands, one per team in
+-- its color darkened, a thin seam between them; the VS stands in the middle
+-- (menu/lineup.lua draws it). Its colors come after the name:
+-- "schieramento:1C0E12,0E1322" (left to right; 1 vs 1 and 2 vs 2 two bands,
+-- all against all one per player, a keeper of the campaign its girone's)
+local SLANT = 8            -- degrees, leaning right toward the top
+local SEAM_W, SEAM = 6, "2A2430"
+THEMES.schieramento = {
+	base = c("121013"),
+	build = function(root, _, arg)
+		local colors = {}
+		for h in (arg or ""):gmatch("%x%x%x%x%x%x") do colors[#colors + 1] = c(h) end
+		if #colors == 0 then colors = { c("1C0E12"), c("0E1322") } end
+		local n = #colors
+		local rad = math.rad(SLANT)
+		-- the band on the right is the floor; each seam then lays the band on its left over it
+		box(0, TOP / 2, HALF_W * 4, TOP, colors[n], root)
+		local mid_y = 108 + 306        -- where the seams cross the middle of the menu
+		local step = 1280 / n
+		for k = n - 1, 1, -1 do
+			local x = -640 + k * step
+			-- the band left of seam k: a huge box with its right edge on the seam
+			local big = 6000
+			local b = box(x - math.cos(rad) * big / 2, mid_y + math.sin(rad) * big / 2, big, big, colors[k], root)
+			gui.set_rotation(b, vmath.vector3(0, 0, -SLANT))
+			local line = box(x, mid_y, SEAM_W, big, c(SEAM), root)
+			gui.set_rotation(line, vmath.vector3(0, 0, -SLANT))
+		end
+	end,
+}
+
+-- a name with its parameters after ":" (the colors of the schieramento)
+local function split(name)
+	if type(name) ~= "string" then return nil end
+	local base, arg = name:match("^([^:]+):?(.*)$")
+	return base, arg
+end
+
 -- whether the theme must be made again when the screen's width changes
 function M.follows_width(name)
-	return THEMES[name] ~= nil and THEMES[name].wide == true
+	local base = split(name)
+	return base ~= nil and THEMES[base] ~= nil and THEMES[base].wide == true
 end
 
 function M.has(name)
-	return type(name) == "string" and THEMES[name] ~= nil
+	local base = split(name)
+	return base ~= nil and THEMES[base] ~= nil
 end
 
 -- The theme's nodes under parent, ending on the thread (thread_y from the
 -- bottom of the frame): under it the plain dark of the footer
 function M.make(name, parent, thread_y, footer, live)
-	local t = THEMES[name]
+	local base, arg = split(name)
+	local t = THEMES[base]
 	local root = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(0, 0, 0))
 	gui.set_visible(root, false)
 	gui.set_parent(root, parent)
@@ -251,7 +293,7 @@ function M.make(name, parent, thread_y, footer, live)
 	gui.set_visible(inner, false)
 	gui.set_parent(inner, clip)
 	gui.set_inherit_alpha(inner, true)
-	local tick = t.build(inner, live)
+	local tick = t.build(inner, live, arg)
 	-- the footer: plain dark from the thread down past the real bottom
 	box(0, thread_y - 360, HALF_W * 4, 720, footer, root)
 	-- what moves runs every frame while the theme lives: M.drop stops it, and
