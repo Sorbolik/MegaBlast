@@ -37,8 +37,9 @@ M.LEVEL_MAX = skills.LEVEL_MAX
 function M.new()
 	local p = { versione = M.VERSION, xp = 0, livello = 1, braci = 0, loadouts = {}, is_active = 1, seal_active = 1, stelle = {}, failed_ones = {}, point_records = {},
 		armi = {}, impostazioni = {}, statistiche = {}, partite = {}, badge = {}, serie = 0, numero = 0,
-		-- the story's chapters already seen (ui/story.lua)
-		storia = {} }
+		-- the story's chapters already seen (ui/story.lua), the secret roads already drawn on the
+		-- board (menu/limbo_board.lua): both stay on the phone (main/account.lua)
+		storia = {}, svelati = {} }
 	for i = 1, loadout.LOADOUTS do p.loadouts[i] = loadout.new() end
 	-- Scaglie, Ossidiana and the pieces' levels (sim/wallet.lua)
 	return wallet.init(p)

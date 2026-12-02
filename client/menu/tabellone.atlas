@@ -962,6 +962,9 @@ images {
   image: "/assets/tabellone/pallino_bottega.png"
 }
 images {
+  image: "/assets/tabellone/pallino_bottega_chiuso.png"
+}
+images {
   image: "/assets/tabellone/pallino_chiuso_1.png"
 }
 images {

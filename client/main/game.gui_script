@@ -3328,10 +3328,13 @@ local function open_campaign(self)
 	show_menu(self, true, true)
 	-- a chapter of the story not seen yet comes first (ui/story.lua)
 	if CP.story(self, nil, function() open_campaign(self) end) then return end
+	self.profilo.svelati = self.profilo.svelati or {}
 	open_screen(self, menu.campaign, self.chosen_campaign, self.profilo.stelle,
 		#CP.tale.read_again(self.profilo) > 0, self.profilo.point_records, self.profilo.segreti,
 		-- (the gifts of the gironi's BOTTEGA still waiting: menu/gift.lua)
-		{ limbo = require("sim.wallet").board_gift(self.profilo, "limbo") and "open" or nil })
+		{ limbo = require("sim.wallet").board_gift(self.profilo, "limbo") and "open" or nil },
+		-- (the secret roads already drawn: they stay on this phone, main/account.lua)
+		self.profilo.svelati, function() profile.save(self.profilo) end)
 end
 
 -- The campaign's story (ui/story.lua, menu/story.lua): the chapter due now

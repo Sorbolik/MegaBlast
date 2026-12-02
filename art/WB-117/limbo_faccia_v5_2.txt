@@ -1,0 +1,9 @@
+Image 1 is the painted map of the first circle of hell, seen from above as a tilted oval slice of land. Retouch it and give it back at the same size, with everything identical except one thing.
+
+Remove the DARK GREY road segment marked in RED in image 2: it starts at the small stone bridge over the stream in the middle and runs to the right, under the round green meadow with the seated souls, until the right edge near the sea. Where it was, continue the ground that is around it: the same cracked pale stone pavement with small green grass patches, in the same style, so that nobody can tell a road was there. Keep the small stone bridge on the stream.
+
+Keep exactly as they are: the dark grey road marked in BLUE in image 2 (from the left, under the anvil, to the bridge), the wide sandy main road, the anvil, every tree, ruin, column, soul, the stream, the sea, the oval rim and its black outline, the colours and the line work. Same size as image 1, same framing, same transparent or background pixels outside the oval. No text, no labels, no new objects.
+
+Riferimenti in ordine
+1. art/WB-102/limbo_faccia_v4b.png
+2. art/WB-117/riferimenti/R2_strada_da_togliere.png

@@ -433,15 +433,27 @@ function M.new(c, parent, cap, accent, k)
 		on_face(L, n, q, c0.up / K)
 	end
 	local function dots(pts, gap, piece, d, dim)
+		local out = {}
 		for _, s in ipairs(spaced(pts, gap, 18)) do
 			local m = node(L.top, piece, d, d)
 			if dim then gui.set_color(m, vmath.vector4(0.6, 0.6, 0.62, 1)) end
 			on_face(L, m, s)
+			out[#out + 1] = L.items[#L.items]
 		end
+		return out
 	end
 	for i = 1, #PLACES - 1 do dots(segment(i), GAP, "puntino", 11, not opened(c, cap, i + 1)) end
+	-- the secret road (Sergio, 2 Dec, proposal A): not there until its secret is found; then,
+	-- the first time the slice comes in front, it draws itself from the lever, lights the gift
+	-- and reaches the stream (M.set, reveal); after that it is just there
+	local seen = c.revealed and c.revealed.limbo
 	for _, r in ipairs(SHORTS) do
-		dots(r.line, GAP_SHORT, "puntino_azzurro", 10, not short_open(c, cap, r))
+		local road = dots(r.line, GAP_SHORT, "puntino_azzurro", 10, false)
+		local open = short_open(c, cap, r)
+		if not open or not seen then
+			for _, it in ipairs(road) do it.a = 0 end
+		end
+		if open and not seen then L.reveal = road end
 	end
 	-- the levels: a brass coin each with its number (tools/grafica/pallini.py), grey while
 	-- closed, bigger and glowing where the pawns stand; the keeper in gold with its crown
@@ -464,13 +476,14 @@ function M.new(c, parent, cap, accent, k)
 	end
 	-- the BOTTEGA: the girone's gift (menu/gift.lua). Lit only while the gift waits (the
 	-- secret found, nothing taken yet: c.regali, sim/wallet.lua board_gift)
-	local m = PIECES.pallino_bottega
-	local shop = on_face(L, node(L.top, "pallino_bottega", m.w / 2 / K, m.h / 2 / K), SHOP.at)
+	-- (gold with the anvil, WB-117, while it waits; grey before and after)
+	local open = c.regali.limbo == "open" and not L.reveal
+	local name = open and "pallino_bottega" or "pallino_bottega_chiuso"
+	local m = PIECES[name]
+	local shop = on_face(L, node(L.top, name, m.w / 2 / K, m.h / 2 / K), SHOP.at)
 	L.shop = shop
-	if c.regali.limbo == "open" then
+	if open then
 		gui.animate(shop, "scale", vmath.vector3(1.1, 1.1, 1), gui.EASING_INOUTSINE, 0.9, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
-	else
-		gui.set_color(shop, vmath.vector4(0.5, 0.5, 0.5, 1))
 	end
 	local sz = kit.zone({ node = L.top, ox = 0, oy = 0 }, c.buttons, -44 / K, -44 / K, 88 / K, 88 / K, "bottega:limbo")
 	on_face(L, sz.nodo, SHOP.at)
@@ -493,6 +506,47 @@ end
 
 
 -- the tilt: e 0 (far, from the side) .. 1 (in front, from above)
+-- the secret road draws itself, dot after dot from the lever (REVEAL.step apart, after
+-- REVEAL.wait); where it passes the shop the gift lights up with its sparks; at the end it is
+-- remembered (c.revealed, the phone's profile: p.svelati) so it happens once
+local REVEAL = { wait = 0.35, step = 0.045 }
+local function reveal(L)
+	local road, c = L.reveal, L.c
+	L.revealing = true
+	-- the dot nearest to the shop: there the gift lights
+	local best, at = math.huge, 1
+	for i, it in ipairs(road) do
+		local dx, dy = it.x - SHOP.at[1], it.y - SHOP.at[2]
+		if dx * dx + dy * dy < best then best, at = dx * dx + dy * dy, i end
+	end
+	for i, it in ipairs(road) do
+		timer.delay(REVEAL.wait + i * REVEAL.step, false, function()
+			-- (the board was built again or closed meanwhile: its nodes are gone)
+			if c.board ~= L then return end
+			it.a = 1
+			gui.set_scale(it.n, vmath.vector3(1.8, 1.8, 1))
+			gui.animate(it.n, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.25)
+			M.set(L, L.e)
+			if i == at and c.regali.limbo == "open" then
+				local m = PIECES.pallino_bottega
+				gui.play_flipbook(L.shop, "pallino_bottega")
+				gui.set_size(L.shop, vmath.vector3(m.w / 2 / K, m.h / 2 / K, 0))
+				gui.set_scale(L.shop, vmath.vector3(1.6, 1.6, 1))
+				gui.animate(L.shop, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.35, 0, function()
+					gui.animate(L.shop, "scale", vmath.vector3(1.1, 1.1, 1), gui.EASING_INOUTSINE, 0.9, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+				end)
+				kit.burst_at(L.shop)
+				audio.play("moneta")
+			end
+			if i == #road then
+				L.reveal = nil
+				if c.revealed then c.revealed.limbo = true end
+				if c.on_reveal then c.on_reveal() end
+			end
+		end)
+	end
+end
+
 function M.set(L, e)
 	local sq = 0.3 + 0.7 * e
 	L.e, L.sq = e, sq
@@ -536,7 +590,7 @@ function M.set(L, e)
 	end
 	for _, it in ipairs(L.items) do
 		gui.set_position(it.n, vmath.vector3(it.x, -it.y * sq + it.dy, 0))
-		local a = clamp01((e - it.e0) / (it.e1 - it.e0))
+		local a = clamp01((e - it.e0) / (it.e1 - it.e0)) * (it.a or 1)
 		local cl = gui.get_color(it.n)
 		if cl.w ~= a then
 			cl.w = a
@@ -564,6 +618,7 @@ function M.set(L, e)
 			end
 		end
 	end
+	if L.reveal and not L.revealing and e > 0.97 then reveal(L) end
 	if not L.walking then
 		for _, p in ipairs({ L.me, L.smith }) do
 			stand(p, p.x, p.y)

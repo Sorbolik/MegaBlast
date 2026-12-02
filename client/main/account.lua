@@ -25,9 +25,9 @@ M.QUEUE_MAX = 200
 M.MATCHES_MAX = 5
 -- what stays on the phone: the last matches (with their replays and their
 -- count), the settings, the weapons and the story already seen, the badges
--- chosen, the lost missions in a row
+-- chosen, the lost missions in a row, the secret roads already drawn on the board
 local PHONE_ONLY = { partite = true, numero = true, impostazioni = true, armi = true, storia = true, badge = true,
-	failed_ones = true }
+	failed_ones = true, svelati = true }
 
 local OPTIONS = { timeout = 30 }
 

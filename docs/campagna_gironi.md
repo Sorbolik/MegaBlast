@@ -61,7 +61,10 @@ Le decisioni sono in [decisioni/progressione.md](decisioni/progressione.md); que
      livelli (Limbo: dal 2 al 4), e sulla strada c'è il regalo del Fabbro, la moneta d'oro con
      l'incudine (WB-117): il regalo è il premio per averla trovata. Non si spiega mai al giocatore e
      sul tabellone non ci sono scritte; lo suggeriscono solo le nuvole messe sopra la strada (nel Limbo:
-     la strada si fa a testa in giù). Il regalo è un pezzo a scelta fra tre, solo dei set di lancio,
+     la strada si fa a testa in giù). La strada non si vede finché non la trovi (Sergio, 2 dic, proposta A):
+     la prima volta che torni sul tabellone dopo il segreto si disegna puntino per puntino dal livello di
+     partenza, accende il regalo quando ci passa e arriva al livello d'arrivo; dopo resta lì. Nel disegno
+     di Codex quindi non c'è (WB-117, secondo giro). Il regalo è un pezzo a scelta fra tre, solo dei set di lancio,
      scelti in base a quello che hai (`wallet.BOARD_GIFTS`, sotto «La Bottega» del Limbo).
    - **La chiave in partita:** chi la prende la vede volare sotto l'obiettivo, in alto, e lì resta
      finché la partita non finisce (`client/battle/key.lua`).

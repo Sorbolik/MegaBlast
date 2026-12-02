@@ -5,8 +5,12 @@ imposta prova_vignette no
 imposta prova_profilo 3
 aspetta 5
 tocca_bordo 260 340 basso sinistra                       # CAMPAGNA: il Limbo davanti
-aspetta 2
-foto 01_tabellone
+aspetta 1.1
+foto 01_strada_si_svela                # (Sergio, 2 dic: la strada segreta si disegna dal 2 e accende il regalo)
+aspetta 0.5
+foto 01b_regalo_acceso
+aspetta 1.5
+foto 01c_tabellone
 tocca_centro 503 300                       # la moneta BOTTEGA
 aspetta 2
 foto 02_tre_pezzi
