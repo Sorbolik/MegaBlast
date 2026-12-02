@@ -1301,6 +1301,70 @@ function CP.iris(self, change)
 end
 
 -- Where the hand of whoever fires the Grapple is, in the drawing (the rope starts there)
+-- The Catena del Patto thrown (Sergio, 2 Dec: you couldn't see where it went): the
+-- simulation hits at once (sim/game.lua fire_chain), the drawing has it fly out from
+-- the hand to the hit point, a hot link at its tip, in fly seconds (distance / speed,
+-- between the two limits); there it bites (the signature, the bite's gush and the
+-- hit on whoever it hits wait for it). Chained: in settle seconds its two ends slide onto the pact's chain (from
+-- body to body), which takes over. Not chained: it runs back into the hand.
+RM.CHAIN_FLY = { 0.12, 0.3, 1400 }
+RM.CHAIN_SETTLE, RM.CHAIN_BACK, RM.CHAIN_LINK = 0.12, 0.18, 15
+-- Draws the thrown chain (if there is one) and says whose pact chain it is drawing
+function RM.chain_throw(self, dt)
+	local c = self.chain_throw
+	if not c then return end
+	local v = self.view[c.robot]
+	local t = self.clock - c.t0
+	if not v or t < 0 then
+		self.chain_throw = nil
+		return
+	end
+	if t >= c.fly and not c.bit then
+		c.bit = true
+		-- the bite killed it (or nothing held): the chain comes back
+		if c.target and not self.g.robots[c.target].pact then c.target = nil end
+		impact.signature(self.fx, c.sig, c.x1, c.y1)
+		if c.bite then
+			local a, b = self.view[c.hit], v
+			impact.signature(self.fx, "chain_drain", a.x, a.y + game.HURT_Y, b.x, b.y + game.HURT_Y)
+		end
+	end
+	local x0, y0, x1, y1, u
+	if t < c.fly then
+		-- flying: fast out of the hand, slowing as it reaches
+		local p = t / c.fly
+		u = 1 - (1 - p) * (1 - p)
+		x0, y0, x1, y1 = c.x0, c.y0, c.x0 + (c.x1 - c.x0) * u, c.y0 + (c.y1 - c.y0) * u
+	elseif c.target then
+		local p = (t - c.fly) / RM.CHAIN_SETTLE
+		local a = self.view[c.target]
+		if p >= 1 then
+			self.chain_throw = nil
+			return
+		end
+		-- the ends slide from hand and hit point to the two bodies
+		local bx, by, ax, ay = v.x, v.y + game.HURT_Y, a.x, a.y + game.HURT_Y
+		x0, y0 = c.x0 + (bx - c.x0) * p, c.y0 + (by - c.y0) * p
+		x1, y1 = c.x1 + (ax - c.x1) * p, c.y1 + (ay - c.y1) * p
+		u = 1
+	else
+		local p = (t - c.fly) / RM.CHAIN_BACK
+		if p >= 1 then
+			self.chain_throw = nil
+			return
+		end
+		-- back into the hand
+		u = 1 - p * p
+		x0, y0, x1, y1 = c.x0, c.y0, c.x0 + (c.x1 - c.x0) * u, c.y0 + (c.y1 - c.y0) * u
+	end
+	local dx, dy = x1 - x0, y1 - y0
+	local n = math.max(2, math.min(RM.chain.THROWN, math.floor(math.sqrt(dx * dx + dy * dy) / RM.CHAIN_LINK + 0.5)))
+	RM.chain.draw(self.catena, x0, y0, x1, y1, 0.7, n, true)
+	-- hot sparks behind the tip while it flies out
+	if t < c.fly then impact.signature(self.fx, "chain_trail", x1, y1, math.atan2(c.y1 - c.y0, c.x1 - c.x0), dt) end
+	return c.target
+end
+
 function RM.rope_hand(self, who)
 	local v = self.view[who]
 	return v.x + self.g.robots[who].facing * game.MUZZLE * 0.5, v.y + game.SWORD_PIVOT_Y
@@ -1537,12 +1601,19 @@ local function handle_event(self, e)
 	elseif e.type == "whip_end" then
 		impact.signature(self.fx, "whip_end", e.x, e.y + game.DISEGNO_H / 2, e.angle)
 	elseif e.type == "chain" then
-		-- the Catena del Patto: a bite on whoever is hit, iron sparks on a miss
+		-- the Catena del Patto: thrown, it flies out to where it hits (RM.chain_throw); there a
+		-- bite on whoever is hit, iron sparks on a miss
 		scoria.fire(self.robots[e.robot].rig, "missile")
 		audio.play("catena")
-		impact.signature(self.fx, e.target and "chain_hit" or "chain_snap", e.x1, e.y1)
+		local dx, dy = e.x1 - e.x0, e.y1 - e.y0
+		self.chain_throw = { robot = e.robot, target = e.chained and e.target, hit = e.target, x0 = e.x0, y0 = e.y0, x1 = e.x1, y1 = e.y1,
+			t0 = self.clock, fly = math.max(RM.CHAIN_FLY[1], math.min(RM.CHAIN_FLY[2], math.sqrt(dx * dx + dy * dy) / RM.CHAIN_FLY[3])),
+			sig = e.target and "chain_hit" or "chain_snap" }
 	elseif e.type == "chain_snap" then
 		impact.signature(self.fx, "chain_snap", e.x, e.y)
+	elseif e.type == "chain_drain" and e.kind == "bite" and self.chain_throw and not self.chain_throw.bit then
+		-- the bite's gush waits for the chain to arrive (RM.chain_throw)
+		self.chain_throw.bite = true
 	elseif e.type == "chain_drain" then
 		local a, b = self.g.robots[e.target], self.g.robots[e.robot]
 		-- every second of the chained one's turn a sip, the bite and the last tap a gush
@@ -4622,7 +4693,9 @@ local function render(self, dt)
 			v.y = ty
 		end
 		local hp = math.max(0, rb.hp)
-		if v.hp ~= hp or v.scudo ~= rb.shield then
+		-- whoever the thrown Catena del Patto hits feels it when it arrives (RM.chain_throw)
+		local ct = self.chain_throw
+		if (v.hp ~= hp or v.scudo ~= rb.shield) and not (ct and not ct.bit and ct.hit == i) then
 			if hp < v.hp then
 				-- the hit: flash and push on the target, shake and hit-stop
 				local damage = v.hp - hp
@@ -4865,9 +4938,10 @@ local function render(self, dt)
 
 	-- the Catena del Patto: from each chained robot to its shooter (battle/chain.lua)
 	RM.chain.start(self.catena)
+	local thrown = RM.chain_throw(self, dt)
 	for i, rb in ipairs(g.robots) do
 		local p = rb.pact
-		if p and not rb.dead then
+		if p and not rb.dead and thrown ~= i then
 			local a, b = self.view[i], self.view[p.by]
 			local x0, y0, x1, y1 = b.x, b.y + game.HURT_Y, a.x, a.y + game.HURT_Y
 			local dx, dy = x1 - x0, y1 - y0
