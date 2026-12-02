@@ -78,4 +78,9 @@ guado; Claude scrive la scheda e la approva (reversibile).
 
 ## Consegna di Codex
 
+- `art/WB-117/incudine_1.png` e `incudine_2.png`, con i relativi `.txt`. Un tentativo per variante. Ridimensionate in proporzione e centrate da 1536 × 1024 a 1024 × 1024, con emblemi larghi circa 611 e 598 px. Entrambe leggibili a 30 px, con corno a sinistra e fascia dorata. La prima ha due riflessi. Magenta campionato #F60AF6 e #F60BF6.
+- `art/WB-117/limbo_faccia_v5_1.png` e `limbo_faccia_v5_2.png`, con i relativi `.txt`. Un tentativo per variante. Entrambe da 1536 × 1024. Il tratto rosso è sostituito da pietra chiara e chiazze d’erba. Il ponticello e la strada grigia a sinistra restano visibili. Il confronto con R1 mostra piccole variazioni di colore e di tratto anche fuori dal ritocco. A occhio il bordo dell’ovale è integro.
+
+Prompt originali e riferimenti nell’ordine della scheda. Nessuna scritta visibile. Scontorno, composizione della moneta e resa sul tabellone da verificare.
+
 ## Resoconto di Claude
