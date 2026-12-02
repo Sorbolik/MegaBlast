@@ -1,0 +1,29 @@
+# Il contatto fra due diavoletti: il primo parte in piedi sulla testa del secondo
+# (prova_sopra), scende camminando a destra senza saltare, poi torna a sinistra e
+# lo spinge col corpo: si vede dove si toccano di lato e dove finisce la testa.
+imposta zoom 1
+imposta prova_vicino 300
+imposta prova_sopra 1
+
+aspetta 2
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 5
+aspetta 1
+zoom 01_in_testa 2
+tieni destra 0.25
+zoom 02_cammina 2
+tieni destra 0.25
+zoom 03_cammina 2
+tieni destra 0.25
+zoom 04_cammina 2
+tieni destra 0.25
+zoom 05_cammina 2
+tieni destra 0.25
+zoom 06_cammina 2
+tieni destra 0.5
+zoom 07_giu 2
+aspetta 0.5
+tieni sinistra 1.5
+zoom 08_spinge 2
+aspetta 0.5
+zoom 09_fermi 2

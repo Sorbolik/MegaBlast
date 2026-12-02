@@ -3187,6 +3187,11 @@ start_local_match = function(self, picked)
 		local y = self.g.terrain:ground_below(a.x + near, a.y + 3 * game.ROBOT_H)
 		if y then b.x, b.y, b.grounded = a.x + near, y, true end
 	end
+	-- prova_sopra 1: the first robot starts standing on the second one's head (scenario contatto.txt)
+	if SIMULATE and config_int("megablast.prova_sopra", 0) > 0 then
+		local a, b = self.g.robots[1], self.g.robots[2]
+		a.x, a.y, a.grounded = b.x, b.y + game.ROBOT_H + 1, false
+	end
 	CP.test_lever(self)
 	CP.begin(self, 1, nil, nil, true)
 	self.mode = "local"
