@@ -105,6 +105,11 @@ seguito dal prompt della base con `BASIC` sostituito da `FORGED`.
 
 Approvata da Sergio il 2 dic, col Fabbro come pilota: Codex fa solo `fabbro_base` (2 varianti) e `fabbro_forgiato`. Le altre quattro famiglie dopo la prova nel gioco.
 
+Taratura di partenza scelta da Sergio nell'anteprima (2 dic, sul mantello di prova del Fabbro):
+segue il corpo 0%, velocità massima 150 unità/s, gravità ×3, aria 12, rigidità 100%, larghezza in
+fondo da 52 (ferma) a 75 (in volo), lunghezza 90, larghezza alle spalle 49, attacco 0, respiro 0,
+onda 0. Nel gioco questi numeri vanno nel pannello Mantello dell'editor, per famiglia.
+
 ## Consegna di Codex
 
 ## Resoconto di Claude
