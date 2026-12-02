@@ -1,6 +1,6 @@
 # WB-117 · L'incudine del regalo e la faccia del Limbo senza il guado
 
-- **Stato:** IMPLEMENTATA (primo e secondo giro, 2 dic)
+- **Stato:** primo e secondo giro IMPLEMENTATI; terzo giro APPROVATO (Claude, 2 dic: difetto segnalato da Sergio)
 - **Data:** 2026-12-02
 - **Ramo della scheda:** `claude/project-thread-700w3t` (eseguila da questo ramo: `git fetch origin claude/project-thread-700w3t`; non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-117`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-117` senza chiedere conferma (il repository è privato).
@@ -101,6 +101,29 @@ Where they were, continue the ground that is around them: the same cracked pale 
 
 Criteri: le due strade sparite senza macchie né ripetizioni; la strada di sabbia principale intera; il resto
 identico a occhio (Claude rimette dal primo giro tutto quello che è fuori dal ritocco).
+
+
+## Terzo giro: l'ultimo resto della biforcazione (2 dic)
+
+Sergio (2 dic, dal telefono): «c'è ancora un difettino... la strada inizia la biforcazione». Sotto la
+strada di sabbia, a destra del 3, è rimasto l'attacco della vecchia lingua: un angolo tondo nel bordo di
+sotto della strada e una chiazza liscia color sabbia che scende verso l'incudine.
+
+| Codice | File | Cos'è |
+|---|---|---|
+| R6 | `art/WB-117/riferimenti/R6_resto_biforcazione.png` | la faccia di oggi (`scelti/limbo_faccia_v6.png`) col resto cerchiato in rosso: da ritoccare questa, senza il cerchio |
+
+| Nome file | Riferimenti | Misura | Varianti |
+|---|---|---|---|
+| `limbo_faccia_v7` | R6 | 1536×1024 | 2 (`limbo_faccia_v7_1`, `limbo_faccia_v7_2`) |
+
+### `limbo_faccia_v7`
+
+Allegare R6 («image 1»).
+
+```
+Image 1 is the painted map of the first circle of hell, seen from above as a tilted oval slice of land. Inside the RED circle there is a leftover of an old side road: the lower edge of the wide sandy road makes a small rounded corner going down, and below it a smooth sand-coloured patch goes down towards the anvil. Retouch only that spot and give the image back at the same size, without the red circle: the lower edge of the sandy road must run as one smooth continuous black ink line, parallel to the upper edge, with no corner and no opening; below it, the same cracked pale stone pavement with small grass patches that is all around, so nobody can tell a road was there. Everything else identical: the sandy road, the anvil and its round platform, the arena of rings, trees, ruins, souls, colours, line work, framing, background. No text, no labels, no new objects.
+```
 
 ---
 

@@ -15,7 +15,7 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.abspath(os.path.join(QUI, "..", ".."))
 sys.path.insert(0, QUI)
 from fornace import ritaglia, stretto   # noqa: E402
-from strade import strade   # noqa: E402
+from strade import strada, grigia   # noqa: E402
 from pallini import moneta   # noqa: E402
 
 ART = os.path.join(RADICE, "art")
@@ -180,9 +180,9 @@ def main():
         return f
     faccia = stretta(FACCIA)
     cx, cy, rx, ry = ellisse(faccia)
-    # le strade di Codex: dalla porta a Caronte, il ramo della bottega, la grigia delle scorciatoie
-    # (i capi: dove stanno la porta, Caronte e la bottega nel disegno)
-    vie = strade(faccia if STRADE == FACCIA else stretta(STRADE), (280, 417), (1129, 317), (459, 287))
+    # le strade di Codex: la chiara dalla porta a Caronte (i capi: dove stanno nel disegno), sulla
+    # faccia del gioco; la grigia della strada segreta da quella di prima, dove è ancora disegnata
+    vie = (strada(faccia, (280, 417), (1129, 317)), grigia(stretta(STRADE)))
     salva("limbo_faccia", faccia, misure)
     # la luce del bordo, con un margine per l'alone
     # (a metà: è morbida, il gioco la mostra il doppio)
@@ -250,7 +250,7 @@ def main():
             f.write("\t\t\t{ sq = %.2f, prefix = \"limbo_parete_%s\", w = %d, h = %d, whole = %s },\n" % (sq, prefisso, curva.width, curva.height, "true" if intera else "false"))
         f.write("\t\t},\n\t},\n")
         f.write("\troads = {\n")
-        for nome, linea in zip(("main", "shop", "grey"), vie):
+        for nome, linea in zip(("main", "grey"), vie):
             pts = ", ".join("{ %.1f, %.1f }" % (x - cx, y - cy) for x, y in linea)
             f.write("\t\t%s = { %s },\n" % (nome, pts))
         f.write("\t},\n")
