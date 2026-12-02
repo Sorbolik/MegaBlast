@@ -1,6 +1,6 @@
 # WB-117 · L'incudine del regalo e la faccia del Limbo senza il guado
 
-- **Stato:** primo, secondo e terzo giro IMPLEMENTATI; quarto giro APPROVATO (Claude, 2 dic: difetto segnalato da Sergio)
+- **Stato:** primo, secondo e terzo giro IMPLEMENTATI, quarto giro IMPLEMENTATO
 - **Data:** 2026-12-02
 - **Ramo della scheda:** `claude/project-thread-700w3t` (eseguila da questo ramo: `git fetch origin claude/project-thread-700w3t`; non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-117`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-117` senza chiedere conferma (il repository è privato).
@@ -189,3 +189,10 @@ sotto la strada a destra del 3 è sparito, il bordo continua pulito e restano pi
 `v7_1` era buona uguale ma aggiunge più cespugli. Presa solo l'ellisse attorno al ritocco (sfumata 8 px)
 sopra la v6: `art/WB-117/scelti/limbo_faccia_v7.png`. La linea dei puntini della strada principale ora
 segue meglio il centro in quel tratto. Simulazione: `limbo_bottega.txt` OK.
+
+Quarto giro (2 dic, ramo `design/WB-117-giro-4`). Scelta `limbo_faccia_v8_1`: il tratto dal 3 al 4 ha
+i due bordi neri uguali, esce dalla curva e arriva al ponte senza giunte, nello stesso posto; `v8_2`
+scartata (sposta un po' il tracciato e aggiunge erba sul bordo). Presa solo la zona di R7 (sfumata
+10 px) sopra la v7: `art/WB-117/scelti/limbo_faccia_v8.png`. La linea dei puntini ora si taglia lungo
+l'inchiostro dei bordi (`tools/grafica/strade.py`), così le chiazze di pavimento color sabbia non la
+tirano più fuori dal centro. Simulazione: `limbo_bottega.txt` OK.

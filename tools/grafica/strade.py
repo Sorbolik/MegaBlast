@@ -66,9 +66,15 @@ def strada(faccia, inizio, fine):
     """La linea di mezzo in pixel della strada chiara, da inizio a fine (fuori resta ogni ramo)."""
     r, g, b = _rgb(faccia)
     m = (r - b > 65) & (r > 185) & (g > 145) & (g < 200)
-    # chiusa per le fughe delle mattonelle, poi aperta con un disco: si staccano le chiazze di
-    # pavimento dello stesso colore attaccate al bordo
-    m = nd.binary_opening(nd.binary_closing(m, iterations=3), structure=_disco(10))
+    # chiusa per le fughe delle mattonelle, poi aperta con un disco
+    # tagliata lungo l'inchiostro dei bordi: le chiazze di pavimento dello stesso colore restano fuori
+    inchiostro = nd.binary_dilation(np.maximum(np.maximum(r, g), b) < 90)
+    chiusa = nd.binary_closing(m, iterations=3)
+    m = nd.binary_opening(chiusa & ~inchiostro, structure=_disco(8))
+    lab, n = nd.label(m)
+    s = nd.sum(m, lab, range(1, n + 1))
+    # i pezzi grandi (la strada, divisa dalla riga del ponte) si riattaccano sopra quella riga
+    m = nd.binary_dilation(np.isin(lab, [i + 1 for i in range(n) if s[i] > 5000]), _disco(8)) & (chiusa | inchiostro)
     lab, n = nd.label(m)
     m = nd.binary_fill_holes(lab == 1 + np.argmax(nd.sum(m, lab, range(1, n + 1))))
     a, z = _vicino(m, inizio), _vicino(m, fine)
