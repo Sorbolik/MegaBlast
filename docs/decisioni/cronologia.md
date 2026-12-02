@@ -485,3 +485,4 @@ Un rigo per giorno e per PR. I dettagli stanno nei file delle aree.
 | 2 dic | **Strada A per le corazze** (Sergio, per sempre): la corazza è un pezzo sopra la gamba davanti (strato `busto_sopra`), sotto il busto nudo senza fazzoletto; contratti di giuntura e l'esame `giunture.py` in `tutti.sh`; corazze corte ammesse se l'orlo resta fuori dalla zona dell'anca; le armi non cambiano. | personaggio.md, questa PR |
 | 2 dic | Mantelli piatti WB-119, pilota Fabbro: catena di 10 punti, larghezza che si apre in volo, taratura per famiglia nel pannello Mantello. | personaggio.md, #505 |
 | 2 dic | Mantelli piatti WB-119 anche per Vuoto, Corvo, Fornace e Leviatano. | personaggio.md, #508 |
+| 2 dic | **Niente buchini nei pezzi** (Sergio, sempre): i forellini sotto l'1% del pezzo si chiudono di nero (`buchi.py`, controllato in `tutti.sh`); scartato il contorno rifatto a 2,5 unità. | personaggio.md |
