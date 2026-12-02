@@ -3,10 +3,12 @@
  "categoria": "mantello",
  "mantello": {
   "img": "mantello_leviatano_forgiato_mantello",
-  "x": -26.0,
-  "y": -51.3,
-  "w": 108.2,
-  "h": 111.1,
+  "x": 0.0,
+  "y": -46.1,
+  "w": 65.8,
+  "h": 100.7,
+  "alto": 30.3,
+  "fondo": 61.9,
   "attacco": [
    -2,
    116

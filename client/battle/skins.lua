@@ -570,25 +570,25 @@ return {
 			braccio_dietro_1 = { img = "guanti_vuoto_forgiato_guanto_braccio_dietro_1", tint = nil, x = 1.2, y = -39.1, w = 33.0, h = 46.9, mode = "over" },
 			braccio_dietro_2 = { img = "guanti_vuoto_forgiato_guanto_braccio_dietro_2", tint = nil, x = 1.5, y = -45.4, w = 29.2, h = 34.4, mode = "over" },
 		} },
-		mantello_corvo = { category = "mantello", cape = { img = "mantello_corvo_mantello", x = -23.7, y = -53.1, w = 94.9, h = 114.7, at = { -2, 116 } }, pieces = {
+		mantello_corvo = { category = "mantello", cape = { img = "mantello_corvo_mantello", x = 0.1, y = -46.8, w = 65.8, h = 102.0, top = 29.6, hem = 62.7, at = { -2, 116 } }, pieces = {
 		} },
-		mantello_corvo_forgiato = { category = "mantello", cape = { img = "mantello_corvo_forgiato_mantello", x = -23.4, y = -53.1, w = 95.1, h = 114.9, at = { -2, 116 } }, pieces = {
+		mantello_corvo_forgiato = { category = "mantello", cape = { img = "mantello_corvo_forgiato_mantello", x = 0.0, y = -46.8, w = 65.8, h = 102.0, top = 29.6, hem = 62.7, at = { -2, 116 } }, pieces = {
 		} },
 		mantello_fabbro = { category = "mantello", cape = { img = "mantello_fabbro_mantello", x = -0.0, y = -45.9, w = 65.6, h = 100.4, top = 28.2, hem = 61.4, at = { -2, 116 } }, pieces = {
 		} },
 		mantello_fabbro_forgiato = { category = "mantello", cape = { img = "mantello_fabbro_forgiato_mantello", x = 0.0, y = -45.9, w = 65.6, h = 100.4, top = 28.2, hem = 61.4, at = { -2, 116 } }, pieces = {
 		} },
-		mantello_fornace = { category = "mantello", cape = { img = "mantello_fornace_mantello", x = -24.2, y = -50.9, w = 100.7, h = 110.7, at = { -2, 116 } }, pieces = {
+		mantello_fornace = { category = "mantello", cape = { img = "mantello_fornace_mantello", x = 0.0, y = -45.8, w = 64.0, h = 100.0, top = 27.5, hem = 57.7, at = { -2, 116 } }, pieces = {
 		} },
-		mantello_fornace_forgiato = { category = "mantello", cape = { img = "mantello_fornace_forgiato_mantello", x = -24.2, y = -50.8, w = 100.4, h = 110.0, at = { -2, 116 } }, pieces = {
+		mantello_fornace_forgiato = { category = "mantello", cape = { img = "mantello_fornace_forgiato_mantello", x = 0.0, y = -45.8, w = 64.0, h = 100.0, top = 27.5, hem = 57.7, at = { -2, 116 } }, pieces = {
 		} },
-		mantello_leviatano = { category = "mantello", cape = { img = "mantello_leviatano_mantello", x = -25.1, y = -50.6, w = 106.7, h = 109.6, at = { -2, 116 } }, pieces = {
+		mantello_leviatano = { category = "mantello", cape = { img = "mantello_leviatano_mantello", x = 0.0, y = -46.0, w = 65.8, h = 100.4, top = 30.3, hem = 61.9, at = { -2, 116 } }, pieces = {
 		} },
-		mantello_leviatano_forgiato = { category = "mantello", cape = { img = "mantello_leviatano_forgiato_mantello", x = -26.0, y = -51.3, w = 108.2, h = 111.1, at = { -2, 116 } }, pieces = {
+		mantello_leviatano_forgiato = { category = "mantello", cape = { img = "mantello_leviatano_forgiato_mantello", x = 0.0, y = -46.1, w = 65.8, h = 100.7, top = 30.3, hem = 61.9, at = { -2, 116 } }, pieces = {
 		} },
-		mantello_vuoto = { category = "mantello", cape = { img = "mantello_vuoto_mantello", x = -21.5, y = -52.0, w = 86.7, h = 112.4, at = { -2, 116 } }, pieces = {
+		mantello_vuoto = { category = "mantello", cape = { img = "mantello_vuoto_mantello", x = 0.0, y = -46.5, w = 64.7, h = 101.6, top = 28.4, hem = 63.3, at = { -2, 116 } }, pieces = {
 		} },
-		mantello_vuoto_forgiato = { category = "mantello", cape = { img = "mantello_vuoto_forgiato_mantello", x = -21.5, y = -52.0, w = 87.1, h = 112.4, at = { -2, 116 } }, pieces = {
+		mantello_vuoto_forgiato = { category = "mantello", cape = { img = "mantello_vuoto_forgiato_mantello", x = 0.0, y = -46.5, w = 64.7, h = 101.6, top = 28.4, hem = 63.3, at = { -2, 116 } }, pieces = {
 		} },
 		maschera_corvo = { category = "elmo", pieces = {
 			testa = { img = "maschera_corvo_testa", tint = nil, x = 17.1, y = 54.8, w = 93.8, h = 46.7, mode = "over" },

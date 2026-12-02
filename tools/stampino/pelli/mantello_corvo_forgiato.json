@@ -3,10 +3,12 @@
  "categoria": "mantello",
  "mantello": {
   "img": "mantello_corvo_forgiato_mantello",
-  "x": -23.4,
-  "y": -53.1,
-  "w": 95.1,
-  "h": 114.9,
+  "x": 0.0,
+  "y": -46.8,
+  "w": 65.8,
+  "h": 102.0,
+  "alto": 29.6,
+  "fondo": 62.7,
   "attacco": [
    -2,
    116

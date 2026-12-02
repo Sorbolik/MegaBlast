@@ -3,10 +3,12 @@
  "categoria": "mantello",
  "mantello": {
   "img": "mantello_fornace_forgiato_mantello",
-  "x": -24.2,
-  "y": -50.8,
-  "w": 100.4,
-  "h": 110.0,
+  "x": 0.0,
+  "y": -45.8,
+  "w": 64.0,
+  "h": 100.0,
+  "alto": 27.5,
+  "fondo": 57.7,
   "attacco": [
    -2,
    116

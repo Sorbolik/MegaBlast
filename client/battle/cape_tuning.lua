@@ -21,15 +21,16 @@
 --   wave        a ripple toward the hem (units)
 --   hit, fire   the push of a hit taken and of a shot (world units per second, per character height)
 -- body: the circles it doesn't go into (x, y, r, on the devil standing still), every cape.
--- vuoto, corvo, fornace and leviatano are still the capes drawn from the side,
--- as big as before: they get the flat drawing of WB-119 after the Fabbro.
+-- Every family has the flat drawing of WB-119; the others start from the Fabbro's
+-- numbers with a touch of their material: the Corvo's feathers lighter, the
+-- Fornace's fireproof cloth heavier and stiffer.
 return {
 	families = {
 		fabbro = { gravity = 4200, drag = 12, follow = 0, top_speed = 150, bend = 0.12, back = 1.45, forward = 0.45, lean = 0.16, turn = 6, length = 90, top = 49, hem = 52, hem_fly = 75, at = { -2, -8 }, breath = 0, wave = 0, hit = 9, fire = 11 },
-		vuoto = { gravity = 4200, drag = 12, follow = 0, top_speed = 150, bend = 0.12, back = 1.45, forward = 0.45, lean = 0.16, turn = 6, length = 82.1, top = 68.5, hem = 68.5, hem_fly = 68.5, at = { -2, -8 }, breath = 0, wave = 0, hit = 9, fire = 11 },
-		corvo = { gravity = 4200, drag = 12, follow = 0, top_speed = 150, bend = 0.12, back = 1.45, forward = 0.45, lean = 0.16, turn = 6, length = 83.8, top = 75, hem = 75, hem_fly = 75, at = { -2, -8 }, breath = 0, wave = 0, hit = 9, fire = 11 },
-		fornace = { gravity = 4200, drag = 12, follow = 0, top_speed = 150, bend = 0.12, back = 1.45, forward = 0.45, lean = 0.16, turn = 6, length = 80.6, top = 79.6, hem = 79.6, hem_fly = 79.6, at = { -2, -8 }, breath = 0, wave = 0, hit = 9, fire = 11 },
-		leviatano = { gravity = 4200, drag = 12, follow = 0, top_speed = 150, bend = 0.12, back = 1.45, forward = 0.45, lean = 0.16, turn = 6, length = 79.9, top = 84.3, hem = 84.3, hem_fly = 84.3, at = { -2, -8 }, breath = 0, wave = 0, hit = 9, fire = 11 },
+		vuoto = { gravity = 4200, drag = 12, follow = 0, top_speed = 150, bend = 0.12, back = 1.45, forward = 0.45, lean = 0.16, turn = 6, length = 90, top = 49, hem = 52, hem_fly = 75, at = { -2, -8 }, breath = 0, wave = 0, hit = 9, fire = 11 },
+		corvo = { gravity = 3600, drag = 14, follow = 0, top_speed = 150, bend = 0.14, back = 1.45, forward = 0.45, lean = 0.16, turn = 6, length = 90, top = 49, hem = 52, hem_fly = 80, at = { -2, -8 }, breath = 0, wave = 0, hit = 9, fire = 11 },
+		fornace = { gravity = 4800, drag = 12, follow = 0, top_speed = 150, bend = 0.1, back = 1.45, forward = 0.45, lean = 0.16, turn = 6, length = 90, top = 49, hem = 52, hem_fly = 68, at = { -2, -8 }, breath = 0, wave = 0, hit = 9, fire = 11 },
+		leviatano = { gravity = 4200, drag = 12, follow = 0, top_speed = 150, bend = 0.12, back = 1.45, forward = 0.45, lean = 0.16, turn = 6, length = 90, top = 49, hem = 52, hem_fly = 78, at = { -2, -8 }, breath = 0, wave = 0, hit = 9, fire = 11 },
 	},
 	body = { 8, 90, 20, 4, 64, 17, 12, 34, 10, -12, 34, 10 },
 }

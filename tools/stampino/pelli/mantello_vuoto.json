@@ -3,10 +3,12 @@
  "categoria": "mantello",
  "mantello": {
   "img": "mantello_vuoto_mantello",
-  "x": -21.5,
-  "y": -52.0,
-  "w": 86.7,
-  "h": 112.4,
+  "x": 0.0,
+  "y": -46.5,
+  "w": 64.7,
+  "h": 101.6,
+  "alto": 28.4,
+  "fondo": 63.3,
   "attacco": [
    -2,
    116

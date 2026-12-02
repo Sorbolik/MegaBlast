@@ -1,6 +1,6 @@
 # WB-119 · Mantelli dei set rifatti da capo: piatti, dritti, fatti per muoversi
 
-- **Stato:** FATTA per il Fabbro (pilota, nel gioco); le altre quattro famiglie dopo la prova
+- **Stato:** FATTA: Fabbro (#505) e Vuoto, Corvo, Fornace, Leviatano (#508)
 - **Data:** 2026-12-02
 - **Ramo della scheda:** `claude/project-thread-30pg3i` · **Ramo delle immagini:** `design/WB-119`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-119` senza chiedere conferma (il repository è privato).
@@ -17,6 +17,11 @@ gioco, piegando il disegno su una rete di punti simulata (tre catene, vedi «Com
 
 **Prima il pilota:** Codex fa solo il Fabbro (base e forgiato). Se nel gioco funziona, le altre
 quattro famiglie con lo stesso prompt.
+
+**Fase 2 (ora):** il Fabbro è nel gioco. Codex fa le altre quattro famiglie, **non rifà il
+Fabbro**: per ogni famiglia `<f>_base_1.png` e `<f>_base_2.png`, poi `<f>_forgiato.png` dalla
+`<f>_base_1.png` (Image 3 del prompt della forgiata). Stesso prompt della base, con FAMIGLIA,
+MATERIALE, ORLO e FORGIATO della famiglia (sotto).
 
 ## Riferimenti da allegare
 
@@ -38,8 +43,8 @@ Un foglio per immagine, un mantello solo. La forgiata si fa **dopo** la base e l
 |---|---|---|---|
 | `art/WB-119/fabbro_base.png` | R1, R2 | 1024×1536 | 2 |
 | `art/WB-119/fabbro_forgiato.png` | R1, R3, `fabbro_base.png` scelta | 1024×1536 | 1 |
-| `art/WB-119/<f>_base.png` (vuoto, corvo, fornace, leviatano) | R1, R2 | 1024×1536 | 2, solo dopo il pilota |
-| `art/WB-119/<f>_forgiato.png` | R1, R3, la base scelta | 1024×1536 | 1, solo dopo il pilota |
+| `art/WB-119/<f>_base_1.png`, `<f>_base_2.png` (vuoto, corvo, fornace, leviatano) | R1, R2 | 1024×1536 | 2 (fase 2) |
+| `art/WB-119/<f>_forgiato.png` | R1, R3, `<f>_base_1.png` | 1024×1536 | 1 (fase 2) |
 
 ### Prompt della base (cambiano FAMIGLIA, MATERIALE, ORLO)
 
@@ -110,6 +115,10 @@ segue il corpo 0%, velocità massima 150 unità/s, gravità ×3, aria 12, rigidi
 fondo da 52 (ferma) a 75 (in volo), lunghezza 90, larghezza alle spalle 49, attacco 0, respiro 0,
 onda 0. Nel gioco questi numeri vanno nel pannello Mantello dell'editor, per famiglia.
 
+## Decisione, fase 2
+
+Approvata da Sergio il 2 dic sera dopo il Fabbro nel gioco («Andiamo avanti con gli altri mantelli»): Vuoto, Corvo, Fornace e Leviatano, 2 basi e una forgiata ciascuno.
+
 ## Consegna di Codex
 
 - `art/WB-119/fabbro_base_1.png` e relativo `.txt`. Base scelta come riferimento per la forgiata.
@@ -125,3 +134,11 @@ Tre PNG da 1024 × 1536 (ramo `design/WB-119`, 55318f5). La forgiata aggiunge di
 - **Ritaglio**: `taglia.py --categoria mantello --mantello-px 14.6` per base e forgiata, magenta tolto senza aloni (guardato ingrandito su chiaro e scuro), salvati a 4,5 pixel per unità: `client/assets/capes/mantello_fabbro(_forgiato)_mantello.png` al posto dei mantelli disegnati di lato. `taglia.py` misura ora anche la larghezza naturale in alto e in fondo (`top`, `hem` in `skins.lua`).
 - **Nel gioco**: catena di 10 punti, larghezza in fondo che si apre in volo, taratura per famiglia con i valori di Sergio dell'anteprima; tutti i cursori nel pannello Mantello dell'editor. Le altre quattro famiglie tengono il mantello di prima, con la grandezza tradotta nei numeri nuovi.
 - **Simulazione**: scenario `mantello.txt` col Fabbro, OK. In corsa, frenata e rinculo il mantello vola dietro e si vede tutto; da fermo con lunghezza 90 è ancora un po' corto e nascosto dietro le gambe: da tarare nell'editor.
+
+### Fase 2
+
+- Consegna sul ramo `design/WB-119-fase-2` (9190edd). Tutti e dodici i fogli buoni: sagome pulite, simmetriche, niente scritte.
+- **Scelta la base 1 per ogni famiglia** (Claude): è quella da cui Codex ha fatto la forgiata, così base e forgiata hanno la stessa sagoma. Le base 2 restano in `art/`.
+- Ritaglio come il Fabbro (`--mantello-px 14.6`), guardato su chiaro e scuro e ingrandito all'orlo: niente aloni.
+- Taratura di partenza (Claude): i numeri del Fabbro di Sergio per tutti, con un tocco del materiale: piume del Corvo più leggere (gravità 3600, aria 14, piega 0,14, in volo 80), stoffa ignifuga della Fornace più pesante e rigida (4800, piega 0,10, in volo 68), membrana del Leviatano che si apre di più in volo (78). Si ritocca nel pannello Mantello.
+- Simulazione `mantello.txt` con ognuno dei quattro forgiati: OK, volano dietro in corsa e nel rinculo; da fermo sono corti come il Fabbro (lunghezza 90).

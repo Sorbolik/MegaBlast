@@ -3,10 +3,12 @@
  "categoria": "mantello",
  "mantello": {
   "img": "mantello_corvo_mantello",
-  "x": -23.7,
-  "y": -53.1,
-  "w": 94.9,
-  "h": 114.7,
+  "x": 0.1,
+  "y": -46.8,
+  "w": 65.8,
+  "h": 102.0,
+  "alto": 29.6,
+  "fondo": 62.7,
   "attacco": [
    -2,
    116
