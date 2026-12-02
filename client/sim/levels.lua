@@ -672,7 +672,7 @@ M.girone_2 = {
 		-- the opening line has the drawing of the lever (battle/vignette.lua, DRAW.leva)
 		disegno = "leva",
 		-- a regular match (Sergio, 29 Nov): the draft, and the only scripted thing is the first lever,
-		-- on the stud a short walk to your right (the 14th, maps.lua limbo); you start on the step
+		-- on the spot a short walk to your right (the 14th, maps.lua limbo); you start on the step
 		-- before it, not on it
 		draft = true,
 		regole = { lever = 14, spawns = { { x = 390, from = 400 } } },
@@ -684,7 +684,7 @@ M.girone_2 = {
 		},
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 29 Nov)
-		stelle = { punti = { 265, 324 } },
+		stelle = { punti = { 265, 441 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 		righe = {
 			{ testo = "Qui nel Limbo la gravità è fuori di testa! Colpisci la leva, o toccala, e tutto si capovolge.",
@@ -711,14 +711,15 @@ M.girone_2 = {
 		chiave = { x = 960, y = 430 },
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12 sottosopra, 29 Nov: the normal bot wins 67%)
-		stelle = { punti = { 526, 614 } },
+		stelle = { punti = { 559, 614 } },
 		obiettivo = { { win = true, testo = "Vinci il duello" } },
 	},
 	-- a puzzle (Sergio, 29 Nov): you can't move, no turn time, only the Lanciarune and ten shots.
 	-- From where you stand four seals can be hit only with the map upright, three only upside down
 	-- (where you land after the lever): seven seals, the lever, two to spare. The lever doesn't jump,
 	-- it stays on the arch in the middle and is in reach both ways. One star: done. The seals were
-	-- chosen with the real trajectories (tests/campaign_test.lua checks them)
+	-- chosen with the real trajectories (tests/campaign_test.lua checks them). The seventh moved on top of the
+	-- right cloud (Claude, 2 Dec 2026): upside down the long anchor walls off the left half of the map
 	{
 		id = "sette_muri",
 		titolo = "I sette muri",
@@ -736,7 +737,7 @@ M.girone_2 = {
 		colpi = 10,
 		bersagli = {
 			{ x = 125, y = 215 }, { x = 655, y = 255 }, { x = 1125, y = 265 }, { x = 965, y = 265 },
-			{ x = 805, y = 870 }, { x = 235, y = 735 }, { x = 1435, y = 850 },
+			{ x = 805, y = 870 }, { x = 235, y = 735 }, { x = 140, y = 870 },
 		},
 		obiettivo = { { rompi = 7, testo = "Rompi i sette sigilli" } },
 		righe = {
@@ -763,7 +764,7 @@ M.girone_2 = {
 		},
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 30 Nov)
-		stelle = { punti = { 301, 352 } },
+		stelle = { punti = { 301, 419 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 	},
 	{
@@ -811,7 +812,7 @@ M.girone_2 = {
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec, the ferryman stronger:
 		-- longer oar through walls, splashes like missiles; the normal bot, without the draft, wins
 		-- 50%: harder, as Sergio asked, and the draft gives the player more)
-		stelle = { punti = { 512, 542 } },
+		stelle = { punti = { 578, 616 } },
 		obiettivo = { { win = true, testo = "Batti Caronte" } },
 	},
 }

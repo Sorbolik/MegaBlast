@@ -24,8 +24,27 @@ PEZZI = [("ancora", 515.69, 71.69, 210.94),
 CARTELLA = {"nuvola_1": "WB-115", "nuvola_2": "WB-115", "nuvola_3": "WB-115"}
 
 
+# L'ancora lunga (Sergio, 2 dic 2026: «allunghiamo un bel po' l'ancora, la rendiamo indistruttibile»): il fusto
+# di WB-114 si allunga ripetendo ANCORA_PEZZI volte un tratto liscio con un chiodo (righe del foglio da
+# ANCORA_TRATTO[0] a [1], solo le colonne del fusto: alla stessa altezza ai lati ci sono le punte delle
+# braccia), copiato pixel per pixel, mai stirato. L'ancora è d'acciaio: la maschera la fa rossa.
+ANCORA_TRATTO = (445, 610, 530, 840)   # y0, y1, x0, x1 nel foglio
+ANCORA_PEZZI = 3
+
+
 def _img(nome):
-    return Image.open(os.path.join(ARTE, CARTELLA.get(nome, "WB-114"), "scelti", nome + ".png")).convert("RGBA")
+    im = Image.open(os.path.join(ARTE, CARTELLA.get(nome, "WB-114"), "scelti", nome + ".png")).convert("RGBA")
+    if nome != "ancora":
+        return im
+    y0, y1, x0, x1 = ANCORA_TRATTO
+    h = (y1 - y0) * ANCORA_PEZZI
+    out = Image.new("RGBA", (im.width, im.height + h), (0, 0, 0, 0))
+    out.paste(im.crop((0, 0, im.width, y0)), (0, 0))
+    tratto = im.crop((x0, y0, x1, y1))
+    for i in range(ANCORA_PEZZI):
+        out.paste(tratto, (x0, y0 + i * (y1 - y0)))
+    out.paste(im.crop((0, y0, im.width, im.height)), (0, y0 + h))
+    return out
 
 
 def _href(nome):
@@ -55,11 +74,12 @@ def disegno(capovolto, margine=120):
 
 
 def maschera(im, o):
-    """Nuvole e ancora come terra (bianco) nella maschera 760 x 360 (cella = scena x 0,5, o il margine)."""
-    for nome, x, y, w in PEZZI:
+    """Nuvole (terra, bianco) e ancora (acciaio, rosso) nella maschera 760 x 360 (cella = scena x 0,5, o il
+    margine). L'ancora per ultima: è d'acciaio anche dove trafigge la nuvola."""
+    for nome, x, y, w in PEZZI[1:] + PEZZI[:1]:
         a = _img(nome).getchannel("A")
         cw = max(1, round(w * .5))
         ch = max(1, round(w * a.height / a.width * .5))
         a = a.resize((cw, ch), Image.LANCZOS).point(lambda v: 255 if v > 128 else 0)
-        bianco = Image.new("RGB", (cw, ch), "white")
-        im.paste(bianco, (round(x * .5 + o), round(y * .5)), a)
+        colore = Image.new("RGB", (cw, ch), "red" if nome == "ancora" else "white")
+        im.paste(colore, (round(x * .5 + o), round(y * .5)), a)

@@ -1,0 +1,18 @@
+Image 1 is Charon, the ferryman of our game: copy the character rendering (flat colors, thick dark outline, hard-edged shadows, simple cartoon shapes). Image 2 shows objects of our game: the same rendering. Image 3 is the painted map of Limbo where this character will float.
+
+Draw a small cartoon SOUL OF LIMBO: a floating ghost-like spirit, neither good nor evil, calm and a bit melancholic. Its body is a pale rounded drop shape with a soft round head on top and NO legs: the bottom ends in a wavy tail that curls a little to one side. Two small thin arms are raised above its head, both hands closed around nothing, as if holding a chain that hangs down below it. Big simple oval eyes, a tiny neutral mouth, no nose, no hair, no clothes, no halo, no horns.
+
+Draw it TWICE on the same sheet, side by side with plenty of magenta space between them, the same size (about 380 pixels tall each, arms included), the same pose:
+1. calm: half-closed sleepy eyes, tiny flat mouth;
+2. startled: eyes wide open, tiny round open mouth, arms a little higher.
+
+Rendering rules, very strict, because each figure will be cut out and placed in the map:
+- FLAT COLORS ONLY: body #DCE6E8 with one hard-edged shadow shape #A9BCC2 on its lower side, eyes and mouth #1E2623. No gradients, no transparency, no glow, no soft shading, no texture, no hatching.
+- Thick, clean, closed dark #1E2623 outline around each figure.
+- Background: flat pure magenta #FF00FF everywhere outside the figures, with no halo and no cast shadow. Nothing else in the picture: no bell, no chain, no sky.
+- No text, numbers, labels, arrows or signatures. Landscape 3:2, 1536x1024.
+
+Riferimenti in ordine
+1. art/WB-120/riferimenti/R2_caronte.png
+2. art/WB-120/riferimenti/R1_leva_stile.png
+3. art/WB-120/riferimenti/R3_mappa_acheronte.jpg

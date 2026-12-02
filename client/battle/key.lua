@@ -13,7 +13,7 @@
 
 local M = {}
 
--- as big as in the world (tools/grafica/leva.py prints it)
+-- as big as in the world (tools/grafica/chiave.py prints it)
 local W, H = 40, 16.9
 -- the swing: how wide (degrees) and how fast; the pop when taken
 local SWING, SWING_SPEED = 7, 1.6

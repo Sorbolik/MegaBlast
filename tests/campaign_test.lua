@@ -896,9 +896,9 @@ do
 		ready(c)
 		for _, s in ipairs({ { 131, 14 }, { -52, 19 }, { -11, 39 }, { 7, 17 } }) do shoot(c, s[1], s[2]) end
 		c.r.check_up = c.r.st.conta.bersagli
-		shoot(c, 22, 25) -- the lever
+		shoot(c, 22, 29) -- the lever
 		c.r.check_flip = c.g.hz.flip
-		for _, s in ipairs({ { 118, 17 }, { 34, 34 }, { 151, 33 } }) do shoot(c, s[1], s[2]) end
+		for _, s in ipairs({ { 118, 17 }, { 34, 34 }, { 44, 19 } }) do shoot(c, s[1], s[2]) end
 	end, nil, 60 * 120)
 	check(r.check_up == 4, "sette_muri: upright, four seals")
 	check(r.check_flip == 1, "sette_muri: the lever turns the world from the fixed spot")

@@ -441,7 +441,7 @@ end
 -- draft weapon stays): an event's livello = "fisso" rule (sim/rules.lua)
 -- opts.spawns = { { x =, from = }, ... }: start points in turn order instead of the map's (a
 --   campaign level, regole; the missing ones stay the map's)
--- opts.lever = the stud the lever starts on (the Limbo, sim/hazards.lua; a campaign level, regole)
+-- opts.lever = the spot the bell starts on (the Limbo, sim/hazards.lua; a campaign level, regole)
 function M.new(seed, map_id, opts)
 	opts = opts or {}
 	local g = setmetatable({}, M)
@@ -3224,7 +3224,8 @@ function M:crate_drop(ok)
 				from = math.min(from, gy + M.CRATE_DROP)
 				-- the crate is wider than a column: not stuck in terrain beside it
 				while from > gy and self:object_collides(x, from, M.CRATE_HALF_W) do from = from - cell end
-				return x, gy, from
+				-- (a cell at a time could step below the ground: never under it)
+				return x, gy, math.max(from, gy)
 			end
 		end
 	end

@@ -482,6 +482,8 @@ Un rigo per giorno e per PR. I dettagli stanno nei file delle aree.
 | 2 dic | **ALLENAMENTO a tre righe uguali** (MODO, DIFFICOLTÀ, MAPPA con le cartoline). | interfaccia.md, questa PR |
 | 2 dic | Pagina dei SIGILLI rifatta: «lo specchio», − e + tenuti premuti ripetono, scorrere col dito cambia via; via i pezzi del bivio di WB-062. | questa PR |
 | 2 dic | (Claude) Caronte tornato sulla barca col ribaltamento non mira più dove eri appeso nel fermo: aspetta che il tempo riparta e che i nemici atterrino (al massimo 4 s, mai oltre gli ultimi 2,5 s del turno), poi pensa. Scartato: prevedere dove atterri (più codice, stesso risultato). | questa PR |
+| 2 dic | Limbo: ancora lunga e d'acciaio, via le borchie della leva e le due travi sotto l'ancora, rinascite sull'ancora; (Claude) settimo sigillo dei Sette muri sulla nuvola di destra, stelle ritarate. | gameplay.md, questa PR |
+| 2 dic | Limbo: la leva diventa la campanella del traghetto (WB-120), appesa a un gancio o in aria, senza anime; l'acciaio nelle nuvole si vede solo quando la nuvola si rompe; (Claude) posto 4 sceso, conta solo la campana. | gameplay.md, questa PR |
 | 2 dic | **Strada A per le corazze** (Sergio, per sempre): la corazza è un pezzo sopra la gamba davanti (strato `busto_sopra`), sotto il busto nudo senza fazzoletto; contratti di giuntura e l'esame `giunture.py` in `tutti.sh`; corazze corte ammesse se l'orlo resta fuori dalla zona dell'anca; le armi non cambiano. | personaggio.md, questa PR |
 | 2 dic | Mantelli piatti WB-119, pilota Fabbro: catena di 10 punti, larghezza che si apre in volo, taratura per famiglia nel pannello Mantello. | personaggio.md, #505 |
 | 2 dic | Mantelli piatti WB-119 anche per Vuoto, Corvo, Fornace e Leviatano. | personaggio.md, #508 |
