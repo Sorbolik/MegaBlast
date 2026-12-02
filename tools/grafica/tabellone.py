@@ -47,6 +47,13 @@ PEDINE = {
     "pedina_apprendista": (os.path.join(ART, "WB-104", "testa_apprendista_1.png"), 58),
     "pedina_fabbro": (os.path.join(ART, "WB-104", "testa_fabbro_1.png"), 66),
 }
+# le nuvole sopra la strada segreta (Sergio, 2 dic, proposta A: «ci sono le nuvole sopra il percorso che
+# ti fanno capire che quel percorso si fa a testa sotto»): quelle del Limbo di Codex (WB-115), dritte,
+# larghe sullo schermo così quando il girone è davanti
+NUVOLE = {
+    "nuvola_tabellone_1": (os.path.join(ART, "WB-115", "scelti", "nuvola_1.png"), 160),
+    "nuvola_tabellone_3": (os.path.join(ART, "WB-115", "scelti", "nuvola_3.png"), 150),
+}
 INK = (10, 8, 11, 255)
 FONT = os.path.join(RADICE, "client", "assets", "font", "LilitaOne-Regular.ttf")
 CORONA = os.path.join(RADICE, "client", "assets", "fucina", "corona.png")
@@ -190,6 +197,8 @@ def main():
         pareti.append((prefisso, sq, curva, intera))
     for nome, (foglio, largo) in PEDINE.items():
         salva(nome, stretto(ritaglia(foglio)), misure, largo)
+    for nome, (foglio, largo) in NUVOLE.items():
+        salva(nome, stretto(Image.open(foglio).convert("RGBA")), misure, largo)
     # i puntini delle strade (Claude: bozze finché non ci sono i disegni di Codex)
     corona = Image.open(CORONA).convert("RGBA")
     for n in range(1, LIVELLI + 1):
@@ -202,7 +211,6 @@ def main():
     salva("pallino_bottega", moneta(PALLINO * 2, "chiuso", "B", FONT), misure)
     salva("puntino", disco(14, (242, 227, 194, 255), spessore=10), misure)
     salva("puntino_azzurro", disco(13, (143, 210, 255, 255), spessore=10), misure)
-    salva("puntino_oro", disco(13, (255, 183, 3, 255), spessore=10), misure)
     with open(os.path.join(RADICE, "client", "menu", "tabellone.atlas"), "w") as f:
         for nome in sorted(misure):
             f.write('images {\n  image: "/assets/tabellone/%s.png"\n}\n' % nome)

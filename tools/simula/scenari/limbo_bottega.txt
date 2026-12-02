@@ -1,5 +1,5 @@
-# La Bottega del Limbo: il regalo del Fabbro (Sergio, 30 nov). Dopo i Sette muri la moneta BOTTEGA
-# del tabellone si accende: tre pezzi del Vuoto, uno lo provi addosso, PRENDI lo fa tuo.
+# La Bottega del Limbo: il regalo del Fabbro (Sergio, 2 dic: il premio della strada segreta). Col
+# segreto di Sottosopra trovato la moneta BOTTEGA del tabellone si accende: tre pezzi, uno lo provi addosso, PRENDI lo fa tuo.
 # Gira anche con --schermo 1600x720 (su 960x720 i tocchi del tabellone cadono altrove).
 imposta prova_vignette no
 imposta prova_profilo 3

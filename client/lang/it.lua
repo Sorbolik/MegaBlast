@@ -778,6 +778,15 @@ return {
 	},
 
 	-- menu/gift.lua: the gift of a girone's BOTTEGA, one of three pieces
+	-- menu/keeper_client.lua: a girone's keeper beaten the first time becomes your client (Sergio,
+	-- 2 Dec: one moment that says the girone is open and the commesse with it)
+	keeper_client = {
+		name = { caronte = "CARONTE" },
+		ask = { caronte = "E va bene, diavoletto: passa. Però dì al tuo Fabbro che da oggi lavora anche per me. Mi servono quattro piume del Limbo... ah, le hai già!" },
+		thanks = { caronte = "Affare fatto. Ci rivediamo in bottega: il Fabbro ha le mie commesse." },
+		deliver = "CONSEGNA",
+		open = "Le commesse sono aperte: le trovi nella BOTTEGA",
+	},
 	gift = {
 		title = "BOTTEGA",
 		sub = "LIMBO  ·  IL REGALO DEL FABBRO",

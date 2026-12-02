@@ -58,6 +58,13 @@ Principi di Sergio che reggono tutto:
 - La **prima commessa di ogni cliente** (di benvenuto, facile e gratis) dà il
   **Buono del Fabbro** insieme al suo premio. Il custode battuto dà solo il
   cliente. La Battaglia della Forgia tiene il Buono del Fabbro.
+- **Il custode battuto apre le commesse, in un momento solo** (Sergio, 2 dic): la
+  prima vittoria su un custode apre le commesse (anche prima delle 5 partite
+  online) e il custode arriva come cliente. Sopra la fine del livello il suo busto
+  chiede con la sua commessa di benvenuto **già piena** (i materiali dei livelli del
+  girone, sotto): CONSEGNA la consegna lì, come nella BOTTEGA, il busto è contento,
+  le righe del premio e una riga dice che le commesse sono aperte; AVANTI e la fine
+  del livello (`client/menu/keeper_client.lua`).
 - Sblocchi intorno (passo 1 bis): Armeria e stivali del Fabbro a Forgia 6 (Il
   Fabbro); la Battaglia della Forgia dà storia, mappa dei gironi e Buono; l'online
   si apre a Caronte quando ci sarà il Limbo; le commesse si aprono dopo le prime
@@ -76,7 +83,9 @@ Principi di Sergio che reggono tutto:
   Forgia (pavimento, fossa) danno la **Scoria**, che vale come qualunque materiale.
 - **2 a partita online finita, 3 se vinci**, solo se in partita c'è almeno
   un'altra persona. Chi esce prima non prende niente. Allenamento, stesso
-  telefono e campagna: niente.
+  telefono: niente. La **campagna** dà 1 materiale del girone alla **prima vittoria di
+  ogni livello** (custode compreso; Sergio, 2 dic), così la commessa di benvenuto del
+  custode (4 Piume per Caronte) è piena quando lo batti; rigiocare non dà niente.
 - **Lo scambio**: 3 di un materiale per 1 di un altro (la Scoria non si scambia: vale già da sola per qualunque materiale). Non c'entra
   con la lezione «Il baratto del Fabbro».
 - Massimo 99 per tipo. Si vedono sullo scontrino del podio, sullo scaffale della

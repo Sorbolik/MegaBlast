@@ -93,6 +93,12 @@ do
 	SHOP.on = nearest(ROADS.grey, ANVIL)
 	SHOP.at = ROADS.grey[SHOP.on]
 end
+-- the clouds over the secret road (WB-115): where along it (0..1), how wide and how high above
+-- it (screen pixels, the slice in front)
+local CLOUDS = {
+	{ name = "nuvola_tabellone_1", t = 0.22, w = 74, up = 30 },
+	{ name = "nuvola_tabellone_3", t = 0.78, w = 66, up = 28 },
+}
 -- the dots of the roads: how far apart (units)
 local GAP, GAP_SHORT = 21, 17
 -- the pawns go to a place straight, in one hop: its time (seconds: at least min, more
@@ -417,6 +423,15 @@ function M.new(c, parent, cap, accent, k)
 	L.top = empty(L.root)
 	L.tags = empty(L.root)
 	L.tag_list, L.tag_alpha = {}, 1
+	-- the clouds over the secret road (Sergio, 2 Dec, proposal A): they say, to whoever thinks
+	-- about it, that this road is walked upside down. Always there, open or not
+	for _, c0 in ipairs(CLOUDS) do
+		local line = SHORTS[1].line
+		local q = line[math.max(1, math.floor(#line * c0.t + 0.5))]
+		local m = PIECES[c0.name]
+		local n = node(L.top, c0.name, c0.w / K, c0.w * m.h / m.w / K)
+		on_face(L, n, q, c0.up / K)
+	end
 	local function dots(pts, gap, piece, d, dim)
 		for _, s in ipairs(spaced(pts, gap, 18)) do
 			local m = node(L.top, piece, d, d)

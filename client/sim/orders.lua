@@ -344,6 +344,33 @@ function M.open(p)
 	return true
 end
 
+-- A campaign level won for the first time (Sergio, 2 Dec, proposals 4A and 5A): one of the
+-- girone's material (material: its chapter's, sim/campaign.lua), so that after every level
+-- of the girone its keeper's welcome order is already full; beating the keeper opens the
+-- commesse at once, with the keeper as the first client (its welcome order on the board, ready
+-- to deliver: the end of the level shows it, menu/keeper_client.lua). Returns { material = id } and,
+-- for a keeper, cliente = id and commessa = the welcome order's number
+function M.campaign_won(p, id, material, today)
+	M.init(p)
+	local out = {}
+	if material and MATERIAL[material] then
+		add_material(p, material, 1)
+		out.material = material
+	end
+	for _, cl in ipairs(M.CLIENTS) do
+		if cl.level == id then
+			M.open(p)
+			M.add_client(p, cl.id)
+			M.refresh(p, today)
+			out.cliente = cl.id
+			for _, o in ipairs(p.commesse.bacheca) do
+				if o.cliente == cl.id and o.taglia == "benvenuto" then out.commessa = o.n end
+			end
+		end
+	end
+	return out
+end
+
 -- A client arrives (the first win on its custode; the test bench calls this
 -- too). Its welcome order takes a place as soon as one is free. Returns true
 -- if it is new
