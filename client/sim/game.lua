@@ -70,12 +70,18 @@ M.GRAVITY = 25 * M.U
 -- doesn't stay hanging.
 M.ROBOT_H = BODY_SCALE.walk.height
 M.ROBOT_HALF_W = BODY_SCALE.walk.width / 2
--- Between robots the bodies touch where they are drawn, not at the walking capsule: half the
--- body's hit width plus a slight margin each (Sergio, 1 Dec 2026: «in questo momento spingi
--- qualcuno quando visivamente gli stai dentro, vorrei un lieve lievissimo margine»); a robot with
--- its own shape (Caronte) has its own (r.touch_hw, r.walk_h: M.own_hit)
-M.TOUCH_MARGIN = 1.5
+-- Between robots the bodies touch where they are drawn, not at the walking capsule (Sergio, 1 Dec
+-- 2026: «spingi qualcuno quando visivamente gli stai dentro, vorrei un lieve lievissimo margine»):
+-- side by side two robots stop when their drawn bellies touch (half the body's hit width, minus
+-- a little: Sergio, 2 Dec 2026, with 3 px apart «non si toccano proprio»).
+-- On top of another the box is as narrow as the walking capsules, as before (Sergio, 2 Dec: with
+-- the wide box you walked on air past the head, «un muro invisibile invalicabile»), and it widens
+-- going down by TOUCH_SLOPE per pixel, like head and shoulders: you walk off a head sliding down
+-- its side (M:robot_at, and the slip in M:update_robot).
+-- A robot with its own shape (Caronte) has its own (r.touch_hw, r.walk_hw, r.walk_h: M.own_hit)
+M.TOUCH_MARGIN = -2
 M.TOUCH_HALF_W = BODY_SCALE.hit.body.width / 2 + M.TOUCH_MARGIN
+M.TOUCH_SLOPE = 0.5
 -- the height of the drawn devil, from the feet to the top of the head: the
 -- drawing doesn't change if the walking capsule or the hit circle change
 -- (sim/body.lua). Shots (MUZZLE) and the grapple also start from here.
@@ -148,6 +154,7 @@ function M.own_hit(r, name)
 	r.body_top = math.max(r.body_r, b.body.height - r.body_r)
 	-- and where it touches the others, as tall as its walking body
 	r.touch_hw, r.walk_h = r.body_r + M.TOUCH_MARGIN, BODIES[name].walk.height
+	r.walk_hw = BODIES[name].walk.width / 2
 end
 
 function M.hurt_near(r, x, y)
@@ -567,18 +574,28 @@ M.ORB_NUDGE = 5.25
 M.ORB_R = 5.25           -- orb radius, for impacts
 M.GRENADE_R = 5.25       -- Uovo radius: it bounces on robots like the orb
 
--- The robot (other than me and alive) whose box overlaps the one with feet at (x, y): as wide
--- as the drawn bodies (TOUCH_HALF_W), as tall as the walking ones.
+-- How far apart (between centres) the robots a and b must stay when their boxes overlap d pixels in
+-- height: narrow on top of each other, as wide as the drawn bodies side by side (TOUCH_SLOPE)
+local function touch_gap(a, b, d)
+	local side = (a and a.touch_hw or M.TOUCH_HALF_W) + (b.touch_hw or M.TOUCH_HALF_W)
+	local top = (a and a.walk_hw or M.ROBOT_HALF_W) + (b.walk_hw or M.ROBOT_HALF_W)
+	return math.min(side, top + d * M.TOUCH_SLOPE), top
+end
+M.touch_gap = touch_gap
+
+-- The robot (other than me and alive) whose box overlaps the one with feet at (x, y): as tall as
+-- the walking bodies, as wide as touch_gap says.
 -- A ghost (Favilla who shows the moves in a lesson) passes through and is passed through
 function M:robot_at(x, y, me)
 	if me and me.ghost then return nil end
-	local hw, h = me and me.touch_hw or M.TOUCH_HALF_W, me and me.walk_h or M.ROBOT_H
+	local h = me and me.walk_h or M.ROBOT_H
 	for _, o in ipairs(self.robots) do
-		if o ~= me and not o.dead and not o.ghost and math.abs(x - o.x) < hw + (o.touch_hw or M.TOUCH_HALF_W)
-			and y < o.y + (o.walk_h or M.ROBOT_H) and y + h > o.y then
-			return o
+		if o ~= me and not o.dead and not o.ghost then
+			local d = math.min(y + h, o.y + (o.walk_h or M.ROBOT_H)) - math.max(y, o.y)
+			if d > 0 and math.abs(x - o.x) < touch_gap(me, o, d) then return o end
 		end
 	end
+	return nil
 end
 
 -- Does the box of the robot with feet at (x, y) touch terrain or another robot?
@@ -1218,6 +1235,15 @@ function M:update_robot(rb, input, active)
 	if stuck then
 		local away = rb.x < stuck.x and -1 or (rb.x > stuck.x and 1 or (rb.id < stuck.id and -1 or 1))
 		if not self:terrain_collides(rb.x + away, rb.y) then rb.x = rb.x + away end
+	end
+	-- standing on another robot's shoulder, off its head (touch_gap), it slips down its side
+	-- one pixel at a time: a head is no platform past where it is drawn
+	if rb.grounded and not self:terrain_collides(rb.x, rb.y - 1) then
+		local under = self:robot_at(rb.x, rb.y - 1, rb)
+		if under and under.x ~= rb.x and math.abs(rb.x - under.x) > select(2, touch_gap(rb, under, 0)) then
+			local away = rb.x < under.x and -1 or 1
+			if not self:robot_collides(rb.x + away, rb.y, rb) then rb.x = rb.x + away end
+		end
 	end
 
 	local st = rb.stats

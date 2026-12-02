@@ -40,6 +40,8 @@ RICALCO = os.path.join(RADICE, "art", "armi")
 PX = 6
 ICONA = 128  # lato delle icone, in pixel
 GRANDI = 1.6  # i colpi in volo, più grandi delle loro misure
+# e alcuni ancora di più (Sergio, 2 dic: la sfera della Voragine in aria più grande)
+GRANDI_ANCORA = {"voragine_volo": 1.6}
 
 # la punta del lanciarampino, dove sta l'uncino quando è in canna (HOOK_TIP di
 # client/battle/scoria.lua)
@@ -232,8 +234,9 @@ def main():
         pezzo = ricalcato(pz)
         if nome in TAGLIO:
             pezzo = pezzo.crop((round(pezzo.width * TAGLIO[nome]), 0, pezzo.width, pezzo.height))
-        base, tinta, w, h, box = da_ricalco(nome, pezzo, box, PX * GRANDI, immagini, dipinto=pz in DIPINTI)
-        riga(nome, tinta, box, GRANDI)
+        k = GRANDI * GRANDI_ANCORA.get(nome, 1)
+        base, tinta, w, h, box = da_ricalco(nome, pezzo, box, PX * k, immagini, dipinto=pz in DIPINTI)
+        riga(nome, tinta, box, k)
         colpi.append((nome, base, tinta))
     lua.append("\t},")
     lua.append("}")
