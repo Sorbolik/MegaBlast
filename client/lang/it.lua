@@ -821,8 +821,9 @@ return {
 		-- the Sigilli: the points still to spend (a flame each) and those used
 		free = "PUNTI LIBERI",
 		used = "%d / %d USATI",
-		-- under the points of a path: what one point gives, and all of them now
-		per_point = "1 PUNTO: %s · ORA %s",
+		-- under the points of a path: the stats it gives, what one point gives, all of them now
+		each_point = "%s a punto",
+		now = "ora %s",
 		of = "%d / %d",
 		save = "SALVA",
 		saved = "salvato",
@@ -830,7 +831,7 @@ return {
 		step = "%s · gradino %d",
 		other = "l'altra scelta: %s · %s",
 		to_choose = "scegli uno dei due",
-		pick_hint = "tocca un potere sotto un gradino per sceglierlo",
+		pick_hint = "tocca un potere accanto a un gradino per sceglierlo",
 		-- the stats' sheet of the Sigilli: its way back
 		back_to_seals = "TORNA AI SIGILLI",
 	},

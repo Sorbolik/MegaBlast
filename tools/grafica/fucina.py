@@ -719,10 +719,17 @@ def fai_croce():
     # la luce in alto, l'ombra nera sotto come la lastra. croce_premuta: scesa sull'ombra
     S, W, H = 8, 40, 46             # misure del disegno (la X sta in 40 x 40, 6 sotto per l'ombra)
 
+    X = (((10, 10), (30, 30)), ((30, 10), (10, 30)))
+    # il + e il − dei Sigilli (Sergio, 2 dic: niente pallini arancioni): gli stessi tratti
+    # della X, dritti, senza tondo intorno
+    PIU = (((20, 8), (20, 32)), ((8, 20), (32, 20)))
+    MENO = (((8, 20), (32, 20)),)
+    segni = X
+
     def tratti(dy, spess, colore, im):
         d = ImageDraw.Draw(im)
         r = spess / 2
-        for (x0, y0), (x1, y1) in (((10, 10), (30, 30)), ((30, 10), (10, 30))):
+        for (x0, y0), (x1, y1) in segni:
             d.line(((x0 * S, (y0 + dy) * S), (x1 * S, (y1 + dy) * S)), fill=colore, width=round(spess * S))
             for cx, cy in ((x0, y0 + dy), (x1, y1 + dy)):
                 d.ellipse(((cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S), fill=colore)
@@ -748,13 +755,20 @@ def fai_croce():
         # il filo di luce sulle due metà in alto
         luce = Image.new("RGBA", im.size, (0, 0, 0, 0))
         d = ImageDraw.Draw(luce)
-        for a, b in (((11.5, 10.5 + dy), (19, 18 + dy)), ((28.5, 10.5 + dy), (22, 17 + dy))):
+        fili = {X: (((11.5, 10.5 + dy), (19, 18 + dy)), ((28.5, 10.5 + dy), (22, 17 + dy))),
+                PIU: (((9.5, 18.6 + dy), (18, 18.6 + dy)), ((22, 18.6 + dy), (30.5, 18.6 + dy)), ((18.6, 9.5 + dy), (18.6, 17 + dy))),
+                MENO: (((9.5, 18.6 + dy), (30.5, 18.6 + dy)),)}[segni]
+        for a, b in fili:
             d.line(((a[0] * S, a[1] * S), (b[0] * S, b[1] * S)), fill=(255, 255, 255, 215), width=round(2.2 * S))
         im.alpha_composite(luce)
         return np.asarray(im)
 
     intero("croce", croce(False), 112)
     intero("croce_premuta", croce(True), 112)
+    for nome, forma in (("segno_piu", PIU), ("segno_meno", MENO)):
+        segni = forma
+        intero(nome, croce(False), 112)
+        intero(nome + "_premuto", croce(True), 112)
 
 
 def fai_interruttore():
@@ -1078,50 +1092,15 @@ def griglia_trasparente(percorso, per_riga, minimo=1500):
     return [t[2] for t in out]
 
 
-def fai_bivio():
-    """I Sigilli col bivio (WB-062, foglio 1, Sergio 15 nov): per acceso, spento e
-    chiuso il binario dei punti (in tre parti, si allunga), il nodo del gradino, i
-    rami su e giu', la piastra del potere (in nove parti). E le tacche dei punti,
-    le fiammelle dei punti liberi, i pulsanti meno e piu' (foglio 1 delle tacche)."""
+def fai_punti_liberi():
+    """Le fiammelle dei punti liberi dei Sigilli, accesa e spenta (WB-062, foglio 1 delle
+    tacche). Il resto di WB-062 (binario, nodi, rami, piastre, tacche, tasti tondi) non si
+    usa piu': Sergio, 2 dic, la pagina dei Sigilli senza strade ne' pallini arancioni."""
     p = os.path.join(ART, "WB-062")
-    o = trasparente(os.path.join(p, "pezzi_bivio_1.png"))
-    # i rami su e giu' a volte si toccano: un pezzo troppo alto si taglia nella riga
-    # piu' vuota a meta' altezza
-    tutti = []
-    for y, x, a in pezzi(o, 3000):
-        h = a.shape[0]
-        if h > 250:
-            piene = (a[..., 3] > 0).sum(axis=1)
-            k = int(h * 0.35) + int(np.argmin(piene[int(h * 0.35):int(h * 0.65)]))
-            tutti += [(y, x, a[:k]), (y + k, x, a[k:])]
-        else:
-            tutti.append((y, x, a))
-    righe = {}
-    for y, x, a in tutti:
-        r = int((y + a.shape[0] / 2) / (o.shape[0] / 3))
-        righe.setdefault(r, []).append((y, x, a))
-    for r, stato in enumerate(("acceso", "spento", "chiuso")):
-        riga = righe[r]
-        # da sinistra: binario, nodo, i due rami (su sopra, giu' sotto), piastra
-        riga.sort(key=lambda t: t[1])
-        binario, nodo = riga[0][2], riga[1][2]
-        rami = sorted(riga[2:4], key=lambda t: t[0])
-        su, giu = rami[0][2], rami[1][2]
-        piastra = riga[4][2]
-        # i rami su e giu' li disegna il codice (quelli del foglio sono troppo larghi
-        # per cinque gradini in una riga); binario e nodo chiusi non servono
-        if stato != "chiuso":
-            tre("bivio_binario_" + stato, binario, 40, 0.3)
-            intero("bivio_nodo_" + stato, nodo, 96)
-        scheda("bivio_piastra_" + stato, piastra)
     t = griglia_trasparente(os.path.join(p, "tacche_1.png"), [2, 2, 2, 4], 1500)
-    # (le prime quattro del foglio, le tacche a rombo, non servono piu': Sergio, 16 nov)
-    nomi = [None, None, None, None, "punto_libero", "punto_speso",
-            "tasto_meno", "tasto_meno_spento", "tasto_piu", "tasto_piu_spento"]
-    for nome, a in zip(nomi, t):
+    for nome, a in zip([None, None, None, None, "punto_libero", "punto_speso"], t):
         if nome:
-            intero(nome, a, 96 if nome.startswith("tasto") else 64)
-    fai_tacca_sigillo()
+            intero(nome, a, 64)
 
 
 def tondo_storto(w, h, raggi, n=24):
@@ -1134,23 +1113,6 @@ def tondo_storto(w, h, raggi, n=24):
             a = np.radians(a0 + 90 * i / n)
             punti.append((cx + r * np.cos(a), cy + r * np.sin(a)))
     return punti
-
-
-def fai_tacca_sigillo():
-    """La tacca dei punti dei Sigilli (Sergio, 16 nov: stretta e alta come nella
-    bozza approvata, 13 x 24 con gli angoli 5 3 6 3 e il bordo d'inchiostro):
-    disegnata qui, bianca, il gioco la tinge del colore della via."""
-    from PIL import ImageDraw
-    k = 8 * 4  # quattro volte la misura sullo schermo, disegnata otto volte piu' grande
-    w, h, bordo = 13 * k, 24 * k, 2 * k
-    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.polygon(tondo_storto(w, h, [5 * k, 3 * k, 6 * k, 3 * k]), fill=(18, 11, 12, 255))
-    dentro = tondo_storto(w - 2 * bordo, h - 2 * bordo, [3 * k, 1.5 * k, 4 * k, 1.5 * k])
-    d.polygon([(x + bordo, y + bordo) for x, y in dentro], fill=(255, 255, 255, 255))
-    im = im.resize((w // 8, h // 8), Image.LANCZOS)
-    salva(im, "tacca_sigillo")
-    MISURE["tacca_sigillo"] = im.size
 
 
 def fai_profilo():
@@ -1237,7 +1199,7 @@ if __name__ == "__main__":
     fai_piccoli()
     fai_menu()
     fai_segni()
-    fai_bivio()
+    fai_punti_liberi()
     fai_profilo()
     fai_fette()
     fai_sfondi()

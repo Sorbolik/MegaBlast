@@ -199,10 +199,9 @@ function M.panel(parent, w, h, name)
 	return nine(parent, name or "pannello", w, h, math.min(26, h * 0.3, w * 0.3))
 end
 
--- A drawn plate in nine parts (the powers of the Sigilli, WB-062: name
--- "bivio_piastra_acceso" ...) filling the Figma box x..x+w, y..y+h; the corners
--- at most a third of the height, or c wide (the frames of the piece cards draw
--- theirs as big as the card asks). Returns { node, g, parts } like a card
+-- A drawn plate in nine parts ("cornice_pezzo" ...) filling the Figma box x..x+w,
+-- y..y+h; the corners at most a third of the height, or c wide (the frames of the
+-- piece cards draw theirs as big as the card asks). Returns { node, g, parts } like a card
 function M.drawn_plate(g, name, x, y, w, h, c)
 	local cx, cy = x + w / 2, y + h / 2
 	local n = empty(cx - g.ox, g.oy - cy, w, h, g.node)

@@ -1,4 +1,4 @@
 sound: "/assets/sounds/porta.ogg"
 looping: 0
 group: "interfaccia"
-gain: 0.35
+gain: 0.28

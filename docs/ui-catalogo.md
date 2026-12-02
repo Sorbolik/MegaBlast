@@ -75,6 +75,7 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 
 | Pezzo | Dove | Oggi |
 |---|---|---|
+| i poteri dei SIGILLI («lo specchio», Sergio 2 dic, `menu/seals.lua`): una via alla volta (le tre vie come parole in alto, si cambia toccando o scorrendo col dito), i gradini in colonna col numero al centro (rosso: da scegliere) e i due poteri a sinistra e a destra come parole: lo scelto incandescente (`kit.hot_word`), l'altro freddo, i chiusi quasi spenti. Niente card né piastre né strade | ZAINO SIGILLI | ✅ |
 | `kit.choice`: le parole in fila, la prima allineata alla sua etichetta, una colonna larga `w` ciascuna; la scelta incandescente (`kit.hot_word`) | ALLENAMENTO (MODO e DIFFICOLTÀ, una sotto l'altra come la riga MAPPA), GIOCA ONLINE (CODA: di sempre o l'evento con la coda sua), stanza privata, IMPOSTAZIONI | ✅ |
 | cartolina della mappa (`map_card` in `training.lua`): la miniatura col bordo d'inchiostro e il nome sotto, scelta accesa col nome incandescente, le altre spente; A CASO col «?»; chiusa col lucchetto | ALLENAMENTO (riga MAPPA, una fila che scorre col dito, la rotella o la luce del controller, senza frecce) | ✅ |
 | `kit.hot_text`: una parola che si sceglie dentro una riga (incandescente con l'alone se scelta, fredda se no), allineata a sinistra | ARMI (il nome di ogni arma: si sceglie toccando la riga, icona accesa e nome incandescente, mai una card) | ✅ |
@@ -97,7 +98,6 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 | card dei pezzi piccola `gear_ui.mini`: la stessa cornice, solo il disegno e il «+N»; vuota: l'ombra del posto | colonna di quello che indossi (`gear_ui.tokens`, ZAINO e BOTTEGA: il pezzo in prova al suo posto, che ondeggia), finestra POTENZIA, cartellini dei giocatori | ✅ (oggetti) |
 | finestra POTENZIA (`bench.window`): `kit.card` grande su un velo scuro, esce dalla card toccata due volte (il controller: Y); in alto a destra quanto hai (Scaglie e frammenti della famiglia, sulle piastrine del portafoglio) e la X; in basso a sinistra ACCENDI LA FIRMA, a destra un solo +1 LIVELLO con sopra l'interruttore SCAGLIE / FRAMMENTI (`kit.switch`, il prezzo nel pulsante segue la moneta) | ZAINO | ✅ |
 | la X che chiude una finestra (`croce`/`croce_premuta`, a vettori in `fai_croce`): senza lastra, contorno d'inchiostro, faccia di ferro chiara, l'ombra nera dei pulsanti; premuta scende sull'ombra | finestra POTENZIA | ✅ |
-| `kit.drawn_plate("bivio_piastra_*")` (WB-062) | ZAINO SIGILLI | ✅ |
 | `kit.paper`: il cartellino di carta col chiodo (WB-085) | COMMESSE, FORNACE (la regola della colata) | ✅ (oggetto del Fabbro) |
 | `kit.plate(..., fill = SAND)` → `pannello_chiaro` | CAMPAGNA (ritratto), storia (didascalie), targhette ROSSO / BLU | ⚠️ piastre chiare |
 | `kit.plate` piastra calda | cartolina della missione, storia (la foto) | ⚠️ |
@@ -109,7 +109,8 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 | `kit.bar`: il `solco` (a vettori, l'incavo dello stendardo) + `barra_stendardo` (brace, com'è disegnata) o `barra_stendardo_chiara` tinta | HOME (esperienza), COMMESSE, PROFILO (danno per arma, legenda), scelta armi, editor dell'HUD, conto dei punti | ✅ |
 | `kit.bar_parts`: lo stesso, a pezzi colorati | STATISTICHE (zaino, bottega, cartellino), PROFILO (vittorie e sconfitte) | ✅ |
 | `ingots`: trenta perle sul filo (WB-074) | livello dei pezzi | ✅ (contatore) |
-| `kit.pips`, binario dei sigilli | sala, scelta armi, SIGILLI | ✅ (contatori, percorsi) |
+| `kit.pips` | sala, scelta armi | ✅ (contatori) |
+| `kit.bar` sottile (12) nel colore della via, fra − e + | SIGILLI | ✅ |
 
 ## 11. Valuta
 
@@ -136,7 +137,8 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 
 | Pezzo | Dove | Oggi |
 |---|---|---|
-| `kit.stepper`, `kit.round` (`tondo_ferro`), `tasto_piu/tasto_meno` | stanza privata, SIGILLI | ✅ |
+| `kit.stepper`, `kit.round` (`tondo_ferro`) | stanza privata | ✅ |
+| il − e il + senza tondo (`segno_meno`/`segno_piu` e `_premuto`, a vettori in `fai_croce`: lo stesso ferro della X che chiude), velati quando non si può; tenuti premuti ripetono, sempre più veloci (`menu/seals.lua`) | SIGILLI | ✅ |
 
 ## 15. Linee
 
