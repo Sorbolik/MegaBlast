@@ -445,9 +445,26 @@ local function plan(g, rb)
 	return best, bx
 end
 
+-- is the world still settling? Time frozen by the lever, or an enemy still in the air (after a
+-- flip everyone hangs where they were, then falls: Sergio, 2 Dec 2026, it aimed where you had
+-- been). Caronte looks where they are once they land, as a player would wait for them
+local function settling(g, rb)
+	local hz = g.hz
+	if hz and (hz.freeze > 0 or hz.pull ~= 0) then return true end
+	for _, o in ipairs(g.robots) do
+		if o.team ~= rb.team and not o.dead and not o.gone and not o.grounded then return true end
+	end
+	return false
+end
+
 function M.keys(g, rb, b)
 	if g.current ~= rb.id or g.phase ~= "aim" or rb.dead or rb.oar or g.used.secondary then return IDLE end
-	if b.ferry_turn ~= g.turn_no then b.ferry_turn, b.ferry_t, b.ferry_to = g.turn_no, 0, nil end
+	if b.ferry_turn ~= g.turn_no then b.ferry_turn, b.ferry_t, b.ferry_to, b.ferry_wait = g.turn_no, 0, nil, 0 end
+	-- while they fall it doesn't look yet (at most C.FERRY.wait ticks, and never past the late moment)
+	if b.ferry_wait < C.FERRY.wait and g.timer >= C.FERRY.late and settling(g, rb) then
+		b.ferry_wait, b.ferry_t, b.ferry_to = b.ferry_wait + 1, 0, nil
+		return IDLE
+	end
 	b.ferry_t = b.ferry_t + 1
 	-- a moment to look around
 	if b.ferry_t < C.FERRY.look then return IDLE end
