@@ -111,6 +111,13 @@ guado; Claude scrive la scheda e la approva (reversibile).
 
 ## Consegna di Codex
 
+### Secondo giro
+
+- `art/WB-117/limbo_faccia_v6_1.png` e relativo `.txt`.
+- `art/WB-117/limbo_faccia_v6_2.png` e relativo `.txt`.
+
+Due PNG da 1536 × 1024, un tentativo per variante, prompt originale e riferimenti R5 e R4 in ordine. In entrambe la strada grigia e il ramo di sabbia sono sostituiti da pietra chiara ed erba. Ho verificato a vista la continuità della strada principale e la presenza di ponticello, piattaforma dell’incudine e bordo dell’ovale. Restano leggere variazioni di tratto e colore fuori dal ritocco. Ricomposizione e resa sul tabellone da verificare. Consegna su un ramo dedicato al secondo giro, a partire dalla scheda aggiornata e dalla mappa scelta da Claude.
+
 ## Resoconto di Claude
 
 Primo giro (2 dic). Incudine: scelta `incudine_1` (due riflessi, legge meglio a 30 px), scontornata
