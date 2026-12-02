@@ -79,6 +79,13 @@ add("limbo", "Il Limbo", { hazard = "lever", river = 88,
 		{ x = 675, y = 993, dx = 0, dy = -1, sky = true }, { x = 570, y = 237, dx = 0, dy = 1 }, { x = 1027.5, y = 177, dx = 0, dy = -1 },
 		{ x = 1275, y = 120, dx = 1, dy = 0 }, { x = 1635, y = 237, dx = 0, dy = 1 }, { x = 1500, y = 930, dx = 0, dy = -1, sky = true },
 		{ x = 1830, y = 942, dx = 0, dy = -1, sky = true }, { x = 90, y = 210, dx = 0, dy = 1 } },
+	-- the steel inside the clouds (Sergio, 2 Dec 2026): the painting has the cloud over it, the game
+	-- shows it when the cloud around breaks (battle/hazards.lua; only drawing, the server ignores it):
+	-- x0, x1, y0, y1 the steel cells, the drawing (tools/grafica/limbo_nascosti.py) with its middle and size
+	hidden = {
+		{ 1851, 1920, 942, 966, image = "nascosta_trave", x = 1885.5, y = 954, w = 73.8, h = 28.8 },
+		{ 897, 966, 887, 972, image = "nascosta_ancora", x = 932, y = 929.1, w = 71.7, h = 86.7 },
+	},
 	build = function(t) t:load(mapdata.limbo) end })
 -- The Acheronte, where Caronte keeps the Limbo (Claude, 30 Nov 2026): the Limbo without the arched
 -- bridge, the river wide between the two banks, for its boat (sim/ferry.lua). The same lever, the
@@ -89,6 +96,7 @@ do
 		if not ((s.x == 1027.5 and s.y == 177) or (s.x == 1275 and s.y == 120)) then levers[#levers + 1] = s end
 	end
 	add("acheronte", "L'Acheronte", { hazard = "lever", river = limbo.river, spawns = limbo.spawns, respawns = limbo.respawns, levers = levers,
+		hidden = limbo.hidden,
 		build = function(t) t:load(mapdata.acheronte) end })
 end
 -- Lussuria: the storm moves everyone a step at the end of each round; the steel spikes are

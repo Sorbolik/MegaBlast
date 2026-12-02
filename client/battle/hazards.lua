@@ -24,6 +24,9 @@
 
 local config = require "sim.config"
 local sim_hazards = require "sim.hazards"
+local sim_game = require "sim.game"
+local sim_terrain = require "sim.terrain"
+local maps = require "sim.maps"
 local ui = require "ui.ui"
 local T = require("lang.text").match
 
@@ -58,6 +61,8 @@ local SPIN, FLY, FLY_ARC = 0.7, 0.55, 140
 local LANDING = vmath.vector4(1, 0.88, 0.5, 0.95)
 local LEVER_TILT = config.LEVER.tilt
 local MAX_ROBOTS = 4
+-- the steel hidden in the clouds (maps.lua hidden): it fades in in REVEAL seconds once uncovered
+local REVEAL, MAX_HIDDEN = 0.25, 4
 local WATER_W, WATER_DEPTH = 2400, 400
 
 local function node(w, h, color, parent)
@@ -175,6 +180,14 @@ function M.new()
 		pos(shaft, 0, 36)
 		o.landing[i] = { root = root, arrow = arrow, shaft = shaft }
 	end
+	-- the steel hidden in the clouds: one drawing for each piece of the map (maps.lua hidden)
+	o.hidden = {}
+	for i = 1, MAX_HIDDEN do
+		local n = node(1, 1, vmath.vector4(1, 1, 1, 0))
+		gui.set_texture(n, "battaglia")
+		gui.set_enabled(n, false)
+		o.hidden[i] = { node = n }
+	end
 	o.pill = node(0, 0, vmath.vector4(1, 1, 1, 1))
 	gui.set_enabled(o.pill, false)
 	node(176, 44, PILL, o.pill)
@@ -194,6 +207,7 @@ function M.nodes(o)
 	for _, t in ipairs(o.tombs) do list[#list + 1] = t.root end
 	list[#list + 1] = o.lever
 	for _, l in ipairs(o.landing) do list[#list + 1] = l.root end
+	for _, h in ipairs(o.hidden) do list[#list + 1] = h.node end
 	return list
 end
 
@@ -234,6 +248,68 @@ function M.gust(o)
 	o.flash = 1
 end
 
+-- The cells around a hidden piece that were cloud when the map was built (world points, the map
+-- upright): when one of them is gone, the piece is uncovered. One list per map
+local rings = {}
+local function ring(id, i, h)
+	rings[id] = rings[id] or {}
+	if rings[id][i] then return rings[id][i] end
+	local c = sim_game.CELL
+	local t = sim_terrain.new(sim_game.GRID_W, sim_game.WORLD_H / c, c, sim_game.MARGIN_CELLS)
+	maps.maps[id].build(t)
+	local cx0, cx1 = math.floor(h[1] / c) - 1, math.ceil(h[2] / c)
+	local cy0, cy1 = math.floor(h[3] / c) - 1, math.ceil(h[4] / c)
+	local pts = {}
+	for cy = cy0, cy1 do
+		for cx = cx0, cx1 do
+			local inside = cx > cx0 and cx < cx1 and cy > cy0 and cy < cy1
+			if not inside and t:get(cx, cy) == sim_terrain.DIRT then
+				pts[#pts + 1] = { (cx + 0.5) * c, (cy + 0.5) * c }
+			end
+		end
+	end
+	rings[id][i] = pts
+	return pts
+end
+
+-- the hidden pieces of the map (maps.lua hidden): shown, turned with the map, once the cloud around breaks
+local function hidden(o, g, clock)
+	local list = g.map and maps.maps[g.map] and maps.maps[g.map].hidden or {}
+	local flip = g.hz and g.hz.flip == 1
+	local W, H = g.WORLD_W, g.terrain.h * g.terrain.cell
+	for i, d in ipairs(o.hidden) do
+		local h = list[i]
+		do
+			local open = false
+			if h then
+				if d.image ~= h.image then
+					d.image = h.image
+					gui.play_flipbook(d.node, h.image)
+					gui.set_size(d.node, vmath.vector3(h.w, h.h, 0))
+				end
+				for _, p in ipairs(ring(g.map, i, h)) do
+					local x, y = p[1], p[2]
+					if flip then x, y = W - x, H - y end
+					if not g.terrain:solid(x, y) then
+						open = true
+						break
+					end
+				end
+			end
+			if open and not d.since then d.since = clock elseif not open then d.since = nil end
+			gui.set_enabled(d.node, open)
+			if open then
+				local x, y = h.x, h.y
+				if flip then x, y = W - x, H - y end
+				pos(d.node, x, y)
+				S.x, S.y, S.z = 0, 0, flip and 180 or 0
+				gui.set_euler(d.node, S)
+				gui.set_color(d.node, vmath.vector4(1, 1, 1, math.min(1, (clock - d.since) / REVEAL)))
+			end
+		end
+	end
+end
+
 function M.update(o, g, clock)
 	local hz = g.hz
 	local kind = g.hazard
@@ -254,6 +330,7 @@ function M.update(o, g, clock)
 		gui.set_enabled(o.lever, kind == "lever")
 		for _, l in ipairs(o.landing) do gui.set_enabled(l.root, false) end
 	end
+	hidden(o, g, clock)
 	if kind == "lever" and hz then
 		-- the handle leans to one side of its face, and snaps to the other at every flip
 		local x, y, dx, dy = sim_hazards.lever_spot(g, hz, hz.at)

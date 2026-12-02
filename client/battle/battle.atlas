@@ -92,6 +92,12 @@ images {
   image: "/assets/fx/leva_piastra.png"
 }
 images {
+  image: "/assets/fx/nascosta_trave.png"
+}
+images {
+  image: "/assets/fx/nascosta_ancora.png"
+}
+images {
   image: "/assets/fx/sigillo.png"
 }
 images {

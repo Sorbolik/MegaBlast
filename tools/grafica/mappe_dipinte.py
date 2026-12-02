@@ -124,8 +124,11 @@ LIMBO_ISOLE = [
 LIMBO_TRAVI = [(40, 200, 110, 16), (230, 440, 120, 16),
                (760, 350, 90, 16), (880, 450, 130, 16), (1150, 220, 100, 16),
                # la rinascita a terra (Sergio, 27 nov: via la trave più a destra): acciaio incastrato nel
-               # gradino alto e, per la mappa girata, nella volta sopra
-               (1234, 522, 46, 16), (1234, 76, 46, 16)]
+               # gradino alto e, per la mappa girata, nella nuvola sopra (LIMBO_NASCOSTE)
+               (1234, 522, 46, 16)]
+# L'acciaio dentro le nuvole è sotto la nuvola (Sergio, 2 dic 2026): solo nella maschera, il dipinto ha la
+# nuvola; il gioco lo mostra quando la nuvola attorno si rompe (limbo_nascosti.py, client/battle/hazards.lua)
+LIMBO_NASCOSTE = [(1234, 76, 46, 16)]
 # Le borchie d'acciaio della leva non si disegnano più (Sergio, 2 dic 2026: «togliamo tutti i blocchetti,
 # lasciamo le posizioni»): i posti della leva restano solo in client/sim/maps.lua (levers).
 # Le nuvole e l'ancora (Sergio, 1 dic 2026, WB-114): al posto dei tre blocchi in alto (la T in mezzo)
@@ -139,11 +142,12 @@ def limbo(capovolto, fiume=False):
     fiume: senza il ponte ad arco (l'Acheronte)."""
     isole = [p for i, p in enumerate(LIMBO_ISOLE) if not (fiume and i == 5)]
     isole = [[(1280 - x, 720 - y) for x, y in p] if capovolto else p for p in isole]
-    travi = LIMBO_TRAVI
+    travi, nascoste = LIMBO_TRAVI, LIMBO_NASCOSTE
     if capovolto:
         travi = [(1280 - x - w, 720 - y - h, w, h) for x, y, w, h in travi]
+        nascoste = [(1280 - x - w, 720 - y - h, w, h) for x, y, w, h in nascoste]
     # niente acqua dietro (sotto=None) né davanti: il mare lo disegna il gioco (client/battle/sea.lua)
-    return dict(LIMBO, isole=isole, travi=travi, stile="", sotto=None,
+    return dict(LIMBO, isole=isole, travi=travi, nascoste=nascoste, stile="", sotto=None,
                 sopra=lambda r, c=capovolto: limbo_nuvole.disegno(c, MARGINE), terra=limbo_nuvole.maschera)
 
 
@@ -436,7 +440,7 @@ def maschera(g, nome, disegna=None):
             d.polygon([(x * .5 + o, y * .5) for x, y in p], fill="white")
         if g.get("terra"):
             g["terra"](im, o)
-        for x, y, w, h in g.get("travi", []):
+        for x, y, w, h in g.get("travi", []) + g.get("nascoste", []):
             d.rectangle([x * .5 + o, y * .5, (x + w) * .5 + o - 1, (y + h) * .5 - 1], fill="red")
         for p in g.get("acciaio", []):
             d.polygon([(x * .5 + o, y * .5) for x, y in p], fill="red")
