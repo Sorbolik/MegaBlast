@@ -1,0 +1,21 @@
+# Temporaneo: crea un profilo ospite da zero sul VPS e stampa il codice di recupero.
+name: Profilo nuovo
+on:
+  push:
+    branches: [claude/project-thread-zwz21w]
+permissions:
+  contents: read
+jobs:
+  nuovo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Crea il profilo
+        run: |
+          set -e
+          base=http://49.13.44.34
+          acc=$(curl -sf -m 20 -X POST --data-binary '' "$base/profilo/nuovo?p=SergioDaCapo")
+          id=$(echo "$acc" | jq -r .id); key=$(echo "$acc" | jq -r .chiave); nome=$(echo "$acc" | jq -r .nome)
+          echo "profilo $id nome $nome"
+          cod=$(curl -sf -m 20 -X POST -H "Authorization: Profilo $id.$key" --data-binary '' "$base/profilo/codice?p=SergioDaCapo")
+          echo "CODICE: $(echo "$cod" | jq -r .codice)"
