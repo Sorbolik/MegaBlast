@@ -16,7 +16,7 @@ imposta giocatori 2v2
 aspetta 4
 tocca 220 172                      # ALLENAMENTO
 aspetta 1
-tocca_bordo 731 55 alto sinistra   # 2 CONTRO 2
+tocca_bordo 760 179 alto centro   # 2 CONTRO 2
 aspetta 0.3
 tocca_bordo 175 52 basso destra    # GIOCA
 aspetta_stato modo=scelta 5
@@ -36,7 +36,7 @@ tocca 62 658                        # rotellina
 aspetta 0.3
 tocca 408 658                       # ESCI: all'allenamento
 aspetta 1
-tocca_bordo 999 55 alto sinistra  # TUTTI CONTRO TUTTI
+tocca_bordo 1000 179 alto centro  # TUTTI CONTRO TUTTI
 aspetta 0.3
 tocca_bordo 175 52 basso destra    # GIOCA
 aspetta_stato modo=scelta 5
@@ -55,7 +55,7 @@ tocca 62 658
 aspetta 0.3
 tocca 408 658
 aspetta 1
-tocca_bordo 520 55 alto sinistra   # 1 CONTRO 1
+tocca_bordo 520 179 alto centro   # 1 CONTRO 1
 aspetta 0.3
 tocca_bordo 175 52 basso destra    # GIOCA
 aspetta_stato modo=scelta 5

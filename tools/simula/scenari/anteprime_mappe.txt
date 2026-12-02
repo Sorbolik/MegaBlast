@@ -7,7 +7,7 @@ aspetta 4
 tocca_bordo 220 172 mezzo sinistra    # ALLENAMENTO
 aspetta 1
 foto 01_allenamento
-trascina 1100 328 500 328 0.6         # la fila scorre: la Forgia e la Fossa
+trascina 1100 283 500 283 0.6         # la fila scorre: la Forgia e la Fossa
 aspetta 0.5
 foto 02_allenamento_forgia_fossa
 tocca 36 60                           # indietro

@@ -1,12 +1,14 @@
 -- Training (the home's ALLENAMENTO door, Figma 16): a match without the net, on
--- one page against the bots of sim/bot.lua: the mode as the page's tabs (the
--- player is always the first robot; in 2 vs 2 the teammate is a bot), the
--- difficulty and the map. The lessons
+-- one page against the bots of sim/bot.lua. Sergio, 2 Dec (proposal A: "la scelta
+-- della modalità sembra completamente slegata dalle altre scelte"): three rows of
+-- the same piece one under the other, MODO, DIFFICOLTÀ and MAPPA (the player is
+-- always the first robot; in 2 vs 2 the teammate is a bot). The lessons
 -- live in the campaign (menu/campaign.lua, Chapter 0). Style in ui/ui.lua.
 --
 -- The map (Sergio, 3 Nov 2026: only here, the other modes keep a random map):
--- a row of cards that scrolls with the finger, A CASO first, then the official maps of the
--- campaign circles in order. The maps of a circle not reached yet are dark
+-- a row of postcards that scrolls with the finger (pictures, not cards: the chosen
+-- one bright with its name red-hot, the others dim), A CASO first, then the official
+-- maps of the campaign circles in order. The maps of a circle not reached yet are dark
 -- with the padlock; those of the first circle are always open. The
 -- postcards are the "mappe" texture (tools/grafica/miniature_mappe.py).
 --
@@ -36,14 +38,18 @@ for _, t in ipairs(MODES_LIST) do NAMES[t[1]] = t[2] end
 for _, t in ipairs(LEVELS) do NAMES[t[1]] = t[2] end
 
 local KC = kit.C
--- the map cards: CW x CH with a PIC high postcard, MAP_STEP from one to the next
-local CW, CH, PIC = 340, 240, 186
-local MAP_STEP = 356
--- the cards start under the MAPPA label
+-- the postcards: PW x PH (16:9), their name under them, MAP_STEP from one to the next
+local PW, PH = 210, 118
+local CW, CH = PW, PH + 44
+local MAP_STEP = 236
+-- the three rows, under the title: where they start and how far down each is
 local MAP_X = 446
+local MODE_Y, LEVEL_Y, MAP_Y = 150, 258, 352
+-- each option's column in the two word rows
+local OPT_W = 230
 -- the maps' window: it scrolls with the finger (Sergio, 24 Nov: no arrows), from
 -- x to the screen's right border (w is set in build, ui/screen.lua)
-local VIEW = { x = 430, y = 262, w = 850, h = CH + 20 }
+local VIEW = { x = 430, y = MAP_Y + 14, w = 850, h = CH + 24 }
 
 -- The maps of the chapters of sim/campaign.lua (the Addestramento's cortile,
 -- then the circles girone_N), in order, each once: not the lesson arenas,
@@ -94,30 +100,46 @@ function M.open_maps(stars)
 	return list
 end
 
--- a map's card: its miniature cut to the corner, the name under it; closed,
--- dark under a padlock and how many stars open it
+-- a name centred under its postcard: red-hot over its glow when chosen, cold if not
+local function map_name(g, t, cx, y, on, color)
+	local size = on and 22 or 18
+	local probe = kit.text(g, t, 0, 0, size)
+	local w = kit.width(probe)
+	gui.delete_node(probe)
+	if color then return kit.text(g, t, cx, y, 16, color, "middle", 0.5) end
+	return kit.hot_text(g, t, cx - w / 2, y, on, 22, 18)
+end
+
+-- a map: its postcard (the picture only, in a thin ink line), the name under it;
+-- the chosen one bright, the others dim; closed: darker under a padlock, and how
+-- many stars open it
 local function map_card(a, x, y, m)
 	local g = a.kg
+	local on = a.scelta.mappa == (m.random and "caso" or m.id)
+	local open = m.random or is_open(m, a.stelle)
+	local dim = on and 1 or open and 0.5 or 0.25
+	local frame = gui.new_box_node(vmath.vector3(x + PW / 2 - g.ox, g.oy - (y + PH / 2), 0), vmath.vector3(PW + 6, PH + 6, 0))
+	gui.set_color(frame, KC.INK)
+	gui.set_parent(frame, g.node)
+	local pic = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(PW, PH, 0))
+	gui.set_parent(pic, frame)
 	if m.random then
-		local on = a.scelta.mappa == "caso"
-		local k = kit.card(g, x, y, CW, CH, on and KC.HOT or KC.ROSE, { sel = on })
-		kit.text(k.g, "?", x + CW / 2, y + 108, 84, KC.SAND, "middle")
-		kit.text(k.g, T.random, x + CW / 2, y + CH - 16, 16, KC.SAND, "middle", 0.5)
-		in_strip(kit.zone(g, a.buttons, x, y, CW, CH, "mappa:caso"), a, x)
-		return
-	end
-	local open = is_open(m, a.stelle)
-	local on = a.scelta.mappa == m.id
-	local k = kit.card(g, x, y, CW, CH, on and KC.HOT or KC.ROSE, { sel = on, off = not open })
-	local img = kit.card_picture(k, "mappe", PIC, 16 / 9, open and 1 or 0.4)
-	gui.play_flipbook(img, m.id)
-	if open then
-		kit.text(k.g, kit.upper(maps.get(m.id).name), x + CW / 2, y + CH - 16, 16, KC.SAND, "middle", 0.5)
-		in_strip(kit.zone(g, a.buttons, x, y, CW, CH, "mappa:" .. m.id), a, x)
+		gui.set_color(pic, vmath.vector4(0.06 * dim + 0.03, 0.07 * dim + 0.03, 0.1 * dim + 0.03, 1))
+		local c = KC.SAND
+		kit.text(g, "?", x + PW / 2, y + PH / 2 + 28, 70, vmath.vector4(c.x, c.y, c.z, on and 1 or 0.55), "middle")
+		map_name(g, T.random, x + PW / 2, y + PH + 32, on)
 	else
-		kit.piece({ node = k.node, ox = 0, oy = 0 }, "lucchetto", 0, -(CH / 2 - 4 - PIC / 2), 52)
-		kit.text(k.g, kit.upper(common.opens_with:format(m.serve)), x + CW / 2, y + CH - 16, 16, KC.MUTE, "middle", 0.5)
+		gui.set_texture(pic, "mappe")
+		gui.play_flipbook(pic, m.id)
+		gui.set_color(pic, vmath.vector4(dim, dim, dim, 1))
+		if open then
+			map_name(g, kit.upper(maps.get(m.id).name), x + PW / 2, y + PH + 32, on)
+		else
+			kit.piece(g, "lucchetto", x + PW / 2, y + PH / 2, 48)
+			map_name(g, kit.upper(common.opens_with:format(m.serve)), x + PW / 2, y + PH + 30, false, KC.MUTE)
+		end
 	end
+	if open then in_strip(kit.zone(g, a.buttons, x, y, CW, CH, "mappa:" .. (m.random and "caso" or m.id)), a, x) end
 end
 
 local function build(a)
@@ -144,11 +166,11 @@ local function build(a)
 		levels[i] = { l[2], "livello:" .. l[1] }
 		if sc.livello == l[1] then level_on = i end
 	end
-	-- the modes are the page's tabs, beside the title (Sergio, 24 Nov)
-	kit.tabs(a.head.top_left, a.buttons, 420, 28, modes, mode_on, KC.MINT, true)
-	kit.choice(g, a.buttons, MAP_X - 6, 150, T.difficulty, levels, level_on, 180)
+	-- the three choices, the same piece one under the other (Sergio, 2 Dec)
+	kit.choice(g, a.buttons, MAP_X - 6, MODE_Y, T.mode, modes, mode_on, OPT_W)
+	kit.choice(g, a.buttons, MAP_X - 6, LEVEL_Y, T.difficulty, levels, level_on, OPT_W)
 	-- the maps: A CASO first, in a window that scrolls
-	kit.text(g, T.map, MAP_X, 252, 16, KC.MUTE, "start", 1.5)
+	kit.text(g, T.map, MAP_X, MAP_Y, 16, KC.MUTE, "start", 1.5)
 	local cards = { { random = true } }
 	for _, m in ipairs(MAPS) do cards[#cards + 1] = m end
 	VIEW.w = screen.x1 - VIEW.x
@@ -164,11 +186,11 @@ local function build(a)
 	scroll_to(a, a.scroll or 0)
 	local mg = a.kg
 	a.kg = a.strip
-	for i = 1, #cards do map_card(a, MAP_X + (i - 1) * MAP_STEP, VIEW.y + 10, cards[i]) end
+	for i = 1, #cards do map_card(a, MAP_X + (i - 1) * MAP_STEP, VIEW.y + 12, cards[i]) end
 	a.kg = mg
 	-- the one action
 	a.action = kit.action(a.right, common.play, 930, 560, 270, 84, { icon = "az_gioca", size = 54,
-		sub = T.mode_and_bot:format(NAMES[sc.modo], NAMES[sc.livello]) })
+		sub = T.mode_and_bot:format(T.modes_short[sc.modo] or NAMES[sc.modo], NAMES[sc.livello]) })
 	kit.button(a.buttons, a.action, "gioca", { main = true })
 end
 

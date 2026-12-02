@@ -7,6 +7,7 @@ imposta prova_vignette no             # le vignette hanno il loro scenario (vign
 imposta prova_missione battaglia_forgia
 
 aspetta_stato modo=scelta 8
+aspetta 2
 aspetta 0.5
 foto 00_schieramento                # i cartellini, col nome dei personaggi
 tocca_bordo 175 52 basso destra    # ARMI

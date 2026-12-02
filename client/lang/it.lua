@@ -105,9 +105,8 @@ return {
 		shot = "%s colpo",
 		shots = "%s colpi",
 		pick_weapons = "scegli le armi",
-		explain_guided = "Prima di ogni partita scegli due armi in più, una per tipo; quelle degli altri non le vedi. "
-			.. "La primaria ha %s a partita, la secondaria %s (colpendo un nemico con la Lama te ne torna uno). "
-			.. "Tieni premuta un'arma per la sua scheda.",
+		explain_guided = "Due armi in più, una per tipo; quelle degli altri non le vedi. Primaria: %s, secondaria: %s. "
+			.. "Tieni premuta un'arma per la scheda.",
 		explain = "Primaria: %s. Secondaria: %s, colpendo con la Lama te ne torna uno. "
 			.. "Tieni premuta un'arma per la sua scheda.",
 		press_ready = "premi PRONTO",
@@ -125,11 +124,14 @@ return {
 
 	-- menu/training.lua: ALLENAMENTO, the mode (tabs), the difficulty, then the map
 	training = {
+		mode = "MODO",
 		difficulty = "DIFFICOLTÀ",
 		levels = { facile = "FACILE", normale = "NORMALE", difficile = "DIFFICILE" },
 		offline = "SENZA RETE",
 		map = "MAPPA",
-		mode_and_bot = "%s · BOT %s",
+		mode_and_bot = "%s · %s",
+		-- the mode under GIOCA, short enough to stay at 16 px with the difficulty
+		modes_short = { ffa = "TUTTI" },
 		random = "A CASO",
 	},
 
