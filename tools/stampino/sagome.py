@@ -51,7 +51,8 @@ def pezzi():
         if m:
             categoria = m.group(1)
         m = re.search(r'img = "(\w+)".*mode = "(\w+)"', riga)
-        if m and categoria in CATEGORIE:
+        # il busto nudo sotto la corazza (strada A) è corpo, non equipaggiamento
+        if m and categoria in CATEGORIE and not m.group(1).endswith("_busto_nudo"):
             out[m.group(1)] = m.group(2)
     return out
 

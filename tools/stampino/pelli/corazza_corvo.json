@@ -2,20 +2,28 @@
  "nome": "corazza_corvo",
  "categoria": "corazza",
  "pezzi": {
+  "busto_sopra": {
+   "img": "corazza_corvo_busto_sopra",
+   "x": 9.1,
+   "y": 9.1,
+   "w": 71.4,
+   "h": 89.6,
+   "modo": "sopra"
+  },
   "busto_1": {
-   "img": "corazza_corvo_busto",
-   "x": 8.2,
-   "y": 12.7,
-   "w": 68.2,
-   "h": 92.7,
+   "img": "apprendista_nuovo_busto_nudo",
+   "x": 9.1,
+   "y": 12.8,
+   "w": 65.0,
+   "h": 92.5,
    "modo": "sostituisce"
   },
   "busto": {
-   "img": "corazza_corvo_busto",
-   "x": 9.0,
-   "y": 12.9,
-   "w": 74.4,
-   "h": 101.0,
+   "img": "apprendista_nuovo_busto_nudo",
+   "x": 9.9,
+   "y": 13.1,
+   "w": 70.9,
+   "h": 100.8,
    "modo": "sostituisce"
   },
   "braccio_1": {

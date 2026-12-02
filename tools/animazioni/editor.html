@@ -1085,9 +1085,10 @@ $("arma-scala").onchange = () => scalaArma((parseFloat($("arma-scala").value) ||
 // come nel gioco (vince la clip col peso più grande)
 const IMPUGNA = [["braccio_a", "braccio davanti"], ["braccio_d", "braccio dietro"], ["manina_a", "manina davanti"],
 	["manina_d", "manina dietro"], ["nessuno", "nessuno"]];
-const LIVELLI = ["coda", "ala", "braccio_d", "manina_d", "gamba_d", "gamba_a", "busto", "testa", "fiamma", "arma", "braccio_a", "manina_a"];
+// busto_sopra: la corazza, sopra il busto e la gamba davanti (strada A, Sergio 2 dic)
+const LIVELLI = ["coda", "ala", "braccio_d", "manina_d", "gamba_d", "gamba_a", "busto", "busto_sopra", "testa", "fiamma", "arma", "braccio_a", "manina_a"];
 const NOMI_LIVELLI = { coda: "coda", ala: "ala", braccio_d: "braccio dietro", manina_d: "manina dietro", gamba_d: "gamba dietro",
-	gamba_a: "gamba davanti", busto: "busto", testa: "testa", fiamma: "fiamma", arma: "arma", braccio_a: "braccio davanti", manina_a: "manina davanti" };
+	gamba_a: "gamba davanti", busto: "busto", busto_sopra: "corazza", testa: "testa", fiamma: "fiamma", arma: "arma", braccio_a: "braccio davanti", manina_a: "manina davanti" };
 function clipDellaScena() {
 	const b = info(nome) && info(nome).base;
 	return b && clips[b] ? clips[b] : clip();
@@ -1097,7 +1098,12 @@ const impugnaOra = () => clipDellaScena().impugna || "braccio_a";
 const proprie = () => !(info(nome) && info(nome).base && clips[info(nome).base]);
 function livelliOra() {
 	const l = (clipDellaScena().livelli || []).filter((x) => LIVELLI.includes(x));
-	return l.concat(LIVELLI.filter((x) => !l.includes(x)));
+	if (l.includes("busto_sopra")) return l.concat(LIVELLI.filter((x) => !l.includes(x)));
+	// la corazza, se la clip non la nomina, subito sopra il busto e la gamba davanti
+	// (quello dei due che viene dopo), come battle/scoria.lua
+	const t = l.concat(LIVELLI.filter((x) => !l.includes(x) && x !== "busto_sopra"));
+	t.splice(Math.max(t.indexOf("busto"), t.indexOf("gamba_a")) + 1, 0, "busto_sopra");
+	return t;
 }
 let miraAng = 0; // la mira nella clip mira, radianti verso avanti
 
@@ -1310,6 +1316,8 @@ function disegna(dt) {
 	const mBusto = giunto(forma, J("busto")[0] + po.busto_x, J("busto")[1] + po.busto_y, po.busto);
 	posti.busto = punto(mBusto, 0, 0);
 	strati.busto = () => { if (vede("mostra_busto")) vestePerno(mBusto, "busto", "busto"); };
+	// la corazza nel giunto del busto, col suo perno
+	strati.busto_sopra = () => { if (vede("mostra_busto")) { const d = sposto("busto"); veste(sposta(mBusto, -d[0], -d[1]), "busto_sopra", "busto", punto(mBusto, 0, 0), col); } };
 	const collo = scala(giunto(forma, J("testa")[0] + po.testa_x, J("testa")[1] + po.testa_y, testa), 1 / lx, 1 / q);
 	posti.testa = punto(collo, 0, 0);
 	strati.testa = () => {

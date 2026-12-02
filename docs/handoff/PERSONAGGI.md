@@ -54,6 +54,23 @@ Claude non ridisegna mai un personaggio col proprio codice: si ricalca il disegn
   in ogni pezzo e testa; uno script controlla gli SVG e fallisce se trova un colore fuori
   tavolozza. I PNG del gioco escono solo da quegli SVG.
 
+## Corazze e pezzi sopra il corpo: la strada A (Sergio, 2 dic, per sempre)
+
+- **La corazza sta sopra la gamba davanti**: nel gioco è il pezzo `busto_sopra`, disegnato
+  sopra il busto nudo e sopra la gamba davanti, che esce da sotto la piastra. Non sostituisce
+  mai il busto intero.
+- **Zone di giuntura** (`tools/stampino/giunture.json`): anche, spalle, collo, radice della coda.
+  **Un orlo non finisce mai dentro una zona**: all'anca la corazza o scende oltre l'anca e la
+  copre tutta (come una gonnellina corta), o finisce sopra la zona (una corazza corta: lì resta
+  pelle su pelle). Fuori dalle zone la forma è libera e ogni famiglia ha la sua.
+- **Mai bordi quasi coincidenti**: la corazza è chiaramente più larga del busto ai due lati e ne
+  nasconde il contorno (o ne resta dentro di almeno lo spessore del tratto). Mai «follows the
+  outline of the torso exactly»: lascia una lama di pelle sul fianco. Nei prompt: «the armour is
+  clearly wider than the torso on both sides and hides its outline; the hem goes down past the
+  hip like a short tasset and covers the top of the leg; no bare belly or skin below the armour».
+- L'orlo sopra la coscia ha il suo contorno nero: è un bordo vero, non una giuntura.
+- Controllo: `python3 tools/stampino/giunture.py` (in `tutti.sh`) con le pose vere delle clip.
+
 ## I prompt da cui si parte sempre
 
 Ogni personaggio nuovo parte **dal set di prompt di WB-009** (Sergio, 2026-11-02), con le
