@@ -55,21 +55,24 @@ add("cortile", "Il cortile", { spawns = { { x = 210, from = 450 }, { x = 1710, f
 -- levels, with the circle's hazard (sim/hazards.lua, docs/pericoli_mappe.md). In the rotation
 -- too, so they also bring variety online (Sergio, 11 Nov).
 -- Limbo: the lever (Sergio, 27 Nov 2026): hit it with a shot or touch it and the whole map turns
--- upside down (sim/hazards.lua, lever); then it jumps to another of the 20 steel studs (levers: the
--- middle of the stud and the face it sticks out of, tools/grafica/mappe_dipinte.py LIMBO_BORCHIE).
--- As big as the Fabbro's pit, 12 respawns on the 8 steel beams, free on both faces: y2 is the top of
--- the beam when the map is upside down. The three blocks hanging from the top are clouds and the T is an
--- anchor (Sergio, 1 Dec 2026, WB-114): the studs in the clouds (sky = true) are gone, the lever never goes
--- there (the indices stay, the levels name studs by number). The sea in front of the blocks at the
+-- upside down (sim/hazards.lua, lever); then it jumps to another of the 20 spots (levers: the point on
+-- the face and the face it sticks out of). The spots were steel studs: since 2 Dec 2026 (Sergio) only
+-- the places are left, nothing is drawn there.
+-- As big as the Fabbro's pit, 12 respawns on the steel beams and on the anchor, free on both faces: y2 is
+-- the top when the map is upside down. The three blocks hanging from the top are clouds and the T is an
+-- anchor (Sergio, 1 Dec 2026, WB-114): the spots in the clouds (sky = true) are gone, the lever never goes
+-- there (the indices stay, the levels name spots by number). The anchor is long and steel (Sergio, 2 Dec
+-- 2026: a devil passes between its arms and the cloud), the two beams under it are gone and their three
+-- respawns are on its arms. The sea in front of the blocks at the
 -- bottom (river: its surface, 88 from the bottom face) drowns whoever touches it with the map upright;
 -- upside down it has fallen away (sim/hazards.lua river_level, drawn by battle/sea.lua).
 add("limbo", "Il Limbo", { hazard = "lever", river = 88,
 	spawns = { { x = 540, from = 400 }, { x = 1665, from = 400 }, { x = 150, from = 400 }, { x = 1800, from = 400 } },
 	respawns = { { x = 90, y = 780, y2 = 324 }, { x = 180, y = 780, y2 = 324 }, { x = 375, y = 420, y2 = 684 },
-		{ x = 480, y = 420, y2 = 684 }, { x = 772.5, y = 630, y2 = 474 }, { x = 915, y = 705, y2 = 399 },
-		{ x = 1020, y = 705, y2 = 399 }, { x = 1207.5, y = 555, y2 = 549 }, { x = 1350, y = 405, y2 = 699 },
+		{ x = 480, y = 420, y2 = 684 }, { x = 855, y = 675, y2 = 444 }, { x = 990, y = 675, y2 = 444 },
+		{ x = 1020, y = 678, y2 = 441 }, { x = 1207.5, y = 555, y2 = 549 }, { x = 1350, y = 405, y2 = 699 },
 		{ x = 1470, y = 405, y2 = 699 }, { x = 1800, y = 750, y2 = 354 }, { x = 1887, y = 297, y2 = 138 } },
-	levers = { { x = 225, y = 960, dx = 0, dy = -1, sky = true }, { x = 420, y = 897, dx = 0, dy = -1, sky = true }, { x = 1050, y = 804, dx = 0, dy = -1 },
+	levers = { { x = 225, y = 960, dx = 0, dy = -1, sky = true }, { x = 420, y = 897, dx = 0, dy = -1, sky = true }, { x = 1050, y = 642, dx = 0, dy = -1 },
 		{ x = 900, y = 870, dx = -1, dy = 0 }, { x = 1650, y = 885, dx = 0, dy = -1, sky = true }, { x = 1350, y = 975, dx = 0, dy = -1, sky = true },
 		{ x = 300, y = 585, dx = 0, dy = 1 }, { x = 180, y = 570, dx = -1, dy = 0 }, { x = 960, y = 462, dx = 0, dy = -1 },
 		{ x = 960, y = 510, dx = 0, dy = 1 }, { x = 1545, y = 561, dx = 0, dy = -1 }, { x = 1725, y = 615, dx = 1, dy = 0 },

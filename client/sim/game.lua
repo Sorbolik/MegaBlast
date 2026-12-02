@@ -3224,7 +3224,8 @@ function M:crate_drop(ok)
 				from = math.min(from, gy + M.CRATE_DROP)
 				-- the crate is wider than a column: not stuck in terrain beside it
 				while from > gy and self:object_collides(x, from, M.CRATE_HALF_W) do from = from - cell end
-				return x, gy, from
+				-- (a cell at a time could step below the ground: never under it)
+				return x, gy, math.max(from, gy)
 			end
 		end
 	end

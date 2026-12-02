@@ -106,9 +106,8 @@ def stringi_rett(x, y, w, h):
 # I · Limbo capovolto (Sergio, 27 nov 2026: la gravità si inverte con la leva; layout v3 «adesso ci
 # siamo»): la volta in alto con i merli e la T appesi, in mezzo tre lastre (una è la porta del castello,
 # con la nicchia fra le gambe), sotto i gradoni, il ponte ad arco sopra il vuoto e il gradino alto a
-# destra; da bordo a bordo come la fossa del Fabbro. Le otto travi d'acciaio sono libere sopra e sotto:
-# ci si rinasce da tutte e due le parti (le 12 rinascite in client/sim/maps.lua). Le 20 borchie
-# d'acciaio (20 x 20, metà dentro il terreno) sono i posti della leva. Dopo la leva la mappa si specchia
+# destra; da bordo a bordo come la fossa del Fabbro. Le travi d'acciaio e l'ancora sono libere sopra e
+# sotto: ci si rinasce da tutte e due le parti (le 12 rinascite in client/sim/maps.lua). Dopo la leva la mappa si specchia
 # davvero (client/sim/hazards.lua, lever): «limbo_sotto» è lo stesso disegno capovolto, dipinto con la
 # luce dall'alto (solo il dipinto: la maschera è quella dritta, specchiata dal gioco).
 LIMBO_ISOLE = [
@@ -121,26 +120,18 @@ LIMBO_ISOLE = [
     arco(520, 562, 330, 158, 40, 60),
     [(920, 602), (1010, 602), (1050, 562), (1140, 562), (1140, 522), (1280, 522), (1280, 720), (920, 720)],
 ]
-LIMBO_TRAVI = [(40, 200, 110, 16), (230, 440, 120, 16), (470, 300, 90, 16), (590, 250, 110, 16),
+# Le travi d'acciaio. Via le due appena sotto l'ancora, ora che è lunga e d'acciaio (Sergio, 2 dic 2026).
+LIMBO_TRAVI = [(40, 200, 110, 16), (230, 440, 120, 16),
                (760, 350, 90, 16), (880, 450, 130, 16), (1150, 220, 100, 16),
                # la rinascita a terra (Sergio, 27 nov: via la trave più a destra): acciaio incastrato nel
                # gradino alto e, per la mappa girata, nella volta sopra
                (1234, 522, 46, 16), (1234, 76, 46, 16)]
-# le borchie della leva: il centro, sul bordo della faccia (il gioco: maps.lua, levers)
-LIMBO_BORCHIE = [(150, 80), (280, 122), (700, 184), (600, 140), (1100, 130), (900, 70), (200, 330), (120, 340),
-                 (640, 412), (640, 380), (1030, 346), (1150, 310), (450, 58), (380, 562), (685, 602), (850, 640),
-                 (1090, 562), (1000, 100), (1220, 92), (60, 580)]
-
-
-# L'Acheronte (il custode del Limbo, Caronte: Claude, 30 nov 2026): il Limbo senza il ponte ad arco, con
-# il fiume largo in mezzo fra le due rive, dove sta la barca. Via anche le due borchie del ponte.
-ACHERONTE_VIA = [(685, 602), (850, 640)]
-
-
+# Le borchie d'acciaio della leva non si disegnano più (Sergio, 2 dic 2026: «togliamo tutti i blocchetti,
+# lasciamo le posizioni»): i posti della leva restano solo in client/sim/maps.lua (levers).
 # Le nuvole e l'ancora (Sergio, 1 dic 2026, WB-114): al posto dei tre blocchi in alto (la T in mezzo)
-# le nuvole di Codex e l'ancora (limbo_nuvole.py), anche nella maschera; le borchie dentro le nuvole non
-# ci sono più (in client/sim/maps.lua hanno sky = true: la leva non ci va).
-LIMBO_CIELO = [(150, 80), (280, 122), (450, 58), (1100, 130), (900, 70), (1000, 100), (1220, 92)]
+# le nuvole di Codex e l'ancora (limbo_nuvole.py), anche nella maschera.
+# L'Acheronte (il custode del Limbo, Caronte: Claude, 30 nov 2026): il Limbo senza il ponte ad arco, con
+# il fiume largo in mezzo fra le due rive, dove sta la barca.
 
 
 def limbo(capovolto, fiume=False):
@@ -148,8 +139,7 @@ def limbo(capovolto, fiume=False):
     fiume: senza il ponte ad arco (l'Acheronte)."""
     isole = [p for i, p in enumerate(LIMBO_ISOLE) if not (fiume and i == 5)]
     isole = [[(1280 - x, 720 - y) for x, y in p] if capovolto else p for p in isole]
-    travi = LIMBO_TRAVI + [(x - 10, y - 10, 20, 20) for x, y in LIMBO_BORCHIE
-                           if not (fiume and (x, y) in ACHERONTE_VIA) and (x, y) not in LIMBO_CIELO]
+    travi = LIMBO_TRAVI
     if capovolto:
         travi = [(1280 - x - w, 720 - y - h, w, h) for x, y, w, h in travi]
     # niente acqua dietro (sotto=None) né davanti: il mare lo disegna il gioco (client/battle/sea.lua)

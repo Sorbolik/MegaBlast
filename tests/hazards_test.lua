@@ -60,7 +60,7 @@ do
 	local hz = g.hz
 	check(g.gravity == game.GRAVITY, "limbo: the usual gravity")
 	check(#map.respawns == 12 and #map.levers >= 20, "limbo: 12 respawns and at least 20 studs for the lever")
-	-- every respawn is on steel on both faces, every stud is steel
+	-- every respawn is on steel on both faces, every lever spot on a face
 	local both = true
 	for _, s in ipairs(map.respawns) do
 		local c = g.terrain.cell
@@ -69,11 +69,12 @@ do
 			and not g.terrain:solid(s.x, s.y + 1)
 	end
 	check(both, "limbo: the respawns stand on steel beams free on both faces")
-	local steel, blocked = true, {}
+	local face, blocked = true, {}
 	for i, s in ipairs(map.levers) do
-		-- the studs in the clouds are gone (sky: the lever never goes there)
+		-- the spots in the clouds are gone (sky: the lever never goes there)
 		if s.sky then goto continue end
-		steel = steel and g.terrain:get(math.floor(s.x / 3), math.floor(s.y / 3)) == 2
+		-- on a face: terrain just behind the spot, air a cell in front (no stud since 2 Dec 2026)
+		face = face and g.terrain:solid(s.x - s.dx * 2, s.y - s.dy * 2) and not g.terrain:solid(s.x + s.dx * 5, s.y + s.dy * 5)
 		-- the knob leans to one side, then to the other
 		for _, t in ipairs({ C.LEVER.tilt, -C.LEVER.tilt }) do
 			local c, sn = math.cos(t), math.sin(t)
@@ -82,7 +83,7 @@ do
 		end
 		::continue::
 	end
-	check(steel, "limbo: every stud of the lever is steel")
+	check(face, "limbo: every spot of the lever is on a face of the terrain")
 	check(#blocked == 0, "limbo: the knob is out of the terrain on both sides (" .. table.concat(blocked, ",") .. ")")
 	check(hz.flip == 0 and hz.at >= 1 and hz.at <= #map.levers, "limbo: the lever starts on a stud, the map the right way up")
 	-- the map mirrors: a cell and its mirror swap, robots too

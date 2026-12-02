@@ -718,7 +718,8 @@ M.girone_2 = {
 	-- From where you stand four seals can be hit only with the map upright, three only upside down
 	-- (where you land after the lever): seven seals, the lever, two to spare. The lever doesn't jump,
 	-- it stays on the arch in the middle and is in reach both ways. One star: done. The seals were
-	-- chosen with the real trajectories (tests/campaign_test.lua checks them)
+	-- chosen with the real trajectories (tests/campaign_test.lua checks them). The seventh moved on top of the
+	-- right cloud (Claude, 2 Dec 2026): upside down the long anchor walls off the left half of the map
 	{
 		id = "sette_muri",
 		titolo = "I sette muri",
@@ -736,7 +737,7 @@ M.girone_2 = {
 		colpi = 10,
 		bersagli = {
 			{ x = 125, y = 215 }, { x = 655, y = 255 }, { x = 1125, y = 265 }, { x = 965, y = 265 },
-			{ x = 805, y = 870 }, { x = 235, y = 735 }, { x = 1435, y = 850 },
+			{ x = 805, y = 870 }, { x = 235, y = 735 }, { x = 140, y = 870 },
 		},
 		obiettivo = { { rompi = 7, testo = "Rompi i sette sigilli" } },
 		righe = {
