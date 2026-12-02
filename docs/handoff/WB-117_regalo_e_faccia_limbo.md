@@ -1,6 +1,6 @@
 # WB-117 · L'incudine del regalo e la faccia del Limbo senza il guado
 
-- **Stato:** primo e secondo giro IMPLEMENTATI; terzo giro APPROVATO (Claude, 2 dic: difetto segnalato da Sergio)
+- **Stato:** primo, secondo e terzo giro IMPLEMENTATI
 - **Data:** 2026-12-02
 - **Ramo della scheda:** `claude/project-thread-700w3t` (eseguila da questo ramo: `git fetch origin claude/project-thread-700w3t`; non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-117`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-117` senza chiedere conferma (il repository è privato).
@@ -134,6 +134,13 @@ guado; Claude scrive la scheda e la approva (reversibile).
 
 ## Consegna di Codex
 
+### Terzo giro
+
+- `art/WB-117/limbo_faccia_v7_1.png` e relativo `.txt`. Un tentativo.
+- `art/WB-117/limbo_faccia_v7_2.png` e relativo `.txt`. Un tentativo.
+
+Due PNG da 1536 x 1024, prompt originale e R6. In entrambe il cerchio rosso e il resto della biforcazione sono spariti. Il bordo inferiore della strada principale continua senza apertura e sotto si vedono pietre e qualche chiazza di erba. Ho verificato a vista il ponticello, l’incudine, l’arena e il contorno dell’ovale. Restano leggere differenze anche fuori dal ritocco (scarto medio RGB fuori da un riquadro attorno al cerchio: 5.00 e 4.46 su 255). Resa sul tabellone da verificare. Consegna sul ramo dedicato al terzo giro dalla scheda aggiornata.
+
 ## Resoconto di Claude
 
 Primo giro (2 dic). Incudine: scelta `incudine_1` (due riflessi, legge meglio a 30 px), scontornata
@@ -151,3 +158,9 @@ albero velato accanto al ritocco). Come nel primo giro si prende solo la zona ri
 quello di prima: `art/WB-117/scelti/limbo_faccia_v6.png`. Le strade del gioco si leggono ancora dalla v5
 (`STRADE` in `tools/grafica/tabellone.py`), così la strada segreta ha i suoi punti anche se non è disegnata.
 Simulazione: `limbo_bottega.txt` OK, la strada si svela sopra la pietra.
+
+Terzo giro (2 dic, ramo `design/WB-117-giro-3`). Scelta `limbo_faccia_v7_2`: l'attacco della biforcazione
+sotto la strada a destra del 3 è sparito, il bordo continua pulito e restano pietre e un ciuffo d'erba;
+`v7_1` era buona uguale ma aggiunge più cespugli. Presa solo l'ellisse attorno al ritocco (sfumata 8 px)
+sopra la v6: `art/WB-117/scelti/limbo_faccia_v7.png`. La linea dei puntini della strada principale ora
+segue meglio il centro in quel tratto. Simulazione: `limbo_bottega.txt` OK.
