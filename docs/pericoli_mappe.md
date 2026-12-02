@@ -19,7 +19,7 @@ Si scrivono come dati nella mappa (`client/sim/maps.lua`) e le fa `client/sim/ha
 | `hazard = "wind"`, `"hail"`, `"fire_rain"`, `"bridges"`, `"ice"`, `"boulders"`, `"water"`, `"tombs"` o `"lever"` | un pericolo dei giri: la tabella `KINDS` di `hazards.lua` | Limbo, Lussuria, Gola, Avarizia, Ira, Eresia, Sabbione, Malebolge, Cocito e Lucifero |
 | `bridges = { { x0, x1, y0, y1 } }` | con `bridges`: il rettangolo del mondo di ogni ponte che crolla | Malebolge |
 | `ice = true` (o rettangoli), `wings = true` | con `ice`: dove si scivola; con `wings` a fine giro le ali spingono tutti lontano dal centro | Cocito, Lucifero |
-| `levers = { { x, y, dx, dy } }` | con `lever`: le borchie d'acciaio dove può stare la leva e la faccia da cui spunta; le rinascite hanno anche `y2`, la cima della trave a mappa capovolta | Limbo |
+| `levers = { { x, y, dx, dy } }` | con `lever`: i posti (sulla faccia del terreno) dove può stare la leva e la faccia da cui spunta; le rinascite hanno anche `y2`, la cima della trave a mappa capovolta | Limbo |
 
 Un pericolo dei giri ha quattro punti d'ingresso, tutti facoltativi tranne `setup`:
 `setup(g, hz)` all'inizio, `round_end(g, hz)` quando l'ultimo turno del giro è finito
@@ -67,7 +67,8 @@ nel fango non rimbalza (Gola, scheda della campagna).
 
 ## La leva del Limbo (Sergio, 27 nov 2026)
 
-La leva sta su una delle 20 borchie d'acciaio della mappa (indistruttibili), su qualsiasi faccia,
+La leva sta su uno dei 20 posti della mappa, su qualsiasi faccia (fino al 2 dic erano borchie d'acciaio;
+Sergio: «togliamo i blocchetti, lasciamo le posizioni», il punto della borchia conta ancora per toccarla),
 anche quelle sotto: chi gioca deve pesare se vale un colpo. La colpisci (con un colpo, che conta
 come attacco) o la tocchi col corpo entrandoci, e anche la sua borchia conta (Sergio, 1 dic: un corpo che
 tocca la borchia, o un'esplosione che la raggiunge da qualunque lato, anche da sotto il blocco, la tira;
@@ -81,7 +82,7 @@ giù. Il client lo fa vedere girando la mappa e lo sfondo attorno al centro dell
 vola in 0,55 s dalla borchia vecchia alla nuova. Poi il tempo si ferma per
 `LEVER.freeze` = 90 tick (1,5 s): niente si muove, nemmeno il cronometro del turno, e un anello con la
 freccia mostra dove atterrerà ognuno (`hz.lx`, `hz.ly`, -1 se cade fuori). Poi tutti cadono, col
-danno da caduta normale. Le rinascite stanno sulle 8 travi d'acciaio libere sopra e sotto: a ogni
+danno da caduta normale. Le rinascite stanno sulle travi d'acciaio e sull'ancora (d'acciaio dal 2 dic), libere sopra e sotto: a ogni
 capovolgimento passano all'altra faccia (`y2`). La leva non scatta da sola (Sergio: «resta ferma
 finché qualcuno la tira»). Chi la tira conta come l'ultimo che ha colpito tutti i suoi nemici
 (Sergio, 27 nov): chi muore cadendo nei `KILL_CREDIT_SECONDS` dopo è una sua uccisione, anche se prima

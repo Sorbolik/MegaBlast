@@ -482,3 +482,4 @@ Un rigo per giorno e per PR. I dettagli stanno nei file delle aree.
 | 2 dic | **ALLENAMENTO a tre righe uguali** (MODO, DIFFICOLTÀ, MAPPA con le cartoline). | interfaccia.md, questa PR |
 | 2 dic | Pagina dei SIGILLI rifatta: «lo specchio», − e + tenuti premuti ripetono, scorrere col dito cambia via; via i pezzi del bivio di WB-062. | questa PR |
 | 2 dic | (Claude) Caronte tornato sulla barca col ribaltamento non mira più dove eri appeso nel fermo: aspetta che il tempo riparta e che i nemici atterrino (al massimo 4 s, mai oltre gli ultimi 2,5 s del turno), poi pensa. Scartato: prevedere dove atterri (più codice, stesso risultato). | questa PR |
+| 2 dic | Limbo: ancora lunga e d'acciaio, via le borchie della leva e le due travi sotto l'ancora, rinascite sull'ancora; (Claude) settimo sigillo dei Sette muri sulla nuvola di destra, stelle ritarate. | gameplay.md, questa PR |

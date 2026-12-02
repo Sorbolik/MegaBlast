@@ -684,7 +684,7 @@ M.girone_2 = {
 		},
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 29 Nov)
-		stelle = { punti = { 265, 324 } },
+		stelle = { punti = { 265, 441 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 		righe = {
 			{ testo = "Qui nel Limbo la gravità è fuori di testa! Colpisci la leva, o toccala, e tutto si capovolge.",
@@ -711,7 +711,7 @@ M.girone_2 = {
 		chiave = { x = 960, y = 430 },
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12 sottosopra, 29 Nov: the normal bot wins 67%)
-		stelle = { punti = { 526, 614 } },
+		stelle = { punti = { 559, 614 } },
 		obiettivo = { { win = true, testo = "Vinci il duello" } },
 	},
 	-- a puzzle (Sergio, 29 Nov): you can't move, no turn time, only the Lanciarune and ten shots.
@@ -764,7 +764,7 @@ M.girone_2 = {
 		},
 		globi_tempo = true,
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12, 30 Nov)
-		stelle = { punti = { 301, 352 } },
+		stelle = { punti = { 301, 419 } },
 		obiettivo = { { win = true, testo = "Vinci la partita col Fabbro" } },
 	},
 	{
@@ -812,7 +812,7 @@ M.girone_2 = {
 		-- from the collaudo (luajit tools/arena/collaudo.lua 12 caronte, 1 Dec, the ferryman stronger:
 		-- longer oar through walls, splashes like missiles; the normal bot, without the draft, wins
 		-- 50%: harder, as Sergio asked, and the draft gives the player more)
-		stelle = { punti = { 512, 542 } },
+		stelle = { punti = { 578, 616 } },
 		obiettivo = { { win = true, testo = "Batti Caronte" } },
 	},
 }
