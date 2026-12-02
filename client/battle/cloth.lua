@@ -12,10 +12,15 @@
 --   cloth.step(c, dt, x, y, opts)            -- the pin moved to (x, y)
 --   cloth.push(c, vx, vy)                    -- a blow (world units per second)
 --
--- opts: gravity (world units/s^2, downward), drag (1/s), bend (radians a joint
--- bends at most), from, to (the angles, radians, the first segment stays
--- between: so it never flips over where it is attached), circles ({ x, y, r,
--- ... } world, flat), solid(x, y) (terrain)
+-- opts: gravity (world units/s^2, downward), drag (1/s), follow (0-1: how much
+-- of the pin's motion the air around it carries along, so moving tugs it less),
+-- top_speed (world units/s: no point goes faster than this from the pin, the
+-- brake), bend (radians a joint bends at most), from, to (the angles, radians,
+-- the first segment stays between: so it never spins around where it is
+-- attached), push_x, push_y (a steady push, world units/s^2: the lean back,
+-- the breath), circles ({ x, y, r, ... } world, flat), solid(x, y) (terrain).
+-- The angle limits are soft: past them a point is brought back a share
+-- (M.SOFT) each pass, so it brakes instead of snapping.
 
 local M = {}
 
@@ -24,7 +29,9 @@ local sqrt, min, max, ceil, atan2, cos, sin = math.sqrt, math.min, math.max, mat
 -- the simulation step (s): fixed, so the cloth behaves the same at every frame rate
 M.STEP = 1 / 120
 -- how many times per step the lengths are put back
-M.ITERATIONS = 4
+M.ITERATIONS = 6
+-- how much of the way back past an angle limit each pass
+M.SOFT = 0.3
 -- a jump of the pin longer than this many cloth lengths is a teleport: the
 -- cloth starts again hanging
 M.TELEPORT = 1.5
@@ -71,28 +78,30 @@ local function circles(c, list)
 end
 
 -- the lengths, and every joint bends at most `bend` from the segment before
+-- (softly: see M.SOFT)
 local function constraints(c, bend, from, to)
-	local x, y, seg = c.x, c.y, c.seg
+	local x, y, seg, soft, pi2 = c.x, c.y, c.seg, M.SOFT, 2 * math.pi
+	local pa = 0
 	for i = 2, c.n do
 		local dx, dy = x[i] - x[i - 1], y[i] - y[i - 1]
-		local d = sqrt(dx * dx + dy * dy)
-		if d < 1e-6 then dx, dy, d = 0, -1, 1 end
+		if dx * dx + dy * dy < 1e-12 then dx, dy = 0, -1 end
 		local a = atan2(dy, dx)
 		if i == 2 and from then
 			-- the first segment: between from and to (angles measured from from, going up)
-			local da = (a - from) % (2 * math.pi)
-			local span = (to - from) % (2 * math.pi)
+			local da = (a - from) % pi2
+			local span = (to - from) % pi2
 			if da > span then
-				-- outside: to the nearer end
-				if da - span < 2 * math.pi - da then a = to else a = from end
+				-- outside: toward the nearer end
+				local goal = (da - span < pi2 - da) and to or from
+				a = a + ((goal - a + math.pi) % pi2 - math.pi) * soft
 			end
 		elseif i > 2 and bend then
-			local pa = atan2(y[i - 1] - y[i - 2], x[i - 1] - x[i - 2])
-			local da = (a - pa + math.pi) % (2 * math.pi) - math.pi
-			if da > bend then a = pa + bend elseif da < -bend then a = pa - bend end
+			local da = (a - pa + math.pi) % pi2 - math.pi
+			if da > bend then a = a - (da - bend) * soft elseif da < -bend then a = a - (da + bend) * soft end
 		end
 		-- the point moves, the one before stays: from the pin to the end
 		x[i], y[i] = x[i - 1] + cos(a) * seg, y[i - 1] + sin(a) * seg
+		pa = a
 	end
 end
 
@@ -110,7 +119,11 @@ function M.step(c, dt, ax, ay, opts)
 	c.t = max(0, c.t - n * M.STEP)
 	local h = M.STEP
 	local g, keep = (opts.gravity or 0) * h * h, 1 - min(1, (opts.drag or 0) * h)
-	local wind_x, wind_y = (opts.wind_x or 0) * h * h, (opts.wind_y or 0) * h * h
+	local push_x, push_y = (opts.push_x or 0) * h * h, (opts.push_y or 0) * h * h
+	-- the air the pin carries along this step, and the brake
+	local follow = opts.follow or 0
+	local carry_x, carry_y = jx / n * follow, jy / n * follow
+	local top = (opts.top_speed or math.huge) * h
 	local x, y, ox, oy = c.x, c.y, c.ox, c.oy
 	for s = 1, n do
 		-- the pin goes from where it was to where it is, step by step
@@ -118,9 +131,15 @@ function M.step(c, dt, ax, ay, opts)
 		x[1], y[1] = lx + jx * f, ly + jy * f
 		ox[1], oy[1] = x[1], y[1]
 		for i = 2, c.n do
-			local vx, vy = (x[i] - ox[i]) * keep, (y[i] - oy[i]) * keep
+			-- the speed against the moving air: braked, and at most top
+			local vx, vy = (x[i] - ox[i] - carry_x) * keep, (y[i] - oy[i] - carry_y) * keep
+			local v2 = vx * vx + vy * vy
+			if v2 > top * top then
+				local k = top / sqrt(v2)
+				vx, vy = vx * k, vy * k
+			end
 			ox[i], oy[i] = x[i], y[i]
-			x[i], y[i] = x[i] + vx + wind_x, y[i] + vy - g + wind_y
+			x[i], y[i] = x[i] + carry_x + vx + push_x, y[i] + carry_y + vy - g + push_y
 		end
 		for _ = 1, M.ITERATIONS do
 			constraints(c, opts.bend, opts.from, opts.to)

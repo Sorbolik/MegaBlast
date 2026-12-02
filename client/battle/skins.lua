@@ -6,7 +6,8 @@
 -- tail has its own lengths, its rest angles (radians) and, if the editor
 -- moved it, how far its root is moved (tail_root). A cape: its drawing
 -- (client/assets/capes), its center and size from where it is attached
--- (drawing units) and where it is attached in the devil (at).
+-- (drawing units), how wide it is at the top and at the hem (top, hem; drawing units,
+-- the flat capes of WB-119) and where it is attached in the devil (at).
 return {
 	replace = { "personaggio", "testa", "corpo", "ali", "coda" },
 	over = { "pantaloni", "stivali", "maglia", "corazza", "guanti", "elmo", "corna", "mantello" },
@@ -563,9 +564,9 @@ return {
 		} },
 		mantello_corvo_forgiato = { category = "mantello", cape = { img = "mantello_corvo_forgiato_mantello", x = -23.4, y = -53.1, w = 95.1, h = 114.9, at = { -2, 116 } }, pieces = {
 		} },
-		mantello_fabbro = { category = "mantello", cape = { img = "mantello_fabbro_mantello", x = -23.7, y = -49.4, w = 98.2, h = 107.3, at = { -2, 116 } }, pieces = {
+		mantello_fabbro = { category = "mantello", cape = { img = "mantello_fabbro_mantello", x = -0.0, y = -45.9, w = 65.6, h = 100.4, top = 28.2, hem = 61.4, at = { -2, 116 } }, pieces = {
 		} },
-		mantello_fabbro_forgiato = { category = "mantello", cape = { img = "mantello_fabbro_forgiato_mantello", x = -23.7, y = -49.4, w = 98.4, h = 107.3, at = { -2, 116 } }, pieces = {
+		mantello_fabbro_forgiato = { category = "mantello", cape = { img = "mantello_fabbro_forgiato_mantello", x = 0.0, y = -45.9, w = 65.6, h = 100.4, top = 28.2, hem = 61.4, at = { -2, 116 } }, pieces = {
 		} },
 		mantello_fornace = { category = "mantello", cape = { img = "mantello_fornace_mantello", x = -24.2, y = -50.9, w = 100.7, h = 110.7, at = { -2, 116 } }, pieces = {
 		} },
