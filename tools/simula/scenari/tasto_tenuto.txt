@@ -12,11 +12,11 @@ aspetta 0.5
 tocca_bordo 175 52 basso destra    # GIOCA ONLINE: CERCA (2 contro 2)
 aspetta_stato modo=scelta_online 20
 aspetta 1
-tocca 640 360                       # un tocco: alle armi
+tocca_bordo 175 52 basso destra    # ARMI
 aspetta 0.4
-tocca 559 410                       # primaria
+tocca_bordo 525 194 alto centro     # primaria
 aspetta 0.5
-tocca 815 410                       # secondaria
+tocca_bordo 1015 290 alto centro     # secondaria
 aspetta_stato modo=online 25
 aspetta_stato turno=1 fase=aim 10
 aspetta 1

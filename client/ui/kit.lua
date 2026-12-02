@@ -899,6 +899,19 @@ function M.hot_word(g, t, mid, base, on, size_on, size_off)
 end
 M.TAB_HOT, M.TAB_COLD = TAB_HOT, TAB_COLD
 
+-- The same lit word, from its left end at x (a choice in a list: the weapons of the draft)
+function M.hot_text(g, t, x, base, on, size_on, size_off)
+	local n = M.text(g, t, x, base, on and size_on or size_off, on and TAB_HOT or TAB_COLD, "start", 1)
+	if on then
+		local w = M.width(n)
+		local glow = shape("alone", x + w / 2 - g.ox, g.oy - (base - size_on * 0.36), w + 60, size_on * 2.2,
+			with_alpha(C.HOT_BOTTOM, 0.5), g.node)
+		gui.set_blend_mode(glow, gui.BLEND_ADD)
+		gui.move_below(glow, n)
+	end
+	return n
+end
+
 -- the slant of the blade's cut across the tags (degrees, up to the right)
 M.CUT_SLANT = 1.6
 
@@ -1031,15 +1044,6 @@ function M.card(g, x, y, w, h, color, opt)
 		or opt.kind and "pannello_" .. opt.kind or "pannello"
 	k.parts = nine(n, name, w, h, math.min(22, h * 0.3))
 	return k
-end
-
--- The cards of GIOCA ONLINE: the minimal card like every other (Sergio, 23 Nov),
--- its thread by what they are: kind "brace" and "ferro" (a mode: iron at rest),
--- "gelo" (an event: ice), "spenta" (not yet open). opt.sel: the chosen one (gold)
-local MODE_KIND = { brace = nil, ferro = nil, gelo = "gelo" }
-function M.mode_card(g, x, y, w, h, kind, opt)
-	opt = opt or {}
-	return M.card(g, x, y, w, h, nil, { sel = opt.sel, off = kind == "spenta", kind = MODE_KIND[kind] })
 end
 
 -- A picture at the top of a card, `tall` pixels, cut to the card's corner

@@ -2,13 +2,20 @@
 -- everyone's tags (ui/tag_card.lua), the teams facing each other. It is the
 -- moment when there is time to look, and it matters: weapons are picked face
 -- down, so knowing the other one has the double jump makes you pick better. It
--- lasts SECONDI (config.LINEUP_SECONDS) or until a tap. During the draft the
--- tags stay at the top in a strip: a tap on one opens it, another tap closes it.
+-- lasts SECONDI (config.LINEUP_SECONDS) or until ARMI. The tags are only to be
+-- read (Sergio, 2 Dec: a card is never a button): yours is plain like the
+-- others, TU says it. Behind them the flat split in the teams' colors with the
+-- VS in the middle (ui/flat_backdrops.lua schieramento, proposal B); a keeper
+-- of the campaign (Caronte) is a boss: no tag, his emblem.
+-- During the draft the faces stay at the top in a strip, in the team's ring,
+-- the name beside and the green tick under the head: a tap on one opens its
+-- tag, another tap closes it.
 --
 --   local s = schieramento.new(vetrine, titolo)  -- vetrine: one per robot (menu/showcase.lua)
---   schieramento.update(s, dt) -> true when it is over (time or tap)
+--   schieramento.update(s, dt) -> true when it is over (time or ARMI)
 --   schieramento.on_input(s, action_id, action)
 --   schieramento.destroy(s)
+--   schieramento.backdrop(vetrine)               -- the flat backdrop's name for these teams
 --
 --   local st = schieramento.strip(vetrine)       -- the strip at the top during the draft
 --   schieramento.strip_ready(st, ready)          -- the green tick on whoever has pressed PRONTO
@@ -20,6 +27,8 @@ local screen = require "ui.screen"
 local config = require "sim.config"
 local tag = require "ui.tag_card"
 local kit = require "ui.kit"
+local score = require "battle.score"
+local scoria = require "battle.scoria"
 local T = require("lang.text").lineup
 local common = require("lang.text").common
 
@@ -67,6 +76,65 @@ end
 -- Sigilli on one line (Sergio, 16 Nov)
 local PLACES = { [2] = { 393, 887 }, [4] = { 135, 393, 887, 1145 } }
 
+-- each team's dark (the backdrop's bands), and the keeper's girone
+local DARK = { "1C0E12", "0E1322", "0C1A12", "1D180A" }
+local BOSS_DARK = "17141F"
+
+-- whether a showcase is a keeper of the campaign: his emblem, no tag
+local function boss(v)
+	return v.boss ~= nil
+end
+
+-- The flat backdrop for these showcases (ui/flat_backdrops.lua): a band per
+-- team, left to right as they stand (the keeper's in his girone's dark); all
+-- against all one per player
+function M.backdrop(showcases)
+	local squads = {}
+	for i, v in ipairs(showcases) do squads[i] = v.squadra end
+	local xs, two_teams = M.seats(squads)
+	local order = {}
+	for i = 1, #showcases do order[i] = i end
+	table.sort(order, function(a, b) return xs[a] < xs[b] or (xs[a] == xs[b] and a < b) end)
+	local bands, seen = {}, {}
+	for _, i in ipairs(order) do
+		local v = showcases[i]
+		local key = two_teams and v.squadra or i
+		if not seen[key] then
+			seen[key] = true
+			bands[#bands + 1] = boss(v) and BOSS_DARK or DARK[v.squadra] or DARK[1]
+		end
+	end
+	return "schieramento:" .. table.concat(bands, ",")
+end
+
+-- The VS between the teams: the V in fire, the S in ice, leaning with the
+-- seam (until Codex's drawing, WB-118, the game's font with the ink round it)
+local VS_SIZE = 104
+-- The VS between the teams, slanted like the seam; y its middle (330 by default)
+function M.versus(g, y)
+	y = y or 330
+	local root = gui.new_box_node(vec(640 - g.ox, g.oy - y), vec(0, 0))
+	gui.set_visible(root, false)
+	gui.set_parent(root, g.node)
+	gui.set_rotation(root, vmath.vector3(0, 0, -8))
+	local sub = { node = root, ox = 640, oy = y }
+	local half = VS_SIZE * 0.3
+	for _, l in ipairs({ { "V", -half, KC.HOT }, { "S", half, KC.ICE } }) do
+		local n = kit.text(sub, l[1], 640 + l[2], y + VS_SIZE * 0.36, VS_SIZE, l[3], "middle")
+		gui.set_outline(n, KC.INK)
+		local sh = kit.text(sub, l[1], 640 + l[2] + 5, y + VS_SIZE * 0.36 + 6, VS_SIZE, KC.INK, "middle")
+		gui.set_outline(sh, KC.INK)
+		gui.move_below(sh, n)
+	end
+end
+
+-- A keeper of the campaign in his place: his emblem big and his name, no stats
+local function boss_place(g, v, x)
+	kit.piece(g, "badge_" .. v.boss, x, 330, 300)
+	local n = kit.text(g, kit.upper(v.nome or ""), x, 540, 40, KC.SAND, "middle")
+	gui.set_outline(n, KC.INK)
+end
+
 -- orders: { p = profile, map, humans } in an online match (the Smith's orders in the band)
 function M.new(showcases, title, orders)
 	local s = { vetrine = showcases, card_list = {}, t = config.LINEUP_SECONDS }
@@ -74,7 +142,7 @@ function M.new(showcases, title, orders)
 	for i, v in ipairs(showcases) do squads[i] = v.squadra end
 	local xs, vs = M.seats(squads)
 	-- its own backdrop, whole: nothing of the draft under it shows (Sergio, 16 Nov)
-	s.scene = kit.scene(640, 360, { bg = true })
+	s.scene = kit.scene(640, 360, { bg = M.backdrop(showcases) })
 	-- the match's name glowing, near the real left edge
 	local top_left = kit.anchor(0, 0, gui.ANCHOR_LEFT, gui.ANCHOR_TOP)
 	local on_plate = kit.caption(top_left, -20, 30, 330, 58, 22)
@@ -89,10 +157,13 @@ function M.new(showcases, title, orders)
 	-- online the band holds your Smith's orders instead (Sergio, 23 Nov), up to the time's line
 	local band = orders and require("menu.orders_ui").lineup(low, orders.p, orders.map, orders.humans, 24,
 		math.min(720, screen.width() - 558))
-	if not band then kit.foot_text(low, T.tap_to_pick, 40, 674, 19, KC.MUTE, 660, 0.5) end
+	if not band then kit.foot_text(low, T.look_at_tags, 40, 674, 19, KC.MUTE, 660, 0.5) end
 	local right = kit.anchor(1280, 720, gui.ANCHOR_RIGHT, gui.ANCHOR_BOTTOM)
 	local go = kit.action(right, T.weapons, 930, 560, 270, 84, { icon = "az_mira", size = 54, sub = T.weapons_in:format(0, 0) })
 	s.tally = go.sub
+	-- only ARMI goes on (the tags are not buttons)
+	s.buttons = {}
+	kit.button(s.buttons, go, "armi", { main = true })
 	s.angoli = { top_left.node, low.node, right.node }
 	s.radice = gui.new_box_node(vec(0, 0), vec(0, 0))
 	gui.set_visible(s.radice, false)
@@ -107,19 +178,20 @@ function M.new(showcases, title, orders)
 		local v = showcases[i]
 		if places then xs[i] = places[rank] else xs[i] = 640 + (rank - (#order + 1) / 2) * (TAG_W + 8) end
 		v.verso = xs[i] < 640 and 1 or -1
-		s.card_list[i] = tag.new(v, xs[i], 720 - TAG_TOP, { wide = TAG_W, portrait = 118, label = false, tree = "line", tu = v.tu }, s.radice)
-		kit.pop(s.card_list[i].root, 0.05 + rank * 0.07, 0.25)
+		if boss(v) then
+			boss_place(g, v, xs[i])
+		else
+			s.card_list[i] = tag.new(v, xs[i], 720 - TAG_TOP, { wide = TAG_W, portrait = 118, label = false, tree = "line" }, s.radice)
+			kit.pop(s.card_list[i].root, 0.05 + rank * 0.07, 0.25)
+		end
 	end
-	if vs then
-		kit.text(g, T.versus, 634, 360, 84, KC.SAND, "middle")
-		kit.text(g, T.versus, 630, 356, 84, KC.HOT, "middle")
-	end
+	if vs then M.versus(g) end
 	M.update(s, 0)
 	return s
 end
 
 function M.update(s, dt)
-	for _, c in ipairs(s.card_list or {}) do tag.update(c, dt) end
+	for _, c in pairs(s.card_list or {}) do tag.update(c, dt) end
 	if not s.t then return false end
 	s.t = s.t - dt
 	local left = math.max(0, math.ceil(s.t))
@@ -128,16 +200,22 @@ function M.update(s, dt)
 end
 
 function M.on_input(s, action_id, action)
-	if (action_id == TOUCH and action.released) or (action_id == ui.PAD and action.pressed) then
+	if action_id ~= TOUCH and action_id ~= ui.PAD then return end
+	-- with the controller A (or the light on ARMI) goes on
+	if action_id == ui.PAD and action.pressed and (action.ui == "conferma" or action.ui == "menu") then
 		s.touched = true
+		return
 	end
+	if ui.touch(s.buttons, action_id, action) == "armi" then s.touched = true end
 end
 
--- The strip at the top during the draft: a small light plate per robot (the
--- sand plates of the menus: Sergio, 17 Nov), a dot in the team's color and its
--- name in ink, the two teams apart
-local NAME_W, TICK = 92, 24   -- the room for the name, and the tick after it
-local MINI_W, MINI_H, MINI_STEP = 170, 44, 180
+-- The strip at the top during the draft (Sergio, 2 Dec): each one's face in
+-- the ring of the team's color (the faces of the battle's score, battle/score.lua),
+-- the name beside it (yours in gold) and the green tick of PRONTO just under the
+-- head, so a long name has all its room; the two teams apart, the VS between
+local FACE_D, FACE_Y = 46, 48           -- the face, and its middle from the top
+local NAME_W, STEP, GAP = 118, 186, 70  -- the room for the name, from a face to the next, between the teams
+local TICK = 24
 function M.strip(showcases)
 	local st = { vetrine = showcases, mini = {}, ticks = {}, on = {} }
 	st.radice = gui.new_box_node(vec(0, 0), vec(0, 0))
@@ -149,28 +227,42 @@ function M.strip(showcases)
 	local order = {}
 	for i = 1, #showcases do order[i] = i end
 	table.sort(order, function(a, b) return xs[a] < xs[b] or (xs[a] == xs[b] and a < b) end)
+	local n = #order
+	local whole = n * STEP + (vs and GAP or 0)
+	local x0 = 760 - whole / 2
 	for rank, i in ipairs(order) do
 		local v = showcases[i]
-		local x = 320 + (rank - 1) * MINI_STEP + (vs and rank > #order / 2 and 40 or 0)
-		local p = kit.plate(g, x, 23, MINI_W, MINI_H, KC.ROSE, { sk = 0, fill = KC.SAND })
-		st.mini[i] = p.node
-		local b = p.box
-		local mid = (b.y0 + b.y1) / 2
-		kit.dot(p.g, b.x0 + 6, mid, 12, C.SQUADRA[v.squadra] or C.LIGHT)
-		local name = kit.text(p.g, kit.upper(v.nome or "?"), b.x0 + 18, mid + 6, 16, KC.INK)
+		local after = vs and rank > n / 2
+		local x = x0 + (rank - 1) * STEP + (after and GAP or 0) + FACE_D / 2
+		local col = C.SQUADRA[v.squadra] or C.LIGHT
+		local look = v.boss or scoria.look_of(M.gear_of(v))
+		score.face(st.radice, x - g.ox, g.oy - FACE_Y, FACE_D, col, look)
+		local name = kit.text(g, kit.upper(v.nome or "?"), x + FACE_D / 2 + 10, FACE_Y + 7, 19, v.tu and kit.TAB_HOT or KC.SAND)
 		local wide = kit.width(name)
 		if wide > NAME_W then
 			local sc = gui.get_scale(name)
 			gui.set_scale(name, vec(sc.x * NAME_W / wide, sc.y * NAME_W / wide))
 		end
-		-- the green tick of whoever has pressed PRONTO, at the end of the plate
-		-- (in the middle of the plate's face, above its shadow: the room to write
-		-- in sits lower, Sergio 19 Nov)
-		local face = 23 + MINI_H / 2 - 2
-		st.ticks[i] = kit.pic(p.g, "spunta_verde", b.x1 - TICK, face - TICK / 2, TICK, TICK)
+		-- what a tap opens: the face and the name
+		local hit = gui.new_box_node(vec(x - FACE_D / 2 + (STEP - 10) / 2 - g.ox, g.oy - FACE_Y), vec(STEP - 10, FACE_D + 12))
+		gui.set_visible(hit, false)
+		gui.set_parent(hit, st.radice)
+		st.mini[i] = hit
+		-- the green tick of whoever has pressed PRONTO, just under the head
+		st.ticks[i] = kit.pic(g, "spunta_verde", x - TICK / 2, FACE_Y + FACE_D / 2 - 6, TICK, TICK)
 		gui.set_enabled(st.ticks[i], false)
 	end
+	if vs then
+		kit.text(g, T.versus, x0 + (n / 2) * STEP + GAP / 2, FACE_Y + 8, 22, KC.MUTE, "middle")
+	end
 	return st
+end
+
+-- the pieces a showcase wears, as scoria.look_of wants them
+function M.gear_of(v)
+	local gear, tiers = {}, {}
+	for _, p in ipairs(v.pezzi or {}) do gear[p.slot], tiers[p.slot] = p.set, p.tier end
+	return gear, tiers
 end
 
 -- Who is ready (menu/pick.lua, { [robot] = true } or nil): their tick shows
@@ -203,8 +295,8 @@ function M.strip_touch(st, action_id, action)
 		return true
 	end
 	if not action.pressed then return false end
-	for i, n in ipairs(st.mini) do
-		if gui.pick_node(n, action.x, action.y) then
+	for i, n in pairs(st.mini) do
+		if not st.vetrine[i].boss and gui.pick_node(n, action.x, action.y) then
 			st.veil = gui.new_box_node(vec(W / 2, H / 2), vec(W * screen.FULL, H * screen.FULL))
 			gui.set_color(st.veil, with_alpha(C.BOTTOM, 0.8))
 			gui.set_parent(st.veil, st.radice)

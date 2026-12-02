@@ -216,7 +216,8 @@ end
 
 -- A turn-order face standing still, for the menus (the match list in the profile): the
 -- same face as in the HUD, d wide, ring in the team colour, head and helmet of look;
--- bare: only the head, without the disc and the team ring (the home: there is no team)
+-- bare: only the head, without the disc and the team ring (the home: there is no team);
+-- look "caronte": the keeper's head (the strip of the draft, menu/lineup.lua)
 function M.face(parent, x, y, d, color, look, bare)
 	local f = face_token(parent)
 	gui.set_enabled(f.radice, true)
@@ -226,7 +227,7 @@ function M.face(parent, x, y, d, color, look, bare)
 	gui.set_color(f.anello, color)
 	gui.set_enabled(f.anello, not bare)
 	gui.set_enabled(f.fondo, not bare)
-	face_head(f, look)
+	if look == "caronte" then face_ferry(f) else face_head(f, look) end
 	position(f.radice, x, y)
 	scale(f.radice, d / FACE_D)
 	return f.radice

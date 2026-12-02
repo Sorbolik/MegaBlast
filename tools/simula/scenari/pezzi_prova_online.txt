@@ -14,11 +14,11 @@ tocca_bordo 175 52 basso destra    # GIOCA ONLINE: CERCA (2 contro 2)
 aspetta_stato modo=scelta_online 25
 aspetta 1
 foto 00_schieramento                # i cartellini dei finti coi pezzi del Leviatano
-tocca 640 360                       # un tocco: alle armi
+tocca_bordo 175 52 basso destra    # ARMI
 aspetta 0.4
-tocca 559 410                       # primaria
+tocca_bordo 525 194 alto centro     # primaria
 aspetta 0.5
-tocca 815 410                       # secondaria
+tocca_bordo 1015 290 alto centro     # secondaria
 aspetta 0.5
 tocca_bordo 175 52 basso destra    # PRONTO
 aspetta_stato modo=online 30

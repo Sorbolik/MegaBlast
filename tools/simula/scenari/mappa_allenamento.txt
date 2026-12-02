@@ -1,21 +1,21 @@
-# La scelta della mappa in ALLENAMENTO (Sergio, 3 nov; 24 nov: i modi sono i tab della
-# pagina, DIFFICOLTÀ allineata col suo titolo, le mappe grandi in una fila che scorre col
-# dito, senza frecce): si trascina la fila, si sceglie il cortile e si gioca lì.
+# La scelta della mappa in ALLENAMENTO (Sergio, 3 nov; 2 dic, proposta A: MODO, DIFFICOLTÀ
+# e MAPPA tre righe uguali una sotto l'altra, le mappe sono cartoline e non card, in una fila
+# che scorre col dito, senza frecce): si trascina la fila, si sceglie il cortile e si gioca lì.
 # Va su ogni schermo: provalo anche con --schermo 1600x720 e 960x720.
 aspetta 4
 tocca_bordo 220 172 mezzo sinistra    # ALLENAMENTO
 aspetta 1
 foto 01_scegli_la_mappa
-tocca_bordo 731 55 alto sinistra    # 2 CONTRO 2
-tocca_bordo 477 178 alto centro                       # FACILE
+tocca_bordo 760 179 alto centro    # 2 CONTRO 2
+tocca_bordo 500 287 alto centro                       # FACILE
 aspetta 0.3
 foto 02_due_contro_due_facile
-trascina 1000 328 388 328 0.6       # la fila scorre: non sceglie niente
+trascina 1000 283 388 283 0.6       # la fila scorre: non sceglie niente
 aspetta 0.3
 foto 03_fila_scorsa
-trascina 500 328 1100 328 0.6       # e torna indietro
+trascina 500 283 1100 283 0.6       # e torna indietro
 aspetta 0.3
-tocca_bordo 969 392 alto centro                       # IL CORTILE
+tocca_bordo 787 437 alto centro                       # IL CORTILE
 aspetta 0.3
 foto 04_cortile_scelto
 tocca_bordo 175 52 basso destra     # GIOCA

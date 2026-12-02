@@ -6,7 +6,7 @@
 --
 --   local devil_side = require "menu.devil_side"
 --   devil_side.x(), devil_side.Y                -- where the devil is (Figma coordinates)
---   devil_side.devil(s, line)                   -- s: colore, radice, low, accent
+--   devil_side.devil(s, line)                   -- s: colore, radice, low, accent; line may be nil
 
 local ui = require "ui.ui"
 local kit = require "ui.kit"
@@ -45,7 +45,8 @@ function M.devil(s, line)
 	gui.set_scale(pose, vmath.vector3(k, k, 1))
 	gui.set_parent(s.figure.root, pose)
 	scoria.set_enabled(s.figure, true)
-	-- a glowing line that says what the place is
+	-- a glowing line that says what the place is (none where the tabs say it)
+	if not line then return end
 	local on_plate = kit.caption(s.low, kit.PLATE_X, kit.PLATE_Y, 340, 62, 22)
 	kit.text(on_plate.g, line, kit.PLATE_X + 170, kit.PLATE_Y + 38, 22, kit.TAB_HOT, "middle", 1)
 end

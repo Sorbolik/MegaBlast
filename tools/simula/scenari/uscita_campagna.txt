@@ -46,9 +46,9 @@ aspetta 1.2                         # mentre la pagina usciva; se sono già alla
 tocca_bordo 175 52 basso destra     # GIOCA: LASCIATE OGNE SPERANZA
 aspetta_stato modo=scelta 15
 aspetta 6                           # le armi arrivano da sole
-tocca 559 410                       # primaria
+tocca_bordo 525 194 alto centro     # primaria
 aspetta 0.8
-tocca 559 410                       # secondaria
+tocca_bordo 1015 194 alto centro     # secondaria
 aspetta 0.8
 tocca_bordo 175 52 basso destra     # GIOCA
 aspetta_stato modo=local 12

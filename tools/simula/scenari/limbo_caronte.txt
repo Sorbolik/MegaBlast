@@ -9,11 +9,12 @@ aspetta 2
 tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
 aspetta_stato modo=scelta 12        # il draft, come negli altri livelli (Sergio, 1 dic)
 aspetta 0.5
-tocca 640 360                       # alle armi
+foto 00_schieramento                # contro Caronte niente cartellino: il suo emblema e il nome (Sergio, 2 dic)
+tocca_bordo 175 52 basso destra    # ARMI
 aspetta 0.4
-tocca 815 410                       # primaria
+tocca_bordo 525 290 alto centro     # primaria
 aspetta 0.3
-tocca 559 410                       # secondaria
+tocca_bordo 1015 194 alto centro     # secondaria
 aspetta 0.3
 tocca_bordo 175 52 basso destra     # GIOCA
 aspetta_stato modo=local 12

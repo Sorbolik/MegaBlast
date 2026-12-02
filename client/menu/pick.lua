@@ -1,11 +1,14 @@
--- Match-start draft (the rules are in sim/draft.lua; Sergio, 30 Oct): first
--- the primary, then the secondary, one row of cards at a time. The others'
--- picks are hidden and duplicates are fine; everyone has the Grapple. Under
--- the cards the two picks made: tapping one goes back to that row. Holding a
--- card down opens the weapon's card (battle/card.lua), the same as for
--- crates; a tap closes it. With the controller the d-pad moves the light over
--- cards, picks and buttons, A picks, Y opens the card and Start the wheel
--- (ui.touch, ui/controller.lua).
+-- Match-start draft (the rules are in sim/draft.lua; Sergio, 30 Oct): one
+-- primary and one secondary. The others' picks are hidden and duplicates are
+-- fine. Both lists are on one page (Sergio, 2 Dec, proposal B): the primaries
+-- on the left, the secondaries on the right, a row per weapon with its picture,
+-- its name and its effect; a tap picks it (the name lights up, like the
+-- choices of the menus: a card is never a button) and another tap changes it,
+-- until PRONTO. Under them what everyone always has: Lanciarune, Lama and
+-- Rampino or Giano (one of the two per turn). Holding a weapon down opens its
+-- card (battle/card.lua), the same as for crates; a tap closes it. With the
+-- controller the d-pad moves the light over weapons and buttons, A picks, Y
+-- opens the card and Start the wheel (ui.touch, ui/controller.lua).
 -- PRONTO confirms the picks (Sergio, 16 Nov; sim/draft.lua): on the same phone
 -- there is no time, each player picks and presses PRONTO in turn, and after
 -- the last one the match starts (against the bots, after yours). Online only
@@ -13,16 +16,15 @@
 -- (docs/server.md), the others see who is ready, a different pick takes it
 -- away, and the match starts when everyone is ready or the server's time runs
 -- out. The campaign's first draft (guided) explains more and ends with GIOCA.
--- The wheel at the top left opens ESCI.
--- Drawn with the kit (ui/kit.lua, Figma coordinates): on the left your two
--- picks and what everyone has, with your devil; the cards in the middle; at the
--- bottom right PRONTO, dark until both are picked (and, online, after it). The view is rebuilt at every
--- pick (few nodes, rare).
+-- The wheel at the top left opens ESCI. The faces at the top are the
+-- lineup's strip (menu/lineup.lua). The view is rebuilt at every pick (few
+-- nodes, rare).
 --
 --   local scelta = require "menu.pick"
 --   local s = scelta.new(icons, nomi, effects, commands) -- icons (weapons atlas), names and a line on each weapon's effect;
 --                                                  -- commands(): "telefono", "computer" or "controller" (for the card)
 --   scelta.show(s, d, player_names, colori, guidata) -- on the same phone: d = draft.new(...)
+--   scelta.backdrop(s, name)                       -- the flat backdrop of these teams (menu/lineup.lua backdrop)
 --   local players = scelta.update(s, dt)           -- the players for game.new, once everyone is ready (online nil)
 --   scelta.ready(s)                                -- { [robot] = true } who has pressed PRONTO (nil: no draft)
 --   scelta.on_input(s, action_id, action)          -- "esci" if ESCI is tapped
@@ -49,14 +51,19 @@ local M = {}
 local W, H = 1280, 720
 local KC = kit.C
 local NAME_STEP = T.step_names
-local STEP_COLOR = { KC.HOT, KC.STEEL }
 local VEIL = vmath.vector4(KC.INK.x, KC.INK.y, KC.INK.z, 0.9)
 local TOUCH = hash("touch")
 -- how long to hold a card to open its card
 local HOLD = 0.45
-local CARD_W, CARD_H = 238, 330
--- what everyone has, always: the base primary, the blade, the grapple
-local EVERYONE = { "missile", "sword", "hook" }
+-- the two lists: where each starts, its width; a row per weapon
+local COLS = { 300, 790 }
+local COL_W, ROW_Y, ROW_H = 450, 146, 96
+local ICON_D = 66
+-- what everyone has, always: the base primary, the blade, and the grapple or
+-- the Giano (one tool per turn: sim/game.lua use_tool)
+local EVERYONE = { "missile", "sword" }
+local TOOLS = { "hook", "janus" }
+local ALWAYS_Y = 458
 
 local function vec(x, y) return vmath.vector3(x, y, 0) end
 local function with_alpha(c, a) return vmath.vector4(c.x, c.y, c.z, a) end
@@ -96,7 +103,7 @@ local function wrapped(g, t, x, y, size, color, wide)
 end
 
 function M.new(icons, name_list, effects, commands)
-	local s = { icons = icons, nomi = name_list, effects = effects, commands = commands, card_list = {}, scelte = {} }
+	local s = { icons = icons, nomi = name_list, effects = effects, commands = commands, card_list = {} }
 	-- what the controller light goes on: cards, picks made and buttons
 	s.luce = {}
 	-- a dark sheet, the backdrop on it (while the draft is open) and then the rest
@@ -144,17 +151,14 @@ end
 
 local function shots_text(n) return (n == 1 and T.shot or T.shots):format(n) end
 
--- Title and lines below, by step and by whether the draft is guided
+-- Title and lines below, by whether something is missing and whether the draft is guided
 local function texts(s)
 	local p, guide = s.passo, s.guidata
 	local who = s.online and "" or (#s.giocatori > 1 and not s.guidata and s.giocatori[s.chi] .. ", " or "")
 	local title, under
-	if p == 1 then
-		title = who .. T.pick_primary
-		under = (guide and T.primary_guided or T.primary):format(shots_text(config.DRAFT_SHOTS))
-	elseif p == 2 then
-		title = who .. T.pick_secondary
-		under = (guide and T.secondary_guided or T.secondary):format(shots_text(config.SECONDARY_SHOTS.draft))
+	if p <= 2 then
+		title = who .. T.pick_weapons
+		under = (guide and T.explain_guided or T.explain):format(shots_text(config.DRAFT_SHOTS), shots_text(config.SECONDARY_SHOTS.draft))
 	elseif s.d.ready[s.chi] then
 		title = T.waiting
 		under = T.ready_text
@@ -162,10 +166,9 @@ local function texts(s)
 		title = who .. (guide and T.press_play or T.press_ready)
 		under = guide and T.ready_guided or T.ready_text
 	end
-	-- with the controller the card opens with Y, and you pick with the d-pad
+	-- with the controller the card opens with Y
 	if s.commands and s.commands() == "controller" then
 		under = under:gsub(T.hold_card, T.press_on_card:format(controller.name_of("scheda")))
-			:gsub(T.tap_pick, T.back_to_pick)
 	end
 	return kit.upper(title), under
 end
@@ -186,7 +189,7 @@ local function refresh(s)
 	local lit = ui.lit_up(s.luce)
 	lit = lit and lit.ui_action
 	for _, n in ipairs(s.view or {}) do gui.delete_node(n) end
-	s.view, s.luce, s.card_list, s.scelte, s.buttons, s.bar = {}, {}, {}, {}, {}, nil
+	s.view, s.luce, s.card_list, s.buttons, s.bar = {}, {}, {}, {}, nil
 	local function sub(group)
 		local n = gui_node(0, 0, 0, 0, KC.INK, group.node)
 		gui.set_visible(n, false)
@@ -197,8 +200,8 @@ local function refresh(s)
 	local title, under = texts(s)
 	local color = s.colori[who] or ui.C.SQUADRA[1]
 
-	-- your devil, behind the picks
-	local pose = gui_node(250 - g.ox, 104 - (720 - g.oy), 0, 0, KC.INK, g.node)
+	-- your devil, on the left
+	local pose = gui_node(150 - g.ox, 104 - (720 - g.oy), 0, 0, KC.INK, g.node)
 	gui.set_visible(pose, false)
 	s.figure = scoria.new(color, scoria.player)
 	s.st = { x = 0, y = 0, facing = 1, grounded = true, moving = 0, fermo = true }
@@ -208,65 +211,56 @@ local function refresh(s)
 	gui.set_parent(s.figure.root, pose)
 	scoria.set_enabled(s.figure, true)
 
-	-- the two picks: a tap goes back to that row
-	kit.text(g, T.yours, 44, 124, 16, KC.MUTE, "start", 1.5)
+	wrapped(g, under, COLS[1], 96, 16, KC.MUTE, 940)
+	-- the two lists, side by side: a row per weapon, the picked one lit
 	local missing_n, first_missing = 0, nil
 	for step = 1, 2 do
-		local of, pk = lane(d, step)
-		if #of > 0 then
-			local w = pk[who]
-			if not w then missing_n, first_missing = missing_n + 1, first_missing or step end
-			local x, y = 40 + (step - 1) * 8, 136 + (step - 1) * 98
-			local c = kit.card(g, x, y, 190, 88, w and STEP_COLOR[step] or KC.LINE, { sel = step == s.passo })
-			kit.text(c.g, NAME_STEP[step], x + 22, y + 26, 16, KC.MUTE, "start", 1.5)
-			if w then
-				icon(s, c.g, w, x + 48, y + 58, 50)
-				fit(kit.text(c.g, kit.upper(s.nomi[w]), x + 176, y + 68, 16, KC.SAND, "end", 0.5), 96)
-			else
-				kit.text(c.g, "?", x + 96, y + 72, 40, KC.MUTE, "middle")
+		local offer, picks = lane(d, step)
+		if #offer > 0 then
+			local mine = picks[who]
+			if not mine then missing_n, first_missing = missing_n + 1, first_missing or step end
+			local x = COLS[step]
+			kit.text(g, NAME_STEP[step], x, ROW_Y - 14, 17, KC.MUTE, "start", 2)
+			for i, w in ipairs(offer) do
+				local y = ROW_Y + (i - 1) * ROW_H
+				local on = mine == w
+				-- the row: what a tap picks and the controller's light grows
+				local row = gui_node(x + COL_W / 2 - g.ox, g.oy - (y + ROW_H / 2), COL_W, ROW_H - 6, KC.INK, g.node)
+				gui.set_visible(row, false)
+				local rg = { node = row, ox = x + COL_W / 2, oy = y + ROW_H / 2 }
+				local ic = icon(s, rg, w, x + 38, y + ROW_H / 2, on and ICON_D + 6 or ICON_D)
+				if not on then gui.set_color(ic, vmath.vector4(0.62, 0.62, 0.66, 0.6)) end
+				fit(kit.hot_text(rg, kit.upper(s.nomi[w]), x + 90, y + 30, on, 26, 24), COL_W - 100)
+				wrapped(rg, s.effects[w] or "", x + 91, y + 44, 16, on and KC.SAND or KC.MUTE, COL_W - 100)
+				if i < #offer then kit.rect(rg, x + 90, y + ROW_H - 3, COL_W - 110, 2, KC.TRACK) end
+				kit.button(s.luce, { node = row }, "arma:" .. step .. ":" .. i)
+				s.card_list[#s.card_list + 1] = { node = row, w = w }
 			end
-			kit.button(s.luce, c, "scelta:" .. step)
-			s.scelte[step] = c
 		end
 	end
-	kit.text(g, T.everyone, 52, 352, 16, KC.MUTE, "start", 1.5)
-	for i, w in ipairs(EVERYONE) do
-		local x, y = 44 - (i - 1) * 4, 362 + (i - 1) * 56
-		icon(s, g, w, x + 40, y + 24, 46)
+	-- what everyone always has
+	kit.text(g, T.always, COLS[1], ALWAYS_Y, 17, KC.MUTE, "start", 2)
+	local ax = COLS[1] + 30
+	for _, w in ipairs(EVERYONE) do
+		icon(s, g, w, ax, ALWAYS_Y + 44, 46)
+		kit.text(g, T.always_names[w], ax, ALWAYS_Y + 88, 16, KC.MUTE, "middle", 1)
+		ax = ax + 130
 	end
+	icon(s, g, TOOLS[1], ax, ALWAYS_Y + 44, 46)
+	kit.text(g, T.always_names[TOOLS[1]], ax, ALWAYS_Y + 88, 16, KC.MUTE, "middle", 1)
+	kit.text(g, T.or_word, ax + 60, ALWAYS_Y + 52, 22, KC.SAND, "middle")
+	icon(s, g, TOOLS[2], ax + 120, ALWAYS_Y + 44, 46)
+	kit.text(g, T.always_names[TOOLS[2]], ax + 120, ALWAYS_Y + 88, 16, KC.MUTE, "middle", 1)
+	kit.text(g, T.one_per_turn, ax + 60, ALWAYS_Y + 110, 16, KC.MUTE, "middle", 1.2)
 	local on_plate = kit.caption(low, 80, 630, 340, 62, 22)
 	fit(kit.text(on_plate.g, title, 250, 668, 22, kit.TAB_HOT, "middle", 0.5), 290)
-
-	-- the cards of the row (with both picked, the last row stays)
-	local shown = math.min(s.passo, 2)
-	if #(lane(d, shown)) == 0 then shown = 1 end
-	local offer, picks = lane(d, shown)
-	local shots = shown == 1 and config.DRAFT_SHOTS or config.SECONDARY_SHOTS.draft
-	wrapped(g, under, 446, s.guidata and 84 or 100, 17, KC.MUTE, 760)
-	for i, w in ipairs(offer) do
-		local sel = picks[who] == w
-		local x, y = 440 + (i - 1) * 256, 150 - (sel and 8 or 0)
-		local col = STEP_COLOR[shown]
-		local c = kit.card(g, x, y, CARD_W, CARD_H, col, { sel = sel })
-		icon(s, c.g, w, x + CARD_W / 2, y + 88, 124)
-		fit(kit.text(c.g, kit.upper(s.nomi[w]), x + 24, y + 200, 32, KC.SAND), CARD_W - 48)
-		wrapped(c.g, s.effects[w] or "", x + 22, y + 212, 16, KC.MUTE, CARD_W - 44)
-		kit.text(c.g, T.shots_label, x + 16, y + CARD_H - 20, 16, KC.MUTE, "start", 1.5)
-		kit.pips(c.g, x + 82, y + CARD_H - 36, shots, shots, col)
-		if sel then
-			kit.text(c.g, T.chosen, x + CARD_W - 18, y + CARD_H - 20, 16, col, "end", 1)
-		end
-		kit.button(s.luce, c, "carta:" .. i)
-		c.w = w
-		s.card_list[i] = c
-	end
-	s.shown = shown
+	s.shown = 1
 
 	-- the time that is left: only online, it is the server's
 	if s.online then
-		kit.text(g, T.time, 446, 548, 16, KC.MUTE, "start", 1.5)
-		s.bar = kit.bar(g, 516, 534, 360, 14, 1, KC.HOT)
-		s.clock = kit.text(g, "", 892, 550, 22, KC.SAND)
+		kit.text(g, T.time, COLS[2], ALWAYS_Y + 52, 16, KC.MUTE, "start", 1.5)
+		s.bar = kit.bar(g, COLS[2] + 70, ALWAYS_Y + 38, 300, 14, 1, KC.HOT)
+		s.clock = kit.text(g, "", COLS[2] + 386, ALWAYS_Y + 54, 22, KC.SAND)
 		bar_value(s, s.tempo / config.DRAFT_SECONDS)
 	end
 
@@ -307,7 +301,7 @@ local function scene_on(s, on)
 		s.scene = nil
 	end
 	if not on then return end
-	s.scene = kit.scene(250, 360, { bg = true })
+	s.scene = kit.scene(250, 360, { bg = s.bg_name or true })
 	kit.scene_place(s.scene, "above", s.veil)
 end
 
@@ -354,6 +348,11 @@ function M.online(s, m, giocatori, palette, send)
 	else
 		refresh(s)
 	end
+end
+
+-- The flat backdrop of these teams (menu/lineup.lua backdrop), the same as the lineup's
+function M.backdrop(s, name)
+	s.bg_name = name
 end
 
 -- The backdrop back under the draft (the lineup had it: menu/lineup.lua)
@@ -411,8 +410,8 @@ local function confirm(s)
 	end
 	local pad = ui.lit_up(s.luce)
 	refresh(s)
-	-- PRONTO has gone dark: the light goes back on the cards
-	if pad then light_on(s, "carta:1") end
+	-- PRONTO has gone dark: the light goes back on the first weapon
+	if pad then light_on(s, "arma:1:1") end
 end
 
 -- Who has pressed PRONTO, by robot (for the strip of names at the top)
@@ -470,24 +469,18 @@ local function controller(s, action)
 		ui_action = ui.touch(s.luce, ui.PAD, action)
 	end
 	if not ui_action then return end
-	local kind, i = ui_action:match("^(%a+):(%d)$")
-	i = tonumber(i)
+	local step, i = ui_action:match("^arma:(%d):(%d+)$")
+	local w = step and lane(s.d, tonumber(step))[tonumber(i)]
 	if ui_action == "esci" then
 		return "esci"
 	elseif ui_action == "rotellina" then
 		gui.set_enabled(s.esci, not gui.is_enabled(s.esci))
 	elseif ui_action == "pronto" then
 		confirm(s)
-	elseif kind == "carta" and s.passo <= 2 then
-		local w = lane(s.d, s.passo)[i]
-		if w and u == "scheda" then
-			s.carta = card.open_view(w, s.commands and s.commands())
-		elseif w then
-			choose(s, w)
-		end
-	elseif kind == "scelta" and u ~= "scheda" then
-		s.passo = i
-		refresh(s)
+	elseif w and u == "scheda" then
+		s.carta = card.open_view(w, s.commands and s.commands())
+	elseif w then
+		choose(s, w)
 	end
 end
 
@@ -510,7 +503,7 @@ function M.on_input(s, action_id, action)
 		confirm(s)
 		return
 	end
-	-- the card is picked on release, if it wasn't held for the card
+	-- the weapon is picked on release, if it wasn't held for its card
 	if action.released then
 		local p = s.pressed_f
 		s.pressed_f = nil
@@ -519,19 +512,10 @@ function M.on_input(s, action_id, action)
 	end
 	if not action.pressed or s.buttons.held_down then return end
 	gui.set_enabled(s.esci, false)
-	if s.passo <= 2 then
-		for _, c in ipairs(s.card_list) do
-			if gui.pick_node(c.node, action.x, action.y) then
-				s.pressed_f = { w = c.w, t = 0 }
-				return
-			end
-		end
-	end
-	-- a pick made: back to that row
-	for step, c in pairs(s.scelte) do
+	-- a weapon is picked on release; held, its card opens
+	for _, c in ipairs(s.card_list) do
 		if gui.pick_node(c.node, action.x, action.y) then
-			s.passo = step
-			refresh(s)
+			s.pressed_f = { w = c.w, t = 0 }
 			return
 		end
 	end

@@ -1,7 +1,7 @@
-# L'ALLENAMENTO nello stile Raggi (Figma 16; 24 nov): una pagina sola. I modi sono i
-# tab in alto accanto al titolo (1v1 520, 2v2 731, ffa 999 a 55 dall'alto), DIFFICOLTÀ
-# (477/632/846 542), le mappe in una fila che scorre col dito (A CASO 613, la seconda
-# 969, a 328), GIOCA in basso a destra.
+# L'ALLENAMENTO nello stile Raggi (Figma 16; 2 dic, proposta A): una pagina sola, tre
+# righe uguali. MODO (1v1 520, 2v2 760, ffa 1000 a 179 dall'alto), DIFFICOLTÀ (500/740/980
+# a 287), le mappe in una fila di cartoline che scorre col dito (A CASO 551, la seconda
+# 787, a 437 dall'alto), GIOCA in basso a destra.
 imposta prova_profilo 1
 imposta prova_vignette no
 aspetta 4
@@ -9,14 +9,14 @@ tocca 220 172                       # ALLENAMENTO
 aspetta 0.8
 foto 01_allenamento
 aspetta 0.5
-tocca_bordo 731 55 alto sinistra    # 2 CONTRO 2
+tocca_bordo 760 179 alto centro    # 2 CONTRO 2
 aspetta 0.3
-tocca 846 542                       # DIFFICILE
+tocca_bordo 980 287 alto centro                       # DIFFICILE
 aspetta 0.3
-tocca 969 328                       # la seconda mappa (il cortile)
+tocca_bordo 787 437 alto centro                       # la seconda mappa (il cortile)
 aspetta 0.3
 foto 02_scelte
-trascina 1100 328 388 328 0.6       # la fila scorre a sinistra
+trascina 1100 283 388 283 0.6       # la fila scorre a sinistra
 aspetta 0.3
 foto 03_mappe_scorse
 tocca 36 60                         # indietro
