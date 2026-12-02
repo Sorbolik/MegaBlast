@@ -136,7 +136,7 @@ M.MOMENTS = {
 	partita_trovata = { s = "trovata" },
 	sala_entra = { s = "arriva" },                   -- a player joins the private room
 	-- menus
-	porta = { s = "porta", var = 0.05 },
+	porta = { s = "porta", var = 0.05 },            -- a home door's page sliding (ui/door_pass.lua)
 	scheda = { s = "scheda", var = 0.05 },          -- a tab changes (ui/kit.lua tabs)
 	prova = { s = "prova", var = 0.05 },            -- a piece tried on in the ZAINO
 	indossa = { s = "indossa", var = 0.04 },        -- and worn
@@ -146,7 +146,7 @@ M.MOMENTS = {
 	vignetta = { s = "vignetta", var = 0.04 },      -- the big vignette opens
 	pagina = { s = "pagina", var = 0.05 },          -- its next page
 	vai = { s = "vai", var = 0.04 },                -- VAI! closes it
-	battuta = { s = "battuta", var = 0.06 },        -- a line drops in the strip            -- a home door's page sliding (ui/door_pass.lua)
+	battuta = { s = "battuta", var = 0.06 },        -- a line drops in the strip
 	tocco = { s = "tocco", var = 0.06 },            -- a plate of the kit touched (ui/kit.lua)
 	indietro = { s = "indietro", var = 0.05 },      -- back, close: cold glass
 	compra = { s = "compra", var = 0.04 },
