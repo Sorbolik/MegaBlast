@@ -154,8 +154,10 @@ Il "Manda a Claude" in alto manda tutto quello che è cambiato, anche i
 ritocchi dei pezzi (`ritocchi/ultima`) e il mantello: se il gioco non è uguale all'editor,
 guarda prima `ritocchi/ultima`. Una clip con l'arma può avere la versione di
 una sola arma (`fermo_arma_mallet`): il gioco la preferisce a quella di tutte.
-Nel pannello Mantello dell'editor Sergio tara dal vivo il mantello (peso, aria, piega, angoli,
-spinte, grandezza, attacco: la stessa catena e lo stesso shader del gioco); "Manda a Claude"
+Nel pannello Mantello dell'editor Sergio tara dal vivo il mantello della famiglia indossata
+(gravità, aria, quanto segue il corpo, velocità massima, piega, angoli, giro, lunghezza, larghezza
+alle spalle e in fondo da fermo e in volo, attacco, respiro, onda, spinte: la stessa catena e lo
+stesso shader del gioco, una riga per famiglia); "Manda a Claude"
 scrive il documento `mantello/ultima` (campo `lua`), da copiare in `client/battle/cape_tuning.lua`.
 
 Nella sezione Strumenti dell'editor Sergio manda anche: le richieste di pezzi o

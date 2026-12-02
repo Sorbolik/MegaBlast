@@ -1,6 +1,6 @@
 # WB-119 · Mantelli dei set rifatti da capo: piatti, dritti, fatti per muoversi
 
-- **Stato:** APPROVATA (Sergio, 2 dic: «Sì, prima il Fabbro»): ora solo `fabbro_base` e `fabbro_forgiato`
+- **Stato:** FATTA per il Fabbro (pilota, nel gioco); le altre quattro famiglie dopo la prova
 - **Data:** 2026-12-02
 - **Ramo della scheda:** `claude/project-thread-30pg3i` · **Ramo delle immagini:** `design/WB-119`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-119` senza chiedere conferma (il repository è privato).
@@ -112,4 +112,16 @@ onda 0. Nel gioco questi numeri vanno nel pannello Mantello dell'editor, per fam
 
 ## Consegna di Codex
 
+- `art/WB-119/fabbro_base_1.png` e relativo `.txt`. Base scelta come riferimento per la forgiata.
+- `art/WB-119/fabbro_base_2.png` e relativo `.txt`.
+- `art/WB-119/fabbro_forgiato.png` e relativo `.txt`.
+
+Tre PNG da 1024 × 1536 (ramo `design/WB-119`, 55318f5). La forgiata aggiunge dieci borchie ciano e ha la stessa sagoma della base 1 (differenza 0,06% dei pixel). Rapporto altezza/larghezza circa 1,5 invece di 2,2, sommità larga il 40% dell'orlo invece di un terzo.
+
 ## Resoconto di Claude
+
+- **Scelta la base 1** (Claude): orlo e bordo cuciti più puliti della 2; la 2 resta in `art/` ma non entra nel gioco. Forgiata tenuta.
+- Le proporzioni diverse dal prompt (più corto e più largo in alto) non contano: la lunghezza e le larghezze vere le decide il gioco (`cape_tuning.lua`), il disegno si stira lungo la catena.
+- **Ritaglio**: `taglia.py --categoria mantello --mantello-px 14.6` per base e forgiata, magenta tolto senza aloni (guardato ingrandito su chiaro e scuro), salvati a 4,5 pixel per unità: `client/assets/capes/mantello_fabbro(_forgiato)_mantello.png` al posto dei mantelli disegnati di lato. `taglia.py` misura ora anche la larghezza naturale in alto e in fondo (`top`, `hem` in `skins.lua`).
+- **Nel gioco**: catena di 10 punti, larghezza in fondo che si apre in volo, taratura per famiglia con i valori di Sergio dell'anteprima; tutti i cursori nel pannello Mantello dell'editor. Le altre quattro famiglie tengono il mantello di prima, con la grandezza tradotta nei numeri nuovi.
+- **Simulazione**: scenario `mantello.txt` col Fabbro, OK. In corsa, frenata e rinculo il mantello vola dietro e si vede tutto; da fermo con lunghezza 90 è ancora un po' corto e nascosto dietro le gambe: da tarare nell'editor.
