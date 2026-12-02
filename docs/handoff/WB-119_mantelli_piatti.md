@@ -1,6 +1,6 @@
 # WB-119 · Mantelli dei set rifatti da capo: piatti, dritti, fatti per muoversi
 
-- **Stato:** FATTA per il Fabbro (pilota, nel gioco); le altre quattro famiglie dopo la prova
+- **Stato:** APPROVATA fase 2 (Sergio, 2 dic: «Andiamo avanti con gli altri mantelli»): Vuoto, Corvo, Fornace, Leviatano. Fabbro FATTO (#505)
 - **Data:** 2026-12-02
 - **Ramo della scheda:** `claude/project-thread-30pg3i` · **Ramo delle immagini:** `design/WB-119`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-119` senza chiedere conferma (il repository è privato).
@@ -17,6 +17,11 @@ gioco, piegando il disegno su una rete di punti simulata (tre catene, vedi «Com
 
 **Prima il pilota:** Codex fa solo il Fabbro (base e forgiato). Se nel gioco funziona, le altre
 quattro famiglie con lo stesso prompt.
+
+**Fase 2 (ora):** il Fabbro è nel gioco. Codex fa le altre quattro famiglie, **non rifà il
+Fabbro**: per ogni famiglia `<f>_base_1.png` e `<f>_base_2.png`, poi `<f>_forgiato.png` dalla
+`<f>_base_1.png` (Image 3 del prompt della forgiata). Stesso prompt della base, con FAMIGLIA,
+MATERIALE, ORLO e FORGIATO della famiglia (sotto).
 
 ## Riferimenti da allegare
 
@@ -38,8 +43,8 @@ Un foglio per immagine, un mantello solo. La forgiata si fa **dopo** la base e l
 |---|---|---|---|
 | `art/WB-119/fabbro_base.png` | R1, R2 | 1024×1536 | 2 |
 | `art/WB-119/fabbro_forgiato.png` | R1, R3, `fabbro_base.png` scelta | 1024×1536 | 1 |
-| `art/WB-119/<f>_base.png` (vuoto, corvo, fornace, leviatano) | R1, R2 | 1024×1536 | 2, solo dopo il pilota |
-| `art/WB-119/<f>_forgiato.png` | R1, R3, la base scelta | 1024×1536 | 1, solo dopo il pilota |
+| `art/WB-119/<f>_base_1.png`, `<f>_base_2.png` (vuoto, corvo, fornace, leviatano) | R1, R2 | 1024×1536 | 2 (fase 2) |
+| `art/WB-119/<f>_forgiato.png` | R1, R3, `<f>_base_1.png` | 1024×1536 | 1 (fase 2) |
 
 ### Prompt della base (cambiano FAMIGLIA, MATERIALE, ORLO)
 
@@ -109,6 +114,10 @@ Taratura di partenza scelta da Sergio nell'anteprima (2 dic, sul mantello di pro
 segue il corpo 0%, velocità massima 150 unità/s, gravità ×3, aria 12, rigidità 100%, larghezza in
 fondo da 52 (ferma) a 75 (in volo), lunghezza 90, larghezza alle spalle 49, attacco 0, respiro 0,
 onda 0. Nel gioco questi numeri vanno nel pannello Mantello dell'editor, per famiglia.
+
+## Decisione, fase 2
+
+Approvata da Sergio il 2 dic sera dopo il Fabbro nel gioco («Andiamo avanti con gli altri mantelli»): Vuoto, Corvo, Fornace e Leviatano, 2 basi e una forgiata ciascuno.
 
 ## Consegna di Codex
 
