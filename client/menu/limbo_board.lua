@@ -119,7 +119,7 @@ local ME_W, SMITH_W = 58, 66
 -- columns of the screen are outside); the colour of the thread, open and closed
 local TAG = {
 	text = 16, star = 14, h = 42, h_name = 30, pad = 6, gap = 10,
-	rows = { 126, 172 }, left = -342, right = 500,
+	rows = { 126, 172 }, left = -440, right = 500,
 	thread = vmath.vector4(0.93, 0.85, 0.66, 1), thread_off = vmath.vector4(0.55, 0.55, 0.57, 1),
 }
 -- (pixels of the screen per unit, with the slice in front: M.new)
@@ -334,19 +334,23 @@ local function lay_tags(L)
 		end
 		return b
 	end
+	-- (Sergio, 2 Dec: the threads always go straight up: each tag over its coin, on the lowest
+	-- row where it touches no other tag and no thread crosses it, slid sideways if needed but
+	-- never so far that the coin is not under it; inside the screen's edges)
 	for _, t in ipairs(list) do
-		local x0 = math.max(TAG.left + t.w / 2, math.min(TAG.right - t.w / 2, t.p.at[1] * K))
+		local cx, half = t.p.at[1] * K, t.w / 2 - 12
+		local lo = math.max(cx - half, TAG.left + t.w / 2)
+		local hi = math.min(cx + half, TAG.right - t.w / 2)
+		local x0 = math.max(lo, math.min(hi, cx))
 		local x, rise = x0, TAG.rows[#TAG.rows]
-		for d = 0, TAG.right - TAG.left, 8 do
-			local found
-			for _, side in ipairs({ 1, -1 }) do
-				local cx = x0 + side * d
-				if cx - t.w / 2 >= TAG.left and cx + t.w / 2 <= TAG.right then
-					for _, r in ipairs(TAG.rows) do
-						if free(t, cx, r) then x, rise, found = cx, r, true break end
-					end
+		local found
+		for _, r in ipairs(TAG.rows) do
+			for d = 0, hi - lo, 6 do
+				for _, side in ipairs({ 1, -1 }) do
+					local px = x0 + side * d
+					if px >= lo and px <= hi and free(t, px, r) then x, rise, found = px, r, true break end
 				end
-				if found or d == 0 then break end
+				if found then break end
 			end
 			if found then break end
 		end
