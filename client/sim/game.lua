@@ -70,6 +70,12 @@ M.GRAVITY = 25 * M.U
 -- doesn't stay hanging.
 M.ROBOT_H = BODY_SCALE.walk.height
 M.ROBOT_HALF_W = BODY_SCALE.walk.width / 2
+-- Between robots the bodies touch where they are drawn, not at the walking capsule: half the
+-- body's hit width plus a slight margin each (Sergio, 1 Dec 2026: «in questo momento spingi
+-- qualcuno quando visivamente gli stai dentro, vorrei un lieve lievissimo margine»); a robot with
+-- its own shape (Caronte) has its own (r.touch_hw, r.walk_h: M.own_hit)
+M.TOUCH_MARGIN = 1.5
+M.TOUCH_HALF_W = BODY_SCALE.hit.body.width / 2 + M.TOUCH_MARGIN
 -- the height of the drawn devil, from the feet to the top of the head: the
 -- drawing doesn't change if the walking capsule or the hit circle change
 -- (sim/body.lua). Shots (MUZZLE) and the grapple also start from here.
@@ -140,6 +146,8 @@ function M.own_hit(r, name)
 	r.head_r, r.head_y = b.head.radius, b.head.center
 	r.body_r = b.body.width / 2
 	r.body_top = math.max(r.body_r, b.body.height - r.body_r)
+	-- and where it touches the others, as tall as its walking body
+	r.touch_hw, r.walk_h = r.body_r + M.TOUCH_MARGIN, BODIES[name].walk.height
 end
 
 function M.hurt_near(r, x, y)
@@ -559,13 +567,15 @@ M.ORB_NUDGE = 5.25
 M.ORB_R = 5.25           -- orb radius, for impacts
 M.GRENADE_R = 5.25       -- Uovo radius: it bounces on robots like the orb
 
--- The robot (other than me and alive) whose box overlaps the one with feet at (x, y).
+-- The robot (other than me and alive) whose box overlaps the one with feet at (x, y): as wide
+-- as the drawn bodies (TOUCH_HALF_W), as tall as the walking ones.
 -- A ghost (Favilla who shows the moves in a lesson) passes through and is passed through
 function M:robot_at(x, y, me)
 	if me and me.ghost then return nil end
+	local hw, h = me and me.touch_hw or M.TOUCH_HALF_W, me and me.walk_h or M.ROBOT_H
 	for _, o in ipairs(self.robots) do
-		if o ~= me and not o.dead and not o.ghost and math.abs(x - o.x) < 2 * M.ROBOT_HALF_W
-			and y < o.y + M.ROBOT_H and y + M.ROBOT_H > o.y then
+		if o ~= me and not o.dead and not o.ghost and math.abs(x - o.x) < hw + (o.touch_hw or M.TOUCH_HALF_W)
+			and y < o.y + (o.walk_h or M.ROBOT_H) and y + h > o.y then
 			return o
 		end
 	end
@@ -4086,7 +4096,7 @@ function M:step(input)
 		end
 		for _, rb in ipairs(self.robots) do
 			if not rb.dead and (not rb.grounded or rb.swing or rb.punch or rb.lunge or rb.recoil or rb.hooked or rb.hook_shot or rb.mallet
-				or rb.cannon or rb.whip or rb.oar) then still = false end
+				or rb.cannon or rb.whip or rb.oar or rb.reach) then still = false end
 		end
 		self.settle = still and self.settle + 1 or 0
 		if self.settle >= M.SETTLE_TICKS or self.settle_total >= M.MAX_SETTLE_TICKS then

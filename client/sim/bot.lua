@@ -318,7 +318,7 @@ local function quiet(w)
 	end
 	for _, rb in ipairs(w.robots) do
 		if not rb.dead and (not rb.grounded or rb.swing or rb.punch or rb.lunge or rb.recoil or rb.hooked or rb.hook_shot or rb.mallet
-			or rb.cannon or rb.whip or rb.oar) then
+			or rb.cannon or rb.whip or rb.oar or rb.reach) then
 			return false
 		end
 	end
@@ -518,6 +518,9 @@ local function lever(b, g, w)
 	if g.final_round and b.pesi.leva_ultima then return -b.pesi.leva_ultima end
 	local up = b.pesi.dritta
 	if not up then return 0 end
+	-- Caronte (sim/ferry.lua) rights it only with its oar, stretched out to the knob (C.FERRY.reach):
+	-- never with a shot
+	if g.robots[b.id].ferry and hw.flip == 0 then return 0 end
 	return hw.flip == 0 and up or -up
 end
 
@@ -771,7 +774,7 @@ local function moves_from_spot(b, g, spot, weapon_list, moves)
 	-- the map upside down and a bot that wants it upright (pesi.dritta): the lever's knob is a
 	-- target too (not in the last round, pesi.leva_ultima); the copy says what pulling it is worth
 	local hz = g.hz
-	if b.pesi.dritta and hz and hz.flip == 1 and g.levers and not (g.final_round and b.pesi.leva_ultima) then
+	if b.pesi.dritta and not me.ferry and hz and hz.flip == 1 and g.levers and not (g.final_round and b.pesi.leva_ultima) then
 		local kx, ky = hazards.lever_knob(g, hz)
 		local knob = { x = kx, y = ky - game.HURT_Y }
 		for k = #targets, 3, -1 do targets[k] = nil end
@@ -1409,6 +1412,8 @@ function M.input(b, g)
 	end
 	-- Caronte on its boat has its own brain (sim/ferry.lua); ashore it is a bot like the others
 	if rb.ferry == 1 then return ferry.keys(g, rb, b) end
+	-- ashore, while its oar goes out to the lever it stands still
+	if rb.reach then return IDLE end
 	if b.turno ~= g.turn_no then
 		b.turno, b.sheltered, b.inizio = g.turn_no, false, g.tick
 		b.piano = b.piano or b.own_plan

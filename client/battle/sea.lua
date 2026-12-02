@@ -109,11 +109,13 @@ function M.flip(s, clock)
 	clear(s)
 end
 
--- a drop at (x, y) scene, moving (vx, vy) scene / s, of radius r scene
-local function drop(s, x, y, vx, vy, r)
+-- a drop at (x, y) scene, moving (vx, vy) scene / s, of radius r scene; g: its gravity (scene /
+-- s², DROP_G if nil); life: seconds before it shrinks away (nil: until it leaves the screen)
+local function drop(s, x, y, vx, vy, r, g, life)
 	local d = s.drops[s.next]
 	s.next = s.next % DROPS + 1
 	d.on, d.x, d.y, d.vx, d.vy, d.r = true, x, y, vx, vy, r
+	d.g, d.r0, d.life, d.life0 = g or DROP_G, r, life, life
 	gui.set_enabled(d.ink, true)
 	gui.set_enabled(d.fill, true)
 end
@@ -139,9 +141,13 @@ end
 local function step_drops(s, dt)
 	for _, d in ipairs(s.drops) do
 		if d.on then
-			d.vy = d.vy + DROP_G * dt
+			d.vy = d.vy + d.g * dt
 			d.x, d.y = d.x + d.vx * dt, d.y + d.vy * dt
-			if d.y > 1300 then
+			if d.life then
+				d.life = d.life - dt
+				d.r = d.r0 * max(0, d.life / d.life0)
+			end
+			if d.y > 1300 or (d.life and d.life <= 0) then
 				d.on = false
 				gui.set_enabled(d.ink, false)
 				gui.set_enabled(d.fill, false)
@@ -225,12 +231,14 @@ function M.update(s, dt, clock, g)
 end
 
 -- n drops of water at (x, y) world, thrown along (vx, vy) world / s, spread wide (Caronte's oar
--- splashes, sim/ferry.lua: battle/ferry.lua, game.gui_script)
-function M.spray(s, x, y, vx, vy, n, spread, size)
+-- splashes, sim/ferry.lua: battle/ferry.lua, game.gui_script); g: their gravity in world / s²
+-- (nil: a drop's own, falling fast), life: seconds before they shrink away
+function M.spray(s, x, y, vx, vy, n, spread, size, g, life)
 	size = size or 1
 	for _ = 1, n do
 		drop(s, x / 1.5 + (rand() - 0.5) * 6, 720 - y / 1.5 + (rand() - 0.5) * 6,
-			(vx + (rand() - 0.5) * spread) / 1.5, -(vy + (rand() - 0.5) * spread) / 1.5, (2 + rand() * 4) * size)
+			(vx + (rand() - 0.5) * spread) / 1.5, -(vy + (rand() - 0.5) * spread) / 1.5, (2 + rand() * 4) * size,
+			g and g / 1.5, life)
 	end
 end
 

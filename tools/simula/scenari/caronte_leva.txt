@@ -1,0 +1,34 @@
+# Caronte a terra tira la leva col remo (Sergio, 1 dic: «deve esserci un momento dedicato
+# all'allungo»): il remo si gira verso la borchia, si allunga fino a lei e la tiene, poi la tira.
+imposta prova_missione caronte
+imposta prova_leva 14
+aspetta 4
+tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
+aspetta_stato modo=scelta 12        # il draft, come negli altri livelli (Sergio, 1 dic)
+aspetta 1.5
+tocca 640 360                       # alle armi
+aspetta 0.4
+tocca 815 410                       # primaria
+aspetta 0.3
+tocca 559 410                       # secondaria
+aspetta 1
+tocca_bordo 175 52 basso destra     # GIOCA
+aspetta_stato modo=local 12
+aspetta 4
+tocca 910 294                       # VAI
+aspetta 1
+aspetta_stato turno=1 fase=aim 40
+cammina destra 560 4
+aspetta_evento flip 60
+aspetta 3
+aspetta_evento oar_lever 200
+aspetta 0.1
+foto 02_si_gira
+aspetta 0.3
+foto 03_allunga
+aspetta 0.35
+foto 04_tiene
+zoom 05_tiene_da_vicino 2
+aspetta_evento flip 3
+aspetta 0.3
+foto 06_tira
