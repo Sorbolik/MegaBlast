@@ -69,12 +69,28 @@ local function deck(g)
 	return cx - DECK / 2, cx + DECK / 2, rb.ferry_y + DECK_UP, rb
 end
 
--- game:robot_collides: the deck is a floor for everyone but Caronte (a robot's feet at (x, y))
+-- The hull, solid as steel (game:solid; Sergio, 1 Dec): from the boat's bottom (BOTTOM under
+-- Caronte's feet) up to the deck, HULL_SOLID either side of its middle, its bottom rising towards
+-- prow and stern (client/assets/fx/caronte_barca.png). slot: the shots' version, open where
+-- Caronte stands in it (they hit him there, his feet are under the deck)
+local BOTTOM, HULL_SOLID, KEEL, RISE, SLOT = 6, 110, 85, 0.8, 23
+function M.hull(g, x, y, slot)
+	local x0, x1, top, rb = deck(g)
+	if not x0 or y >= top then return false end
+	local h = y - (rb.ferry_y - BOTTOM)
+	local u = math.abs(x - (x0 + x1) / 2)
+	if h <= 0 or u >= HULL_SOLID then return false end
+	if slot and rb.ferry == 1 and math.abs(x - rb.x) < SLOT then return false end
+	return u <= KEEL or h > (u - KEEL) * RISE
+end
+
+-- game:robot_collides: the hull is solid for everyone but Caronte, its deck a floor (a robot's
+-- feet at (x, y))
 function M.deck_hits(g, x, y, me)
 	if not g.ferry then return false end
-	local x0, x1, top, rb = deck(g)
+	local x0, _, _, rb = deck(g)
 	if not x0 or me == rb then return false end
-	return x > x0 and x < x1 and y < top and y > top - 12
+	return M.hull(g, x, y)
 end
 
 -- a ball of radius r falling from y0 to y1 at x lands on the deck: where its middle stops (the
@@ -84,6 +100,11 @@ function M.deck_under(g, x, y0, y1, r)
 	if not x0 or x <= x0 or x >= x1 then return nil end
 	if y0 - r >= top - 1 and y1 - r < top then return top + r end
 	return nil
+end
+
+-- Caronte aboard its boat on the water (the Giano doesn't swap him: game:update_janus)
+function M.on_board(g, rb)
+	return rb.ferry == 1 and afloat(g, rb)
 end
 
 -- an orb resting on the deck

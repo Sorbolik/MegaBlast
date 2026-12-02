@@ -664,6 +664,13 @@ do
 	g.robots[1].hp = me.max_hp
 	run(g, 60, {})
 	check(not me.dead and me.grounded and ferry.on_deck(g, me), "caronte: you can stand on its boat, the sea doesn't drown you there")
+	-- its hull is solid as steel for every shot (Sergio, 1 Dec), open only where Caronte stands
+	local hx, hy = ch.x - 40, ch.y + 15
+	check(not g.terrain:solid(hx - 60, hy) and g:solid(hx - 60, hy) and g:get(math.floor((hx - 30) / game.CELL),
+		math.floor(hy / game.CELL)) == 2 and not g:solid(ch.x, hy) and not g:solid(hx - 60, ch.y + 40),
+		"caronte: the hull is solid up to the deck, not where Caronte stands")
+	local rx = g:ray(hx - 300, hy, 0, 400, 1)
+	check(rx > hx - 115 and rx < hx - 100, "caronte: a shot along the water stops on the hull")
 	-- an orb of the teleport rests on it too (Sergio, 1 Dec)
 	local orb = { id = 99, x = ch.x - 110, y = ch.y + 120, vx = 0, vy = 0, owner = 1, timer = 100000, age = 0 }
 	g.orbs[#g.orbs + 1] = orb
@@ -687,6 +694,24 @@ do
 	end
 	check(strikes == 4 and (died or (me.hp < hp and not ferry.on_deck(g, me))),
 		"caronte: four strikes, and you are dead or off the boat")
+	-- the Giano on Caronte's boat: no swap, you are dead (Sergio, 1 Dec)
+	g, me, ch = caronte()
+	g:start_turn(1)
+	local cx0 = ch.x
+	g.projectile = { kind = "janus", x = ch.x, y = ch.y + 60, vx = 0, vy = 0, owner = 1, age = 0 }
+	local refused = false
+	g:step({})
+	for _, e in ipairs(g:pop_events()) do refused = refused or e.type == "janus_ferry" end
+	check(refused and me.dead and ch.x == cx0 and ch.ferry == 1, "caronte: the Giano doesn't swap him, you die")
+	-- the Rampino brings you to him, never him to you
+	g, me, ch = caronte()
+	g:start_turn(1)
+	me.x, me.y, me.vx, me.vy, me.grounded = ch.x - 60, ch.y + 32, 0, 0, true
+	run(g, 10, {})
+	local mx = me.x
+	g:fire_hook(math.atan2(ch.y + 60 - (me.y + game.SWORD_PIVOT_Y), ch.x - me.x))
+	for _ = 1, 30 do g:step({}) end
+	check(me.x > mx + 5 and ch.x == cx0 and not ch.hooked, "caronte: the Rampino pulls you to him")
 	-- the oar in reach: four strikes, never used up
 	g, me, ch = caronte()
 	g:start_turn(2)

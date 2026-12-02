@@ -1230,6 +1230,8 @@ return {
 		-- the Sigilli's powers that fire in a match (sim/skills.lua)
 		phoenix = "FENICE! %s esplode",
 		last_stand = "ULTIMO RESPIRO! %s resta in piedi",
+		-- the Giano thrown at Caronte on its boat: no swap, you end in the river (sim/game.lua)
+		janus_ferry = "CARONTE: «Furbo... ma la barca non si ruba!»",
 		orb_time = "SCIA D'OMBRA: %s ha %s secondi in più",
 		orbs_one = "%s +%d teletrasporto",
 		orbs_many = "%s +%d teletrasporti",
