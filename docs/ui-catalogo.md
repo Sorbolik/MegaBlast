@@ -75,6 +75,7 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 
 | Pezzo | Dove | Oggi |
 |---|---|---|
+| i poteri dei SIGILLI («lo specchio», Sergio 2 dic, `menu/seals.lua`): una via alla volta (le tre vie come parole in alto, si cambia toccando o scorrendo col dito), i gradini in colonna col numero al centro (rosso: da scegliere) e i due poteri a sinistra e a destra come parole: lo scelto incandescente (`kit.hot_word`), l'altro freddo, i chiusi quasi spenti. Niente card né piastre né strade | ZAINO SIGILLI | ✅ |
 | `kit.choice`: le parole in fila, la prima allineata alla sua etichetta, una colonna larga `w` ciascuna; la scelta incandescente (`kit.hot_word`) | ALLENAMENTO (DIFFICOLTÀ), stanza privata, IMPOSTAZIONI | ✅ |
 | `gear_ui.loadouts`: 1 2 3 come parole (`kit.hot_word`) | ZAINO (ASSETTO) | ✅ |
 | `kit.switch` (`interruttore_sx`/`_dx`, a vettori in `fai_interruttore`): una pista scura col contorno d'inchiostro e l'ombra dei pulsanti, divisa a metà, la metà scelta nel ferro rovente del principale, moneta e parola in ognuna; solo per **due modi della stessa azione** | finestra POTENZIA (pagare il livello in Scaglie o in frammenti) | ✅ |
@@ -95,7 +96,6 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 | card dei pezzi piccola `gear_ui.mini`: la stessa cornice, solo il disegno e il «+N»; vuota: l'ombra del posto | colonna di quello che indossi (`gear_ui.tokens`, ZAINO e BOTTEGA: il pezzo in prova al suo posto, che ondeggia), finestra POTENZIA, cartellini dei giocatori | ✅ (oggetti) |
 | finestra POTENZIA (`bench.window`): `kit.card` grande su un velo scuro, esce dalla card toccata due volte (il controller: Y); in alto a destra quanto hai (Scaglie e frammenti della famiglia, sulle piastrine del portafoglio) e la X; in basso a sinistra ACCENDI LA FIRMA, a destra un solo +1 LIVELLO con sopra l'interruttore SCAGLIE / FRAMMENTI (`kit.switch`, il prezzo nel pulsante segue la moneta) | ZAINO | ✅ |
 | la X che chiude una finestra (`croce`/`croce_premuta`, a vettori in `fai_croce`): senza lastra, contorno d'inchiostro, faccia di ferro chiara, l'ombra nera dei pulsanti; premuta scende sull'ombra | finestra POTENZIA | ✅ |
-| `kit.drawn_plate("bivio_piastra_*")` (WB-062) | ZAINO SIGILLI | ✅ |
 | `kit.paper`: il cartellino di carta col chiodo (WB-085) | COMMESSE, FORNACE (la regola della colata) | ✅ (oggetto del Fabbro) |
 | `kit.plate(..., fill = SAND)` → `pannello_chiaro` | CAMPAGNA (ritratto), storia (didascalie), targhette ROSSO / BLU | ⚠️ piastre chiare |
 | `kit.plate` piastra calda | cartolina della missione, storia (la foto) | ⚠️ |
@@ -107,7 +107,8 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 | `kit.bar`: il `solco` (a vettori, l'incavo dello stendardo) + `barra_stendardo` (brace, com'è disegnata) o `barra_stendardo_chiara` tinta | HOME (esperienza), COMMESSE, PROFILO (danno per arma, legenda), scelta armi, editor dell'HUD, conto dei punti | ✅ |
 | `kit.bar_parts`: lo stesso, a pezzi colorati | STATISTICHE (zaino, bottega, cartellino), PROFILO (vittorie e sconfitte) | ✅ |
 | `ingots`: trenta perle sul filo (WB-074) | livello dei pezzi | ✅ (contatore) |
-| `kit.pips`, binario dei sigilli | sala, scelta armi, SIGILLI | ✅ (contatori, percorsi) |
+| `kit.pips` | sala, scelta armi | ✅ (contatori) |
+| `kit.bar` sottile (12) nel colore della via, fra − e + | SIGILLI | ✅ |
 
 ## 11. Valuta
 
@@ -133,7 +134,8 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 
 | Pezzo | Dove | Oggi |
 |---|---|---|
-| `kit.stepper`, `kit.round` (`tondo_ferro`), `tasto_piu/tasto_meno` | stanza privata, SIGILLI | ✅ |
+| `kit.stepper`, `kit.round` (`tondo_ferro`) | stanza privata | ✅ |
+| il − e il + senza tondo (`segno_meno`/`segno_piu` e `_premuto`, a vettori in `fai_croce`: lo stesso ferro della X che chiude), velati quando non si può; tenuti premuti ripetono, sempre più veloci (`menu/seals.lua`) | SIGILLI | ✅ |
 
 ## 15. Linee
 
