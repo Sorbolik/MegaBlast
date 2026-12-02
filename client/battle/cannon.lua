@@ -31,8 +31,9 @@ local MUZZLE_X, MUZZLE_Y = 30.4, 1
 local RECOIL, FADE_FROM, FADE = 7, 0.45, 0.4
 -- the shells: gravity, how long they stay, when they start fading
 local SHELL_G, SHELL_LIFE, SHELL_FADE = 700, 0.75, 0.3
--- the trail of smoke in flight: a puff every
-local PUFF_EVERY = 0.06
+-- the trail of smoke in flight: a puff every PUFF_EVERY seconds, PUFF_BACK behind the
+-- ball's centre (its radius, 12, and a gap of 14: every trail starts detached, Sergio 2 Dec)
+local PUFF_EVERY, PUFF_BACK = 0.06, 26
 
 local V = vmath.vector3()
 local DEG = 180 / math.pi
@@ -172,7 +173,6 @@ function M.rig(c, i, rb, st, dt)
 	else
 		st.palla = true
 		st.palla_giro = sin(t * 7) * 0.22
-		-- the trail of smoke behind the ball
 		-- the trail of smoke behind the ball (where it was a moment ago)
 		c.puff = c.puff + dt
 		if c.puff >= PUFF_EVERY and c.bx then
@@ -180,7 +180,7 @@ function M.rig(c, i, rb, st, dt)
 			local dx, dy = st.x - c.bx, st.y - c.by
 			local d = math.sqrt(dx * dx + dy * dy)
 			if d > 0.5 then
-				impact.signature(c.fx, "puff", st.x - dx / d * 16, st.y + game.DISEGNO_H / 2 - dy / d * 16, 6)
+				impact.signature(c.fx, "puff", st.x - dx / d * PUFF_BACK, st.y + game.DISEGNO_H / 2 - dy / d * PUFF_BACK, 6)
 			end
 		end
 		c.bx, c.by = st.x, st.y

@@ -134,9 +134,18 @@ local function bar_group(w)
 end
 -- the teleport orb in flight rolls as if this round (world units): about a turn every 75
 local ORB_ROLL_R = 12
--- how far behind the Lanciarune gem's center its trail starts (world units: about the
--- back of the iron claw, weapons.lua shots.razzo is 27 long)
-local RAZZO_TAIL = 11
+-- every trail starts detached from its shot (Sergio, 2 Dec: not on its center, not
+-- touching it): behind its back by TRAIL_GAP world units. The back is half the shot's
+-- longest side (battle/weapons.lua shots), the way it flies
+local TRAIL_GAP = 14
+local SHOT_BACK
+do
+	local shots = require("battle.weapons").shots
+	local function back(img) return math.max(shots[img].w, shots[img].h) / 2 end
+	SHOT_BACK = { default = back("razzo"), sniper = back("palla"), grenade = back("uovo"), boomerang = back("falce"),
+		tar = back("fiasco"), drill = back("punta"), petard = back("petardo_volo"), janus = back("giano"),
+		vortex = back("voragine_volo") }
+end
 -- icons of the bar and of the draft (weapons atlas, tools/grafica/armi.py)
 local WEAPON_ICON = {}
 for _, w in ipairs({ "missile", "sniper", "grenade", "shards", "punch", "sword", "eagle", "mallet", "lunge", "bellows", "hook",
@@ -1309,6 +1318,8 @@ end
 -- body to body), which takes over. Not chained: it runs back into the hand.
 RM.CHAIN_FLY = { 0.12, 0.3, 1400 }
 RM.CHAIN_SETTLE, RM.CHAIN_BACK, RM.CHAIN_LINK = 0.12, 0.18, 15
+-- its sparks leave a little behind the hot tip link (chain.lua: 19 long), like every trail
+RM.CHAIN_TAIL = 10 + 14
 -- Draws the thrown chain (if there is one) and says whose pact chain it is drawing
 function RM.chain_throw(self, dt)
 	local c = self.chain_throw
@@ -1361,7 +1372,10 @@ function RM.chain_throw(self, dt)
 	local n = math.max(2, math.min(RM.chain.THROWN, math.floor(math.sqrt(dx * dx + dy * dy) / RM.CHAIN_LINK + 0.5)))
 	RM.chain.draw(self.catena, x0, y0, x1, y1, 0.7, n, true)
 	-- hot sparks behind the tip while it flies out
-	if t < c.fly then impact.signature(self.fx, "chain_trail", x1, y1, math.atan2(c.y1 - c.y0, c.x1 - c.x0), dt) end
+	if t < c.fly then
+		local a = math.atan2(c.y1 - c.y0, c.x1 - c.x0)
+		impact.signature(self.fx, "chain_trail", x1 - math.cos(a) * RM.CHAIN_TAIL, y1 - math.sin(a) * RM.CHAIN_TAIL, a, dt)
+	end
 	return c.target
 end
 
@@ -4505,6 +4519,15 @@ function CR.countdown(self, dt)
 	end
 end
 
+-- Where the trail of a shot drawn at (x, y) starts: back + TRAIL_GAP behind it, against
+-- its movement (dx, dy; when it barely moves, the last way it went, kept in v)
+function RM.trail_start(v, x, y, dx, dy, back)
+	local d = math.sqrt(dx * dx + dy * dy)
+	if d > 0.01 then v.trail_ux, v.trail_uy = dx / d, dy / d end
+	local ux, uy, b = v.trail_ux or 0, v.trail_uy or 0, back + TRAIL_GAP
+	return x - ux * b, y - uy * b
+end
+
 -- One shot in flight as drawn (v: its nodes, RM.build_shot): the Uovo rolls
 -- with the seconds left above it, the others glow in the shooter's color with
 -- a trail. prev, cur: where it was and is in the two poses (cur nil: nothing in
@@ -4525,7 +4548,8 @@ function RM.draw_shot(self, v, prev, cur, kind, fuse, owner, k, dt)
 			gui.set_color(v.egg_light, self.colors[owner])
 			v.egg_color = owner
 		end
-		impact.trail(self.fx, dt, x, p0.y + (cur.y - p0.y) * k, 30)
+		local ex, ey = RM.trail_start(v, fx, fy, cur.x - p0.x, cur.y - p0.y, SHOT_BACK.grenade)
+		impact.trail(self.fx, dt, ex, ey, 30)
 		local secs = math.max(1, math.ceil((fuse or 0) / 60))
 		if v.egg_secs ~= secs then
 			gui.set_text(v.egg_label, tostring(secs))
@@ -4593,12 +4617,8 @@ function RM.draw_shot(self, v, prev, cur, kind, fuse, owner, k, dt)
 			gui.set_scale(v.projectile, VK)
 			v.sniper_shape = false
 		end
-		-- the Lanciarune gem is long: the trail leaves from its back, not over it
-		local tx, ty = x, y
-		if not sniper and not newer then
-			local a = math.rad(SNIPER_EULER.z)
-			tx, ty = x - math.cos(a) * RAZZO_TAIL, y - math.sin(a) * RAZZO_TAIL
-		end
+		-- the trail leaves a little behind the shot's back, the way it flies
+		local tx, ty = RM.trail_start(v, x, y, dx, dy, SHOT_BACK[kind] or SHOT_BACK.default)
 		impact.trail(self.fx, dt, tx, ty, 40)
 		local n = #v.trail
 		v.trail_i = v.trail_i % n + 1

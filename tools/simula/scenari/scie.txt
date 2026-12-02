@@ -1,0 +1,22 @@
+# Le scie dei colpi partono staccate dal proiettile, un po' dietro la sua coda (Sergio, 2 dic):
+# la runa del Lanciarune ad arco e poi, col secondo attacco, la sfera della Voragine.
+imposta prova_secondaria vortex
+imposta prova_vicino 150
+imposta zoom 1
+
+aspetta 3
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 8
+aspetta 1
+mira -120 110 0.5 01_mira_runa      # Lanciarune, ad arco verso il vuoto a sinistra
+aspetta 0.3
+foto 02_runa_in_volo
+aspetta 2.5
+aspetta 1.5
+premi 3                             # Voragine
+aspetta 0.3
+mira -120 110 0.5 03_mira_voragine
+aspetta 0.3
+foto 04_voragine_in_volo
+aspetta 2.5
+aspetta 1
