@@ -112,4 +112,12 @@ onda 0. Nel gioco questi numeri vanno nel pannello Mantello dell'editor, per fam
 
 ## Consegna di Codex
 
+- `art/WB-119/fabbro_base_1.png` e relativo `.txt`. Base scelta come riferimento per la forgiata.
+- `art/WB-119/fabbro_base_2.png` e relativo `.txt`.
+- `art/WB-119/fabbro_forgiato.png` e relativo `.txt`.
+
+Tre PNG da 1024 × 1536. Tre tentativi per variante della base, uno per la forgiata. Prompt della scheda compilati per il Fabbro. R1 e R2 per le basi, R1, R3 e `fabbro_base_1.png` per la forgiata.
+
+Mantelli isolati, piatti, con orlo curvo e contorno chiuso. La forgiata aggiunge dieci borchie ciano e la sua sagoma differisce dalla base scelta per circa lo 0,06% dei pixel della sagoma, stimati separando il magenta. Le basi sono quasi simmetriche. Il rapporto altezza/larghezza è circa 1,54 e 1,49 rispetto al 2,2 richiesto, e la sommità è larga circa il 40% dell'orlo rispetto a un terzo. La banda alta termina con una linea scura. Il magenta campionato si discosta da #FF00FF. Scontorno, allineamento e resa in movimento da verificare.
+
 ## Resoconto di Claude
