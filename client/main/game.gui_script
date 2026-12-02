@@ -1406,6 +1406,10 @@ local function handle_event(self, e)
 	elseif e.type == "janus" then
 		scoria.fire(self.robots[e.robot].rig, "throw")
 		audio.play("lancio")
+	elseif e.type == "janus_ferry" then
+		-- the Giano on Caronte's boat: no swap, the coin fizzles and whoever threw it is in the river
+		impact.signature(self.fx, "fizzle", e.x, e.y)
+		show_message(self, TM.janus_ferry)
 	elseif e.type == "janus_swap" then
 		-- the two trade places: the view jumps (like a teleport), each gets a flash and a word
 		for _, id in ipairs({ e.a, e.b }) do
@@ -1474,7 +1478,8 @@ local function handle_event(self, e)
 	elseif e.type == "hook" then
 		-- the rope stays taut while it pulls (rope): to the hooked robot, or to the
 		-- puller if it hooked the terrain. A miss: it falls with the wire
-		self.rope = e.target or e.anchor and e.robot or nil
+		-- reverse: Caronte pulls whoever hooked him (sim/game.lua fire_hook)
+		self.rope = e.reverse and e.robot or e.target or e.anchor and e.robot or nil
 		if not self.rope then
 			local x0, y0 = RM.rope_hand(self, e.robot)
 			RM.fune.fall(self.fune, x0, y0, e.x1, e.y1)
@@ -1483,7 +1488,7 @@ local function handle_event(self, e)
 			audio.play("aggancio")
 			impact.signature(self.fx, "hook_hit", e.x1, e.y1, math.atan2(e.y0 - e.y1, e.x0 - e.x1))
 		end
-		if e.target then
+		if e.target and not e.reverse then
 			self.shot_x, self.shot_y, self.shot_t = e.x0, e.y0, self.clock
 			plate.announcement(self.robots[e.target].plate, TM.hooked)
 		end

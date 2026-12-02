@@ -605,6 +605,20 @@ local function capsule_half(y, a, b)
 	return r
 end
 
+-- Something solid at (x, y): the terrain, or Caronte's boat on the water (sim/ferry.lua: as hard as
+-- steel, never carved; Sergio, 1 Dec: «come qualsiasi elemento che ha un hitbox non distruttibile»).
+-- Shots, throws and the Rampino ask this; M:get is its cell by cell twin (the bounce's normal)
+function M:solid(x, y)
+	return self.terrain:solid(x, y) or (self.ferry ~= nil and ferry.hull(self, x, y, true))
+end
+function M:get(cx, cy)
+	local v = self.terrain:get(cx, cy)
+	if v == 0 and self.ferry ~= nil and ferry.hull(self, (cx + 0.5) * M.CELL, (cy + 0.5) * M.CELL, true) then
+		return terrain.STEEL
+	end
+	return v
+end
+
 function M:terrain_collides(x, y)
 	local t, c = self.terrain, M.CELL
 	local cy0 = math.floor(y / c)
@@ -1418,13 +1432,19 @@ function M:update_janus(p)
 			local me = self.robots[p.owner]
 			self.projectile = nil
 			if me.dead then return end
-			if C.JANUS.need_ground and not (me.grounded and target.grounded) then
+			if target.ferry == 1 and ferry.on_board(self, target) then
+				-- Caronte on its boat doesn't trade places (Sergio, 1 Dec: «non puoi fare il furbo con
+				-- lui»): no swap, whoever threw it ends in the river, the kill is his
+				self:emit({ type = "janus_ferry", robot = me.id, target = target.id, x = p.x, y = p.y })
+				self:credit(me, target)
+				self:kill(me, "fell")
+			elseif C.JANUS.need_ground and not (me.grounded and target.grounded) then
 				self:emit({ type = "janus_fizzle", x = p.x, y = p.y })
 			else
 				self:janus_swap(me, target)
 			end
 			return
-		elseif self.terrain:solid(p.x, p.y) then
+		elseif self:solid(p.x, p.y) then
 			self:emit({ type = "janus_fizzle", x = p.x, y = p.y })
 			self.projectile = nil
 			return
@@ -1465,7 +1485,7 @@ function M:update_grenade(p)
 	local mx, my = p.vx * M.DT, p.vy * M.DT
 	local steps = math.max(1, math.ceil(math.max(math.abs(mx), math.abs(my)) / M.CELL))
 	local sx, sy = mx / steps, my / steps
-	local t = self.terrain
+	local t = self -- the terrain and Caronte's boat (M:solid)
 	for _ = 1, steps do
 		local hit = self:body_hits_robot(p, p.x + sx, p.y + sy, M.GRENADE_R)
 		if hit then
@@ -1565,7 +1585,7 @@ function M:update_shards()
 				if self:spring(p, p.y + my / steps, 0) then break end
 				p.x = p.x + mx / steps
 				p.y = p.y + my / steps
-				if self.terrain:solid(p.x, p.y) or self:hits_robot(p.x, p.y, p.owner, p.age) then
+				if self:solid(p.x, p.y) or self:hits_robot(p.x, p.y, p.owner, p.age) then
 					self:explode(p.x, p.y, p.owner, M.SHARD_BLAST, "shards")
 					self.shards[i] = nil
 					break
@@ -1718,7 +1738,7 @@ function M:bounce_on_robot(o, hit, bounce, friction, r, blocked)
 	local out = part_r + r + 0.01
 	if d < out then
 		blocked = blocked or point_solid
-		local t = self.terrain
+		local t = self -- the terrain and Caronte's boat (M:solid)
 		if not blocked(t, cx + sx * out, cy + sy * out) then
 			o.x, o.y = cx + sx * out, cy + sy * out
 		elseif math.abs(dy) < out then
@@ -1754,7 +1774,7 @@ M.ORB_ESCAPE = 15
 function M:orb_slide(o, x, y)
 	local wedge = self:body_hits_robot(o, x, y, M.ORB_R)
 	if wedge then return nil, nil, wedge end
-	local t = self.terrain
+	local t = self -- the terrain and Caronte's boat (M:solid)
 	if not orb_touches(t, x, y) then return x, y end
 	local sx, sy = surface_normal(t, x, y)
 	for lift = 1, M.CELL do
@@ -1774,7 +1794,7 @@ function M:update_orb(o)
 	-- flies like the missile; when it touches terrain or a robot it bounces and
 	-- slides along it, it never stays hanging.
 	-- If it leaves the map it keeps falling: the teleport takes you there anyway.
-	local t = self.terrain
+	local t = self -- the terrain and Caronte's boat (M:solid)
 	local pass = o.pass and self.robots[o.pass]
 	if pass and (pass.dead or not M.hurt_at(pass, o.x, o.y, M.ORB_R + M.CELL)) then o.pass = nil end
 	if orb_touches(t, o.x, o.y) then
@@ -1929,7 +1949,7 @@ function M:update_sniper(p)
 	p.vx, p.vy = sniper_step(self.gravity, p.vx, p.vy, p.age)
 	local mx, my = p.vx * M.DT, p.vy * M.DT
 	local steps = math.max(1, math.ceil(math.max(math.abs(mx), math.abs(my)) / M.CELL))
-	local t = self.terrain
+	local t = self -- the terrain and Caronte's boat (M:solid)
 	for _ = 1, steps do
 		local nx, ny = p.x + p.vx * M.DT / steps, p.y + p.vy * M.DT / steps
 		local hit = self:body_hits_robot(p, nx, ny, 0)
@@ -1987,7 +2007,7 @@ M.SNIPER_PREVIEW_TICKS = 60
 function M:sniper_preview(x, y, angle, count, pts)
 	pts = pts or {}
 	local vx, vy = math.cos(angle) * M.SNIPER_SPEED, math.sin(angle) * M.SNIPER_SPEED
-	local t, n, after = self.terrain, 0, nil
+	local t, n, after = self, 0, nil
 	local shown = M.SNIPER_PREVIEW_TICKS
 	for i = 1, shown do
 		vx, vy = sniper_step(self.gravity, vx, vy, i)
@@ -2028,7 +2048,7 @@ end
 -- The shooter (me) doesn't hit itself.
 function M:ray(x, y, angle, range, me)
 	local dx, dy = math.cos(angle) * M.CELL, math.sin(angle) * M.CELL
-	local t = self.terrain
+	local t = self -- the terrain and Caronte's boat (M:solid)
 	for _ = 1, math.ceil(range / M.CELL) do
 		local nx, ny = x + dx, y + dy
 		if t:solid(nx, ny) then return x, y, nil end
@@ -2196,12 +2216,19 @@ function M:update_hook_shot(rb)
 	local ex, ey, hit = self:ray(h.x, h.y, h.angle, n * M.CELL, rb)
 	h.left = h.left - n
 	local dx, dy = math.cos(h.angle) * M.CELL, math.sin(h.angle) * M.CELL
-	local anchor = not hit and self.terrain:solid(ex + dx, ey + dy)
+	local anchor = not hit and self:solid(ex + dx, ey + dy)
 	h.x, h.y = ex, ey
 	if not hit and not anchor and h.left > 0 then return end
 	rb.hook_shot = nil
-	self:emit({ type = "hook", robot = rb.id, x0 = h.x0, y0 = h.y0, x1 = ex, y1 = ey, target = hit and hit.id, anchor = anchor })
-	if hit then
+	-- Caronte (sim/ferry.lua) is never pulled: the rope brings whoever threw it to him (Sergio, 1 Dec)
+	local reverse = hit and hit.ferry ~= nil
+	self:emit({ type = "hook", robot = rb.id, x0 = h.x0, y0 = h.y0, x1 = ex, y1 = ey, target = hit and hit.id, anchor = anchor,
+		reverse = reverse or nil })
+	if reverse then
+		rb.hooked = { by = hit.id, left = C.HOOK.reel }
+		rb.vx, rb.vy = 0, 0
+		rb.grounded, rb.knocked, rb.fall_top = false, true, nil
+	elseif hit then
 		hit.hooked = { by = rb.id, left = C.HOOK.reel }
 		-- the puller gets the kill if the enemy falls (KILL_CREDIT_SECONDS)
 		self:credit(hit, rb)
@@ -2315,7 +2342,7 @@ function M:terrain_between(x0, y0, x1, y1)
 	local dx, dy = x1 - x0, y1 - y0
 	local n = math.ceil(math.sqrt(dx * dx + dy * dy) / M.CELL)
 	for i = 1, n do
-		if self.terrain:solid(x0 + dx * i / n, y0 + dy * i / n) then return true end
+		if self:solid(x0 + dx * i / n, y0 + dy * i / n) then return true end
 	end
 	return false
 end
@@ -2512,7 +2539,7 @@ function M:update_boomerang(p)
 		local n = math.max(1, math.ceil(len / M.CELL))
 		for _ = 1, n do
 			local nx, ny = p.x + mx / n, p.y + my / n
-			if self.terrain:solid(nx, ny) then
+			if self:solid(nx, ny) then
 				boomerang_turn(self, p)
 				break
 			end
@@ -2580,7 +2607,7 @@ function M:update_drill(p)
 		if self:hits_robot(p.x, p.y, p.owner, p.age) or p.out <= 0 then
 			self:explode(p.x, p.y, p.owner, s.blast, "drill")
 			self.projectile = nil
-		elseif self.terrain:solid(p.x, p.y) then
+		elseif self:solid(p.x, p.y) then
 			p.out, p.left = nil, math.min(p.left, s.dig)
 			self:emit({ type = "drill_in", x = p.x, y = p.y })
 		elseif p.x < -300 or p.x > M.WORLD_W + 300 or p.y < -50 or p.y > M.WORLD_H + 300 then
@@ -2597,7 +2624,7 @@ function M:update_drill(p)
 	if self:hits_robot(p.x, p.y, p.owner, p.age) then
 		self:explode(p.x, p.y, p.owner, s.blast, "drill")
 		self.projectile = nil
-	elseif not self.terrain:solid(p.x + p.ux * (s.radius + 3), p.y + p.uy * (s.radius + 3)) then
+	elseif not self:solid(p.x + p.ux * (s.radius + 3), p.y + p.uy * (s.radius + 3)) then
 		-- it comes out into the open: it keeps going (see above)
 		p.out = s.after
 		p.vx, p.vy = p.ux * s.fly_speed, p.uy * s.fly_speed
@@ -2821,7 +2848,7 @@ function M:sweep_arc(rb, t0, angle, reach, dir, done, hit, base)
 		end
 		local hx, hy = px + cx * reach, py + cy * reach
 		for _, w in ipairs(HEAD_SIDE) do
-			if self.terrain:solid(hx - cy * w, hy + cx * w) then return t, hx, hy end
+			if self:solid(hx - cy * w, hy + cx * w) then return t, hx, hy end
 		end
 	end
 end
@@ -3305,7 +3332,7 @@ function M:fly_placed(o)
 			break
 		elseif self:spring(o, ny, M.GRENADE_R) then
 			break
-		elseif self.terrain:solid(nx, ny) then
+		elseif self:solid(nx, ny) then
 			o.flying = false
 			break
 		end
@@ -3643,7 +3670,7 @@ function M:update_projectile()
 		p.x = p.x + mx / steps
 		p.y = p.y + my / steps
 		local hit_robot = self:hits_robot(p.x, p.y, p.owner, p.age)
-		if self.terrain:solid(p.x, p.y) or hit_robot then
+		if self:solid(p.x, p.y) or hit_robot then
 			if p.kind == "drill" and not hit_robot then
 				-- it bores into the terrain, straight on at the speed it came in
 				local sp = math.sqrt(p.vx * p.vx + p.vy * p.vy)
