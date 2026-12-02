@@ -299,8 +299,10 @@ end
 local function lay_tags(L)
 	local list = {}
 	for _, t in ipairs(L.tag_list) do list[#list + 1] = t end
+	-- (the coins further back first: they take the low rows, the threads of the coins in front,
+	-- longer, go up past them; Sergio, 2 Dec: «il 3 più basso dell'1»)
 	table.sort(list, function(a, b)
-		if a.p.at[1] ~= b.p.at[1] then return a.p.at[1] < b.p.at[1] end
+		if a.p.at[2] ~= b.p.at[2] then return a.p.at[2] < b.p.at[2] end
 		return a.p.key < b.p.key
 	end)
 	local placed = {}
@@ -309,7 +311,8 @@ local function lay_tags(L)
 	local top = RY * K
 	local function box(t, x, rise)
 		local half = t.w / 2 - 12
-		local b = { x0 = x - t.w / 2 - TAG.gap, x1 = x + t.w / 2 + TAG.gap, y0 = top + rise - t.h / 2, y1 = top + rise + t.h / 2 }
+		local b = { x0 = x - t.w / 2 - TAG.gap, x1 = x + t.w / 2 + TAG.gap, y0 = top + rise - t.h / 2, y1 = top + rise + t.h / 2,
+			tx0 = x - t.w / 2, tx1 = x + t.w / 2 }
 		b.ax, b.ay = math.max(x - half, math.min(x + half, t.p.at[1] * K)), b.y0
 		b.cx, b.cy = t.p.at[1] * K, -t.p.at[2] * K
 		return b
@@ -320,11 +323,11 @@ local function lay_tags(L)
 		if lo > hi then return false end
 		for _, y in ipairs({ lo, hi }) do
 			local x = a.cx + (a.ax - a.cx) * (y - a.cy) / math.max(1, a.ay - a.cy)
-			if x > b.x0 and x < b.x1 then return true end
+			if x > b.tx0 and x < b.tx1 then return true end
 		end
 		local x_lo = a.cx + (a.ax - a.cx) * (lo - a.cy) / math.max(1, a.ay - a.cy)
 		local x_hi = a.cx + (a.ax - a.cx) * (hi - a.cy) / math.max(1, a.ay - a.cy)
-		return (x_lo - b.x0) * (x_hi - b.x0) < 0 or (x_lo - b.x1) * (x_hi - b.x1) < 0
+		return (x_lo - b.tx0) * (x_hi - b.tx0) < 0 or (x_lo - b.tx1) * (x_hi - b.tx1) < 0
 	end
 	local function free(t, x, rise)
 		local b = box(t, x, rise)
