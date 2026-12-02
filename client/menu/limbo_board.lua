@@ -53,15 +53,16 @@ local PLACES = {
 	{ key = "spiriti", at = P(1010, 119) },
 	{ key = "caronte", at = P(1150, 224), keeper = true },
 }
--- the shop of the Smith, off the castle: the girone's gift (menu/gift.lua)
-local SHOP = { key = "bottega" }
--- the shortcuts: the secret door from the lever to the stream and the ford from the stream to
--- Caronte, each open once the secret of the level it leaves from is found (missions.secret:
--- nothing says how)
+-- the shortcut (Sergio, 2 Dec: one secret per girone, and it leads to the Smith's gift): the
+-- secret road from the lever to the stream, open once the secret of the level it leaves from is
+-- found (missions.secret: nothing says how). On it, by the anvil drawn on the face, the shop of
+-- the Smith: the girone's gift (menu/gift.lua), the prize for finding the road
 local SHORTS = {
-	{ key = "segreta", a = 2, b = 4, lab = P(590, 313) },
-	{ key = "guado", a = 4, b = 6, lab = P(900, 285) },
+	{ key = "segreta", a = 2, b = 4 },
 }
+local SHOP = { key = "bottega" }
+-- where the shop sits on the secret road: under the anvil of the face
+local ANVIL = { -170, 85 }
 -- the middle lines of the roads Codex drew (tools/grafica/strade.py)
 local ROADS = PIECES.roads
 -- the nearest point of a line to p: its index
@@ -74,23 +75,23 @@ local function nearest(line, p)
 	end
 	return k
 end
--- every place sits on the main road, where it is nearest to the layout; the shop at the end of its branch
+-- every place sits on the main road, where it is nearest to the layout
 for _, p in ipairs(PLACES) do
 	p.on = nearest(ROADS.main, p.at)
 	p.at = ROADS.main[p.on]
 end
-SHOP.at = ROADS.shop[#ROADS.shop]
 -- a piece of a line, from index a to b
 local function piece(line, a, b)
 	local out = {}
 	for i = a, b do out[#out + 1] = line[i] end
 	return out
 end
--- the shortcuts on the grey road, split under the stream
+-- the secret road on the grey road Codex drew, from the lever to the stream, through the shop
 do
-	local mid = nearest(ROADS.grey, PLACES[4].at)
-	SHORTS[1].line = piece(ROADS.grey, 1, mid)
-	SHORTS[2].line = piece(ROADS.grey, mid, #ROADS.grey)
+	local a, mid = nearest(ROADS.grey, PLACES[2].at), nearest(ROADS.grey, PLACES[4].at)
+	SHORTS[1].line = piece(ROADS.grey, a, mid)
+	SHOP.on = nearest(ROADS.grey, ANVIL)
+	SHOP.at = ROADS.grey[SHOP.on]
 end
 -- the dots of the roads: how far apart (units)
 local GAP, GAP_SHORT = 21, 17
@@ -98,8 +99,6 @@ local GAP, GAP_SHORT = 21, 17
 -- per unit of the way, at most max), how high (units), and how much later the Smith leaves
 local DASH = { min = 0.16, per = 0.00035, max = 0.38, lift = 14, lift_per = 0.05, lift_max = 46, follow = 0.07 }
 local ME_OFF, SMITH_OFF = { 18, 16 }, { -24, 4 }
--- how wide the face of the coins is on the screen (tools/grafica/tabellone.py)
-local COIN = { dot = 42, here = 56, keeper = 52, keeper_here = 66 }
 -- a coin under the mouse
 local HOVER = vmath.vector3(1.15, 1.15, 1)
 -- the stars of a level not taken yet
@@ -115,8 +114,6 @@ local TAG = {
 	rows = { 126, 172 }, left = -342, right = 500,
 	thread = vmath.vector4(0.93, 0.85, 0.66, 1), thread_off = vmath.vector4(0.55, 0.55, 0.57, 1),
 }
--- text sizes on the screen when the slice is in front
-local NAME_SIZE, SHORT_SIZE = 19, 16
 -- (pixels of the screen per unit, with the slice in front: M.new)
 local K = 1
 
@@ -200,15 +197,6 @@ local function empty(parent)
 	local n = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(0, 0, 0))
 	gui.set_visible(n, false)
 	gui.set_parent(n, parent)
-	gui.set_inherit_alpha(n, true)
-	return n
-end
-
--- a text on the face; a name has the dark outline, to be read over the drawing
-local function label(parent, text, size, color, name)
-	local g = { node = parent, ox = 0, oy = 0 }
-	local n = kit.text(g, text, 0, 0, size / K, color, "middle", 1)
-	if name then gui.set_outline(n, vmath.vector4(0.04, 0.03, 0.04, 1)) end
 	gui.set_inherit_alpha(n, true)
 	return n
 end
@@ -440,7 +428,6 @@ function M.new(c, parent, cap, accent, k)
 	for _, r in ipairs(SHORTS) do
 		dots(r.line, GAP_SHORT, "puntino_azzurro", 10, not short_open(c, cap, r))
 	end
-	dots(ROADS.shop, GAP_SHORT, "puntino_oro", 10, true)
 	-- the levels: a brass coin each with its number (tools/grafica/pallini.py), grey while
 	-- closed, bigger and glowing where the pawns stand; the keeper in gold with its crown
 	local at = here(c, cap)
@@ -475,10 +462,6 @@ function M.new(c, parent, cap, accent, k)
 	sz.piastra = { node = shop, on_light = function(on)
 		gui.animate(shop, "scale", on and HOVER or vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.15)
 	end }
-	on_face(L, label(L.top, T.board.bottega, NAME_SIZE, KC.HOT, true), SHOP.at, -(COIN.dot / 2 + 18) / K, 0.55, 0.9)
-	for _, r in ipairs(SHORTS) do
-		on_face(L, label(L.top, T.board[r.key], SHORT_SIZE, KC.ICE, true), r.lab, 0, 0.55, 0.9)
-	end
 	-- the pawns, on the place where they stand
 	c.scelta.tavola = at
 	local spot = PLACES[index_of(at)].at
