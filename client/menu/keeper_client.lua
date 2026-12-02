@@ -29,7 +29,9 @@ local SHEET = { x = 640, y = 330, w = 1000, h = 380 }
 local BUST = { x = 270, y = 318, w = 216, h = 286 }
 local WORDS = { x = 420, y = 196, w = 440, size = 26, gap = 36 }
 local CARD = { x = 910, y = 196 }
-local ROWS = { x = 900, y = 214, gap = 58, icon = 44 }
+local ROWS = { x = 870, y = 214, gap = 58, icon = 44 }
+-- the line that says the orders are open: under the words, on the sheet
+local OPEN = { x = 420, y = 470 }
 
 local function vec(x, y) return vmath.vector3(x, y, 0) end
 
@@ -74,7 +76,7 @@ local function build(kc)
 				kit.text(g, text, ROWS.x + 74, y + 8, 18, KC.INK)
 			end
 		end
-		kit.text(g, T.open, SHEET.x, SHEET.y + SHEET.h / 2 + 46, 22, KC.HOT_TOP, "middle", 1)
+		kit.text(g, T.open, OPEN.x, OPEN.y, 22, KC.HOT, "start", 1)
 		local go = kit.action(kc.right, common.next, 930, 560, 270, 84, { icon = "az_via" })
 		kit.button(kc.buttons, go, "avanti", { main = true })
 	else

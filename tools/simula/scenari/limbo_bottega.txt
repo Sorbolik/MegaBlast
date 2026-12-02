@@ -7,7 +7,7 @@ aspetta 5
 tocca_bordo 260 340 basso sinistra                       # CAMPAGNA: il Limbo davanti
 aspetta 2
 foto 01_tabellone
-tocca_centro 486 387                       # la moneta BOTTEGA
+tocca_centro 503 300                       # la moneta BOTTEGA
 aspetta 2
 foto 02_tre_pezzi
 tocca_centro 572 328                       # la seconda card: in prova
@@ -22,6 +22,6 @@ foto 05_tuo
 tocca_bordo 176 52 basso destra     # AVANTI: di nuovo il tabellone, la moneta spenta
 aspetta 2.5
 foto 06_tabellone_dopo
-tocca_centro 486 387                       # la moneta spenta: no
+tocca_centro 503 300                       # la moneta spenta: no
 aspetta 1
 foto 07_chiusa

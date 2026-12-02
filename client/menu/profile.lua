@@ -111,7 +111,8 @@ function M.sample(p, near_level_up, campaign_done, all_pieces, before_keeper)
 	-- five levels before him (his first win: scenari/caronte_cliente.txt)
 	if before_keeper then
 		p.stelle.caronte = nil
-		require("sim.orders").init(p).materiali.piuma = 5
+		require("sim.orders").init(p)
+		p.commesse.materiali.piuma = 5
 	end
 end
 

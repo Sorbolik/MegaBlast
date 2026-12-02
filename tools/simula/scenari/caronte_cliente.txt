@@ -24,9 +24,9 @@ tocca 910 294                       # VAI
 aspetta_evento over 200
 aspetta 3
 foto 01_caronte_chiede
-tocca_bordo 210 118 basso destra    # CONSEGNA
+tocca_bordo 175 52 basso destra    # CONSEGNA
 aspetta 1.5
 foto 02_caronte_contento
-tocca_bordo 210 118 basso destra    # AVANTI
+tocca_bordo 175 52 basso destra    # AVANTI
 aspetta 3
 foto 03_fine_livello
