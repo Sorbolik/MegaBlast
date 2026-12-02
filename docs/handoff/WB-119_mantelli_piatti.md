@@ -1,6 +1,6 @@
 # WB-119 · Mantelli dei set rifatti da capo: piatti, dritti, fatti per muoversi
 
-- **Stato:** PROPOSTA (aspetta il sì di Sergio)
+- **Stato:** APPROVATA (Sergio, 2 dic: «Sì, prima il Fabbro»): ora solo `fabbro_base` e `fabbro_forgiato`
 - **Data:** 2026-12-02
 - **Ramo della scheda:** `claude/project-thread-30pg3i` · **Ramo delle immagini:** `design/WB-119`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-119` senza chiedere conferma (il repository è privato).
@@ -102,6 +102,8 @@ seguito dal prompt della base con `BASIC` sostituito da `FORGED`.
 ---
 
 ## Decisione
+
+Approvata da Sergio il 2 dic, col Fabbro come pilota: Codex fa solo `fabbro_base` (2 varianti) e `fabbro_forgiato`. Le altre quattro famiglie dopo la prova nel gioco.
 
 ## Consegna di Codex
 
