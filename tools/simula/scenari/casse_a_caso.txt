@@ -1,6 +1,6 @@
 # Le casse cadono in un punto calpestabile a caso, a qualsiasi altezza (Sergio, 1 dic: dal cielo sul
 # Limbo restavano tutte sulle nuvole; «totalmente randomici», mai nel vuoto; uguale su tutte le mappe):
-# compaiono nell'aria sopra la superficie e scendono col paracadute; quando la mappa si gira restano sul loro blocco.
+# compaiono nell'aria sopra la superficie e scendono col paracadute e al giro della mappa cadono con la gravità.
 imposta prova_vignette no
 imposta prova_mappa limbo
 imposta prova_casse 1
@@ -19,4 +19,4 @@ foto 02_a_terra_a_caso
 cammina destra 560 4
 aspetta_evento flip 6
 aspetta 4
-foto 03_capovolta_casse_sui_blocchi
+foto 03_capovolta

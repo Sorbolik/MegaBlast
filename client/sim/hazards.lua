@@ -554,19 +554,8 @@ local function mirror(g)
 		if g.shards[i] then point(g.shards[i]) end
 	end
 	if g.burst then g.burst.angle = g.burst.angle + math.pi end
-	-- a crate resting on a block stays on that block (Sergio, 1 Dec 2026: on the clouds they got
-	-- lost at every flip): it goes up through it to its other face, the top now, if there is room
-	-- there; else it hangs under it and falls like the rest
 	for _, c in ipairs(g.crates) do
-		local landed = c.landed
 		c.x, c.y, c.vy, c.landed = W - c.x, H - c.y - g.CRATE_H, 0, false
-		if landed then
-			local cx, cy = math.floor(c.x / t.cell), math.floor((c.y + g.CRATE_H) / t.cell)
-			while cy < h and t:get(cx, cy) ~= 0 do cy = cy + 1 end
-			if cy < h - math.ceil(g.CRATE_H / t.cell) and not g:object_collides(c.x, cy * t.cell, g.CRATE_HALF_W) then
-				c.y = cy * t.cell
-			end
-		end
 	end
 	for _, o in ipairs(g.placed) do
 		o.x, o.y = W - o.x, H - o.y - 2 * (o.r or g.GRENADE_R)
