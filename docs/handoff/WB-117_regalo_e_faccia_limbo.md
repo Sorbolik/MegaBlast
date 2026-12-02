@@ -1,6 +1,6 @@
 # WB-117 · L'incudine del regalo e la faccia del Limbo senza il guado
 
-- **Stato:** primo, secondo e terzo giro IMPLEMENTATI
+- **Stato:** primo, secondo e terzo giro IMPLEMENTATI; quarto giro APPROVATO (Claude, 2 dic: difetto segnalato da Sergio)
 - **Data:** 2026-12-02
 - **Ramo della scheda:** `claude/project-thread-700w3t` (eseguila da questo ramo: `git fetch origin claude/project-thread-700w3t`; non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-117`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-117` senza chiedere conferma (il repository è privato).
@@ -123,6 +123,31 @@ Allegare R6 («image 1»).
 
 ```
 Image 1 is the painted map of the first circle of hell, seen from above as a tilted oval slice of land. Inside the RED circle there is a leftover of an old side road: the lower edge of the wide sandy road makes a small rounded corner going down, and below it a smooth sand-coloured patch goes down towards the anvil. Retouch only that spot and give the image back at the same size, without the red circle: the lower edge of the sandy road must run as one smooth continuous black ink line, parallel to the upper edge, with no corner and no opening; below it, the same cracked pale stone pavement with small grass patches that is all around, so nobody can tell a road was there. Everything else identical: the sandy road, the anvil and its round platform, the arena of rings, trees, ruins, souls, colours, line work, framing, background. No text, no labels, no new objects.
+```
+
+## Quarto giro: il bordo basso del tratto dal 3 al 4 (2 dic)
+
+Sergio (2 dic, con lo schermo segnato): «questa linea è staccata dal resto, sembra appiccicata con lo
+sputo». Il tratto di strada fra il 3 e il 4 è stato ritoccato due volte e non sembra più un pezzo
+unico col resto: il bordo nero di sotto non nasce dalla curva del 3, ha spessore e tratto diversi dal
+bordo di sopra, e la striscia di sabbia sembra un nastro incollato sopra il pavimento.
+
+| Codice | File | Cos'è |
+|---|---|---|
+| R7 | `art/WB-117/riferimenti/R7_bordo_basso_3_4.png` | la faccia di oggi (`scelti/limbo_faccia_v7.png`) col tratto contornato in rosso: da ridisegnare questo, senza il contorno |
+
+| Nome file | Riferimenti | Misura | Varianti |
+|---|---|---|---|
+| `limbo_faccia_v8` | R7 | 1536×1024 | 2 (`limbo_faccia_v8_1`, `limbo_faccia_v8_2`) |
+
+Ramo delle immagini: `design/WB-117-giro-4`.
+
+### `limbo_faccia_v8`
+
+Allegare R7 («image 1»).
+
+```
+Image 1 is the painted map of the first circle of hell, seen from above as a tilted oval slice of land. Inside the RED outline there is a stretch of the wide sandy road, going diagonally from the curve near the arena of rings down to the small stone bridge over the stream. This stretch looks pasted on: its lower black edge does not flow out of the road's curve, it has a different thickness and stroke from the upper edge, and the sand strip looks like a sticker laid over the pavement. Redraw only this stretch and give the image back at the same size, without the red outline: one continuous road painted together with the ground, both edges drawn with the same bold black ink line, same thickness and same hand as the rest of the road, flowing smoothly out of the curve near the arena and into the bridge without any joint; same width all along, same sandy tiles with the same thin tile lines and soft shading as the other stretches; the ground right next to both edges (cracked pale stone pavement, small grass patches) meets the road naturally, with the slight shadow the rest of the road has. Keep the road in exactly the same place and with the same width. Everything else identical: the anvil and its round platform, the arena of rings, the stream and bridge, trees, ruins, souls, colours, line work, framing, background. No text, no labels, no new objects.
 ```
 
 ---
