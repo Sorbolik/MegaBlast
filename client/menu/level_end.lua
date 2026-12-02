@@ -16,6 +16,8 @@
 --     gain: profile.missione's experience and coins (the receipt on the right, ui/receipt.lua), prof: the profile;
 --     coin(kind, i): the sound of a coin landing in the wallet pill; xp(i, n, level_up): a spark landing in the bar
 --   fine_livello.verdict(f, v)  -- the server's word on the gains (ui/receipt.lua)
+--     a keeper beaten the first time (gain.campagna.cliente) first shows it becoming your client
+--     (menu/keeper_client.lua)
 --   fine_livello.update(f, dt)
 --   fine_livello.on_input(f, action_id, action) -> "riprova", "avanti", "indietro", "sigilli" or nil
 --   fine_livello.destroy(f)
@@ -28,6 +30,7 @@ local receipt = require "ui.receipt"
 local T = require("lang.text").level_end
 local common = require("lang.text").common
 local audio = require "ui.audio"
+local keeper_client = require "menu.keeper_client"
 
 local M = {}
 
@@ -123,6 +126,12 @@ function M.new(o, sound)
 	local go = kit.action(f.right, label, 930, 560, 270, 84, { icon = "az_via", size = #label > 6 and 40 or 50 })
 	kit.button(f.buttons, go, "avanti", { main = true })
 	if o.gain then f.receipt = receipt.new(o.gain, o.prof, 170, f.buttons, f.radice) end
+	-- a keeper beaten the first time: it becomes your client, over everything (menu/keeper_client.lua);
+	-- the stars and the receipt wait under it
+	local won = o.gain and o.gain.campagna
+	if won and won.cliente then
+		f.keeper = keeper_client.new(o.prof, won)
+	end
 	return f
 end
 
@@ -134,6 +143,7 @@ function M.verdict(f, v)
 end
 
 function M.update(f, dt)
+	if f.keeper then return end
 	f.t = f.t + dt
 	scoria.update(f.figure, dt, f.st)
 	if f.receipt then receipt.update(f.receipt, dt, f.sound and function(i) f.sound(1 + 0.08 * i) end, f.coin, f.xp) end
@@ -149,6 +159,13 @@ function M.update(f, dt)
 end
 
 function M.on_input(f, action_id, action)
+	if f.keeper then
+		if keeper_client.on_input(f.keeper, action_id, action) == "chiuso" then
+			keeper_client.destroy(f.keeper)
+			f.keeper, f.t = nil, 0
+		end
+		return nil
+	end
 	local ui_action = ui.touch(f.buttons, action_id, action)
 	-- a tap elsewhere while the receipt counts or the coins fly: everything at once
 	if not ui_action and f.receipt and action.pressed and action_id == ui.TOUCH then receipt.skip(f.receipt) end
@@ -156,6 +173,7 @@ function M.on_input(f, action_id, action)
 end
 
 function M.destroy(f)
+	if f.keeper then keeper_client.destroy(f.keeper) end
 	if f.receipt then receipt.delete(f.receipt) end
 	gui.delete_node(f.radice)
 	gui.delete_node(f.low.node)

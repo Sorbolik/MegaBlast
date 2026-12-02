@@ -6,7 +6,7 @@
 -- (chapter.serve): closed, it says how many are missing. Style in ui/ui.lua.
 --
 --   local campagna = require "menu.campaign"
---   local c = campagna.new(scelta, stelle, storia, records, segreti, regali)  -- regali = girone -> "open" while its BOTTEGA's gift waits (sim/wallet.lua, board_gift); records = id -> most points made; segreti = id -> true (missions.secret); scelta = { chapter } (the last one opened); stelle = id -> { true, false, true };
+--   local c = campagna.new(scelta, stelle, storia, records, segreti, regali, revealed, on_reveal)  -- regali = girone -> "open" while its BOTTEGA's gift waits (sim/wallet.lua, board_gift); revealed = girone -> true once its secret road has drawn itself (the phone's p.svelati, menu/limbo_board.lua), on_reveal() then; records = id -> most points made; segreti = id -> true (missions.secret); scelta = { chapter } (the last one opened); stelle = id -> { true, false, true };
 --     storia: some of the story was seen (ui/story.lua): LA STORIA, top right, reads it again
 --   local fine = campagna.on_input(c, action_id, action)
 --     -- "indietro", { missione = id, da } to play it (da: where its picture is), { bottega = girone } (its gift), "storia", or nil
@@ -583,8 +583,9 @@ local function build(c)
 	kit.button(c.buttons, c.action, "gioca", { main = true, spento = act.off })
 end
 
-function M.new(choice, stars, story, records, secrets, gifts)
-	local c = { scelta = choice, stelle = stars or {}, storia = story, records = records or {}, segreti = secrets or {}, regali = gifts or {} }
+function M.new(choice, stars, story, records, secrets, gifts, revealed, on_reveal)
+	local c = { scelta = choice, stelle = stars or {}, storia = story, records = records or {}, segreti = secrets or {}, regali = gifts or {},
+		revealed = revealed, on_reveal = on_reveal }
 	-- the first time, the last chapter opened
 	if not choice.chapter then
 		for _, cap in ipairs(tab_chapters()) do
@@ -688,6 +689,7 @@ function M.on_input(c, action_id, action)
 end
 
 function M.destroy(c)
+	c.board = nil
 	kit.header_delete(c.head)
 	gui.delete_node(c.right.node)
 	gui.delete_node(c.low.node)

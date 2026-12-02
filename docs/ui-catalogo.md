@@ -147,6 +147,8 @@ tasti, profilo, annulla, ripristina, uno_contro_uno, via.
 |---|---|---|
 | caselle delle armi, anelli, facce del punteggio | battaglia | ✅ (restyle dell'HUD a parte) |
 | avvisi (`ui.panel`) | battaglia | ⚠️ |
+| la chiave presa (Sergio, 2 dic): vola dalla mappa in arco, girando, sotto la scritta dell'obiettivo in alto e lì resta fino alla fine (`client/battle/key.lua`) | battaglia | ✅ |
+| il custode che diventa cliente: sopra la fine del livello, sul foglio delle commesse, il busto che chiede, le sue parole e la sua carta di benvenuto già piena; CONSEGNA (azione principale) e poi busto contento, righe del premio, «Le commesse sono aperte», AVANTI (`client/menu/keeper_client.lua`) | fine del livello | ✅ |
 
 ## 17. La fucina della FORNACE
 
@@ -189,10 +191,13 @@ dall'alto, col bordo acceso del suo colore; gli altri restano schiacciati, visti
 | la faccia del girone vista dall'alto (WB-102, Nuova 2), schiacciata secondo quanto è davanti | CAMPAGNA | ✅ |
 | la parete lungo il bordo davanti: il disegno di Codex già curvato sul bordo (ogni colonna spostata, mai stirata), tre volte, per il girone davanti, a metà e visto di lato; fermo è un'immagine sola, tonda, mentre scorre è in tessere (più strette ai lati, mai sovrapposte) che seguono il bordo. Se ne vede solo la parte alta: alta di lato, bassa davanti (come nella pagina dello scorrimento), tagliata lungo l'ellisse del bordo di sotto col suo contorno d'inchiostro | CAMPAGNA | ✅ |
 | la luce del bordo, bianca tinta col colore del girone, accesa solo davanti | CAMPAGNA | ✅ |
-| i puntini al centro delle strade disegnate da Codex (trovate dal colore: chiari sulla strada, azzurri sulla grigia delle scorciatoie, oro sul ramo della bottega; velati fin dove è chiuso; bozze di Claude) | CAMPAGNA | 🟡 |
+| i puntini al centro delle strade disegnate da Codex (trovate dal colore: chiari sulla strada, azzurri sulla strada segreta (solo quando è trovata); velati fin dove è chiuso; bozze di Claude) | CAMPAGNA | 🟡 |
 | i livelli come monete d'ottone con lo spessore e l'anello inciso (Sergio, 29 nov, proposta B), larghe 42 e 56 dove sei (con l'alone), il numero centrato sul disegno delle cifre; grigie se chiuse, senza lucchetto (toccata, la moneta trema); il custode d'oro, 52, con la corona centrata; si accendono appena le tocchi, crescono sotto il mouse; dove sei le pedine ci stanno sopra come su un piedistallo | CAMPAGNA | ✅ |
 | il cartellino del livello (Sergio, 30 nov): numero e nome liberi a 16 col contorno scuro (senza riquadro), sotto sempre le stelle che il livello dà (accese quelle prese, vuote le altre), sopra il girone, più in alto di alberi e rovine (Sergio: «non devono interferire con la mappa»), appeso a un filo dritto che scende alla sua moneta; ognuno sopra la sua moneta, su una delle due altezze, la più bassa dove non tocca altri cartellini e nessun filo li attraversa (se no spostato di lato); oro dove sei, grigio se chiuso; toccarlo è toccare il livello; sparisce in dissolvenza quando le pedine partono e quando il girone si inclina | CAMPAGNA | ✅ |
 | le pedine: le teste dell'apprendista e del Fabbro col contorno d'inchiostro spesso (Sergio, 30 nov; bozza ritagliata dalle pedine di WB-101 e WB-102 finché Codex non fa WB-104): saltano dritte di livello in livello lungo la strada (dal 3 all'1 passano dal 2, una scorciatoia aperta la prendono), ogni salto da 0,16 a 0,38 s secondo la distanza, il Fabbro subito dopo; su un luogo chiuso l'apprendista fa no e la moneta trema | CAMPAGNA | 🟡 |
 | il nome del girone «I · LIMBO» al centro della parete | CAMPAGNA | ✅ |
+| le nuvole sopra la strada segreta (WB-115, Sergio 2 dic, proposta A): due nuvole del Limbo dritte, sempre lì, dicono senza scritte che la strada si fa a testa in giù | CAMPAGNA | ✅ |
+| il regalo del Fabbro sulla strada segreta, sotto l'incudine: moneta come quella del custode con l'incudine al posto della corona (WB-117), pulsa finché il regalo aspetta, grigia prima e dopo | CAMPAGNA | ✅ |
+| la strada segreta che si svela (Sergio, 2 dic): nascosta finché non trovi il segreto, poi la prima volta si disegna puntino per puntino (0,045 s l'uno, ognuno con un piccolo rimbalzo) dal livello di partenza; passando dal regalo la moneta diventa d'oro con le scintille e il suono della moneta; ricordata sul telefono (`p.svelati`) | CAMPAGNA | ✅ |
 | GIOCA in basso a destra col livello dove stanno le pedine, o «LUOGO · IN ARRIVO» | CAMPAGNA | ✅ |
 

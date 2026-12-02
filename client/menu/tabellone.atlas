@@ -938,6 +938,15 @@ images {
   image: "/assets/tabellone/limbo_parete_mezzo_102.png"
 }
 images {
+  image: "/assets/tabellone/nuvola_tabellone_1.png"
+}
+images {
+  image: "/assets/tabellone/nuvola_tabellone_2.png"
+}
+images {
+  image: "/assets/tabellone/nuvola_tabellone_3.png"
+}
+images {
   image: "/assets/tabellone/pallino_aperto_1.png"
 }
 images {
@@ -954,6 +963,9 @@ images {
 }
 images {
   image: "/assets/tabellone/pallino_bottega.png"
+}
+images {
+  image: "/assets/tabellone/pallino_bottega_chiuso.png"
 }
 images {
   image: "/assets/tabellone/pallino_chiuso_1.png"
@@ -1005,9 +1017,6 @@ images {
 }
 images {
   image: "/assets/tabellone/puntino_azzurro.png"
-}
-images {
-  image: "/assets/tabellone/puntino_oro.png"
 }
 margin: 2
 extrude_borders: 8

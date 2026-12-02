@@ -292,11 +292,10 @@ return {
 		rings_back = "GIRONI",
 		cortile = "IL CORTILE",
 		-- the Limbo on the map (Sergio, 28-29 Nov, WB-102): the places on its face, walked by the two
-		-- pawns, the shop of the bonus and the two shortcuts
+		-- pawns (the shop of the gift and the secret road have no words: Sergio, 2 Dec)
 		board = {
 			porta = "LA PORTA", leva = "LA LEVA", muri = "SETTE MURI", ruscello = "RUSCELLO",
 			spiriti = "SPIRITI MAGNI", caronte = "CARONTE",
-			bottega = "BOTTEGA · REGALO", segreta = "PORTA SEGRETA", guado = "IL GUADO",
 		},
 		board_coming = "IN ARRIVO",
 	},
@@ -779,15 +778,24 @@ return {
 	},
 
 	-- menu/gift.lua: the gift of a girone's BOTTEGA, one of three pieces
+	-- menu/keeper_client.lua: a girone's keeper beaten the first time becomes your client (Sergio,
+	-- 2 Dec: one moment that says the girone is open and the commesse with it)
+	keeper_client = {
+		name = { caronte = "CARONTE" },
+		ask = { caronte = "E va bene, diavoletto: passa. Però dì al tuo Fabbro che da oggi lavora anche per me. Mi servono quattro piume del Limbo... ah, le hai già!" },
+		thanks = { caronte = "Affare fatto. Ci rivediamo in bottega: il Fabbro ha le mie commesse." },
+		deliver = "CONSEGNA",
+		open = "Le commesse sono aperte: le trovi nella BOTTEGA",
+	},
 	gift = {
 		title = "BOTTEGA",
 		sub = "LIMBO  ·  IL REGALO DEL FABBRO",
 		back = "CAMPAGNA",
 		smith = "IL FABBRO",
 		-- the Smith's lines: nothing chosen, a piece tried on, no piece left to give
-		say_pick = { "Sette muri giù.", "Scegli un pezzo:", "te lo regalo io." },
+		say_pick = { "L'hai trovata, la strada!", "Scegli un pezzo:", "te lo regalo io." },
 		say_try = { "Bella scelta.", "Provalo pure, poi", "dimmi se è lui." },
-		nothing_left = { "Del Vuoto hai già tutto.", "Tieni un Buono:", "prendi quello che vuoi." },
+		nothing_left = { "Hai già tutti i pezzi.", "Tieni un Buono:", "prendi quello che vuoi." },
 		hint_voucher = "Prendi il Buono del Fabbro",
 		hint_one = "ne prendi uno solo, gli altri due restano al Fabbro",
 		take = "PRENDI",

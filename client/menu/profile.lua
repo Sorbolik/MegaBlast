@@ -52,7 +52,7 @@ end
 -- Only in the scenarios (imposta prova_profilo 1, scenari/scheda.txt): a
 -- profile that has already played, to see pieces, powers, badges, stats and
 -- the campaign's stars
-function M.sample(p, near_level_up, campaign_done, all_pieces)
+function M.sample(p, near_level_up, campaign_done, all_pieces, before_keeper)
 	p.livello, p.xp = 23, near_level_up and M.xp_level(23) - 20 or 410
 	local a = p.loadouts[p.is_active]
 	a.gear = { mask = "corvo", chest = "fornace", cloak = "corvo", legs = "leviatano" }
@@ -104,6 +104,15 @@ function M.sample(p, near_level_up, campaign_done, all_pieces)
 		for _, cap in ipairs(require("sim.campaign").CAPITOLI) do
 			for _, l in ipairs(cap.missioni) do p.stelle[l.id] = p.stelle[l.id] or { true, true, false } end
 		end
+		-- the Limbo's secret found: its BOTTEGA's gift waits (scenari/limbo_bottega.txt)
+		p.segreti = { sottosopra = true }
+	end
+	-- prova_profilo 5: the same, but Caronte still to beat, with the Limbo's feathers of the
+	-- five levels before him (his first win: scenari/caronte_cliente.txt)
+	if before_keeper then
+		p.stelle.caronte = nil
+		require("sim.orders").init(p)
+		p.commesse.materiali.piuma = 5
 	end
 end
 

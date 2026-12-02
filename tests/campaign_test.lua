@@ -883,43 +883,6 @@ do
 	check(q.segreti and q.segreti.sottosopra == true, "sottosopra: and it comes along when the profile is copied")
 end
 
--- Il ruscello (Limbo, level 4): the key is walled in the pillar over the bridge; it isn't there
--- until the wall is broken, then a body walking on the bridge takes it; won with it, the secret
--- (the ford to Caronte), however the map is turned (Sergio, 30 Nov)
-do
-	local r = missions.new("ruscello")
-	local seed, map_name, opts = missions.match(r, 3)
-	local g = game.new(seed, map_name, opts)
-	missions.prepare(r, g)
-	local me, k, t = g.robots[1], r.l.chiave, g.terrain
-	local function across(x0, x1, y)
-		for i = 0, 20 do
-			me.x, me.y = x0 + (x1 - x0) * i / 20, y - game.HURT_Y
-			me.hooked, me.grounded = nil, true
-			missions.tick(r, g)
-		end
-	end
-	local function cell(x, y) return t:get(math.floor(x / t.cell), math.floor(y / t.cell)) end
-	check(k.murata and cell(k.x, k.y) == 1, "ruscello: the key is inside dirt, not steel")
-	for dx = -20, 20, 10 do
-		check(cell(k.x + dx, k.y) == 1, "ruscello: the wall around the key can be broken")
-	end
-	local floor = t:ground_below(k.x - 60, k.y)
-	check(floor and math.abs(floor + game.HURT_Y - k.y) <= 3, "ruscello: the key is at the height of a body on the bridge")
-	check(missions.key(r, g) == nil, "ruscello: walled in, the key isn't there")
-	across(k.x - 60, k.x + 60, k.y)
-	check(not r.chiave_presa, "ruscello: nor is it taken through the wall")
-	g:explode(k.x, k.y, 1)
-	local kx, ky = missions.key(r, g)
-	check(kx == k.x and ky == k.y, "ruscello: the wall broken, the key shows")
-	across(k.x - 60, k.x + 60, k.y)
-	check(r.chiave_presa == true and missions.key(r, g) == nil, "ruscello: walking through the breach takes it")
-	r.esito, r.upside_down = "fatta", false
-	check(missions.secret(r), "ruscello: won with the key, the secret")
-	r.esito = "fallita"
-	check(not missions.secret(r), "ruscello: lost, no secret")
-end
-
 -- Level 3 of the Limbo, the seven walls: from the fixed spot four seals break only with the map
 -- upright, three only upside down, and the lever is hit both ways; ten shots, so two to spare
 do

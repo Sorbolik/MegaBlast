@@ -3122,18 +3122,6 @@ start_local_match = function(self, picked)
 	set_controls_visible(self, true)
 end
 
--- prova_chiave N: the first robot on the ground N px left of the level's walled key (l.chiave.murata),
--- and the wall already broken at the key (scenario limbo_chiave_murata.txt: it walks through and takes it)
-function CP.test_key(self)
-	local n = SIMULATE and config_int("megablast.prova_chiave", 0) or 0
-	local k = self.missione and self.missione.l.chiave
-	if n == 0 or not k then return end
-	for dx = -24, 24, 24 do self.g.terrain:carve(k.x + dx, k.y + 10, 34) end
-	local a = self.g.robots[1]
-	local y = self.g.terrain:ground_below(k.x - n, k.y + game.ROBOT_H)
-	if y then a.x, a.y, a.grounded = k.x - n, y, true end
-end
-
 -- prova_leva N: the Limbo's lever on stud N and the first robot on the ground 90 px to its left (past the knob)
 -- (scenari leva.txt and limbo_livello2.txt: it walks into it)
 function CP.test_lever(self)
@@ -3277,7 +3265,6 @@ local function start_mission(self, id, picks)
 	CP.begin(self, 1, nil, "campagna", false)
 	reset_pose(self)
 	self.missione, self.missione_attesa = r, nil
-	CP.test_key(self)
 	-- a level where you never move (the seven walls) starts from the farthest zoom (Sergio, 30 Nov)
 	if r.l.fermo then
 		camera.far(self.cam)
@@ -3341,10 +3328,13 @@ local function open_campaign(self)
 	show_menu(self, true, true)
 	-- a chapter of the story not seen yet comes first (ui/story.lua)
 	if CP.story(self, nil, function() open_campaign(self) end) then return end
+	self.profilo.svelati = self.profilo.svelati or {}
 	open_screen(self, menu.campaign, self.chosen_campaign, self.profilo.stelle,
 		#CP.tale.read_again(self.profilo) > 0, self.profilo.point_records, self.profilo.segreti,
 		-- (the gifts of the gironi's BOTTEGA still waiting: menu/gift.lua)
-		{ limbo = require("sim.wallet").board_gift(self.profilo, "limbo") and "open" or nil })
+		{ limbo = require("sim.wallet").board_gift(self.profilo, "limbo") and "open" or nil },
+		-- (the secret roads already drawn: they stay on this phone, main/account.lua)
+		self.profilo.svelati, function() profile.save(self.profilo) end)
 end
 
 -- The campaign's story (ui/story.lua, menu/story.lua): the chapter due now
@@ -3426,8 +3416,8 @@ local function mission_update(self, dt)
 	end
 	if self.favilla then CP.favilla.update(self.favilla, dt, self.clock, fav, sx, sy, self.g.robots[1].x) end
 	self.favilla_at = fav -- the strip goes see-through over her too (CP.strip_covers)
-	-- the key of the Limbo's level 2 (battle/key.lua): it turns with the map
-	if r.l.chiave and not self.key then self.key = CP.key.new(self.mondo, self.robots[1].rig.root) end
+	-- the key of the Limbo's level 2 (battle/key.lua): it turns with the map; taken, it flies under the goal
+	if r.l.chiave and not self.key then self.key = CP.key.new(self.mondo, self.robots[1].rig.root, self.punti.obiettivo) end
 	if self.key and r.l.chiave then
 		local kx, ky = missions.key(r, self.g)
 		CP.key.update(self.key, self.clock, kx, ky, RM.hazards.turned(self.g))
@@ -5620,7 +5610,8 @@ function init(self)
 	CP.layout_place(self)
 	-- imposta prova_test prova (or risorse): the test profile of the settings (scenari/bot_prova_online.txt)
 	if SIMULATE and sys.get_config_string("megablast.prova_test", "") ~= "" then profile.choose_test(self.profilo, sys.get_config_string("megablast.prova_test", "")) end
-	if SIMULATE and config_int("megablast.prova_profilo", 0) > 0 then profile.sample(self.profilo, config_int("megablast.prova_profilo", 0) == 2, config_int("megablast.prova_profilo", 0) == 3, config_int("megablast.prova_profilo", 0) == 4) end
+	local sample = SIMULATE and config_int("megablast.prova_profilo", 0) or 0
+	if sample > 0 then profile.sample(self.profilo, sample == 2, sample == 3 or sample == 5, sample == 4, sample == 5) end
 	if SIMULATE then profile.sample_void(self.profilo, config_int("megablast.prova_vuoto", 0), sys.get_config_string("megablast.prova_famiglia", "vuoto")) end
 	CP.account_start(self)
 	home.wear(self.home, self.profilo)

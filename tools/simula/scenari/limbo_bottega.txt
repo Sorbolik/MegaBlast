@@ -1,13 +1,17 @@
-# La Bottega del Limbo: il regalo del Fabbro (Sergio, 30 nov). Dopo i Sette muri la moneta BOTTEGA
-# del tabellone si accende: tre pezzi del Vuoto, uno lo provi addosso, PRENDI lo fa tuo.
+# La Bottega del Limbo: il regalo del Fabbro (Sergio, 2 dic: il premio della strada segreta). Col
+# segreto di Sottosopra trovato la moneta BOTTEGA del tabellone si accende: tre pezzi, uno lo provi addosso, PRENDI lo fa tuo.
 # Gira anche con --schermo 1600x720 (su 960x720 i tocchi del tabellone cadono altrove).
 imposta prova_vignette no
 imposta prova_profilo 3
 aspetta 5
 tocca_bordo 260 340 basso sinistra                       # CAMPAGNA: il Limbo davanti
-aspetta 2
-foto 01_tabellone
-tocca_centro 486 387                       # la moneta BOTTEGA
+aspetta 1.1
+foto 01_strada_si_svela                # (Sergio, 2 dic: la strada segreta si disegna dal 2 e accende il regalo)
+aspetta 0.5
+foto 01b_regalo_acceso
+aspetta 1.5
+foto 01c_tabellone
+tocca_centro 503 300                       # la moneta BOTTEGA
 aspetta 2
 foto 02_tre_pezzi
 tocca_centro 572 328                       # la seconda card: in prova
@@ -22,6 +26,6 @@ foto 05_tuo
 tocca_bordo 176 52 basso destra     # AVANTI: di nuovo il tabellone, la moneta spenta
 aspetta 2.5
 foto 06_tabellone_dopo
-tocca_centro 486 387                       # la moneta spenta: no
+tocca_centro 503 300                       # la moneta spenta: no
 aspetta 1
 foto 07_chiusa

@@ -1,0 +1,32 @@
+# Caronte battuto la prima volta diventa tuo cliente (Sergio, 2 dic, proposta 4A): sopra la fine
+# del livello il suo busto chiede, con la sua commessa di benvenuto già piena (le piume dei livelli
+# del Limbo); CONSEGNA la consegna lì, lui è contento, le righe di quello che paga e la riga che
+# dice che le commesse sono aperte; AVANTI e la fine del livello.
+imposta prova_vignette no
+imposta prova_profilo 5
+imposta prova_missione caronte
+imposta prova_durata 30
+imposta prova_vince 1
+aspetta 2
+tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
+aspetta_stato modo=scelta 12
+aspetta 0.5
+tocca 640 360                       # alle armi
+aspetta 0.4
+tocca 815 410                       # primaria
+aspetta 0.3
+tocca 559 410                       # secondaria
+aspetta 0.3
+tocca_bordo 175 52 basso destra     # GIOCA
+aspetta_stato modo=local 12
+aspetta 3
+tocca 910 294                       # VAI
+aspetta_evento over 200
+aspetta 3
+foto 01_caronte_chiede
+tocca_bordo 175 52 basso destra    # CONSEGNA
+aspetta 1.5
+foto 02_caronte_contento
+tocca_bordo 175 52 basso destra    # AVANTI
+aspetta 3
+foto 03_fine_livello

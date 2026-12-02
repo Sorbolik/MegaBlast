@@ -131,9 +131,6 @@
 --     ground again after it (the rope can climb through the edge into its niche). On the
 --     lever's maps it turns with the map. Winning with the key and the map upside down at the
 --     end is the level's secret (M.secret): nobody tells the player.
---     murata = true (Limbo, level 4, Sergio 30 Nov): the key is walled in, inside the dirt: it
---     isn't there (not drawn, not taken) until the wall is broken at its point; winning with
---     it is the secret, however the map is turned
 --   bersagli = { { x =, y = }, ... }: targets on the map (Limbo, level 3, Sergio 29 Nov): a shot
 --     or a blast that reaches one breaks it (counter "bersagli", event "target"); on the
 --     lever's maps they turn with the map. The step { rompi = 7 } waits for that many
@@ -1303,13 +1300,6 @@ local function key_at(k, g)
 	return on_map(k, g)
 end
 
--- a walled key (k.murata) is still inside its wall
-local function walled(k, g)
-	if not k.murata then return false end
-	local x, y = key_at(k, g)
-	return g.terrain:solid(x, y)
-end
-
 -- the weapon allowed by l.solo (one function per weapon, the same every tick)
 local ONLY = {}
 local function only_one(w)
@@ -1370,7 +1360,6 @@ local function take_key(r, g)
 	local cx, cy = me.x, me.y + game.HURT_Y
 	local px, py = r.key_prev_x or cx, r.key_prev_y or cy
 	r.key_prev_x, r.key_prev_y = cx, cy
-	if walled(k, g) then return end
 	if me.hooked or me.dead then r.key_rope = true end
 	if r.key_rope then
 		if me.grounded and not me.hooked and not me.dead then r.key_rope = nil end
@@ -1590,18 +1579,18 @@ function M.guide(r)
 	return f
 end
 
--- Where the key is now (l.chiave, turned with the map), or nil once taken or while walled in
+-- Where the key is now (l.chiave, turned with the map), or nil once taken
 function M.key(r, g)
 	local k = r and r.l.chiave
-	if not k or r.chiave_presa or walled(k, g) then return nil end
+	if not k or r.chiave_presa then return nil end
 	return key_at(k, g)
 end
 
 -- The level's secret (Sergio, 29 Nov): won with the key and with the map upside down at the
--- end; with a walled key (murata, 30 Nov) won with the key is enough
+-- end. One per girone (Sergio, 2 Dec): it opens the secret road to the Smith's gift
 function M.secret(r)
 	if r.esito ~= "fatta" or r.chiave_presa ~= true then return false end
-	return r.l.chiave.murata == true or r.upside_down == true
+	return r.upside_down == true
 end
 
 -- The spark still to take (l.scintilla), or nil

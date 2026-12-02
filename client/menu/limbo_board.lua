@@ -8,10 +8,10 @@
 -- tall from the side and lower in front, where only its top shows. Its edge
 -- lights up in the colour of the circle. On the face, seen from above: the
 -- dotted line along the roads Codex drew, the levels as numbered dots with their
--- names (Caronte, the keeper, in gold), the shop (bonus) and the two shortcuts,
+-- names (Caronte, the keeper, in gold), the one secret road with the shop of the gift on it,
 -- and the two pawns, the heads of the apprentice and of the Smith of the story.
 -- Touching an open level the pawns hop straight from level to level along the road
--- (an open shortcut taken), the Smith just after; touching the level where they
+-- (the secret road taken once open, over the shop), the Smith just after; touching the level where they
 -- stand plays it.
 --
 --   local board = require "menu.limbo_board"
@@ -53,15 +53,16 @@ local PLACES = {
 	{ key = "spiriti", at = P(1010, 119) },
 	{ key = "caronte", at = P(1150, 224), keeper = true },
 }
--- the shop of the Smith, off the castle: the girone's gift (menu/gift.lua)
-local SHOP = { key = "bottega" }
--- the shortcuts: the secret door from the lever to the stream and the ford from the stream to
--- Caronte, each open once the secret of the level it leaves from is found (missions.secret:
--- nothing says how)
+-- the shortcut (Sergio, 2 Dec: one secret per girone, and it leads to the Smith's gift): the
+-- secret road from the lever to the stream, open once the secret of the level it leaves from is
+-- found (missions.secret: nothing says how). On it, by the anvil drawn on the face, the shop of
+-- the Smith: the girone's gift (menu/gift.lua), the prize for finding the road
 local SHORTS = {
-	{ key = "segreta", a = 2, b = 4, lab = P(590, 313) },
-	{ key = "guado", a = 4, b = 6, lab = P(900, 285) },
+	{ key = "segreta", a = 2, b = 4 },
 }
+local SHOP = { key = "bottega" }
+-- where the shop sits on the secret road: under the anvil of the face
+local ANVIL = { -170, 85 }
 -- the middle lines of the roads Codex drew (tools/grafica/strade.py)
 local ROADS = PIECES.roads
 -- the nearest point of a line to p: its index
@@ -74,32 +75,38 @@ local function nearest(line, p)
 	end
 	return k
 end
--- every place sits on the main road, where it is nearest to the layout; the shop at the end of its branch
+-- every place sits on the main road, where it is nearest to the layout
 for _, p in ipairs(PLACES) do
 	p.on = nearest(ROADS.main, p.at)
 	p.at = ROADS.main[p.on]
 end
-SHOP.at = ROADS.shop[#ROADS.shop]
 -- a piece of a line, from index a to b
 local function piece(line, a, b)
 	local out = {}
 	for i = a, b do out[#out + 1] = line[i] end
 	return out
 end
--- the shortcuts on the grey road, split under the stream
+-- the secret road on the grey road Codex drew, from the lever to the stream, through the shop
 do
-	local mid = nearest(ROADS.grey, PLACES[4].at)
-	SHORTS[1].line = piece(ROADS.grey, 1, mid)
-	SHORTS[2].line = piece(ROADS.grey, mid, #ROADS.grey)
+	local a, mid = nearest(ROADS.grey, PLACES[2].at), nearest(ROADS.grey, PLACES[4].at)
+	SHORTS[1].line = piece(ROADS.grey, a, mid)
+	SHOP.on = nearest(ROADS.grey, ANVIL)
+	SHOP.at = ROADS.grey[SHOP.on]
 end
+-- the clouds over the secret road (WB-115): where along it (0..1), how wide and how high above
+-- it (screen pixels, the slice in front)
+local CLOUDS = {
+	{ name = "nuvola_tabellone_1", t = 0.1, w = 70, up = 44 },
+	{ name = "nuvola_tabellone_2", t = 0.27, w = 62, up = 40 },
+	{ name = "nuvola_tabellone_3", t = 0.48, w = 60, up = 38 },
+	{ name = "nuvola_tabellone_1", t = 0.88, w = 58, up = 44 },
+}
 -- the dots of the roads: how far apart (units)
 local GAP, GAP_SHORT = 21, 17
 -- the pawns go to a place straight, in one hop: its time (seconds: at least min, more
 -- per unit of the way, at most max), how high (units), and how much later the Smith leaves
 local DASH = { min = 0.16, per = 0.00035, max = 0.38, lift = 14, lift_per = 0.05, lift_max = 46, follow = 0.07 }
 local ME_OFF, SMITH_OFF = { 18, 16 }, { -24, 4 }
--- how wide the face of the coins is on the screen (tools/grafica/tabellone.py)
-local COIN = { dot = 42, here = 56, keeper = 52, keeper_here = 66 }
 -- a coin under the mouse
 local HOVER = vmath.vector3(1.15, 1.15, 1)
 -- the stars of a level not taken yet
@@ -115,8 +122,6 @@ local TAG = {
 	rows = { 126, 172 }, left = -342, right = 500,
 	thread = vmath.vector4(0.93, 0.85, 0.66, 1), thread_off = vmath.vector4(0.55, 0.55, 0.57, 1),
 }
--- text sizes on the screen when the slice is in front
-local NAME_SIZE, SHORT_SIZE = 19, 16
 -- (pixels of the screen per unit, with the slice in front: M.new)
 local K = 1
 
@@ -200,15 +205,6 @@ local function empty(parent)
 	local n = gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(0, 0, 0))
 	gui.set_visible(n, false)
 	gui.set_parent(n, parent)
-	gui.set_inherit_alpha(n, true)
-	return n
-end
-
--- a text on the face; a name has the dark outline, to be read over the drawing
-local function label(parent, text, size, color, name)
-	local g = { node = parent, ox = 0, oy = 0 }
-	local n = kit.text(g, text, 0, 0, size / K, color, "middle", 1)
-	if name then gui.set_outline(n, vmath.vector4(0.04, 0.03, 0.04, 1)) end
 	gui.set_inherit_alpha(n, true)
 	return n
 end
@@ -429,18 +425,38 @@ function M.new(c, parent, cap, accent, k)
 	L.top = empty(L.root)
 	L.tags = empty(L.root)
 	L.tag_list, L.tag_alpha = {}, 1
+	-- the clouds over the secret road (Sergio, 2 Dec, proposal A): they say, to whoever thinks
+	-- about it, that this road is walked upside down. Always there, open or not
+	for _, c0 in ipairs(CLOUDS) do
+		local line = SHORTS[1].line
+		local q = line[math.max(1, math.floor(#line * c0.t + 0.5))]
+		local m = PIECES[c0.name]
+		local n = node(L.top, c0.name, c0.w / K, c0.w * m.h / m.w / K)
+		on_face(L, n, q, c0.up / K)
+	end
 	local function dots(pts, gap, piece, d, dim)
+		local out = {}
 		for _, s in ipairs(spaced(pts, gap, 18)) do
 			local m = node(L.top, piece, d, d)
 			if dim then gui.set_color(m, vmath.vector4(0.6, 0.6, 0.62, 1)) end
 			on_face(L, m, s)
+			out[#out + 1] = L.items[#L.items]
 		end
+		return out
 	end
 	for i = 1, #PLACES - 1 do dots(segment(i), GAP, "puntino", 11, not opened(c, cap, i + 1)) end
+	-- the secret road (Sergio, 2 Dec, proposal A): not there until its secret is found; then,
+	-- the first time the slice comes in front, it draws itself from the lever, lights the gift
+	-- and reaches the stream (M.set, reveal); after that it is just there
+	local seen = c.revealed and c.revealed.limbo
 	for _, r in ipairs(SHORTS) do
-		dots(r.line, GAP_SHORT, "puntino_azzurro", 10, not short_open(c, cap, r))
+		local road = dots(r.line, GAP_SHORT, "puntino_azzurro", 10, false)
+		local open = short_open(c, cap, r)
+		if not open or not seen then
+			for _, it in ipairs(road) do it.a = 0 end
+		end
+		if open and not seen then L.reveal = road end
 	end
-	dots(ROADS.shop, GAP_SHORT, "puntino_oro", 10, true)
 	-- the levels: a brass coin each with its number (tools/grafica/pallini.py), grey while
 	-- closed, bigger and glowing where the pawns stand; the keeper in gold with its crown
 	local at = here(c, cap)
@@ -461,24 +477,21 @@ function M.new(c, parent, cap, accent, k)
 		end }
 	end
 	-- the BOTTEGA: the girone's gift (menu/gift.lua). Lit only while the gift waits (the
-	-- level that opens it won, nothing taken yet: c.regali, sim/wallet.lua board_gift)
-	local m = PIECES.pallino_bottega
-	local shop = on_face(L, node(L.top, "pallino_bottega", m.w / 2 / K, m.h / 2 / K), SHOP.at)
+	-- secret found, nothing taken yet: c.regali, sim/wallet.lua board_gift)
+	-- (gold with the anvil, WB-117, while it waits; grey before and after)
+	local open = c.regali.limbo == "open" and not L.reveal
+	local name = open and "pallino_bottega" or "pallino_bottega_chiuso"
+	local m = PIECES[name]
+	local shop = on_face(L, node(L.top, name, m.w / 2 / K, m.h / 2 / K), SHOP.at)
 	L.shop = shop
-	if c.regali.limbo == "open" then
+	if open then
 		gui.animate(shop, "scale", vmath.vector3(1.1, 1.1, 1), gui.EASING_INOUTSINE, 0.9, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
-	else
-		gui.set_color(shop, vmath.vector4(0.5, 0.5, 0.5, 1))
 	end
 	local sz = kit.zone({ node = L.top, ox = 0, oy = 0 }, c.buttons, -44 / K, -44 / K, 88 / K, 88 / K, "bottega:limbo")
 	on_face(L, sz.nodo, SHOP.at)
 	sz.piastra = { node = shop, on_light = function(on)
 		gui.animate(shop, "scale", on and HOVER or vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.15)
 	end }
-	on_face(L, label(L.top, T.board.bottega, NAME_SIZE, KC.HOT, true), SHOP.at, -(COIN.dot / 2 + 18) / K, 0.55, 0.9)
-	for _, r in ipairs(SHORTS) do
-		on_face(L, label(L.top, T.board[r.key], SHORT_SIZE, KC.ICE, true), r.lab, 0, 0.55, 0.9)
-	end
 	-- the pawns, on the place where they stand
 	c.scelta.tavola = at
 	local spot = PLACES[index_of(at)].at
@@ -495,6 +508,47 @@ end
 
 
 -- the tilt: e 0 (far, from the side) .. 1 (in front, from above)
+-- the secret road draws itself, dot after dot from the lever (REVEAL.step apart, after
+-- REVEAL.wait); where it passes the shop the gift lights up with its sparks; at the end it is
+-- remembered (c.revealed, the phone's profile: p.svelati) so it happens once
+local REVEAL = { wait = 0.35, step = 0.045 }
+local function reveal(L)
+	local road, c = L.reveal, L.c
+	L.revealing = true
+	-- the dot nearest to the shop: there the gift lights
+	local best, at = math.huge, 1
+	for i, it in ipairs(road) do
+		local dx, dy = it.x - SHOP.at[1], it.y - SHOP.at[2]
+		if dx * dx + dy * dy < best then best, at = dx * dx + dy * dy, i end
+	end
+	for i, it in ipairs(road) do
+		timer.delay(REVEAL.wait + i * REVEAL.step, false, function()
+			-- (the board was built again or closed meanwhile: its nodes are gone)
+			if c.board ~= L then return end
+			it.a = 1
+			gui.set_scale(it.n, vmath.vector3(1.8, 1.8, 1))
+			gui.animate(it.n, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.25)
+			M.set(L, L.e)
+			if i == at and c.regali.limbo == "open" then
+				local m = PIECES.pallino_bottega
+				gui.play_flipbook(L.shop, "pallino_bottega")
+				gui.set_size(L.shop, vmath.vector3(m.w / 2 / K, m.h / 2 / K, 0))
+				gui.set_scale(L.shop, vmath.vector3(1.6, 1.6, 1))
+				gui.animate(L.shop, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.35, 0, function()
+					gui.animate(L.shop, "scale", vmath.vector3(1.1, 1.1, 1), gui.EASING_INOUTSINE, 0.9, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+				end)
+				kit.burst_at(L.shop)
+				audio.play("moneta")
+			end
+			if i == #road then
+				L.reveal = nil
+				if c.revealed then c.revealed.limbo = true end
+				if c.on_reveal then c.on_reveal() end
+			end
+		end)
+	end
+end
+
 function M.set(L, e)
 	local sq = 0.3 + 0.7 * e
 	L.e, L.sq = e, sq
@@ -538,7 +592,7 @@ function M.set(L, e)
 	end
 	for _, it in ipairs(L.items) do
 		gui.set_position(it.n, vmath.vector3(it.x, -it.y * sq + it.dy, 0))
-		local a = clamp01((e - it.e0) / (it.e1 - it.e0))
+		local a = clamp01((e - it.e0) / (it.e1 - it.e0)) * (it.a or 1)
 		local cl = gui.get_color(it.n)
 		if cl.w ~= a then
 			cl.w = a
@@ -566,6 +620,7 @@ function M.set(L, e)
 			end
 		end
 	end
+	if L.reveal and not L.revealing and e > 0.97 then reveal(L) end
 	if not L.walking then
 		for _, p in ipairs({ L.me, L.smith }) do
 			stand(p, p.x, p.y)
@@ -672,12 +727,15 @@ function M.touch(c, key)
 	local stops, k = {}, from
 	while k ~= i do
 		local n = k + (i > from and 1 or -1)
+		local secret = false
 		for _, q in ipairs(SHORTS) do
 			if short_open(c, L.cap, q) then
-				if i > from and q.a == k and q.b <= i then n = q.b end
-				if i < from and q.b == k and q.a >= i then n = q.a end
+				if i > from and q.a == k and q.b <= i then n, secret = q.b, true end
+				if i < from and q.b == k and q.a >= i then n, secret = q.a, true end
 			end
 		end
+		-- (the secret road passes over the Smith's shop)
+		if secret then stops[#stops + 1] = SHOP.at end
 		stops[#stops + 1] = PLACES[n].at
 		k = n
 	end

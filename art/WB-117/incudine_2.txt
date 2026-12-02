@@ -1,0 +1,13 @@
+We make a 2D comic game set in a cartoon hell. On the map of the first circle each level is a brass coin; the keeper's coin (image 1, left) is gold with a CROWN emblem in the middle (image 1, right, shown big). Draw a new emblem in exactly the same hand to go on a gold coin: a blacksmith's ANVIL, the Smith's gift.
+
+The anvil: classic blacksmith anvil seen from the front, slightly from above: a horn pointing to the left, a flat top face, a narrow waist and a wide foot. One single bold shape, as wide as the crown and a little less tall, filling the same area the crown fills.
+
+Drawing style, very strict (same as the crown in image 1):
+- Thick black ink outline, smooth and even, rounded corners, like the crown.
+- Body in the same dark plum-grey as the crown (#3B3240) with ONE soft lighter highlight on the upper left of the top face (#7A6E80), like the crown's shine.
+- One gold band like the crown's (#F5B800 with a thin darker edge #B87A00): a gold strip along the flat top face of the anvil.
+- No gradients except the single highlight, no texture, no sparkles, no hammer, no fire, no text.
+- Centred, about 600 px wide, on a flat pure magenta #FF00FF background everywhere, no halo, no shadow on the ground.
+
+Riferimenti in ordine
+1. art/WB-117/riferimenti/R3_moneta_custode_corona.png

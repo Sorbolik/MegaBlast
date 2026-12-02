@@ -21,8 +21,13 @@ from pallini import moneta   # noqa: E402
 ART = os.path.join(RADICE, "art")
 OUT = os.path.join(RADICE, "client", "assets", "tabellone")
 
-# la faccia scelta da Sergio (29 nov: «vai di nuova 2») e la parete
-FACCIA = os.path.join(ART, "WB-102", "limbo_faccia_v4b.png")
+# la faccia scelta da Sergio (29 nov: «vai di nuova 2», WB-102), senza le strade segrete (WB-117, 2 dic), e la parete
+FACCIA = os.path.join(ART, "WB-117", "scelti", "limbo_faccia_v6.png")
+# dove si leggono le strade: la faccia con ancora disegnata la strada grigia della strada segreta
+# (Sergio, 2 dic: nel disegno nuovo non c'è più, il gioco la disegna quando la trovi)
+STRADE = os.path.join(ART, "WB-117", "scelti", "limbo_faccia_v5.png")
+# l'incudine del regalo del Fabbro (WB-117): sulla moneta d'oro come la corona del custode
+INCUDINE = os.path.join(ART, "WB-117", "scelti", "incudine.png")
 PARETE = os.path.join(ART, "WB-102", "limbo_parete_v2.png")
 # la parete già curva lungo il bordo davanti (Sergio, 29 nov: niente gradini): ogni colonna del
 # disegno di Codex scende di quanto scende il bordo dell'ellisse (spostata, mai stirata), alta WALL
@@ -46,6 +51,14 @@ FACCIA_W = 1300
 PEDINE = {
     "pedina_apprendista": (os.path.join(ART, "WB-104", "testa_apprendista_1.png"), 58),
     "pedina_fabbro": (os.path.join(ART, "WB-104", "testa_fabbro_1.png"), 66),
+}
+# le nuvole sopra la strada segreta (Sergio, 2 dic, proposta A: «ci sono le nuvole sopra il percorso che
+# ti fanno capire che quel percorso si fa a testa sotto»): quelle del Limbo di Codex (WB-115), dritte,
+# larghe sullo schermo così quando il girone è davanti
+NUVOLE = {
+    "nuvola_tabellone_1": (os.path.join(ART, "WB-115", "scelti", "nuvola_1.png"), 160),
+    "nuvola_tabellone_2": (os.path.join(ART, "WB-115", "scelti", "nuvola_2.png"), 145),
+    "nuvola_tabellone_3": (os.path.join(ART, "WB-115", "scelti", "nuvola_3.png"), 150),
 }
 INK = (10, 8, 11, 255)
 FONT = os.path.join(RADICE, "client", "assets", "font", "LilitaOne-Regular.ttf")
@@ -157,16 +170,19 @@ def main():
             os.remove(os.path.join(OUT, f))
     misure = {}
     # la faccia: ritagliata stretta, ricordando dove sta l'ellisse
-    faccia = ritaglia(FACCIA)
-    box = faccia.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
-    faccia = faccia.crop(box)
-    # al massimo FACCIA_W di larghezza: sullo schermo, davanti, è larga circa 1000
-    if faccia.width > FACCIA_W:
-        faccia = faccia.resize((FACCIA_W, round(faccia.height * FACCIA_W / faccia.width)), Image.LANCZOS)
+    def stretta(percorso):
+        f = ritaglia(percorso)
+        box = f.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+        f = f.crop(box)
+        # al massimo FACCIA_W di larghezza: sullo schermo, davanti, è larga circa 1000
+        if f.width > FACCIA_W:
+            f = f.resize((FACCIA_W, round(f.height * FACCIA_W / f.width)), Image.LANCZOS)
+        return f
+    faccia = stretta(FACCIA)
     cx, cy, rx, ry = ellisse(faccia)
     # le strade di Codex: dalla porta a Caronte, il ramo della bottega, la grigia delle scorciatoie
     # (i capi: dove stanno la porta, Caronte e la bottega nel disegno)
-    vie = strade(faccia, (280, 417), (1129, 317), (459, 287))
+    vie = strade(faccia if STRADE == FACCIA else stretta(STRADE), (280, 417), (1129, 317), (459, 287))
     salva("limbo_faccia", faccia, misure)
     # la luce del bordo, con un margine per l'alone
     # (a metà: è morbida, il gioco la mostra il doppio)
@@ -190,6 +206,8 @@ def main():
         pareti.append((prefisso, sq, curva, intera))
     for nome, (foglio, largo) in PEDINE.items():
         salva(nome, stretto(ritaglia(foglio)), misure, largo)
+    for nome, (foglio, largo) in NUVOLE.items():
+        salva(nome, stretto(Image.open(foglio).convert("RGBA")), misure, largo)
     # i puntini delle strade (Claude: bozze finché non ci sono i disegni di Codex)
     corona = Image.open(CORONA).convert("RGBA")
     for n in range(1, LIVELLI + 1):
@@ -199,10 +217,11 @@ def main():
     salva("pallino_custode", moneta(CUSTODE * 2, "custode", "", FONT, corona), misure)
     salva("pallino_custode_chiuso", moneta(CUSTODE * 2, "chiuso", "", FONT, corona), misure)
     salva("pallino_custode_qui", moneta(CUSTODE_QUI * 2, "custode", "", FONT, corona, alone=True), misure)
-    salva("pallino_bottega", moneta(PALLINO * 2, "chiuso", "B", FONT), misure)
+    incudine = Image.open(INCUDINE).convert("RGBA")
+    salva("pallino_bottega", moneta(PALLINO * 2, "custode", "", FONT, incudine), misure)
+    salva("pallino_bottega_chiuso", moneta(PALLINO * 2, "chiuso", "", FONT, incudine), misure)
     salva("puntino", disco(14, (242, 227, 194, 255), spessore=10), misure)
     salva("puntino_azzurro", disco(13, (143, 210, 255, 255), spessore=10), misure)
-    salva("puntino_oro", disco(13, (255, 183, 3, 255), spessore=10), misure)
     with open(os.path.join(RADICE, "client", "menu", "tabellone.atlas"), "w") as f:
         for nome in sorted(misure):
             f.write('images {\n  image: "/assets/tabellone/%s.png"\n}\n' % nome)

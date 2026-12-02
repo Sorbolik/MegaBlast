@@ -199,6 +199,8 @@ local function client_card(a, g, o, x, y)
 	kit.zone(g, a.buttons, x, y, CARD_W, CARD_H, "cartellino:" .. o.n)
 end
 
+M.client_card = client_card
+
 -- an empty place: the pin and when the next card comes
 local function empty_place(g, x, y)
 	local c = panel(g, x, y, CARD_W, CARD_H, "pannello")

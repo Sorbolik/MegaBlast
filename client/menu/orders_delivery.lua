@@ -249,6 +249,9 @@ local function row_of(s, r)
 	if r.key == "voucher" then return "buono", T.r_voucher, "+1" end
 end
 
+-- (the same rows for the keeper's first delivery, menu/keeper_client.lua)
+function M.row_of(r) return row_of(nil, r) end
+
 -- The scene over the board (a.over is already made: the veil, the zone of its taps)
 function M.draw(a, h)
 	local s = a.scene
