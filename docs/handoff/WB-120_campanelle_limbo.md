@@ -110,4 +110,9 @@ Approvata da Claude il 2 dic 2026 sulla scelta di Sergio («Campanella del tragh
 
 ## Consegna di Codex
 
+- `1_campanella_pezzi_1.png` e `1_campanella_pezzi_2.png`, con i relativi prompt. Tre tentativi per variante. Ogni foglio mostra campana di bronzo con anello, batacchio, catenella e gancio a due rivetti, tutti separati. Le catene consegnate hanno sette maglie invece di sei. I pezzi sono più grandi delle misure indicative del prompt.
+- `2_anima_1.png` e `2_anima_2.png`, con i relativi prompt. Un tentativo per variante. Entrambi i fogli mostrano le pose calma e sorpresa, con mani chiuse sopra la testa, coda e nessuna gamba. Le braccia della posa sorpresa arrivano più in alto e le figure superano i 380 px indicativi.
+
+Quattro PNG da 1536 × 1024 in `art/WB-120/`, prompt originali e riferimenti nell’ordine della scheda. Nessuna scritta o firma visibile. Il magenta e i colori interni si discostano dai valori esatti. Scontorno, montaggio dei pezzi e resa in mappa da verificare.
+
 ## Resoconto di Claude
