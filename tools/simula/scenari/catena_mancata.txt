@@ -1,0 +1,16 @@
+# Catena del Patto lanciata in alto, nel vuoto: vola fino in fondo alla sua portata e torna nella mano.
+imposta prova_secondaria chain
+imposta prova_vicino 340
+imposta zoom 2
+
+aspetta 3
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 8
+aspetta 1
+premi 3                             # Catena del Patto
+aspetta 0.3
+mira 60 150 0.4 01_mira
+aspetta_evento chain 2
+foto 02_in_volo
+aspetta 0.5
+foto 03_tornata

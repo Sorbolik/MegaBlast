@@ -38,8 +38,12 @@ local BACK_N, FRONT_N = 40, 140
 -- the steady effects (burning, frost, pitch on fire) have their own pool: a long fire
 -- never steals the particles of a blast
 local AMB_N = 64
+-- the Voragine's ring (SIG.vortex) has its own pool too: the blast's own particles are many
+local RING_N = 84
 -- a robot's height as drawn: where the flame sits on the head
 local ROBOT_H = require("sim.game").DISEGNO_H
+-- the Voragine's pull: whoever is within its radius flies to the centre
+local VORTEX_PULL = require("sim.config").VORTEX.blast.pull
 
 local function rgb(r, g, b) return vmath.vector4(r / 255, g / 255, b / 255, 1) end
 local INK = rgb(10, 8, 11)
@@ -108,7 +112,7 @@ local function pool(count)
 			ink = ink, fill = node(), kind = "dot", shown = "dot", on = false, shown_on = false,
 			x = 0, y = 0, vx = 0, vy = 0, t = 0, life = 1, delay = 0, s0 = 1, s1 = 1, peak = 0.2,
 			grav = 0, drag = 0, rot = 0, vr = 0, stops = FIRE, outline = true, len = 0,
-			pull = false, px = 0, py = 0, pv = 0, pr = 1, swirl = 0,
+			pull = false, px = 0, py = 0, pv = 0, pr = 1, swirl = 0, hold = 0,
 			col = vmath.vector4(1, 1, 1, 1), size = vmath.vector3(1, 1, 0), isize = vmath.vector3(1, 1, 0),
 			pos = vmath.vector3(0, 0, 0), euler = vmath.vector3(0, 0, 0),
 		}
@@ -117,14 +121,14 @@ local function pool(count)
 end
 
 function M.new()
-	return { back = pool(BACK_N), amb = pool(AMB_N), front = pool(FRONT_N), ember_t = 0,
+	return { back = pool(BACK_N), amb = pool(AMB_N), ring = pool(RING_N), front = pool(FRONT_N), ember_t = 0,
 		burn_t = {}, frost_t = {}, pool_t = {} }
 end
 
 -- all the ink first, then all the colour: behind, then in front
 function M.nodes(s)
 	local out = {}
-	for _, p in ipairs({ s.back, s.amb, s.front }) do
+	for _, p in ipairs({ s.back, s.amb, s.ring, s.front }) do
 		for _, q in ipairs(p.list) do out[#out + 1] = q.ink end
 		for _, q in ipairs(p.list) do out[#out + 1] = q.fill end
 	end
@@ -138,7 +142,7 @@ local function hide(q)
 end
 
 function M.reset(s)
-	for _, p in ipairs({ s.back, s.amb, s.front }) do
+	for _, p in ipairs({ s.back, s.amb, s.ring, s.front }) do
 		for _, q in ipairs(p.list) do hide(q) end
 		p.live = 0
 	end
@@ -158,7 +162,7 @@ local function emit(p, kind, x, y, vx, vy, life, s0, s1, stops, grav, drag)
 	q.on, q.kind, q.t, q.delay = true, kind, 0, after
 	q.x, q.y, q.vx, q.vy, q.life, q.s0, q.s1 = x, y, vx, vy, life, s0, s1
 	q.stops, q.grav, q.drag = stops, (grav or 0) * GRAVITY, drag or 0
-	q.peak, q.rot, q.vr, q.outline, q.len, q.pull = 0.2, 0, 0, true, 0, false
+	q.peak, q.rot, q.vr, q.outline, q.len, q.pull, q.hold = 0.2, 0, 0, true, 0, false, 0
 	if q.shown ~= kind then
 		q.shown = kind
 		local k = KIND[kind]
@@ -203,8 +207,8 @@ local function advance(p, dt)
 			else
 				q.t = q.t + dt
 				local dead = q.t >= q.life
-				if q.pull and not dead then
-					-- pulled toward a point, faster near it, turning around it
+				if q.pull and not dead and q.t >= q.hold then
+					-- pulled toward a point, faster near it, turning around it (after hold seconds still)
 					local dx, dy = q.px - q.x, q.py - q.y
 					local d = sqrt(dx * dx + dy * dy)
 					if d < 5 then
@@ -320,7 +324,7 @@ end
 -- The map turned half a turn (the Limbo lever): what is flying turns with it, like the
 -- craters, so a puff born just before stays where it was on the screen
 function M.mirror(s, w, h)
-	for _, p in ipairs({ s.back, s.amb, s.front }) do
+	for _, p in ipairs({ s.back, s.amb, s.ring, s.front }) do
 		for _, q in ipairs(p.list) do
 			if q.on then
 				q.x, q.y, q.vx, q.vy = w - q.x, h - q.y, -q.vx, -q.vy
@@ -333,6 +337,7 @@ end
 function M.update(s, dt)
 	advance(s.back, dt)
 	advance(s.amb, dt)
+	advance(s.ring, dt)
 	advance(s.front, dt)
 end
 
@@ -473,8 +478,49 @@ function SIG.egg(s, x, y, r)
 	end
 end
 
--- the Voragine: for half a second everything around is sucked in, spinning, then it bursts
+-- the Voragine's rings (Sergio, 2 Dec: you couldn't see how far it pulls): a ring of
+-- dashes right on the pull's radius stands still for a moment, with arrows on it
+-- pointing in, then all of it spirals into the centre with the pull and is
+-- swallowed when it bursts. Its own pool: the blast's particles never steal it.
+local RING_DASHES, RING_ARROWS, RING_HOLD, RING_IN = 40, 12, 0.22, 0.4
+local RING = { rgb(196, 160, 255), rgb(150, 104, 232), rgb(98, 58, 170) }
+local CRATER_DASHES = 28
+local CRATER = { rgb(255, 236, 214), rgb(214, 196, 230), rgb(150, 120, 190) }
+local function vortex_ring(s, x, y, r)
+	local R = VORTEX_PULL.r
+	-- inside, a second ring where it breaks the terrain (the blast's radius, r): it stays
+	-- put until the burst, then it is gone with the hole (Sergio, 2 Dec)
+	local c0 = rand() * 2 * pi
+	for k = 1, CRATER_DASHES do
+		local a = c0 + k * 2 * pi / CRATER_DASHES
+		local q = emit(s.ring, "spark", x + cos(a) * r, y + sin(a) * r, -sin(a) * 4, cos(a) * 4, 0.66, 1.6, 2.6, CRATER)
+		q.peak, q.len, q.delay = 0.08, 2 * pi * r / CRATER_DASHES * 0.5, 0.03 + (k % 2) * 0.02
+	end
+	-- the pull speed that brings the rim to the centre in RING_IN seconds (advance:
+	-- going in at pv * (1 + 0.6 * R / d) takes 0.411 * R / pv)
+	local pv = 0.411 * R / RING_IN
+	local a0 = rand() * 2 * pi
+	for k = 1, RING_DASHES do
+		local a = a0 + k * 2 * pi / RING_DASHES
+		local q = emit(s.ring, "spark", x + cos(a) * R, y + sin(a) * R, -sin(a) * 30, cos(a) * 30,
+			RING_HOLD + RING_IN + 0.08, 2, 3.4, RING)
+		q.peak, q.len, q.delay = 0.12, 2 * pi * R / RING_DASHES * 0.5, (k % 3) * 0.015
+		q.pull, q.px, q.py, q.pv, q.pr, q.swirl, q.hold = true, x, y, pv, R, 2.2, RING_HOLD
+	end
+	for k = 1, RING_ARROWS do
+		local a = a0 + (k + 0.5) * 2 * pi / RING_ARROWS
+		local d = R * 0.9
+		local q = emit(s.ring, "spark", x + cos(a) * d, y + sin(a) * d, -cos(a) * 25, -sin(a) * 25,
+			RING_HOLD + RING_IN, 3, 4.2, VOID_SPARK)
+		q.peak, q.len, q.delay = 0.15, 42, 0.04
+		q.pull, q.px, q.py, q.pv, q.pr, q.swirl, q.hold = true, x, y, pv * 1.1, R, 0.3, RING_HOLD
+	end
+end
+
+-- the Voragine: the ring of its pull, then for half a second everything around is
+-- sucked in, spinning, then it bursts
 function SIG.vortex(s, x, y, r)
+	vortex_ring(s, x, y, r)
 	local reach = r * 1.25
 	for k = 1, 44 do
 		local a, d = rand() * 2 * pi, reach * (0.65 + rand() * 0.35)
@@ -754,6 +800,17 @@ end
 function SIG.chain_hit(s, x, y)
 	flash(s, x, y, 12)
 	drops(s, x, y, 7, 260, BLOOD, 2.2, 1.4)
+end
+
+-- the thrown chain's tip flying out (every frame, a its direction): hot sparks left behind
+function SIG.chain_trail(s, x, y, a, dt)
+	local ca, sa = cos(a), sin(a)
+	for _ = 1, per_frame(90, dt) do
+		local b = a + pi + (rand() * 2 - 1) * 0.5
+		local v = 120 + rand() * 160
+		local q = emit(s.front, "spark", x - ca * 6, y - sa * 6, cos(b) * v, sin(b) * v, 0.16 + rand() * 0.1, 1.2, 1.2, BLOOD)
+		q.peak, q.len = 0.05, 12 + rand() * 10
+	end
 end
 
 -- the chain breaks: links fly off, iron sparks

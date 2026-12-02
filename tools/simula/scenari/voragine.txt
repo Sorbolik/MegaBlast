@@ -5,13 +5,15 @@ imposta prova_secondaria vortex
 imposta prova_vicino -200
 imposta zoom 2
 
-aspetta 2
+aspetta 3
 tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
 aspetta_stato modo=local turno=1 fase=aim 5
 aspetta 1
 premi 3                             # Voragine
 aspetta 0.3
 mira -60 90 0.5 01_mira_voragine
+aspetta 0.15
+foto 01b_sfera_in_volo
 aspetta_evento explosion 4
 aspetta 0.08
 foto 02_frusta
