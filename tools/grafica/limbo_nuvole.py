@@ -29,7 +29,7 @@ CARTELLA = {"nuvola_1": "WB-115", "nuvola_2": "WB-115", "nuvola_3": "WB-115"}
 # ANCORA_TRATTO[0] a [1], solo le colonne del fusto: alla stessa altezza ai lati ci sono le punte delle
 # braccia), copiato pixel per pixel, mai stirato. L'ancora è d'acciaio: la maschera la fa rossa.
 ANCORA_TRATTO = (445, 610, 530, 840)   # y0, y1, x0, x1 nel foglio
-ANCORA_PEZZI = 4
+ANCORA_PEZZI = 3
 
 
 def _img(nome):
