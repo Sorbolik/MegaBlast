@@ -66,14 +66,55 @@ def strada(faccia, inizio, fine):
     """La linea di mezzo in pixel della strada chiara, da inizio a fine (fuori resta ogni ramo)."""
     r, g, b = _rgb(faccia)
     m = (r - b > 65) & (r > 185) & (g > 145) & (g < 200)
-    m = nd.binary_closing(nd.binary_opening(m, iterations=2), iterations=4)
+    # chiusa per le fughe delle mattonelle, poi aperta con un disco: si staccano le chiazze di
+    # pavimento dello stesso colore attaccate al bordo
+    m = nd.binary_opening(nd.binary_closing(m, iterations=3), structure=_disco(10))
     lab, n = nd.label(m)
     m = nd.binary_fill_holes(lab == 1 + np.argmax(nd.sum(m, lab, range(1, n + 1))))
     a, z = _vicino(m, inizio), _vicino(m, fine)
     da, dz = _distanze(m, a), _distanze(m, z)
     lungo = da[z[1], z[0]]
     principale = m & (da + dz - lungo < 30)
-    return _mezzo(principale, np.where(principale, da, np.inf), 5)
+    linea = _mezzo(principale, np.where(principale, da, np.inf), 5)
+    for _ in range(3):
+        linea = _liscia(_centra(principale, linea), 6)
+    return linea
+
+
+def _disco(r):
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+    return xx * xx + yy * yy <= r * r
+
+
+def _centra(maschera, pts):
+    """Sposta ogni punto a metà fra i due bordi della strada, di traverso alla linea: le fette alla
+    stessa distanza dal capo stanno storte nelle curve e tirano la linea verso l'interno."""
+    h, w = maschera.shape
+    out = pts.copy()
+    misure = []
+    for i in range(1, len(pts) - 1):
+        t = pts[i + 1] - pts[i - 1]
+        t = t / (np.hypot(*t) or 1)
+        nrm = np.array([-t[1], t[0]])
+        lati = []
+        for verso in (1, -1):
+            k = 0
+            while k < 80:
+                x, y = np.round(pts[i] + nrm * verso * (k + 1)).astype(int)
+                if not (0 <= x < w and 0 <= y < h and maschera[y, x]):
+                    break
+                k += 1
+            lati.append(k)
+        misure.append((i, nrm, lati))
+    # una chiazza rimasta attaccata allarga un lato: oltre la mezza larghezza solita conta l'altro
+    mezza = np.median([a + b for _, _, (a, b) in misure]) / 2
+    for i, nrm, (a, b) in misure:
+        if a > mezza * 1.25 and b <= mezza * 1.25:
+            a = 2 * mezza - b
+        elif b > mezza * 1.25 and a <= mezza * 1.25:
+            b = 2 * mezza - a
+        out[i] = pts[i] + nrm * (a - b) / 2
+    return out
 
 
 def grigia(faccia):
