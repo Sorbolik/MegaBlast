@@ -1,6 +1,7 @@
 # Le strade disegnate da Codex sulla faccia del Limbo (WB-102), per mettere i puntini del gioco
-# proprio al centro (Sergio, 29 nov): la strada chiara (dalla porta a Caronte, col ramo della
-# bottega) e quella grigia delle scorciatoie (dalla leva al ponte, dal ponte a Caronte).
+# proprio al centro (Sergio, 29 nov): la strada chiara (dalla porta a Caronte) e quella grigia
+# della strada segreta (dalla leva al ponte; dal 2 dic non è più disegnata nella faccia del gioco,
+# si legge da quella di prima: tools/grafica/tabellone.py, STRADE).
 # Le trova dal colore e ne prende la linea di mezzo; la usa tools/grafica/tabellone.py.
 import heapq
 import numpy as np
@@ -61,33 +62,71 @@ def _liscia(pts, n=3):
     return out
 
 
-def strade(faccia, inizio, fine, bottega):
-    """Le linee di mezzo in pixel della faccia: principale (da inizio a fine), ramo della bottega
-    (dall'incrocio a bottega), grigia (da sinistra a destra)."""
+def strada(faccia, inizio, fine):
+    """La linea di mezzo in pixel della strada chiara, da inizio a fine (fuori resta ogni ramo)."""
     r, g, b = _rgb(faccia)
-    # la strada chiara
     m = (r - b > 65) & (r > 185) & (g > 145) & (g < 200)
-    m = nd.binary_closing(nd.binary_opening(m, iterations=2), iterations=4)
+    # chiusa per le fughe delle mattonelle, poi aperta con un disco
+    # tagliata lungo l'inchiostro dei bordi: le chiazze di pavimento dello stesso colore restano fuori
+    inchiostro = nd.binary_dilation(np.maximum(np.maximum(r, g), b) < 90)
+    chiusa = nd.binary_closing(m, iterations=3)
+    m = nd.binary_opening(chiusa & ~inchiostro, structure=_disco(8))
+    lab, n = nd.label(m)
+    s = nd.sum(m, lab, range(1, n + 1))
+    # i pezzi grandi (la strada, divisa dalla riga del ponte) si riattaccano sopra quella riga
+    m = nd.binary_dilation(np.isin(lab, [i + 1 for i in range(n) if s[i] > 5000]), _disco(8)) & (chiusa | inchiostro)
     lab, n = nd.label(m)
     m = nd.binary_fill_holes(lab == 1 + np.argmax(nd.sum(m, lab, range(1, n + 1))))
     a, z = _vicino(m, inizio), _vicino(m, fine)
     da, dz = _distanze(m, a), _distanze(m, z)
     lungo = da[z[1], z[0]]
-    # (fuori dalla strada che va da un capo all'altro: il ramo)
-    extra = da + dz - lungo
-    principale = m & (extra < 30)
+    principale = m & (da + dz - lungo < 30)
     linea = _mezzo(principale, np.where(principale, da, np.inf), 5)
-    ramo = m & (extra >= 30)
-    lab, n = nd.label(ramo)
-    e = _vicino(ramo, bottega)
-    ramo = lab == lab[e[1], e[0]]
-    dr = _distanze(m, e)
-    pezzo = _mezzo(ramo, np.where(ramo, dr, np.inf), 5)
-    # (è corto e dritto: dal punto della principale più vicino alla sua punta)
-    j = np.argmin(((linea - pezzo[-1]) ** 2).sum(1))
-    ramo_linea = np.vstack([linea[j], pezzo[0]])
-    # la strada grigia, quasi orizzontale: la media di ogni colonna, i buchi (l'albero, il ponte)
-    # riempiti in linea retta
+    for _ in range(3):
+        linea = _liscia(_centra(principale, linea), 6)
+    return linea
+
+
+def _disco(r):
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+    return xx * xx + yy * yy <= r * r
+
+
+def _centra(maschera, pts):
+    """Sposta ogni punto a metà fra i due bordi della strada, di traverso alla linea: le fette alla
+    stessa distanza dal capo stanno storte nelle curve e tirano la linea verso l'interno."""
+    h, w = maschera.shape
+    out = pts.copy()
+    misure = []
+    for i in range(1, len(pts) - 1):
+        t = pts[i + 1] - pts[i - 1]
+        t = t / (np.hypot(*t) or 1)
+        nrm = np.array([-t[1], t[0]])
+        lati = []
+        for verso in (1, -1):
+            k = 0
+            while k < 80:
+                x, y = np.round(pts[i] + nrm * verso * (k + 1)).astype(int)
+                if not (0 <= x < w and 0 <= y < h and maschera[y, x]):
+                    break
+                k += 1
+            lati.append(k)
+        misure.append((i, nrm, lati))
+    # una chiazza rimasta attaccata allarga un lato: oltre la mezza larghezza solita conta l'altro
+    mezza = np.median([a + b for _, _, (a, b) in misure]) / 2
+    for i, nrm, (a, b) in misure:
+        if a > mezza * 1.25 and b <= mezza * 1.25:
+            a = 2 * mezza - b
+        elif b > mezza * 1.25 and a <= mezza * 1.25:
+            b = 2 * mezza - a
+        out[i] = pts[i] + nrm * (a - b) / 2
+    return out
+
+
+def grigia(faccia):
+    """La linea di mezzo in pixel della strada grigia, quasi orizzontale: la media di ogni colonna,
+    i buchi (l'albero, il ponte) riempiti in linea retta."""
+    r, g, b = _rgb(faccia)
     m = (abs(r - g) < 22) & (abs(g - b) < 25) & (g > 80) & (g < 145) & (b > g - 12)
     m = nd.binary_closing(nd.binary_opening(m, iterations=1), iterations=4)
     lab, n = nd.label(m)
@@ -101,5 +140,4 @@ def strade(faccia, inizio, fine, bottega):
             cols[x + 2.5] = ys[k].mean()
     kx = np.array(sorted(cols))
     tutti = np.arange(kx[0], kx[-1] + 0.1, 5)
-    grigia = _liscia(np.stack([tutti, np.interp(tutti, kx, [cols[x] for x in kx])], 1), 4)
-    return linea, ramo_linea, grigia
+    return _liscia(np.stack([tutti, np.interp(tutti, kx, [cols[x] for x in kx])], 1), 4)

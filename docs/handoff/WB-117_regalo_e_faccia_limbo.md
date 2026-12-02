@@ -1,6 +1,6 @@
 # WB-117 · L'incudine del regalo e la faccia del Limbo senza il guado
 
-- **Stato:** IMPLEMENTATA (primo e secondo giro, 2 dic)
+- **Stato:** primo, secondo e terzo giro IMPLEMENTATI, quarto giro IMPLEMENTATO
 - **Data:** 2026-12-02
 - **Ramo della scheda:** `claude/project-thread-700w3t` (eseguila da questo ramo: `git fetch origin claude/project-thread-700w3t`; non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-117`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-117` senza chiedere conferma (il repository è privato).
@@ -102,6 +102,54 @@ Where they were, continue the ground that is around them: the same cracked pale 
 Criteri: le due strade sparite senza macchie né ripetizioni; la strada di sabbia principale intera; il resto
 identico a occhio (Claude rimette dal primo giro tutto quello che è fuori dal ritocco).
 
+
+## Terzo giro: l'ultimo resto della biforcazione (2 dic)
+
+Sergio (2 dic, dal telefono): «c'è ancora un difettino... la strada inizia la biforcazione». Sotto la
+strada di sabbia, a destra del 3, è rimasto l'attacco della vecchia lingua: un angolo tondo nel bordo di
+sotto della strada e una chiazza liscia color sabbia che scende verso l'incudine.
+
+| Codice | File | Cos'è |
+|---|---|---|
+| R6 | `art/WB-117/riferimenti/R6_resto_biforcazione.png` | la faccia di oggi (`scelti/limbo_faccia_v6.png`) col resto cerchiato in rosso: da ritoccare questa, senza il cerchio |
+
+| Nome file | Riferimenti | Misura | Varianti |
+|---|---|---|---|
+| `limbo_faccia_v7` | R6 | 1536×1024 | 2 (`limbo_faccia_v7_1`, `limbo_faccia_v7_2`) |
+
+### `limbo_faccia_v7`
+
+Allegare R6 («image 1»).
+
+```
+Image 1 is the painted map of the first circle of hell, seen from above as a tilted oval slice of land. Inside the RED circle there is a leftover of an old side road: the lower edge of the wide sandy road makes a small rounded corner going down, and below it a smooth sand-coloured patch goes down towards the anvil. Retouch only that spot and give the image back at the same size, without the red circle: the lower edge of the sandy road must run as one smooth continuous black ink line, parallel to the upper edge, with no corner and no opening; below it, the same cracked pale stone pavement with small grass patches that is all around, so nobody can tell a road was there. Everything else identical: the sandy road, the anvil and its round platform, the arena of rings, trees, ruins, souls, colours, line work, framing, background. No text, no labels, no new objects.
+```
+
+## Quarto giro: il bordo basso del tratto dal 3 al 4 (2 dic)
+
+Sergio (2 dic, con lo schermo segnato): «questa linea è staccata dal resto, sembra appiccicata con lo
+sputo». Il tratto di strada fra il 3 e il 4 è stato ritoccato due volte e non sembra più un pezzo
+unico col resto: il bordo nero di sotto non nasce dalla curva del 3, ha spessore e tratto diversi dal
+bordo di sopra, e la striscia di sabbia sembra un nastro incollato sopra il pavimento.
+
+| Codice | File | Cos'è |
+|---|---|---|
+| R7 | `art/WB-117/riferimenti/R7_bordo_basso_3_4.png` | la faccia di oggi (`scelti/limbo_faccia_v7.png`) col tratto contornato in rosso: da ridisegnare questo, senza il contorno |
+
+| Nome file | Riferimenti | Misura | Varianti |
+|---|---|---|---|
+| `limbo_faccia_v8` | R7 | 1536×1024 | 2 (`limbo_faccia_v8_1`, `limbo_faccia_v8_2`) |
+
+Ramo delle immagini: `design/WB-117-giro-4`.
+
+### `limbo_faccia_v8`
+
+Allegare R7 («image 1»).
+
+```
+Image 1 is the painted map of the first circle of hell, seen from above as a tilted oval slice of land. Inside the RED outline there is a stretch of the wide sandy road, going diagonally from the curve near the arena of rings down to the small stone bridge over the stream. This stretch looks pasted on: its lower black edge does not flow out of the road's curve, it has a different thickness and stroke from the upper edge, and the sand strip looks like a sticker laid over the pavement. Redraw only this stretch and give the image back at the same size, without the red outline: one continuous road painted together with the ground, both edges drawn with the same bold black ink line, same thickness and same hand as the rest of the road, flowing smoothly out of the curve near the arena and into the bridge without any joint; same width all along, same sandy tiles with the same thin tile lines and soft shading as the other stretches; the ground right next to both edges (cracked pale stone pavement, small grass patches) meets the road naturally, with the slight shadow the rest of the road has. Keep the road in exactly the same place and with the same width. Everything else identical: the anvil and its round platform, the arena of rings, the stream and bridge, trees, ruins, souls, colours, line work, framing, background. No text, no labels, no new objects.
+```
+
 ---
 
 ## Decisione
@@ -110,6 +158,13 @@ Sergio, 2 dic: icona del regalo B (moneta d'oro come quella del custode, con l'i
 guado; Claude scrive la scheda e la approva (reversibile).
 
 ## Consegna di Codex
+
+### Terzo giro
+
+- `art/WB-117/limbo_faccia_v7_1.png` e relativo `.txt`. Un tentativo.
+- `art/WB-117/limbo_faccia_v7_2.png` e relativo `.txt`. Un tentativo.
+
+Due PNG da 1536 x 1024, prompt originale e R6. In entrambe il cerchio rosso e il resto della biforcazione sono spariti. Il bordo inferiore della strada principale continua senza apertura e sotto si vedono pietre e qualche chiazza di erba. Ho verificato a vista il ponticello, l’incudine, l’arena e il contorno dell’ovale. Restano leggere differenze anche fuori dal ritocco (scarto medio RGB fuori da un riquadro attorno al cerchio: 5.00 e 4.46 su 255). Resa sul tabellone da verificare. Consegna sul ramo dedicato al terzo giro dalla scheda aggiornata.
 
 ## Resoconto di Claude
 
@@ -128,3 +183,16 @@ albero velato accanto al ritocco). Come nel primo giro si prende solo la zona ri
 quello di prima: `art/WB-117/scelti/limbo_faccia_v6.png`. Le strade del gioco si leggono ancora dalla v5
 (`STRADE` in `tools/grafica/tabellone.py`), così la strada segreta ha i suoi punti anche se non è disegnata.
 Simulazione: `limbo_bottega.txt` OK, la strada si svela sopra la pietra.
+
+Terzo giro (2 dic, ramo `design/WB-117-giro-3`). Scelta `limbo_faccia_v7_2`: l'attacco della biforcazione
+sotto la strada a destra del 3 è sparito, il bordo continua pulito e restano pietre e un ciuffo d'erba;
+`v7_1` era buona uguale ma aggiunge più cespugli. Presa solo l'ellisse attorno al ritocco (sfumata 8 px)
+sopra la v6: `art/WB-117/scelti/limbo_faccia_v7.png`. La linea dei puntini della strada principale ora
+segue meglio il centro in quel tratto. Simulazione: `limbo_bottega.txt` OK.
+
+Quarto giro (2 dic, ramo `design/WB-117-giro-4`). Scelta `limbo_faccia_v8_1`: il tratto dal 3 al 4 ha
+i due bordi neri uguali, esce dalla curva e arriva al ponte senza giunte, nello stesso posto; `v8_2`
+scartata (sposta un po' il tracciato e aggiunge erba sul bordo). Presa solo la zona di R7 (sfumata
+10 px) sopra la v7: `art/WB-117/scelti/limbo_faccia_v8.png`. La linea dei puntini ora si taglia lungo
+l'inchiostro dei bordi (`tools/grafica/strade.py`), così le chiazze di pavimento color sabbia non la
+tirano più fuori dal centro. Simulazione: `limbo_bottega.txt` OK.

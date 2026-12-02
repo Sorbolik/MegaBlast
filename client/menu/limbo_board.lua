@@ -119,7 +119,7 @@ local ME_W, SMITH_W = 58, 66
 -- columns of the screen are outside); the colour of the thread, open and closed
 local TAG = {
 	text = 16, star = 14, h = 42, h_name = 30, pad = 6, gap = 10,
-	rows = { 126, 172 }, left = -342, right = 500,
+	rows = { 126, 172 }, left = -440, right = 500,
 	thread = vmath.vector4(0.93, 0.85, 0.66, 1), thread_off = vmath.vector4(0.55, 0.55, 0.57, 1),
 }
 -- (pixels of the screen per unit, with the slice in front: M.new)
@@ -299,8 +299,10 @@ end
 local function lay_tags(L)
 	local list = {}
 	for _, t in ipairs(L.tag_list) do list[#list + 1] = t end
+	-- (the coins further back first: they take the low rows, the threads of the coins in front,
+	-- longer, go up past them; Sergio, 2 Dec: «il 3 più basso dell'1»)
 	table.sort(list, function(a, b)
-		if a.p.at[1] ~= b.p.at[1] then return a.p.at[1] < b.p.at[1] end
+		if a.p.at[2] ~= b.p.at[2] then return a.p.at[2] < b.p.at[2] end
 		return a.p.key < b.p.key
 	end)
 	local placed = {}
@@ -309,7 +311,8 @@ local function lay_tags(L)
 	local top = RY * K
 	local function box(t, x, rise)
 		local half = t.w / 2 - 12
-		local b = { x0 = x - t.w / 2 - TAG.gap, x1 = x + t.w / 2 + TAG.gap, y0 = top + rise - t.h / 2, y1 = top + rise + t.h / 2 }
+		local b = { x0 = x - t.w / 2 - TAG.gap, x1 = x + t.w / 2 + TAG.gap, y0 = top + rise - t.h / 2, y1 = top + rise + t.h / 2,
+			tx0 = x - t.w / 2, tx1 = x + t.w / 2 }
 		b.ax, b.ay = math.max(x - half, math.min(x + half, t.p.at[1] * K)), b.y0
 		b.cx, b.cy = t.p.at[1] * K, -t.p.at[2] * K
 		return b
@@ -320,11 +323,11 @@ local function lay_tags(L)
 		if lo > hi then return false end
 		for _, y in ipairs({ lo, hi }) do
 			local x = a.cx + (a.ax - a.cx) * (y - a.cy) / math.max(1, a.ay - a.cy)
-			if x > b.x0 and x < b.x1 then return true end
+			if x > b.tx0 and x < b.tx1 then return true end
 		end
 		local x_lo = a.cx + (a.ax - a.cx) * (lo - a.cy) / math.max(1, a.ay - a.cy)
 		local x_hi = a.cx + (a.ax - a.cx) * (hi - a.cy) / math.max(1, a.ay - a.cy)
-		return (x_lo - b.x0) * (x_hi - b.x0) < 0 or (x_lo - b.x1) * (x_hi - b.x1) < 0
+		return (x_lo - b.tx0) * (x_hi - b.tx0) < 0 or (x_lo - b.tx1) * (x_hi - b.tx1) < 0
 	end
 	local function free(t, x, rise)
 		local b = box(t, x, rise)
@@ -334,19 +337,23 @@ local function lay_tags(L)
 		end
 		return b
 	end
+	-- (Sergio, 2 Dec: the threads always go straight up: each tag over its coin, on the lowest
+	-- row where it touches no other tag and no thread crosses it, slid sideways if needed but
+	-- never so far that the coin is not under it; inside the screen's edges)
 	for _, t in ipairs(list) do
-		local x0 = math.max(TAG.left + t.w / 2, math.min(TAG.right - t.w / 2, t.p.at[1] * K))
+		local cx, half = t.p.at[1] * K, t.w / 2 - 12
+		local lo = math.max(cx - half, TAG.left + t.w / 2)
+		local hi = math.min(cx + half, TAG.right - t.w / 2)
+		local x0 = math.max(lo, math.min(hi, cx))
 		local x, rise = x0, TAG.rows[#TAG.rows]
-		for d = 0, TAG.right - TAG.left, 8 do
-			local found
-			for _, side in ipairs({ 1, -1 }) do
-				local cx = x0 + side * d
-				if cx - t.w / 2 >= TAG.left and cx + t.w / 2 <= TAG.right then
-					for _, r in ipairs(TAG.rows) do
-						if free(t, cx, r) then x, rise, found = cx, r, true break end
-					end
+		local found
+		for _, r in ipairs(TAG.rows) do
+			for d = 0, hi - lo, 6 do
+				for _, side in ipairs({ 1, -1 }) do
+					local px = x0 + side * d
+					if px >= lo and px <= hi and free(t, px, r) then x, rise, found = px, r, true break end
 				end
-				if found or d == 0 then break end
+				if found then break end
 			end
 			if found then break end
 		end
