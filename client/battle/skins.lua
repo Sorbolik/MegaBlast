@@ -6,7 +6,8 @@
 -- tail has its own lengths, its rest angles (radians) and, if the editor
 -- moved it, how far its root is moved (tail_root). A cape: its drawing
 -- (client/assets/capes), its center and size from where it is attached
--- (drawing units) and where it is attached in the devil (at).
+-- (drawing units), how wide it is at the top and at the hem (top, hem; drawing units,
+-- the flat capes of WB-119) and where it is attached in the devil (at).
 return {
 	replace = { "personaggio", "testa", "corpo", "ali", "coda" },
 	over = { "pantaloni", "stivali", "maglia", "corazza", "guanti", "elmo", "corna", "mantello" },
@@ -201,8 +202,9 @@ return {
 			braccio_dietro = { img = "corazza_corvo_spallina_braccio_dietro_1", tint = nil, x = 2.7, y = -3.9, w = 40.6, h = 46.5, mode = "over" },
 			braccio_dietro_1 = { img = "corazza_corvo_spallina_braccio_dietro_1", tint = nil, x = 2.7, y = -3.7, w = 41.0, h = 46.9, mode = "over" },
 			braccio_dietro_2 = { img = "corazza_corvo_spallina_braccio_dietro_2", tint = nil, x = -0.2, y = -1.3, w = 32.6, h = 35.1, mode = "over" },
-			busto = { img = "corazza_corvo_busto", tint = nil, x = 9.0, y = 12.9, w = 74.4, h = 101.0, mode = "replace" },
-			busto_1 = { img = "corazza_corvo_busto", tint = nil, x = 8.2, y = 12.7, w = 68.2, h = 92.7, mode = "replace" },
+			busto = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.9, y = 13.1, w = 70.9, h = 100.8, mode = "replace" },
+			busto_1 = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.1, y = 12.8, w = 65.0, h = 92.5, mode = "replace" },
+			busto_sopra = { img = "corazza_corvo_busto_sopra", tint = nil, x = 9.1, y = 9.1, w = 71.4, h = 89.6, mode = "over" },
 		} },
 		corazza_corvo_forgiato = { category = "corazza", pieces = {
 			braccio = { img = "corazza_corvo_forgiato_spallina_braccio_1", tint = nil, x = 0.5, y = -2.0, w = 46.9, h = 48.3, mode = "over" },
@@ -211,8 +213,9 @@ return {
 			braccio_dietro = { img = "corazza_corvo_forgiato_spallina_braccio_dietro_1", tint = nil, x = 2.5, y = -4.1, w = 43.5, h = 46.7, mode = "over" },
 			braccio_dietro_1 = { img = "corazza_corvo_forgiato_spallina_braccio_dietro_1", tint = nil, x = 2.5, y = -3.9, w = 44.0, h = 47.2, mode = "over" },
 			braccio_dietro_2 = { img = "corazza_corvo_forgiato_spallina_braccio_dietro_2", tint = nil, x = -2.3, y = -3.1, w = 31.9, h = 39.7, mode = "over" },
-			busto = { img = "corazza_corvo_forgiato_busto", tint = nil, x = 8.6, y = 13.1, w = 74.7, h = 100.8, mode = "replace" },
-			busto_1 = { img = "corazza_corvo_forgiato_busto", tint = nil, x = 7.8, y = 12.8, w = 68.5, h = 92.5, mode = "replace" },
+			busto = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.9, y = 13.1, w = 70.9, h = 100.8, mode = "replace" },
+			busto_1 = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.1, y = 12.8, w = 65.0, h = 92.5, mode = "replace" },
+			busto_sopra = { img = "corazza_corvo_forgiato_busto_sopra", tint = nil, x = 9.0, y = 9.4, w = 71.7, h = 89.6, mode = "over" },
 		} },
 		corazza_fornace = { category = "corazza", pieces = {
 			braccio = { img = "corazza_fornace_spallina_braccio_1", tint = nil, x = 2.5, y = 2.6, w = 41.3, h = 39.2, mode = "over" },
@@ -221,8 +224,9 @@ return {
 			braccio_dietro = { img = "corazza_fornace_spallina_braccio_dietro_1", tint = nil, x = 1.7, y = 1.0, w = 38.6, h = 36.5, mode = "over" },
 			braccio_dietro_1 = { img = "corazza_fornace_spallina_braccio_dietro_1", tint = nil, x = 1.7, y = 1.3, w = 39.0, h = 36.9, mode = "over" },
 			braccio_dietro_2 = { img = "corazza_fornace_spallina_braccio_dietro_2", tint = nil, x = -0.4, y = -0.7, w = 26.5, h = 25.4, mode = "over" },
-			busto = { img = "corazza_fornace_busto", tint = nil, x = 10.2, y = 13.1, w = 71.4, h = 100.8, mode = "replace" },
-			busto_1 = { img = "corazza_fornace_busto", tint = nil, x = 9.4, y = 12.8, w = 65.5, h = 92.5, mode = "replace" },
+			busto = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.9, y = 13.1, w = 70.9, h = 100.8, mode = "replace" },
+			busto_1 = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.1, y = 12.8, w = 65.0, h = 92.5, mode = "replace" },
+			busto_sopra = { img = "corazza_fornace_busto_sopra", tint = nil, x = 11.8, y = 15.3, w = 63.8, h = 76.7, mode = "over" },
 		} },
 		corazza_fornace_forgiato = { category = "corazza", pieces = {
 			braccio = { img = "corazza_fornace_forgiato_spallina_braccio_1", tint = nil, x = 1.2, y = -0.3, w = 43.8, h = 47.8, mode = "over" },
@@ -231,8 +235,9 @@ return {
 			braccio_dietro = { img = "corazza_fornace_forgiato_spallina_braccio_dietro_1", tint = nil, x = -0.1, y = -2.0, w = 40.3, h = 45.5, mode = "over" },
 			braccio_dietro_1 = { img = "corazza_fornace_forgiato_spallina_braccio_dietro_1", tint = nil, x = -0.1, y = -1.7, w = 40.7, h = 45.9, mode = "over" },
 			braccio_dietro_2 = { img = "corazza_fornace_forgiato_spallina_braccio_dietro_2", tint = nil, x = -1.6, y = -3.2, w = 27.9, h = 30.4, mode = "over" },
-			busto = { img = "corazza_fornace_forgiato_busto", tint = nil, x = 10.5, y = 13.3, w = 72.0, h = 100.2, mode = "replace" },
-			busto_1 = { img = "corazza_fornace_forgiato_busto", tint = nil, x = 9.6, y = 13.1, w = 66.0, h = 92.0, mode = "replace" },
+			busto = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.9, y = 13.1, w = 70.9, h = 100.8, mode = "replace" },
+			busto_1 = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.1, y = 12.8, w = 65.0, h = 92.5, mode = "replace" },
+			busto_sopra = { img = "corazza_fornace_forgiato_busto_sopra", tint = nil, x = 12.4, y = 15.7, w = 66.0, h = 77.0, mode = "over" },
 		} },
 		corazza_leviatano = { category = "corazza", pieces = {
 			braccio = { img = "corazza_leviatano_spallina_braccio_1", tint = nil, x = 5.0, y = 2.6, w = 37.4, h = 36.5, mode = "over" },
@@ -241,8 +246,9 @@ return {
 			braccio_dietro = { img = "corazza_leviatano_spallina_braccio_dietro_1", tint = nil, x = 3.8, y = 1.0, w = 34.4, h = 35.1, mode = "over" },
 			braccio_dietro_1 = { img = "corazza_leviatano_spallina_braccio_dietro_1", tint = nil, x = 3.8, y = 1.3, w = 34.8, h = 35.4, mode = "over" },
 			braccio_dietro_2 = { img = "corazza_leviatano_spallina_braccio_dietro_2", tint = nil, x = 1.3, y = -0.8, w = 24.7, h = 25.1, mode = "over" },
-			busto = { img = "corazza_leviatano_busto", tint = nil, x = 10.1, y = 13.2, w = 71.2, h = 100.5, mode = "replace" },
-			busto_1 = { img = "corazza_leviatano_busto", tint = nil, x = 9.2, y = 13.0, w = 65.2, h = 92.2, mode = "replace" },
+			busto = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.9, y = 13.1, w = 70.9, h = 100.8, mode = "replace" },
+			busto_1 = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.1, y = 12.8, w = 65.0, h = 92.5, mode = "replace" },
+			busto_sopra = { img = "corazza_leviatano_busto_sopra", tint = nil, x = 9.9, y = 8.7, w = 68.7, h = 88.8, mode = "over" },
 		} },
 		corazza_leviatano_forgiato = { category = "corazza", pieces = {
 			braccio = { img = "corazza_leviatano_forgiato_spallina_braccio_1", tint = nil, x = 4.9, y = 11.0, w = 37.1, h = 51.6, mode = "over" },
@@ -251,8 +257,9 @@ return {
 			braccio_dietro = { img = "corazza_leviatano_forgiato_spallina_braccio_dietro_1", tint = nil, x = 3.6, y = 9.0, w = 33.9, h = 49.5, mode = "over" },
 			braccio_dietro_1 = { img = "corazza_leviatano_forgiato_spallina_braccio_dietro_1", tint = nil, x = 3.6, y = 9.3, w = 34.3, h = 50.0, mode = "over" },
 			braccio_dietro_2 = { img = "corazza_leviatano_forgiato_spallina_braccio_dietro_2", tint = nil, x = -0.4, y = 3.0, w = 25.5, h = 34.4, mode = "over" },
-			busto = { img = "corazza_leviatano_forgiato_busto", tint = nil, x = 9.9, y = 13.3, w = 71.4, h = 100.2, mode = "replace" },
-			busto_1 = { img = "corazza_leviatano_forgiato_busto", tint = nil, x = 9.1, y = 13.1, w = 65.5, h = 92.0, mode = "replace" },
+			busto = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.9, y = 13.1, w = 70.9, h = 100.8, mode = "replace" },
+			busto_1 = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.1, y = 12.8, w = 65.0, h = 92.5, mode = "replace" },
+			busto_sopra = { img = "corazza_leviatano_forgiato_busto_sopra", tint = nil, x = 9.8, y = 9.0, w = 68.4, h = 88.2, mode = "over" },
 		} },
 		corazza_vuoto = { category = "corazza", pieces = {
 			braccio = { img = "corazza_vuoto_spallina_braccio_1", tint = nil, x = 6.6, y = 4.5, w = 42.7, h = 39.8, mode = "over" },
@@ -261,8 +268,9 @@ return {
 			braccio_dietro = { img = "corazza_vuoto_spallina_braccio_dietro_1", tint = nil, x = 3.0, y = 1.9, w = 39.1, h = 38.3, mode = "over" },
 			braccio_dietro_1 = { img = "corazza_vuoto_spallina_braccio_dietro_1", tint = nil, x = 3.0, y = 2.2, w = 39.5, h = 38.7, mode = "over" },
 			braccio_dietro_2 = { img = "corazza_vuoto_spallina_braccio_dietro_2", tint = nil, x = 1.4, y = 0.2, w = 26.5, h = 26.1, mode = "over" },
-			busto = { img = "corazza_vuoto_busto", tint = nil, x = 9.1, y = 12.8, w = 72.5, h = 100.2, mode = "replace" },
-			busto_1 = { img = "corazza_vuoto_busto", tint = nil, x = 8.3, y = 12.6, w = 66.5, h = 92.0, mode = "replace" },
+			busto = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.9, y = 13.1, w = 70.9, h = 100.8, mode = "replace" },
+			busto_1 = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.1, y = 12.8, w = 65.0, h = 92.5, mode = "replace" },
+			busto_sopra = { img = "corazza_vuoto_busto_sopra", tint = nil, x = 9.0, y = 8.7, w = 69.5, h = 88.8, mode = "over" },
 		} },
 		corazza_vuoto_forgiato = { category = "corazza", pieces = {
 			braccio = { img = "corazza_vuoto_forgiato_spallina_braccio_1", tint = nil, x = 7.1, y = 4.6, w = 45.5, h = 38.9, mode = "over" },
@@ -271,8 +279,9 @@ return {
 			braccio_dietro = { img = "corazza_vuoto_forgiato_spallina_braccio_dietro_1", tint = nil, x = 3.8, y = 2.3, w = 42.8, h = 37.5, mode = "over" },
 			braccio_dietro_1 = { img = "corazza_vuoto_forgiato_spallina_braccio_dietro_1", tint = nil, x = 3.8, y = 2.5, w = 43.2, h = 37.9, mode = "over" },
 			braccio_dietro_2 = { img = "corazza_vuoto_forgiato_spallina_braccio_dietro_2", tint = nil, x = 1.1, y = 0.9, w = 30.4, h = 26.1, mode = "over" },
-			busto = { img = "corazza_vuoto_forgiato_busto", tint = nil, x = 9.6, y = 12.8, w = 97.1, h = 100.2, mode = "replace" },
-			busto_1 = { img = "corazza_vuoto_forgiato_busto", tint = nil, x = 8.8, y = 12.6, w = 89.0, h = 92.0, mode = "replace" },
+			busto = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.9, y = 13.1, w = 70.9, h = 100.8, mode = "replace" },
+			busto_1 = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.1, y = 12.8, w = 65.0, h = 92.5, mode = "replace" },
+			busto_sopra = { img = "corazza_vuoto_forgiato_busto_sopra", tint = nil, x = 9.9, y = 9.0, w = 93.2, h = 89.3, mode = "over" },
 		} },
 		corna_apprendista = { category = "corna", pieces = {
 			testa = { img = "corna_apprendista_testa", tint = nil, x = 14.3, y = 75.1, w = 88.5, h = 47.7, mode = "over" },
@@ -466,8 +475,9 @@ return {
 			braccio_dietro = { img = "grembiule_fabbro_spallina_braccio_dietro_1", tint = nil, x = -1.0, y = 0.5, w = 42.0, h = 40.0, mode = "over" },
 			braccio_dietro_1 = { img = "grembiule_fabbro_spallina_braccio_dietro_1", tint = nil, x = -1.0, y = 0.8, w = 42.5, h = 40.4, mode = "over" },
 			braccio_dietro_2 = { img = "grembiule_fabbro_spallina_braccio_dietro_2", tint = nil, x = -0.1, y = 2.3, w = 29.4, h = 27.4, mode = "over" },
-			busto = { img = "grembiule_fabbro_busto", tint = nil, x = 10.1, y = 13.3, w = 71.2, h = 100.2, mode = "replace" },
-			busto_1 = { img = "grembiule_fabbro_busto", tint = nil, x = 9.2, y = 13.1, w = 65.2, h = 92.0, mode = "replace" },
+			busto = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.9, y = 13.1, w = 70.9, h = 100.8, mode = "replace" },
+			busto_1 = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.1, y = 12.8, w = 65.0, h = 92.5, mode = "replace" },
+			busto_sopra = { img = "grembiule_fabbro_busto_sopra", tint = nil, x = 11.0, y = 9.2, w = 57.2, h = 87.7, mode = "over" },
 		} },
 		grembiule_fabbro_forgiato = { category = "corazza", pieces = {
 			braccio = { img = "grembiule_fabbro_forgiato_spallina_braccio_1", tint = nil, x = 0.5, y = 3.5, w = 46.4, h = 41.1, mode = "over" },
@@ -476,8 +486,9 @@ return {
 			braccio_dietro = { img = "grembiule_fabbro_forgiato_spallina_braccio_dietro_1", tint = nil, x = -1.0, y = 1.4, w = 42.0, h = 37.3, mode = "over" },
 			braccio_dietro_1 = { img = "grembiule_fabbro_forgiato_spallina_braccio_dietro_1", tint = nil, x = -1.0, y = 1.7, w = 42.5, h = 37.7, mode = "over" },
 			braccio_dietro_2 = { img = "grembiule_fabbro_forgiato_spallina_braccio_dietro_2", tint = nil, x = 0.5, y = 2.7, w = 29.2, h = 27.1, mode = "over" },
-			busto = { img = "grembiule_fabbro_forgiato_busto", tint = nil, x = 10.1, y = 13.3, w = 71.2, h = 100.2, mode = "replace" },
-			busto_1 = { img = "grembiule_fabbro_forgiato_busto", tint = nil, x = 9.2, y = 13.1, w = 65.2, h = 92.0, mode = "replace" },
+			busto = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.9, y = 13.1, w = 70.9, h = 100.8, mode = "replace" },
+			busto_1 = { img = "apprendista_nuovo_busto_nudo", tint = nil, x = 9.1, y = 12.8, w = 65.0, h = 92.5, mode = "replace" },
+			busto_sopra = { img = "grembiule_fabbro_forgiato_busto_sopra", tint = nil, x = 10.9, y = 10.5, w = 57.5, h = 90.1, mode = "over" },
 		} },
 		guanti_corvo = { category = "guanti", pieces = {
 			braccio = { img = "guanti_corvo_guanto_braccio_1", tint = nil, x = -0.3, y = -36.7, w = 41.9, h = 49.2, mode = "over" },
@@ -563,9 +574,9 @@ return {
 		} },
 		mantello_corvo_forgiato = { category = "mantello", cape = { img = "mantello_corvo_forgiato_mantello", x = -23.4, y = -53.1, w = 95.1, h = 114.9, at = { -2, 116 } }, pieces = {
 		} },
-		mantello_fabbro = { category = "mantello", cape = { img = "mantello_fabbro_mantello", x = -23.7, y = -49.4, w = 98.2, h = 107.3, at = { -2, 116 } }, pieces = {
+		mantello_fabbro = { category = "mantello", cape = { img = "mantello_fabbro_mantello", x = -0.0, y = -45.9, w = 65.6, h = 100.4, top = 28.2, hem = 61.4, at = { -2, 116 } }, pieces = {
 		} },
-		mantello_fabbro_forgiato = { category = "mantello", cape = { img = "mantello_fabbro_forgiato_mantello", x = -23.7, y = -49.4, w = 98.4, h = 107.3, at = { -2, 116 } }, pieces = {
+		mantello_fabbro_forgiato = { category = "mantello", cape = { img = "mantello_fabbro_forgiato_mantello", x = 0.0, y = -45.9, w = 65.6, h = 100.4, top = 28.2, hem = 61.4, at = { -2, 116 } }, pieces = {
 		} },
 		mantello_fornace = { category = "mantello", cape = { img = "mantello_fornace_mantello", x = -24.2, y = -50.9, w = 100.7, h = 110.7, at = { -2, 116 } }, pieces = {
 		} },

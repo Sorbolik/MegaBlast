@@ -53,11 +53,22 @@ disegno; il diavoletto è alto 200 unità): `foglio.json`.
   L'attacco è in mezzo al bordo in alto, 4 unità sotto (`ATTACCO_GIU`). I mantelli si salvano
   a 4,5 pixel per unità (`PX_MANTELLO`), sempre dal disegno più grande, mai ingranditi:
   `python3 tools/stampino/taglia.py art/WB-032/vuoto_base_B.png --nome mantello_vuoto --categoria mantello --mantello-px 7.2`
+- **I mantelli piatti di WB-119** (stesi dritti e simmetrici, sfondo magenta) si tagliano allo
+  stesso modo; `taglia.py` misura anche la larghezza naturale in alto e in fondo (`top`, `hem` in
+  `skins.lua`), così la grandezza vera la decide `client/battle/cape_tuning.lua` per famiglia:
+  `python3 tools/stampino/taglia.py art/WB-119/fabbro_base_1.png --nome mantello_fabbro --categoria mantello --mantello-px 14.6`
 - **I pezzi di una famiglia addosso all'apprendista** (cuffia o cappuccio, corazza con le spalline,
   stivali: WB-041, WB-042, WB-055) non passano dallo stampino: Codex li disegna sui fogli
   dell'apprendista e li taglia `python3 tools/stampino/addosso.py tools/stampino/addosso/<famiglia>.json`
   (con `--prova CARTELLA` non tocca il gioco e fa `anteprima.png`), poi `taglia.py --rifai`. La
   ricetta dice fogli, riferimenti, tavolozza e colori del pezzo; come funziona è scritto in cima allo script.
+- **La corazza va sopra la gamba davanti** (strada A, Sergio 2 dic): `addosso.py` la ritaglia solo
+  lei, col suo orlo, nel posto `busto_sopra`, e mette sotto il busto nudo senza fazzoletto
+  (`apprendista_nuovo_busto_nudo`, dal foglio di riferimento, uno per tutte). Nel gioco
+  `busto_sopra` sta nel giunto del busto, sopra il busto e la gamba davanti. I contratti di
+  giuntura sono in `giunture.json` e li controlla `python3 tools/stampino/giunture.py`
+  (con `--foto DIR` la posa peggiore di ogni corazza): un orlo non finisce mai dentro la zona
+  dell'anca, la copre tutta o ne resta fuori. Regole dei prompt in `docs/handoff/PERSONAGGI.md`.
 - **Si disegnano solo le caselle che cambiano.** Le vuote restano come sono.
 - **Le facce:** una testa nuova senza le altre facce le fa tutte (non cambia
   espressione). Un elmo disegnato sulla `testa` sta su tutte le facce.

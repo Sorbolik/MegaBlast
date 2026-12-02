@@ -2,20 +2,28 @@
  "nome": "corazza_vuoto",
  "categoria": "corazza",
  "pezzi": {
-  "busto": {
-   "img": "corazza_vuoto_busto",
-   "x": 9.1,
-   "y": 12.8,
-   "w": 72.5,
-   "h": 100.2,
-   "modo": "sostituisce"
+  "busto_sopra": {
+   "img": "corazza_vuoto_busto_sopra",
+   "x": 9.0,
+   "y": 8.7,
+   "w": 69.5,
+   "h": 88.8,
+   "modo": "sopra"
   },
   "busto_1": {
-   "img": "corazza_vuoto_busto",
-   "x": 8.3,
-   "y": 12.6,
-   "w": 66.5,
-   "h": 92.0,
+   "img": "apprendista_nuovo_busto_nudo",
+   "x": 9.1,
+   "y": 12.8,
+   "w": 65.0,
+   "h": 92.5,
+   "modo": "sostituisce"
+  },
+  "busto": {
+   "img": "apprendista_nuovo_busto_nudo",
+   "x": 9.9,
+   "y": 13.1,
+   "w": 70.9,
+   "h": 100.8,
    "modo": "sostituisce"
   },
   "braccio": {

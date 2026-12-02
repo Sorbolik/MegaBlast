@@ -147,17 +147,18 @@ local WHITE = vmath.vector4(1, 1, 1, 1)
 -- how white the hit flash is at most (1 all white)
 local FLASH = 0.85
 
--- The cape (WB-019): one whole drawing bent along a simulated chain
--- (battle/cloth.lua, battle/cape.fp). The chain's points (the shader takes six).
--- The numbers come from battle/cape_tuning.lua (the editor's Mantello panel):
--- how much of the game's gravity the cloth feels, the air's drag (1/s), how
--- much a joint bends at most (radians); where the first segment can go from
--- straight down (radians: back, forward); the push of a hit and of a shot
--- (world units per second, per character height); the drawing's size, where it
--- is attached (moved, drawing units) and the body it doesn't go into (circles
--- x, y, r in drawing units, on the devil standing still)
-local CAPE_POINTS = 6
+-- The cape (WB-119): one whole drawing bent along a simulated chain
+-- (battle/cloth.lua, battle/cape.fp). The chain's points (the shader takes ten).
+-- The numbers come from battle/cape_tuning.lua (the editor's Mantello panel),
+-- one line per set family: the cloth's physics, how long and how wide the cape
+-- is (the drawing is stretched to it), where it is attached; and the body it
+-- doesn't go into (circles x, y, r in drawing units, on the devil standing still)
+local CAPE_POINTS = 10
 local CT = require "battle.cape_tuning"
+-- how fast the hem flies (drawing units/s) when the cape is open the most
+local CAPE_OPEN_SPEED = 300
+-- where in the drawing (0 top, 1 bottom) taglia.py measured its top and hem widths
+local CAPE_TOP_V, CAPE_HEM_V = 0.05, 0.85
 
 -- springs: position, velocity, stiffness, damping
 local SQ, LEAN, SHOVE, KICK, HEAD, TAIL = 1, 2, 3, 4, 5, 6
@@ -290,7 +291,9 @@ local function silhouette(s, parent, n, p)
 	local place = PLACE[p.cat or ""]
 	if not place then return end
 	local own = OUTLINES[p.img]
-	gui.set_material(n, (own and p.mode == "replace") and "sagoma_0" or "sagoma_" .. place)
+	-- a replace piece only covers: the bare torso under the armour, or a boot's
+	-- leg (whose own silhouette image is the place)
+	gui.set_material(n, p.mode == "replace" and "sagoma_0" or "sagoma_" .. place)
 	-- the twin follows its piece (M.mirror); made now, it is drawn right above it
 	local t = gui.new_box_node(gui.get_position(n), gui.get_size(n))
 	gui.set_parent(t, parent)
@@ -382,10 +385,11 @@ function M.head_pieces(look)
 	return out
 end
 
--- the pieces of a spot (dress) in the parent joint
-local function dresses(s, parent, spot, k)
+-- the pieces of a spot (dress) in the parent joint; pivot_spot: whose moved
+-- pivot they follow (busto_sopra sits in the torso's joint)
+local function dresses(s, parent, spot, k, pivot_spot)
 	for _, p in ipairs(s.strati(spot)) do
-		if p then piece(s, parent, p, k, true, s.rig.shift(spot)) end
+		if p then piece(s, parent, p, k, true, s.rig.shift(pivot_spot or spot)) end
 	end
 end
 
@@ -427,16 +431,24 @@ local function make_rig(pivots)
 end
 
 -- The layers: the pieces from the back, what is in front of what. A clip can
--- have its own order (layers), otherwise this one
-local LEVELS = { "coda", "ala", "mantello", "braccio_d", "manina_d", "gamba_d", "gamba_a", "busto", "testa", "arma",
+-- have its own order (layers), otherwise this one. busto_sopra is the armour
+-- (Sergio, 2 Dec: it goes over the front leg, which comes out from under it):
+-- the torso's joint, right above both the torso and the front leg unless the
+-- clip names it (docs/decisioni/personaggi.md)
+local LEVELS = { "coda", "ala", "mantello", "braccio_d", "manina_d", "gamba_d", "gamba_a", "busto", "busto_sopra", "testa", "arma",
 	"braccio_a", "manina_a" }
 -- The cape's node: the drawing (loaded on its own, like the live flames: the
 -- shader reads it from 0 to 1) in a square around where it is attached, big
 -- enough for the drawing turned any way; and the chain, hanging
 local function make_cape(s, k)
-	-- the skin's cape, at the tuned size and place (s.cape is this rig's copy)
-	local c, z = s.cape, CT.size
-	local cp = { img = c.img, x = c.x * z, y = c.y * z, w = c.w * z, h = c.h * z, at = { c.at[1] + CT.at[1], c.at[2] + CT.at[2] } }
+	-- the skin's cape, at its family's tuning (s.cape is this rig's copy): the
+	-- drawing scaled to the tuned length, then stretched across to the tuned
+	-- widths (spread: at the top, at the hem hanging and flying)
+	local c = s.cape
+	local T = CT.families[c.img:match("^mantello_(%a+)") or ""] or CT.families.fabbro
+	local z = T.length / ((c.h / 2 - c.y) * 0.96)
+	local cp = { img = c.img, x = c.x * z, y = c.y * z, w = c.w * z, h = c.h * z, at = { c.at[1] + T.at[1], c.at[2] + T.at[2] }, tune = T }
+	cp.spread = { T.top / ((c.top or c.w) * z), T.hem / ((c.hem or c.w) * z), T.hem_fly / ((c.hem or c.w) * z) }
 	s.cape = cp
 	local key = "mantello_" .. cp.img
 	if not made_capes[key] then
@@ -450,9 +462,9 @@ local function make_cape(s, k)
 	-- the drawing: its center from where it is attached (drawing units), its size
 	local W, H = cp.w, cp.h
 	local left, top = W / 2 - cp.x, H / 2 + cp.y
-	local reach = 0
+	local reach, wide = 0, max(cp.spread[1], cp.spread[2], cp.spread[3])
 	for _, e in ipairs({ { -left, top }, { W - left, top }, { -left, top - H }, { W - left, top - H } }) do
-		reach = max(reach, sqrt(e[1] * e[1] + e[2] * e[2]))
+		reach = max(reach, sqrt(e[1] * e[1] * wide * wide + e[2] * e[2]))
 	end
 	local side = 2 * (reach + 4)
 	s.cape_side = side * k
@@ -466,7 +478,9 @@ local function make_cape(s, k)
 	local length = (H - top) * 0.96 * k
 	s.cloth = CLOTH.new(CAPE_POINTS, length / (CAPE_POINTS - 1))
 	s.cape_body = {}
-	s.cape_opts = { gravity = game.GRAVITY * CT.gravity, drag = CT.drag, bend = CT.bend, circles = s.cape_body }
+	s.cape_opts = { gravity = T.gravity * k, drag = T.drag, follow = T.follow, top_speed = T.top_speed * k, bend = T.bend,
+		circles = s.cape_body }
+	s.cape_face, s.cape_open, s.cape_t = nil, 0, 0
 end
 
 local function little_hand(s, point, k)
@@ -540,6 +554,8 @@ local function levels(s, l)
 	if s.z_order == l then return end
 	s.z_order = l
 	local steps_count, first_one = {}, nil
+	local named_over = false
+	for i = 1, #l do if l[i] == "busto_sopra" then named_over = true end end
 	local function above(nome)
 		local nodes = s.level_nodes[nome]
 		if steps_count[nome] or not nodes then return end
@@ -547,6 +563,10 @@ local function levels(s, l)
 		for i = 1, #nodes do
 			if first_one then gui.move_above(nodes[i], first_one) end
 			first_one = nodes[i]
+		end
+		-- the armour right above the torso and the front leg, whichever comes last
+		if not named_over and (nome == "busto" or nome == "gamba_a") and steps_count.busto and steps_count.gamba_a then
+			above("busto_sopra")
 		end
 	end
 	for i = 1, #l do
@@ -772,6 +792,9 @@ function M.new(color, look, weapon_only, lit, shadow)
 	dresses(s, s.gamba_a, "gamba", k)
 	s.busto = joint(s.forma, J.busto[1] * k, J.busto[2] * k)
 	dresses(s, s.busto, "busto", k)
+	-- the armour: in the torso's joint, drawn over the front leg (LEVELS)
+	s.busto_sopra = joint(s.forma, J.busto[1] * k, J.busto[2] * k)
+	dresses(s, s.busto_sopra, "busto_sopra", k, "busto")
 	s.collo = joint(s.forma, J.testa[1] * k, J.testa[2] * k)
 	-- the head in its own joint (the clips remove it)
 	s.testa = joint(s.collo, 0, 0)
@@ -839,7 +862,7 @@ function M.new(color, look, weapon_only, lit, shadow)
 	-- the nodes of each layer, in the order they were made (LEVELS)
 	s.level_nodes = { coda = { s.coda[1][1], s.coda[1][2] }, ala = { s.ala }, braccio_d = { s.braccio_d },
 		mantello = s.mantello and { s.mantello },
-		manina_d = { s.manina_d }, gamba_d = { s.gamba_d }, gamba_a = { s.gamba_a }, busto = { s.busto },
+		manina_d = { s.manina_d }, gamba_d = { s.gamba_d }, gamba_a = { s.gamba_a }, busto = { s.busto }, busto_sopra = { s.busto_sopra },
 		testa = { s.collo }, arma = { s.presa }, braccio_a = { s.braccio_a }, manina_a = { s.manina_a } }
 	s.z_order = LEVELS
 	M.set_weapon(s, weapon_only or "missile")
@@ -1039,7 +1062,10 @@ end
 -- coordinates (-0.5 .. 0.5 on the side, y up), which bends the drawing on it.
 -- The node is in the shape like the other pieces: the chain's points are
 -- brought back through the shape's squash, the body's tilt and the facing.
-local CAPE_V = { vmath.vector4(), vmath.vector4(), vmath.vector4() }
+local CAPE_V = { vmath.vector4(), vmath.vector4(), vmath.vector4(), vmath.vector4(), vmath.vector4() }
+local CAPE_NAMES = { "chain_a", "chain_b", "chain_c", "chain_d", "chain_e" }
+local CAPE_SHAPE = vmath.vector4(1, 1, CAPE_TOP_V, CAPE_HEM_V)
+local CAPE_X, CAPE_Y = {}, {}
 local CAPE_C = vmath.vector4(1, 1, 1, 1)
 -- the shape's transform this frame: squash, the body's tilt and position, the facing, the feet
 local T = { lx = 1, q = 1, cr = 1, sr = 0, cx = 0, cy = 0, face = 1, x = 0, y = 0 }
@@ -1074,26 +1100,50 @@ local function cape(s, dt, st, po, lx, q)
 		list[i], list[i + 1] = out(body[i] * k, body[i + 1] * k)
 		list[i + 2] = body[i + 2] * k
 	end
-	local o = s.cape_opts
+	local o, tune, cl = s.cape_opts, s.cape.tune, s.cloth
 	o.solid, o.dir = st.solid, -s.face
+	-- back and front swap softly when it turns (face goes from -1 to 1 in 1/turn s)
+	local cf = s.cape_face or s.face
+	cf = cf + (s.face - cf) * min(1, dt * tune.turn)
+	s.cape_face = cf
 	-- the first segment's angles, in the world: down is -pi/2, back is -face
-	if s.face > 0 then
-		o.from, o.to = -pi / 2 - CT.back, -pi / 2 + CT.forward
-	else
-		o.from, o.to = -pi / 2 - CT.forward, -pi / 2 + CT.back
+	local m = (cf + 1) / 2
+	o.from = -pi / 2 - (tune.forward + (tune.back - tune.forward) * m)
+	o.to = -pi / 2 + (tune.back + (tune.forward - tune.back) * m)
+	-- the lean back and the breath standing still
+	s.cape_t = s.cape_t + dt
+	local ct = s.cape_t
+	o.push_x = -cf * tune.lean * o.gravity + tune.breath * k * (0.6 * sin(ct * 1.3) + 0.4 * sin(ct * 2.9))
+	local n = CAPE_POINTS
+	local hx, hy = cl.x[n], cl.y[n]
+	CLOTH.step(cl, dt, wx, wy, o)
+	-- how open the hem is: the faster it flies the wider (opens fast, closes slowly)
+	if dt > 0 then
+		local fly = min(1, sqrt((cl.x[n] - hx) ^ 2 + (cl.y[n] - hy) ^ 2) / dt / k / CAPE_OPEN_SPEED)
+		s.cape_open = s.cape_open + (fly - s.cape_open) * min(1, dt * (fly > s.cape_open and 6 or 2.5))
 	end
-	CLOTH.step(s.cloth, dt, wx, wy, o)
-	-- to the shader
-	local side, cl = s.cape_side, s.cloth
-	for i = 1, CAPE_POINTS do
+	-- to the shader, with the ripple toward the hem (across the chain)
+	local side = s.cape_side
+	for i = 1, n do
 		local x, y = back(cl.x[i], cl.y[i])
-		x, y = (x - ax) / side, (y - ay) / side
-		local v = CAPE_V[math.floor((i + 1) / 2)]
-		if i % 2 == 1 then v.x, v.y = x, y else v.z, v.w = x, y end
+		CAPE_X[i], CAPE_Y[i] = (x - ax) / side, (y - ay) / side
 	end
-	gui.set(s.mantello, "chain_a", CAPE_V[1])
-	gui.set(s.mantello, "chain_b", CAPE_V[2])
-	gui.set(s.mantello, "chain_c", CAPE_V[3])
+	local wave = tune.wave * k / side
+	for i = 1, n do
+		local v = (i - 1) / (n - 1)
+		local w = wave * sin(ct * 4 - v * 7) * v * v
+		local a, b = max(1, i - 1), min(n, i + 1)
+		local tx, ty = CAPE_X[b] - CAPE_X[a], CAPE_Y[b] - CAPE_Y[a]
+		local l = sqrt(tx * tx + ty * ty)
+		local x, y = CAPE_X[i], CAPE_Y[i]
+		if l > 1e-9 then x, y = x + ty / l * w, y - tx / l * w end
+		local vec = CAPE_V[math.floor((i + 1) / 2)]
+		if i % 2 == 1 then vec.x, vec.y = x, y else vec.z, vec.w = x, y end
+	end
+	for i = 1, #CAPE_V do gui.set(s.mantello, CAPE_NAMES[i], CAPE_V[i]) end
+	local sp = s.cape.spread
+	CAPE_SHAPE.x, CAPE_SHAPE.y = sp[1], sp[2] + (sp[3] - sp[2]) * s.cape_open
+	gui.set(s.mantello, "shape", CAPE_SHAPE)
 	CAPE_C.z = 1 - s.white
 	gui.set_color(s.mantello, CAPE_C)
 end
@@ -1353,6 +1403,8 @@ function M.update(s, dt, st)
 	rot(s.ala, po.ala)
 	pos(s.busto, (J.busto[1] + po.busto_x) * s.k, (J.busto[2] + po.busto_y) * s.k)
 	rot(s.busto, po.busto)
+	pos(s.busto_sopra, (J.busto[1] + po.busto_x) * s.k, (J.busto[2] + po.busto_y) * s.k)
+	rot(s.busto_sopra, po.busto)
 	local rc = s.tail_base
 	pos(s.coda[1][1], (rc[1] + po.coda_x) * s.k, (rc[2] + po.coda_y) * s.k)
 	pos(s.coda[1][2], (rc[1] + po.coda_x) * s.k, (rc[2] + po.coda_y) * s.k)
@@ -1391,6 +1443,7 @@ function M.update(s, dt, st)
 	visible(s, s.testa, po.mostra_testa > 0.5)
 	visible(s, s.fiamma, (po.mostra_fiamma or 1) > 0.5)
 	visible(s, s.busto, po.mostra_busto > 0.5)
+	visible(s, s.busto_sopra, po.mostra_busto > 0.5)
 	visible(s, s.gamba_a, po.mostra_gamba_a > 0.5)
 	visible(s, s.gamba_d, po.mostra_gamba_d > 0.5)
 	visible(s, s.coda[1][1], po.mostra_coda > 0.5)
@@ -1429,7 +1482,7 @@ function M.hit(s, dx)
 	s.v[LEAN] = s.v[LEAN] - 5 * d
 	s.v[HEAD] = s.v[HEAD] - 8 * d
 	s.v[TAIL] = s.v[TAIL] + 4 * d
-	if s.cloth then CLOTH.push(s.cloth, (dx and dx ~= 0) and (dx > 0 and 1 or -1) * CT.hit * s.h or 0, CT.hit * s.h * 0.4) end
+	if s.cloth then CLOTH.push(s.cloth, (dx and dx ~= 0) and (dx > 0 and 1 or -1) * s.cape.tune.hit * s.h or 0, s.cape.tune.hit * s.h * 0.4) end
 	s.ui_action, s.action_t = "colpito", 0
 end
 
@@ -1452,7 +1505,7 @@ function M.fire(s, kind)
 	s.v[KICK] = s.v[KICK] + 14 * k
 	s.v[HEAD] = s.v[HEAD] + 3 * k
 	s.v[TAIL] = s.v[TAIL] - 1.5 * k
-	if s.cloth then CLOTH.push(s.cloth, -s.face * CT.fire * k * s.h, 0) end
+	if s.cloth then CLOTH.push(s.cloth, -s.face * s.cape.tune.fire * k * s.h, 0) end
 end
 
 -- Lunge dash: stretches forward and bends
