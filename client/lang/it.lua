@@ -784,9 +784,9 @@ return {
 		back = "CAMPAGNA",
 		smith = "IL FABBRO",
 		-- the Smith's lines: nothing chosen, a piece tried on, no piece left to give
-		say_pick = { "Sette muri giù.", "Scegli un pezzo:", "te lo regalo io." },
+		say_pick = { "L'hai trovata, la strada!", "Scegli un pezzo:", "te lo regalo io." },
 		say_try = { "Bella scelta.", "Provalo pure, poi", "dimmi se è lui." },
-		nothing_left = { "Del Vuoto hai già tutto.", "Tieni un Buono:", "prendi quello che vuoi." },
+		nothing_left = { "Hai già tutti i pezzi.", "Tieni un Buono:", "prendi quello che vuoi." },
 		hint_voucher = "Prendi il Buono del Fabbro",
 		hint_one = "ne prendi uno solo, gli altri due restano al Fabbro",
 		take = "PRENDI",

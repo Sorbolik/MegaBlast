@@ -8,10 +8,10 @@
 -- tall from the side and lower in front, where only its top shows. Its edge
 -- lights up in the colour of the circle. On the face, seen from above: the
 -- dotted line along the roads Codex drew, the levels as numbered dots with their
--- names (Caronte, the keeper, in gold), the shop (bonus) and the two shortcuts,
+-- names (Caronte, the keeper, in gold), the one secret road with the shop of the gift on it,
 -- and the two pawns, the heads of the apprentice and of the Smith of the story.
 -- Touching an open level the pawns hop straight from level to level along the road
--- (an open shortcut taken), the Smith just after; touching the level where they
+-- (the secret road taken once open, over the shop), the Smith just after; touching the level where they
 -- stand plays it.
 --
 --   local board = require "menu.limbo_board"
@@ -448,7 +448,7 @@ function M.new(c, parent, cap, accent, k)
 		end }
 	end
 	-- the BOTTEGA: the girone's gift (menu/gift.lua). Lit only while the gift waits (the
-	-- level that opens it won, nothing taken yet: c.regali, sim/wallet.lua board_gift)
+	-- secret found, nothing taken yet: c.regali, sim/wallet.lua board_gift)
 	local m = PIECES.pallino_bottega
 	local shop = on_face(L, node(L.top, "pallino_bottega", m.w / 2 / K, m.h / 2 / K), SHOP.at)
 	L.shop = shop
@@ -655,12 +655,15 @@ function M.touch(c, key)
 	local stops, k = {}, from
 	while k ~= i do
 		local n = k + (i > from and 1 or -1)
+		local secret = false
 		for _, q in ipairs(SHORTS) do
 			if short_open(c, L.cap, q) then
-				if i > from and q.a == k and q.b <= i then n = q.b end
-				if i < from and q.b == k and q.a >= i then n = q.a end
+				if i > from and q.a == k and q.b <= i then n, secret = q.b, true end
+				if i < from and q.b == k and q.a >= i then n, secret = q.a, true end
 			end
 		end
+		-- (the secret road passes over the Smith's shop)
+		if secret then stops[#stops + 1] = SHOP.at end
 		stops[#stops + 1] = PLACES[n].at
 		k = n
 	end

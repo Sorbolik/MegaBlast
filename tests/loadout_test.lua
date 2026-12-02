@@ -338,37 +338,55 @@ check(loadout.open(1, 1) and not loadout.open(2, 14) and loadout.open(2, 15) and
 check(awards.mvp({ { robot = 1, points = 80 }, { robot = 2, points = 120 } }) == 2
 	and awards.mvp({ { robot = 1, points = 0 } }) == nil, "MVP: most points, nobody without points")
 
--- the gift of the Limbo's BOTTEGA (Sergio, 30 Nov): after the seven walls, one of three pieces
--- of the girone's family at its enemies' top level, once
+-- the gift of the Limbo's BOTTEGA (Sergio, 30 Nov; 2 Dec: the prize of the girone's only secret
+-- road): one of three pieces of the launch sets, by what you own, at its enemies' top level, once
 do
 	local wallet = require "sim.wallet"
 	local progress = require "sim.progress"
 	local campaign = require "sim.campaign"
 	local g = wallet.BOARD_GIFTS.limbo
-	check(g.set == campaign.CIRCLES[2].family and g.piece_level == campaign.CIRCLES[2].gear[2],
-		"the Limbo's gift: the girone's family at its enemies' top level")
+	check(g.family == campaign.CIRCLES[2].family and g.piece_level == campaign.CIRCLES[2].gear[2],
+		"the Limbo's gift: the girone's family first, at its enemies' top level")
+	for _, f in ipairs(wallet.LAUNCH_SETS) do check(equip.BY_ID[f], "the launch set " .. f .. " exists") end
 	local q = profile.new()
-	local gift, why = wallet.board_gift(q, "limbo")
-	check(gift == nil and why == "closed", "the gift is closed until the seven walls are won")
-	check(progress.act(q, { k = "regalo", girone = "limbo", slot = "mask" }) == nil, "and can't be taken")
 	q.stelle.sette_muri = { true, false, false }
+	local gift, why = wallet.board_gift(q, "limbo")
+	check(gift == nil and why == "closed", "the gift is closed until the secret of Sottosopra is found, even with the seven walls won")
+	check(progress.act(q, { k = "regalo", girone = "limbo", set = "vuoto", slot = "mask" }) == nil, "and can't be taken")
+	q.segreti = { sottosopra = true }
 	gift = wallet.board_gift(q, "limbo")
-	check(gift and #gift.slots == 3 and gift.slots[1] == "mask" and gift.slots[2] == "chest" and gift.slots[3] == "legs",
-		"won: three pieces to pick from")
-	check(progress.act(q, { k = "regalo", girone = "limbo", slot = "gloves" }) == nil, "a piece not among the three isn't given")
-	check(progress.act(q, { k = "regalo", girone = "limbo", slot = "chest" }) == true, "the piece picked is given")
-	check(wallet.owns(q, "vuoto", "chest") and wallet.level(q, "vuoto", "chest") == g.piece_level and not wallet.owns(q, "vuoto", "mask"),
+	local function has(list, set, slot)
+		for _, pc in ipairs(list) do if pc.set == set and pc.slot == slot then return true end end
+		return false
+	end
+	check(gift and #gift.pieces == 3, "secret found: three pieces to pick from")
+	local fams = {}
+	for _, pc in ipairs(gift.pieces) do fams[pc.set] = true end
+	check(#gift.pieces == 3 and fams[gift.pieces[1].set] and gift.pieces[1].set ~= gift.pieces[2].set
+		and gift.pieces[2].set ~= gift.pieces[3].set and gift.pieces[1].set ~= gift.pieces[3].set, "three different families")
+	check(has(gift.pieces, "vuoto", "mask"), "owning nothing: the girone's family first")
+	check(progress.act(q, { k = "regalo", girone = "limbo", set = "corvo", slot = "gloves" }) == nil, "a piece not among the three isn't given")
+	local pc = gift.pieces[2]
+	check(progress.act(q, { k = "regalo", girone = "limbo", set = pc.set, slot = pc.slot }) == true, "the piece picked is given")
+	check(wallet.owns(q, pc.set, pc.slot) and wallet.level(q, pc.set, pc.slot) == g.piece_level and not wallet.owns(q, "vuoto", "mask"),
 		"only that one, at the gift's level")
 	gift, why = wallet.board_gift(q, "limbo")
-	check(gift == nil and why == "taken" and progress.act(q, { k = "regalo", girone = "limbo", slot = "mask" }) == nil, "once only")
+	check(gift == nil and why == "taken" and progress.act(q, { k = "regalo", girone = "limbo", set = "vuoto", slot = "mask" }) == nil, "once only")
 	check(profile.import(q).regali.bottega_limbo == true, "the gift taken comes along when the profile is copied")
-	-- owned pieces leave their place to the next ones; with none left, a voucher
+	-- what you own leads: two Corvo and one Fabbro: a Corvo, a Fabbro, then the girone's family
 	q = profile.new()
-	q.stelle.sette_muri = { true, false, false }
-	q.posseduti.vuoto_mask = true
+	q.segreti = { sottosopra = true }
+	q.posseduti.corvo_mask, q.posseduti.corvo_chest, q.posseduti.fabbro_legs = true, true, true
 	gift = wallet.board_gift(q, "limbo")
-	check(gift.slots[1] == "chest" and gift.slots[3] == "cloak", "a piece already owned isn't offered")
-	for _, sl in ipairs(wallet.GIFT_SLOTS) do q.posseduti["vuoto_" .. sl] = true end
+	check(gift.pieces[1].set == "corvo" and gift.pieces[1].slot == "legs" and gift.pieces[2].set == "fabbro"
+		and gift.pieces[2].slot == "mask" and gift.pieces[3].set == "vuoto", "the families you own most come first, the pieces you lack")
+	-- only one family left: three of it; with none left, a voucher
+	for _, f in ipairs(wallet.LAUNCH_SETS) do
+		for _, sl in ipairs(wallet.GIFT_SLOTS) do q.posseduti[f .. "_" .. sl] = f ~= "fornace" or nil end
+	end
+	gift = wallet.board_gift(q, "limbo")
+	check(#gift.pieces == 3 and gift.pieces[1].set == "fornace" and gift.pieces[3].set == "fornace", "one family left: three of its pieces")
+	for _, sl in ipairs(wallet.GIFT_SLOTS) do q.posseduti["fornace_" .. sl] = true end
 	local before = q.buoni
 	check(progress.act(q, { k = "regalo", girone = "limbo" }) == true and q.buoni == before + 1, "everything owned: a voucher")
 end

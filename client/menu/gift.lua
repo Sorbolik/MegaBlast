@@ -1,6 +1,6 @@
 -- The gift of a girone's BOTTEGA (Sergio, 30 Nov: «non farei un livello, ma un regalo ... puoi
 -- scegliere tra 3 pezzi», preview https://claude.ai/artifact/YBv6YoyfqCLLFHmd7TaomA): it opens
--- from the BOTTEGA's coin on the girone's board, once the level that opens it is won
+-- from the BOTTEGA's coin on the girone's board, once the girone's secret is found
 -- (sim/wallet.lua, board_gift). It is the ZAINO with three pieces only: on the left the
 -- apprentice, in the middle the three cards one under the other with the Smith beside
 -- them, on the right the stats. A tap tries a piece on (stats compared), PRENDI makes it
@@ -61,7 +61,7 @@ end
 local function picking(s)
 	local p = s.prof
 	local a = profile.active_loadout(p)
-	local try = s.sel and { s.gift.set, s.sel } or nil
+	local try = s.sel and { s.sel.set, s.sel.slot } or nil
 	local gear, look = gear_ui.tried(s, a, try)
 	s.gear_on = gear
 	gear_ui.devil(s, s.left, 215, 600, 395, look)
@@ -72,16 +72,16 @@ local function picking(s)
 	end
 	local g = s.mid
 	s.sheen = sheen.new(g, 330, 1050)
-	for i, slot in ipairs(s.gift.slots) do
+	for i, pc in ipairs(s.gift.pieces) do
 		local y = CARD_Y + (i - 1) * (gear_ui.CARD_H + CARD_GAP)
-		local sel = s.sel == slot
-		local card = gear_ui.card(g, CARD_X, y, { set = s.gift.set, slot = slot, level = s.gift.level, lit = 0, sel = sel, sheen = s.sheen })
+		local sel = s.sel == pc
+		local card = gear_ui.card(g, CARD_X, y, { set = pc.set, slot = pc.slot, level = s.gift.level, lit = 0, sel = sel, sheen = s.sheen })
 		if sel then gui.set_position(card.node, gui.get_position(card.node) + vmath.vector3(0, 5, 0)) end
-		kit.zone(g, s.buttons, CARD_X, y, gear_ui.CARD_W, gear_ui.CARD_H, "pezzo:" .. slot)
+		kit.zone(g, s.buttons, CARD_X, y, gear_ui.CARD_W, gear_ui.CARD_H, "pezzo:" .. i)
 	end
 	smith(g, SMITH_X, SMITH_Y, FACE, try and "fabbro_spiega" or "fabbro_fiera")
 	kit.text(g, T.smith, SMITH_X + FACE + 12, SMITH_Y + 40, 22, KC.HOT, "start", 1)
-	local lines = #s.gift.slots == 0 and T.nothing_left or try and T.say_try or T.say_pick
+	local lines = #s.gift.pieces == 0 and T.nothing_left or try and T.say_try or T.say_pick
 	for i, line in ipairs(lines) do kit.text(g, line, SMITH_X, SMITH_Y + FACE + 28 + (i - 1) * 27, 20, KC.SAND) end
 
 	local a2
@@ -92,7 +92,7 @@ local function picking(s)
 	gear_ui.stats_short(s, s.rt, 1040, 106, 210, a, a2)
 
 	local room = screen.width() - (1280 - 980) - 24 - 140
-	local voucher = #s.gift.slots == 0
+	local voucher = #s.gift.pieces == 0
 	kit.foot_text(s.low, voucher and T.hint_voucher or TB.hint_try, 140, 652, 21, KC.SAND, room)
 	kit.foot_text(s.low, T.hint_one, 140, 680, 17, KC.MUTE, room)
 	if s.sel then gear_ui.outside(s.mid, s.buttons, "fuori") end
@@ -109,7 +109,7 @@ local function taken(s)
 	kit.text(g, T.yours, 640, 300, 48, KC.HOT, "middle", 1)
 	if s.took then
 		s.sheen = sheen.new(g, 330, 1050)
-		gear_ui.card(g, 640 - gear_ui.CARD_W / 2, 350, { set = s.gift.set, slot = s.took, level = s.gift.level, lit = 0, sel = true, sheen = s.sheen })
+		gear_ui.card(g, 640 - gear_ui.CARD_W / 2, 350, { set = s.took.set, slot = s.took.slot, level = s.gift.level, lit = 0, sel = true, sheen = s.sheen })
 		kit.text(g, T.in_backpack, 640, 530, 20, KC.SAND, "middle")
 	else
 		kit.piece(g, "buono", 640, 400, 72)
@@ -148,13 +148,13 @@ end
 
 function M.new(prof, id, color)
 	local s = { real = prof, id = id, colore = color or ui.C.SQUADRA[1] }
-	s.gift = wallet.board_gift(prof, id) or { set = wallet.BOARD_GIFTS[id].set, level = 1, slots = {} }
+	s.gift = wallet.board_gift(prof, id) or { level = 1, pieces = {} }
 	-- the apprentice and the stats are shown as if the three pieces were already yours at
 	-- the gift's level (gear_ui reads levels from s.prof): a copy, the real profile untouched
 	s.prof = copy(prof)
-	for _, slot in ipairs(s.gift.slots) do
-		s.prof.posseduti[wallet.key(s.gift.set, slot)] = true
-		s.prof.pezzi[wallet.key(s.gift.set, slot)] = s.gift.level
+	for _, pc in ipairs(s.gift.pieces) do
+		s.prof.posseduti[wallet.key(pc.set, pc.slot)] = true
+		s.prof.pezzi[wallet.key(pc.set, pc.slot)] = s.gift.level
 	end
 	s.back = kit.scene(250, 420, { accent = KC.PURPLE, bg = "camerino" })
 	build(s)
@@ -169,17 +169,17 @@ end
 
 local function take(s)
 	local p = s.real
-	local slot = s.sel
-	if not profile.act(p, { k = "regalo", girone = s.id, slot = slot }) then return end
-	if slot then
+	local pc = s.sel
+	if not profile.act(p, { k = "regalo", girone = s.id, set = pc and pc.set, slot = pc and pc.slot }) then return end
+	if pc then
 		-- worn at once, on the loadout in use
-		profile.active_loadout(p).gear[slot] = s.gift.set
+		profile.active_loadout(p).gear[pc.slot] = pc.set
 		profile.act(p, progress.backpack(p))
 		local a = profile.active_loadout(p)
 		scoria.set_player(scoria.look_of(a.gear, profile.tier(p, a)))
 	end
 	audio.play("compra")
-	s.took, s.done, s.sel = slot, true, nil
+	s.took, s.done, s.sel = pc, true, nil
 end
 
 function M.on_input(s, action_id, action)
@@ -188,7 +188,7 @@ function M.on_input(s, action_id, action)
 	if ui_action == "indietro" then return ui_action end
 	local kind, x = ui_action:match("^(%a+):?(.*)$")
 	if kind == "pezzo" then
-		s.sel = x
+		s.sel = s.gift.pieces[tonumber(x)]
 	elseif kind == "fuori" then
 		s.sel = nil
 	elseif kind == "prendi" then

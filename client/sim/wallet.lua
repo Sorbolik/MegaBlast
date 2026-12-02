@@ -105,43 +105,76 @@ local function give(p, set, slot)
 end
 
 -- The gift of a girone's BOTTEGA, on its board (Sergio, 30 Nov: «non farei un livello, ma un
--- regalo ... puoi scegliere tra 3 pezzi»): once the level that opens it is won, the player
--- picks one of three pieces of the girone's family, at the level of the pieces its last
--- enemies wear (sim/campaign.lua, CIRCLES: tests/loadout_test.lua keeps them the same). Once per
--- girone (p.regali["bottega_" .. id]). The three are the first places of GIFT_SLOTS not owned
--- yet; with none left the gift is a Smith's voucher.
+-- regalo ... puoi scegliere tra 3 pezzi»). Since 2 Dec it is the prize of the girone's only secret
+-- road (Sergio: «un solo passaggio segreto per girone, che porta al regalo del Fabbro»): it opens
+-- once the level's secret is found (p.segreti[secret], missions.secret), once per girone
+-- (p.regali["bottega_" .. id]). The player picks one of three pieces at the level of the pieces
+-- the girone's last enemies wear (sim/campaign.lua, CIRCLES: tests/loadout_test.lua keeps them the
+-- same), only from the launch sets and by what the player owns (Sergio: «in base a quello che si
+-- ha già e solo tra questi set iniziali»). family: the girone's, first among equals.
 M.BOARD_GIFTS = {
-	limbo = { level = "sette_muri", set = "vuoto", piece_level = 5 },
+	limbo = { secret = "sottosopra", family = "vuoto", piece_level = 5 },
 }
 M.GIFT_SLOTS = { "mask", "chest", "legs", "cloak", "gloves" }
+-- the sets out at launch: the gifts come only from these (Claude, 2 Dec: the five of today)
+M.LAUNCH_SETS = { "fabbro", "corvo", "fornace", "leviatano", "vuoto" }
 
--- The gift of girone id still to take: { set, level, slots = { up to three } }, or nil and
--- why ("gift": no such gift, "taken", "closed": its level isn't won yet)
+-- The three pieces offered (proposal A, Sergio 2 Dec: «completa quello che hai»): pieces not
+-- owned, of the launch sets; first the families you own most of (towards the pair and the
+-- whole set: ties go to the girone's family, then the order of LAUNCH_SETS), one per family
+-- while there are families left, then more of the first ones. In a family the places in the
+-- order of GIFT_SLOTS
+local function gift_pieces(p, family)
+	local fams = {}
+	for i, f in ipairs(M.LAUNCH_SETS) do
+		local owned, free = 0, {}
+		for _, sl in ipairs(M.GIFT_SLOTS) do
+			if M.owns(p, f, sl) then owned = owned + 1 else free[#free + 1] = sl end
+		end
+		if #free > 0 then fams[#fams + 1] = { id = f, owned = owned, free = free, i = i, home = f == family } end
+	end
+	table.sort(fams, function(a, b)
+		if a.owned ~= b.owned then return a.owned > b.owned end
+		if a.home ~= b.home then return a.home end
+		return a.i < b.i
+	end)
+	local out, round = {}, 1
+	while #out < 3 do
+		local added = false
+		for _, f in ipairs(fams) do
+			if #out < 3 and f.free[round] then
+				out[#out + 1] = { set = f.id, slot = f.free[round] }
+				added = true
+			end
+		end
+		if not added then break end
+		round = round + 1
+	end
+	return out
+end
+
+-- The gift of girone id still to take: { level, pieces = { { set, slot }, up to three } }, or
+-- nil and why ("gift": no such gift, "taken", "closed": its secret isn't found yet)
 function M.board_gift(p, id)
 	local g = type(id) == "string" and M.BOARD_GIFTS[id]
 	if not g then return nil, "gift" end
 	if p.regali["bottega_" .. id] then return nil, "taken" end
-	if not (p.stelle and p.stelle[g.level] and p.stelle[g.level][1]) then return nil, "closed" end
-	local slots = {}
-	for _, sl in ipairs(M.GIFT_SLOTS) do
-		if #slots < 3 and not M.owns(p, g.set, sl) then slots[#slots + 1] = sl end
-	end
-	return { set = g.set, level = g.piece_level, slots = slots }
+	if not (p.segreti and p.segreti[g.secret] == true) then return nil, "closed" end
+	return { level = g.piece_level, pieces = gift_pieces(p, g.family) }
 end
 
--- Takes the gift: the piece of that slot (or the voucher, with no piece left). Returns
--- true, or nil and why
-function M.take_board_gift(p, id, slot)
+-- Takes the gift: that piece (or the voucher, with no piece left). Returns true, or nil and why
+function M.take_board_gift(p, id, set, slot)
 	local g, why = M.board_gift(p, id)
 	if not g then return nil, why end
-	if #g.slots == 0 then
+	if #g.pieces == 0 then
 		p.buoni = p.buoni + 1
 	else
 		local ok = false
-		for _, sl in ipairs(g.slots) do ok = ok or sl == slot end
+		for _, pc in ipairs(g.pieces) do ok = ok or (pc.set == set and pc.slot == slot) end
 		if not ok then return nil, "gift" end
-		give(p, g.set, slot)
-		p.pezzi[key(g.set, slot)] = math.max(p.pezzi[key(g.set, slot)] or 1, g.level)
+		give(p, set, slot)
+		p.pezzi[key(set, slot)] = math.max(p.pezzi[key(set, slot)] or 1, g.level)
 	end
 	p.regali["bottega_" .. id] = true
 	return true

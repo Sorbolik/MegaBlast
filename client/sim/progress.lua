@@ -160,7 +160,7 @@ end
 -- the gift of a girone's BOTTEGA (wallet.board_gift): the piece picked among its three
 function DO.regalo(p, a)
 	if type(a.girone) ~= "string" then return nil, "gift" end
-	return wallet.take_board_gift(p, a.girone, a.slot)
+	return wallet.take_board_gift(p, a.girone, a.set, a.slot)
 end
 
 function DO.potenzia(p, a)
