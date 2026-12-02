@@ -62,6 +62,13 @@ disegno; il diavoletto è alto 200 unità): `foglio.json`.
   dell'apprendista e li taglia `python3 tools/stampino/addosso.py tools/stampino/addosso/<famiglia>.json`
   (con `--prova CARTELLA` non tocca il gioco e fa `anteprima.png`), poi `taglia.py --rifai`. La
   ricetta dice fogli, riferimenti, tavolozza e colori del pezzo; come funziona è scritto in cima allo script.
+- **La corazza va sopra la gamba davanti** (strada A, Sergio 2 dic): `addosso.py` la ritaglia solo
+  lei, col suo orlo, nel posto `busto_sopra`, e mette sotto il busto nudo senza fazzoletto
+  (`apprendista_nuovo_busto_nudo`, dal foglio di riferimento, uno per tutte). Nel gioco
+  `busto_sopra` sta nel giunto del busto, sopra il busto e la gamba davanti. I contratti di
+  giuntura sono in `giunture.json` e li controlla `python3 tools/stampino/giunture.py`
+  (con `--foto DIR` la posa peggiore di ogni corazza): un orlo non finisce mai dentro la zona
+  dell'anca, la copre tutta o ne resta fuori. Regole dei prompt in `docs/handoff/PERSONAGGI.md`.
 - **Si disegnano solo le caselle che cambiano.** Le vuote restano come sono.
 - **Le facce:** una testa nuova senza le altre facce le fa tutte (non cambia
   espressione). Un elmo disegnato sulla `testa` sta su tutte le facce.

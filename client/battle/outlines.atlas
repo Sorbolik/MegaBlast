@@ -5,37 +5,31 @@ images {
   image: "/assets/sagome/cappuccio_vuoto_testa.png"
 }
 images {
-  image: "/assets/sagome/corazza_corvo_busto.png"
+  image: "/assets/sagome/corazza_corvo_busto_sopra.png"
 }
 images {
-  image: "/assets/sagome/corazza_corvo_forgiato_busto.png"
+  image: "/assets/sagome/corazza_corvo_forgiato_busto_sopra.png"
 }
 images {
-  image: "/assets/sagome/corazza_fornace_busto.png"
+  image: "/assets/sagome/corazza_fornace_busto_sopra.png"
 }
 images {
-  image: "/assets/sagome/corazza_fornace_forgiato_busto.png"
+  image: "/assets/sagome/corazza_fornace_forgiato_busto_sopra.png"
 }
 images {
-  image: "/assets/sagome/corazza_leviatano_busto.png"
+  image: "/assets/sagome/corazza_leviatano_busto_sopra.png"
 }
 images {
-  image: "/assets/sagome/corazza_leviatano_forgiato_busto.png"
+  image: "/assets/sagome/corazza_leviatano_forgiato_busto_sopra.png"
 }
 images {
-  image: "/assets/sagome/corazza_vuoto_busto.png"
+  image: "/assets/sagome/corazza_vuoto_busto_sopra.png"
 }
 images {
-  image: "/assets/sagome/corazza_vuoto_forgiato_busto.png"
+  image: "/assets/sagome/corazza_vuoto_forgiato_busto_sopra.png"
 }
 images {
   image: "/assets/sagome/corna_apprendista_testa.png"
-}
-images {
-  image: "/assets/sagome/grembiule_fabbro_busto.png"
-}
-images {
-  image: "/assets/sagome/grembiule_fabbro_forgiato_busto.png"
 }
 images {
   image: "/assets/sagome/grembiule_fabbro_forgiato_spallina_braccio_1.png"

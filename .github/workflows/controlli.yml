@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: LuaJIT
-        run: sudo apt-get install -y --no-install-recommends luajit
+      - name: LuaJIT, Pillow e NumPy (l'esame delle giunture delle corazze)
+        run: sudo apt-get install -y --no-install-recommends luajit python3-pil python3-numpy
       - name: Controlli
         run: bash tools/controlli/tutti.sh

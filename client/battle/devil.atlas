@@ -167,6 +167,9 @@ images {
   image: "/assets/skins/apprendista_nuovo_busto_1_tinta.png"
 }
 images {
+  image: "/assets/skins/apprendista_nuovo_busto_nudo.png"
+}
+images {
   image: "/assets/skins/apprendista_nuovo_coda_1.png"
 }
 images {
@@ -356,10 +359,10 @@ images {
   image: "/assets/skins/caronte_testa_sconfitta_1.png"
 }
 images {
-  image: "/assets/skins/corazza_corvo_busto.png"
+  image: "/assets/skins/corazza_corvo_busto_sopra.png"
 }
 images {
-  image: "/assets/skins/corazza_corvo_forgiato_busto.png"
+  image: "/assets/skins/corazza_corvo_forgiato_busto_sopra.png"
 }
 images {
   image: "/assets/skins/corazza_corvo_forgiato_spallina_braccio_1.png"
@@ -386,10 +389,10 @@ images {
   image: "/assets/skins/corazza_corvo_spallina_braccio_dietro_2.png"
 }
 images {
-  image: "/assets/skins/corazza_fornace_busto.png"
+  image: "/assets/skins/corazza_fornace_busto_sopra.png"
 }
 images {
-  image: "/assets/skins/corazza_fornace_forgiato_busto.png"
+  image: "/assets/skins/corazza_fornace_forgiato_busto_sopra.png"
 }
 images {
   image: "/assets/skins/corazza_fornace_forgiato_spallina_braccio_1.png"
@@ -416,10 +419,10 @@ images {
   image: "/assets/skins/corazza_fornace_spallina_braccio_dietro_2.png"
 }
 images {
-  image: "/assets/skins/corazza_leviatano_busto.png"
+  image: "/assets/skins/corazza_leviatano_busto_sopra.png"
 }
 images {
-  image: "/assets/skins/corazza_leviatano_forgiato_busto.png"
+  image: "/assets/skins/corazza_leviatano_forgiato_busto_sopra.png"
 }
 images {
   image: "/assets/skins/corazza_leviatano_forgiato_spallina_braccio_1.png"
@@ -446,10 +449,10 @@ images {
   image: "/assets/skins/corazza_leviatano_spallina_braccio_dietro_2.png"
 }
 images {
-  image: "/assets/skins/corazza_vuoto_busto.png"
+  image: "/assets/skins/corazza_vuoto_busto_sopra.png"
 }
 images {
-  image: "/assets/skins/corazza_vuoto_forgiato_busto.png"
+  image: "/assets/skins/corazza_vuoto_forgiato_busto_sopra.png"
 }
 images {
   image: "/assets/skins/corazza_vuoto_forgiato_spallina_braccio_1.png"
@@ -584,10 +587,10 @@ images {
   image: "/assets/skins/favilla_testa_sconfitta_1.png"
 }
 images {
-  image: "/assets/skins/grembiule_fabbro_busto.png"
+  image: "/assets/skins/grembiule_fabbro_busto_sopra.png"
 }
 images {
-  image: "/assets/skins/grembiule_fabbro_forgiato_busto.png"
+  image: "/assets/skins/grembiule_fabbro_forgiato_busto_sopra.png"
 }
 images {
   image: "/assets/skins/grembiule_fabbro_forgiato_spallina_braccio_1.png"

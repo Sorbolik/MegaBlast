@@ -291,7 +291,9 @@ local function silhouette(s, parent, n, p)
 	local place = PLACE[p.cat or ""]
 	if not place then return end
 	local own = OUTLINES[p.img]
-	gui.set_material(n, (own and p.mode == "replace") and "sagoma_0" or "sagoma_" .. place)
+	-- a replace piece only covers: the bare torso under the armour, or a boot's
+	-- leg (whose own silhouette image is the place)
+	gui.set_material(n, p.mode == "replace" and "sagoma_0" or "sagoma_" .. place)
 	-- the twin follows its piece (M.mirror); made now, it is drawn right above it
 	local t = gui.new_box_node(gui.get_position(n), gui.get_size(n))
 	gui.set_parent(t, parent)
@@ -383,10 +385,11 @@ function M.head_pieces(look)
 	return out
 end
 
--- the pieces of a spot (dress) in the parent joint
-local function dresses(s, parent, spot, k)
+-- the pieces of a spot (dress) in the parent joint; pivot_spot: whose moved
+-- pivot they follow (busto_sopra sits in the torso's joint)
+local function dresses(s, parent, spot, k, pivot_spot)
 	for _, p in ipairs(s.strati(spot)) do
-		if p then piece(s, parent, p, k, true, s.rig.shift(spot)) end
+		if p then piece(s, parent, p, k, true, s.rig.shift(pivot_spot or spot)) end
 	end
 end
 
@@ -428,8 +431,11 @@ local function make_rig(pivots)
 end
 
 -- The layers: the pieces from the back, what is in front of what. A clip can
--- have its own order (layers), otherwise this one
-local LEVELS = { "coda", "ala", "mantello", "braccio_d", "manina_d", "gamba_d", "gamba_a", "busto", "testa", "arma",
+-- have its own order (layers), otherwise this one. busto_sopra is the armour
+-- (Sergio, 2 Dec: it goes over the front leg, which comes out from under it):
+-- the torso's joint, right above both the torso and the front leg unless the
+-- clip names it (docs/decisioni/personaggi.md)
+local LEVELS = { "coda", "ala", "mantello", "braccio_d", "manina_d", "gamba_d", "gamba_a", "busto", "busto_sopra", "testa", "arma",
 	"braccio_a", "manina_a" }
 -- The cape's node: the drawing (loaded on its own, like the live flames: the
 -- shader reads it from 0 to 1) in a square around where it is attached, big
@@ -548,6 +554,8 @@ local function levels(s, l)
 	if s.z_order == l then return end
 	s.z_order = l
 	local steps_count, first_one = {}, nil
+	local named_over = false
+	for i = 1, #l do if l[i] == "busto_sopra" then named_over = true end end
 	local function above(nome)
 		local nodes = s.level_nodes[nome]
 		if steps_count[nome] or not nodes then return end
@@ -555,6 +563,10 @@ local function levels(s, l)
 		for i = 1, #nodes do
 			if first_one then gui.move_above(nodes[i], first_one) end
 			first_one = nodes[i]
+		end
+		-- the armour right above the torso and the front leg, whichever comes last
+		if not named_over and (nome == "busto" or nome == "gamba_a") and steps_count.busto and steps_count.gamba_a then
+			above("busto_sopra")
 		end
 	end
 	for i = 1, #l do
@@ -780,6 +792,9 @@ function M.new(color, look, weapon_only, lit, shadow)
 	dresses(s, s.gamba_a, "gamba", k)
 	s.busto = joint(s.forma, J.busto[1] * k, J.busto[2] * k)
 	dresses(s, s.busto, "busto", k)
+	-- the armour: in the torso's joint, drawn over the front leg (LEVELS)
+	s.busto_sopra = joint(s.forma, J.busto[1] * k, J.busto[2] * k)
+	dresses(s, s.busto_sopra, "busto_sopra", k, "busto")
 	s.collo = joint(s.forma, J.testa[1] * k, J.testa[2] * k)
 	-- the head in its own joint (the clips remove it)
 	s.testa = joint(s.collo, 0, 0)
@@ -847,7 +862,7 @@ function M.new(color, look, weapon_only, lit, shadow)
 	-- the nodes of each layer, in the order they were made (LEVELS)
 	s.level_nodes = { coda = { s.coda[1][1], s.coda[1][2] }, ala = { s.ala }, braccio_d = { s.braccio_d },
 		mantello = s.mantello and { s.mantello },
-		manina_d = { s.manina_d }, gamba_d = { s.gamba_d }, gamba_a = { s.gamba_a }, busto = { s.busto },
+		manina_d = { s.manina_d }, gamba_d = { s.gamba_d }, gamba_a = { s.gamba_a }, busto = { s.busto }, busto_sopra = { s.busto_sopra },
 		testa = { s.collo }, arma = { s.presa }, braccio_a = { s.braccio_a }, manina_a = { s.manina_a } }
 	s.z_order = LEVELS
 	M.set_weapon(s, weapon_only or "missile")
@@ -1388,6 +1403,8 @@ function M.update(s, dt, st)
 	rot(s.ala, po.ala)
 	pos(s.busto, (J.busto[1] + po.busto_x) * s.k, (J.busto[2] + po.busto_y) * s.k)
 	rot(s.busto, po.busto)
+	pos(s.busto_sopra, (J.busto[1] + po.busto_x) * s.k, (J.busto[2] + po.busto_y) * s.k)
+	rot(s.busto_sopra, po.busto)
 	local rc = s.tail_base
 	pos(s.coda[1][1], (rc[1] + po.coda_x) * s.k, (rc[2] + po.coda_y) * s.k)
 	pos(s.coda[1][2], (rc[1] + po.coda_x) * s.k, (rc[2] + po.coda_y) * s.k)
@@ -1426,6 +1443,7 @@ function M.update(s, dt, st)
 	visible(s, s.testa, po.mostra_testa > 0.5)
 	visible(s, s.fiamma, (po.mostra_fiamma or 1) > 0.5)
 	visible(s, s.busto, po.mostra_busto > 0.5)
+	visible(s, s.busto_sopra, po.mostra_busto > 0.5)
 	visible(s, s.gamba_a, po.mostra_gamba_a > 0.5)
 	visible(s, s.gamba_d, po.mostra_gamba_d > 0.5)
 	visible(s, s.coda[1][1], po.mostra_coda > 0.5)

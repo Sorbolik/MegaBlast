@@ -1,0 +1,17 @@
+{
+ "_": "I contratti di giuntura (strada A, Sergio 2 dic): ogni giunto ha una zona attorno al perno (raggio in unità del disegno) e un tipo di contatto. fusione = pelle su pelle, il pezzo sopra finisce senza riga (regole dei prompt in docs/handoff/PERSONAGGI.md); copertura = un pezzo con la sua riga copre l'altro in ogni rotazione. Un orlo non finisce mai dentro una zona: o la copre tutta o ne resta fuori. Li controlla tools/stampino/giunture.py (per ora l'anca davanti con le corazze).",
+ "personaggio": "apprendista_nuovo",
+ "giunti": {
+  "anca_davanti": { "perno": "gamba", "raggio": 14, "nudo": "fusione", "corazza": "copertura" },
+  "anca_dietro": { "perno": "gamba_dietro", "raggio": 14, "nudo": "fusione", "corazza": "dietro il busto" },
+  "spalla_davanti": { "perno": "braccio", "raggio": 12, "nudo": "fusione", "corazza": "copertura (spallina)" },
+  "spalla_dietro": { "perno": "braccio_dietro", "raggio": 12, "nudo": "fusione", "corazza": "copertura (spallina)" },
+  "collo": { "perno": "testa", "raggio": 10, "nudo": "fusione", "elmo": "sopra la testa" },
+  "radice_coda": { "perno": "coda", "raggio": 8, "nudo": "fusione" }
+ },
+ "margine_bordi": "un pezzo sopra sporge dal pezzo sotto di almeno lo spessore del tratto, o ne resta dentro di almeno tanto: mai bordi quasi coincidenti",
+ "oltre_gli_estremi": 0.12,
+ "scoperto_max": 0.02,
+ "corta_se_copre_meno_di": 0.05,
+ "in_attesa": {}
+}

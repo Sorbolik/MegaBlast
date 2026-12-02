@@ -1,0 +1,59 @@
+{
+ "_": "L'apprendista nudo per il busto sotto le corazze (tools/stampino/addosso.py): la sua tavolozza, senza le macchioline del ricalco.",
+ "colori": [
+  [
+   "pelle",
+   "#B8432A"
+  ],
+  [
+   "pelle_ombra",
+   "#8E2F1C"
+  ],
+  [
+   "crema",
+   "#F1DFB0"
+  ],
+  [
+   "crema_ombra",
+   "#D6BC86"
+  ],
+  [
+   "corna",
+   "#EFE3C8"
+  ],
+  [
+   "corna_ombra",
+   "#C9B48E"
+  ],
+  [
+   "occhi",
+   "#F2C45A"
+  ],
+  [
+   "bocca",
+   "#5A1A10"
+  ],
+  [
+   "lingua",
+   "#E0605A"
+  ],
+  [
+   "bianco",
+   "#FFFFFF"
+  ],
+  [
+   "squadra",
+   "#00FF00"
+  ],
+  [
+   "squadra_ombra",
+   "#00B400"
+  ],
+  [
+   "nero",
+   "#000000"
+  ]
+ ],
+ "macchie_min": 300,
+ "macchie_ombra_min": 1500
+}
