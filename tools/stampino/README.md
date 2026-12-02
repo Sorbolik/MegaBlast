@@ -69,6 +69,9 @@ disegno; il diavoletto è alto 200 unità): `foglio.json`.
   giuntura sono in `giunture.json` e li controlla `python3 tools/stampino/giunture.py`
   (con `--foto DIR` la posa peggiore di ogni corazza): un orlo non finisce mai dentro la zona
   dell'anca, la copre tutta o ne resta fuori. Regole dei prompt in `docs/handoff/PERSONAGGI.md`.
+- **Niente buchini nei pezzi** (Sergio, 2 dic, sempre): ogni forellino trasparente sotto l'1%
+  del pezzo si chiude col nero del tratto, perché da lì si vedrebbe il corpo. Lo fa `addosso.py`
+  su ogni pezzo, a mano `python3 tools/stampino/buchi.py`; lo controlla `giunture.py`.
 - **Si disegnano solo le caselle che cambiano.** Le vuote restano come sono.
 - **Le facce:** una testa nuova senza le altre facce le fa tutte (non cambia
   espressione). Un elmo disegnato sulla `testa` sta su tutte le facce.

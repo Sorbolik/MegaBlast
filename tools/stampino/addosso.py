@@ -45,6 +45,7 @@ from scipy.signal import fftconvolve
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.dirname(os.path.dirname(QUI))
 sys.path.insert(0, QUI)
+import buchi                 # noqa: E402
 import taglia as TG          # noqa: E402
 import vettoriale as VT      # noqa: E402
 
@@ -440,7 +441,7 @@ def main():
             pelle = ric["pelli"][categoria] + suffisso
             # il busto nudo è uno solo, di tutte le corazze
             img = f"{BASE}_busto_nudo" if quale == "nudo" else f"{pelle}_{nome}"
-            im.save(os.path.join(dir_img, img + ".png"))
+            buchi.tappa(im).save(os.path.join(dir_img, img + ".png"))
             riga.append((posto, im, dove, modo))
             voci = pelli.setdefault(pelle, {"nome": pelle, "categoria": categoria, "pezzi": {}})["pezzi"]
             # un elmo sta sopra tutte le espressioni; gli altri sui posti che usano quell'immagine

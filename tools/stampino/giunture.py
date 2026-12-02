@@ -21,6 +21,9 @@ battle/scoria.lua (giunti, perni spostati, pezzi di battle/skins.lua).
   python3 tools/stampino/giunture.py              # l'esame (in tools/controlli/tutti.sh)
   python3 tools/stampino/giunture.py --foto DIR   # più la posa peggiore di ogni corazza
 
+Controlla anche che nei pezzi dell'equipaggiamento non resti nessun buchino
+trasparente da cui si vede il corpo (buchi.py).
+
 Le corazze in `in_attesa` (con la scheda che le rifà) non fanno fallire l'esame:
 si elencano come avvisi.
 """
@@ -208,6 +211,13 @@ def main():
             avvisi.append(riga + " (in attesa di " + contratti["in_attesa"][c.replace("_forgiato", "")] + ")")
         else:
             falliti.append(riga)
+    # nessun buchino dentro i pezzi: dal buco si vedrebbe il corpo (buchi.py, Sergio 2 dic)
+    sys.path.insert(0, QUI)
+    import buchi
+    for f in buchi.pezzi():
+        n = int(buchi.buchini(np.asarray(Image.open(f).convert("RGBA"))[..., 3]).sum())
+        if n:
+            falliti.append(f"{os.path.basename(f)}: {n} pixel di buchini (python3 tools/stampino/buchi.py)")
     for a in avvisi:
         print("AVVISO", a)
     for f in falliti:
