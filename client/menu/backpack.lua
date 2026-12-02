@@ -30,6 +30,7 @@ local progress = require "sim.progress"
 local gear_ui = require "menu.gear_ui"
 local outline = require "menu.outline"
 local bench = require "menu.bench"
+local seals = require "menu.seals"
 local card_list = require "menu.card_list"
 local sheen = require "ui.sheen"
 local T = require("lang.text").backpack
@@ -41,8 +42,6 @@ local audio = require "ui.audio"
 local M = {}
 
 local KC = kit.C
--- the paths of the Sigilli: their color (Figma: movement ice, defense mint, arsenal ember)
-local PATH_COLOR = { wings = KC.STEEL, armor = KC.MINT, forge = KC.HOT_BOTTOM }
 
 local function copy(t)
 	if type(t) ~= "table" then return t end
@@ -179,48 +178,13 @@ end
 
 -- SIGILLI ---------------------------------------------------------------------------
 
--- The Sigilli as in the proposal chosen by Sergio (15 Nov 22:48, "Sigilli A col
--- bivio"): the three paths as rows with − and +, a narrow pip for every point
--- (the board's shape) and what one point gives; under them the open path runs
--- left to right, and at every step it forks: up to one power, down to the other,
--- the fire only in the branch chosen. Pieces of WB-062; the branches are drawn
--- here (Codex's ones are too wide for five steps in a row).
--- Sergio, 16 Nov: a row is chosen by a tap anywhere on it; the pips are only to
--- look at (a point goes in or out with + and − alone); every fifth pip is the
--- round of its step, with the same number as in the fork under; on the right the
--- short column of the stats (the same of the inventory), which shows what the
--- points not saved yet change (VEDI TUTTE: the sheet). The block goes from the
--- apprentice to the stats: wider on a wide phone.
+-- The Sigilli: "lo specchio" (Sergio, 2 Dec), drawn by menu/seals.lua; on the right the
+-- short column of the stats (the same of the inventory), which shows what the points not
+-- saved yet change (VEDI TUTTE: the sheet). The block goes from the apprentice to the
+-- stats: wider on a wide phone.
 local SEAL_X = 312                  -- the left of the block, from the left edge
 local STATS_W = 210                 -- the column of the stats (as in the inventory)
 local BLOCK_MAX = 900
-local ROW_Y, ROW_H = 146, 68
-local LINE_Y = 478
-local STEP_DISC = 26
-
--- a branch of the fork: from the node up (or down) and right to the power,
--- an ink line with the color inside, round at the bends
-local function branch(g, x0, y0, y1, x1, color)
-	for _, w in ipairs({ { 14, KC.INK }, { 8, color } }) do
-		kit.line(g, x0, y0, x0, y1, w[1], w[2])
-		kit.line(g, x0, y1, x1, y1, w[1], w[2])
-		kit.dot(g, x0, y1, w[1], w[2])
-	end
-end
-
--- "+4.8%": what the points of a path give now (the end of its description)
-local function gain(path, n)
-	local tail = path.per_point_desc:match("(%S*%%s%S*)$") or "+%s"
-	local v = string.format("%.1f", n * path.shown):gsub("%.0$", "")
-	return tail:format(v)
-end
-
--- a text never wider than max (a long one shrinks)
-local function fit(n, max)
-	local nw = kit.width(n)
-	if nw > max then gui.set_scale(n, gui.get_scale(n) * (max / nw)) end
-	return n
-end
 
 local function seals_tab(s)
 	local p = s.prof
@@ -231,7 +195,6 @@ local function seals_tab(s)
 	local changed = not same(t, a.tree)
 	local a2 = changed and { gear = a.gear, tree = t, variant = a.variant } or nil
 	local pts = skills.points(p.livello)
-	local free = pts - skills.spent(t)
 	if s.sheet then
 		gear_ui.sheet(s, s.mid, a, a2, T.back_to_seals)
 	else
@@ -241,136 +204,10 @@ local function seals_tab(s)
 		local room = wide - STATS_W - 2 * gear_ui.STAT_PAD - 24 - SEAL_X
 		local bw = math.min(room, BLOCK_MAX)
 		local x0 = SEAL_X + (room - bw) / 2
-		kit.panel(kit.group(g, x0 + bw / 2, 345).node, bw, 514)
 		gear_ui.stats_short(s, s.rt, 1040, 106, STATS_W, a, a2)
-		-- the free points, a flame each (spent: the grey flame), and how many are used
-		local title = kit.text(g, T.free, x0 + 18, 126, 24, KC.HOT, "start", 1)
-		local fx = x0 + 18 + kit.width(title) + 12
-		for i = 1, math.min(free, 8) do
-			kit.piece(g, "punto_libero", fx + (i - 1) * 26 + 11, 116, 30)
-		end
-		if free > 8 then kit.text(g, "+" .. (free - 8), fx + 8 * 26 + 4, 126, 20, KC.HOT, "start") end
-		if free == 0 then kit.piece(g, "punto_speso", fx + 11, 116, 30) end
-		kit.text(g, T.used:format(skills.spent(t), pts), fx + math.max(1, math.min(free, 8)) * 26 + (free > 8 and 40 or 10), 125, 18, KC.MUTE, "start")
-
-		-- the three paths
-		local open_path = s.path or skills.to_choose(t) or skills.PATHS[1].id
-		local minus_x, plus_x = x0 + 160, x0 + bw - 36
-		local pip_x, pip_end = x0 + 192, x0 + bw - 70
-		-- the pips as big as the row lets them (the board's: 13 wide, 4 apart), the
-		-- room left over after each step's round
-		local room_p = pip_end - pip_x
-		local pw, gap, disc
-		for try = 15, 8, -1 do
-			pw, gap = try, math.max(3, math.floor(try * 0.32))
-			disc = math.max(STEP_DISC, math.floor(try * 24 / 13) + 2)
-			if 20 * pw + skills.STEPS * disc + 24 * gap <= room_p then break end
-		end
-		local ph = pw * 24 / 13
-		local after = math.max(0, math.min(18, math.floor((room_p - 20 * pw - skills.STEPS * disc - 24 * gap) / (skills.STEPS - 1))))
-		for i, path in ipairs(skills.PATHS) do
-			local color = PATH_COLOR[path.id] or KC.SAND
-			local y = ROW_Y + (i - 1) * ROW_H
-			local on = path.id == open_path
-			local v = skills.spent(t, path.id)
-			if on then kit.card(g, x0 + 6, y, bw - 12, 62, KC.ROSE, { sel = true }) end
-			-- a tap anywhere on the row opens its path (− and +, made after, stay their own)
-			kit.zone(g, s.buttons, x0 + 6, y, bw - 12, 62, "via:" .. path.id)
-			kit.text(g, path.name, x0 + 22, y + 26, 24, on and color or kit.with_alpha(color, 0.75), "start", 1)
-			kit.text(g, T.of:format(v, skills.PATH_MAX), x0 + 22, y + 52, 18, KC.SAND, "start")
-			-- − and +: one point at a time, the only way to move a point
-			local can_less, can_more = skills.can_remove(t, path.id), skills.can_add(t, path.id, pts)
-			kit.piece(g, can_less and "tasto_meno" or "tasto_meno_spento", minus_x, y + 24, 44)
-			kit.zone(g, s.buttons, minus_x - 27, y - 2, 54, 58, "meno:" .. path.id)
-			kit.piece(g, can_more and "tasto_piu" or "tasto_piu_spento", plus_x, y + 24, 44)
-			kit.zone(g, s.buttons, plus_x - 28, y - 2, 60, 58, "piu:" .. path.id)
-			-- a pip for every point; the fifth, the tenth... are the round of their
-			-- step, with its number: there the path forks
-			local px = pip_x
-			for k = 1, skills.PATH_MAX do
-				local got = k <= v
-				if k % skills.STEP == 0 then
-					kit.piece(g, got and "bivio_nodo_acceso" or "bivio_nodo_spento", px + disc / 2, y + 17, disc)
-					kit.text(g, tostring(k), px + disc / 2, y + 23, 16, got and KC.INK or KC.SAND, "middle")
-					px = px + disc + gap + after
-				else
-					local pip = kit.piece(g, "tacca_sigillo", px + pw / 2, y + 17, ph)
-					gui.set_color(pip, got and color or KC.TRACK)
-					px = px + pw + gap
-				end
-			end
-			fit(kit.text(g, kit.upper(T.per_point:format(path.per_point_desc:format(gain(path, 1):match("[%d.]+")), gain(path, v))),
-				pip_x, y + 52, 16, KC.MUTE, "start", 0.5), plus_x - 28 - pip_x)
-		end
-
-		-- the open path: its steps and their two powers
-		local path = skills.BY_ID[open_path]
-		local v = skills.spent(t, path.id)
-		local step_w = (bw - 24) / skills.STEPS
-		local card_w = step_w - 38
-		local rail = x0 + 6
-		local node_x = function(k) return x0 + 28 + (k - 1) * step_w end
-		-- the rail of the points: iron all along, lit as far as the points go
-		local last = node_x(skills.STEPS)
-		kit.strip(g, "bivio_binario_spento", rail, LINE_Y - 10, last - rail, 20)
-		local lit = math.min(last, rail + (node_x(1) - rail) * math.min(v, skills.STEP) / skills.STEP
-			+ math.max(0, v - skills.STEP) / skills.STEP * step_w)
-		if v > 0 then kit.strip(g, "bivio_binario_acceso", rail, LINE_Y - 10, math.max(30, lit - rail), 20) end
-		for k = 1, skills.STEPS do
-			local cx = node_x(k)
-			local got = v >= k * skills.STEP
-			local pick = skills.pick(t, path.id, k)
-			local card_x = cx + 22
-			for which = 1, 2 do
-				local chosen = got and pick == which
-				local cy = which == 1 and 416 or 540
-				branch(g, cx, LINE_Y + (which == 1 and -12 or 12), cy, card_x + 8,
-					chosen and KC.HOT_BOTTOM or got and KC.LINE or kit.hex("2b2530"))
-				local look = chosen and "acceso" or got and "spento" or "chiuso"
-				kit.drawn_plate(g, "bivio_piastra_" .. look, card_x, cy - 44, card_w, 88)
-				local ink = chosen and KC.INK or got and (pick and kit.with_alpha(KC.SAND, 0.75) or KC.HOT_TOP)
-					or kit.with_alpha(KC.MUTE, 0.8)
-				-- the power's name, on the lines it takes to stay inside its plate
-				local inside = card_w - (card_w > 120 and 28 or 16)
-				local lines = kit.wrap(g, kit.upper(path.steps[k][which].name), 17, inside)
-				local ty = cy + 6 - (#lines - 1) * 9.5
-				for li, line in ipairs(lines) do
-					fit(kit.text(g, line, card_x + card_w / 2, ty + (li - 1) * 19, 17, ink, "middle"), inside)
-				end
-				if got then kit.zone(g, s.buttons, card_x, cy - 44, card_w, 88, "potere:" .. path.id .. ":" .. k .. ":" .. which) end
-			end
-			kit.piece(g, got and "bivio_nodo_acceso" or "bivio_nodo_spento", cx, LINE_Y, 40)
-			kit.text(g, tostring(k * skills.STEP), cx, LINE_Y + 7, 18, got and KC.INK or KC.SAND, "middle")
-			if got and not pick then
-				-- a step reached and not chosen yet
-				local d = ui.disc(cx + 18 - g.ox, g.oy - (LINE_Y - 18), 20, KC.RED, g.node)
-				gui.set_blend_mode(d, gui.BLEND_ALPHA)
-				kit.text(g, "!", cx + 18, LINE_Y - 11, 16, KC.SAND, "middle")
-			end
-		end
+		seals.draw(s, g, x0, bw, t, pts)
 	end
-	-- at the bottom: the power you touched (or the first to choose), and the other one
-	local fp, fk, fw = s.focus and s.focus[1], s.focus and s.focus[2], s.focus and s.focus[3]
-	if not fp then fp, fk = skills.to_choose(t) end
-	local fpath = fp and skills.BY_ID[fp]
-	local room = 800
-	if fpath then
-		local pick = fw or skills.pick(t, fp, fk)
-		local two = fpath.steps[fk]
-		if pick then
-			local other = two[3 - pick]
-			-- (in the queue the lines go on two, left of the pill: all a little higher)
-			local q = kit.in_queue and -10 or 0
-			kit.text(s.low, kit.upper(two[pick].name), 140, 648 + q, 26, KC.SAND)
-			local lines = kit.foot_text(s.low, kit.upper(T.step:format(fpath.name, fk * skills.STEP)) .. " · " .. kit.upper(two[pick].desc), 140, 676 + q, 18, KC.HOT_TOP, room, 0.5)
-			kit.foot_text(s.low, kit.upper(T.other:format(other.name, other.desc)), 140, (#lines > 1 and 712 or 700) + q, 17, KC.MUTE, room, 0.5)
-		else
-			kit.foot_text(s.low, kit.upper(T.step:format(fpath.name, fk * skills.STEP)) .. " · " .. kit.upper(T.to_choose), 140, 660, 22, KC.HOT_TOP, room)
-			kit.foot_text(s.low, kit.upper(two[1].name .. " · " .. two[1].desc .. "   /   " .. two[2].name .. " · " .. two[2].desc), 140, 690, 17, KC.MUTE, room, 0.5)
-		end
-	else
-		kit.foot_text(s.low, kit.upper(T.pick_hint), 140, 674, 19, KC.MUTE, room, 0.5)
-	end
+	seals.foot(s, s.low, t)
 	s.action = kit.action(s.right, T.save, 980, 628, 276, 80, { icon = "az_salva", size = 48, off = not changed, sub = not changed and kit.upper(T.saved) or nil })
 	kit.button(s.buttons, s.action, "salva", { main = true, spento = not changed })
 end
@@ -437,11 +274,16 @@ local function open_window(s, set, slot)
 	bench.after(s)
 end
 
+-- (made below, after the screen)
+local run_cmd
+
 function M.update(s, dt)
 	if s.figure then scoria.update(s.figure, dt, s.st) end
 	if s.outline then outline.update(s.outline) end
 	sheen.update(s.sheen, dt)
 	bench.update(s, dt)
+	-- the Sigilli: a − or + held repeats, faster and faster
+	if s.tab == "sigilli" and not s.sheet then seals.update(s, dt, function(cmd) run_cmd(s, cmd) end) end
 	s.clock = (s.clock or 0) + dt
 	local tap = s.tap
 	if tap and not tap.t then
@@ -450,7 +292,7 @@ function M.update(s, dt)
 	end
 end
 
-local function run_cmd(s, ui_action)
+run_cmd = function(s, ui_action)
 	local kind, x = ui_action:match("^(%a+):?(.*)$")
 	local p = s.prof
 	local a, b = x:match("^([^:]*):?(.*)$")
@@ -541,6 +383,11 @@ function M.on_input(s, action_id, action)
 		local set, slot = b and b.ui_action and b.ui_action:match("^pezzo:([^:]*):(.*)$")
 		if set then open_window(s, set, slot) end
 		return nil
+	end
+	if s.tab == "sigilli" and not s.sheet then
+		local cmd = seals.input(s, s.draft, action_id, action)
+		if cmd == true then return nil end
+		if cmd then return run_cmd(s, cmd) end
 	end
 	local ui_action = ui.touch(s.buttons, action_id, action)
 	-- the arrow closes POTENZIA first

@@ -140,111 +140,6 @@ images {
   image: "/assets/fucina/barra_stendardo_sx.png"
 }
 images {
-  image: "/assets/fucina/bivio_binario_acceso_cx.png"
-}
-images {
-  image: "/assets/fucina/bivio_binario_acceso_dx.png"
-}
-images {
-  image: "/assets/fucina/bivio_binario_acceso_sx.png"
-}
-images {
-  image: "/assets/fucina/bivio_binario_spento_cx.png"
-}
-images {
-  image: "/assets/fucina/bivio_binario_spento_dx.png"
-}
-images {
-  image: "/assets/fucina/bivio_binario_spento_sx.png"
-}
-images {
-  image: "/assets/fucina/bivio_nodo_acceso.png"
-}
-images {
-  image: "/assets/fucina/bivio_nodo_spento.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_acceso_1.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_acceso_2.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_acceso_3.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_acceso_4.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_acceso_5.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_acceso_6.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_acceso_7.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_acceso_8.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_acceso_9.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_chiuso_1.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_chiuso_2.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_chiuso_3.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_chiuso_4.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_chiuso_5.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_chiuso_6.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_chiuso_7.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_chiuso_8.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_chiuso_9.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_spento_1.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_spento_2.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_spento_3.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_spento_4.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_spento_5.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_spento_6.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_spento_7.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_spento_8.png"
-}
-images {
-  image: "/assets/fucina/bivio_piastra_spento_9.png"
-}
-images {
   image: "/assets/fucina/brace.png"
 }
 images {
@@ -1190,6 +1085,18 @@ images {
   image: "/assets/fucina/secondario_spento_sx.png"
 }
 images {
+  image: "/assets/fucina/segno_meno.png"
+}
+images {
+  image: "/assets/fucina/segno_meno_premuto.png"
+}
+images {
+  image: "/assets/fucina/segno_piu.png"
+}
+images {
+  image: "/assets/fucina/segno_piu_premuto.png"
+}
+images {
   image: "/assets/fucina/segno_sale.png"
 }
 images {
@@ -1227,21 +1134,6 @@ images {
 }
 images {
   image: "/assets/fucina/tacca.png"
-}
-images {
-  image: "/assets/fucina/tacca_sigillo.png"
-}
-images {
-  image: "/assets/fucina/tasto_meno.png"
-}
-images {
-  image: "/assets/fucina/tasto_meno_spento.png"
-}
-images {
-  image: "/assets/fucina/tasto_piu.png"
-}
-images {
-  image: "/assets/fucina/tasto_piu_spento.png"
 }
 images {
   image: "/assets/fucina/tipo_corazza.png"
