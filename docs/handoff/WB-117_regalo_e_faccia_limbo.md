@@ -1,6 +1,6 @@
 # WB-117 · L'incudine del regalo e la faccia del Limbo senza il guado
 
-- **Stato:** primo giro IMPLEMENTATO; secondo giro APPROVATO (Claude, 2 dic: scelta A di Sergio, «strada nascosta, poi si svela», reversibile)
+- **Stato:** IMPLEMENTATA (primo e secondo giro, 2 dic)
 - **Data:** 2026-12-02
 - **Ramo della scheda:** `claude/project-thread-700w3t` (eseguila da questo ramo: `git fetch origin claude/project-thread-700w3t`; non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-117`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-117` senza chiedere conferma (il repository è privato).
@@ -121,3 +121,10 @@ si prende solo la zona della strada tolta (maschera dalla differenza con l'origi
 e il resto resta quello di WB-102 pixel per pixel: `art/WB-117/scelti/limbo_faccia_v5.png`. Strada
 principale identica (scarto massimo 0,6 px). Simulazione: `limbo_bottega.txt` OK.
 
+
+Secondo giro (2 dic, ramo `design/WB-117-giro-2`). Scelta `limbo_faccia_v6_2`: strada grigia e lingua di
+sabbia dal 3 sparite pulite, strada principale continua; `v6_1` scartata (la lingua resta in parte e c'è un
+albero velato accanto al ritocco). Come nel primo giro si prende solo la zona ritoccata, il resto resta
+quello di prima: `art/WB-117/scelti/limbo_faccia_v6.png`. Le strade del gioco si leggono ancora dalla v5
+(`STRADE` in `tools/grafica/tabellone.py`), così la strada segreta ha i suoi punti anche se non è disegnata.
+Simulazione: `limbo_bottega.txt` OK, la strada si svela sopra la pietra.

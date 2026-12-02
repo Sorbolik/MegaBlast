@@ -21,8 +21,8 @@ from pallini import moneta   # noqa: E402
 ART = os.path.join(RADICE, "art")
 OUT = os.path.join(RADICE, "client", "assets", "tabellone")
 
-# la faccia scelta da Sergio (29 nov: «vai di nuova 2») e la parete
-FACCIA = os.path.join(ART, "WB-117", "scelti", "limbo_faccia_v5.png")
+# la faccia scelta da Sergio (29 nov: «vai di nuova 2», WB-102), senza le strade segrete (WB-117, 2 dic), e la parete
+FACCIA = os.path.join(ART, "WB-117", "scelti", "limbo_faccia_v6.png")
 # dove si leggono le strade: la faccia con ancora disegnata la strada grigia della strada segreta
 # (Sergio, 2 dic: nel disegno nuovo non c'è più, il gioco la disegna quando la trovi)
 STRADE = os.path.join(ART, "WB-117", "scelti", "limbo_faccia_v5.png")
