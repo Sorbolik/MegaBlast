@@ -737,6 +737,25 @@ do
 	g:start_turn(2)
 	run(g, C.FERRY.late + 30, {})
 	check(hz.flip == 0 and hz.by == ch.id and ch.ferry == 1, "caronte: at its second it pulls it and is back on board")
+	-- back on board it aims where you are once you have landed, not where you hung during the
+	-- freeze (Sergio, 2 Dec 2026)
+	g, me, ch = caronte()
+	hz = g.hz
+	kx, ky = hazards.lever_knob(g, hz)
+	hazards.blast(g, kx, ky, 10, 1)
+	g:step()
+	run(g, C.LEVER.freeze + C.LEVER.cool + 10)
+	g:start_turn(2)
+	kx, ky = hazards.lever_knob(g, hz)
+	hazards.blast(g, kx, ky, 10, 2)
+	local b, shot = {}, nil
+	for _ = 1, 900 do
+		local input = ferry.keys(g, ch, b)
+		if input.fire and hz.freeze == 0 and not shot then shot = { grounded = me.grounded, flip = hz.flip } end
+		g:step(input)
+		if shot then break end
+	end
+	check(shot and shot.flip == 0 and shot.grounded, "caronte: back on board it strikes only once you have landed")
 end
 
 -- The bots mind it more or less according to their level
