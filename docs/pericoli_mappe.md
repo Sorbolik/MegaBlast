@@ -67,19 +67,17 @@ nel fango non rimbalza (Gola, scheda della campagna).
 
 ## La leva del Limbo (Sergio, 27 nov 2026)
 
-La leva sta su uno dei 20 posti della mappa, su qualsiasi faccia (fino al 2 dic erano borchie d'acciaio;
-Sergio: «togliamo i blocchetti, lasciamo le posizioni», il punto della borchia conta ancora per toccarla),
+La leva (dal 2 dic la campanella del traghetto, sotto) sta su uno dei 20 posti della mappa, su qualsiasi
+faccia (fino al 2 dic erano borchie d'acciaio; Sergio: «togliamo i blocchetti, lasciamo le posizioni»),
 anche quelle sotto: chi gioca deve pesare se vale un colpo. La colpisci (con un colpo, che conta
-come attacco) o la tocchi col corpo entrandoci, e anche la sua borchia conta (Sergio, 1 dic: un corpo che
-tocca la borchia, o un'esplosione che la raggiunge da qualunque lato, anche da sotto il blocco, la tira;
-`C.LEVER.stud`, `stud_pad`), e alla fine del tick **la mappa si capovolge
+come attacco, o un'esplosione che raggiunge la campana) o la tocchi col corpo entrandoci, e alla fine del tick **la mappa si capovolge
 davvero, di mezzo giro attorno al centro** (Sergio: «ruota a 360 gradi, non si flippa a specchio»):
 ogni cella si scambia con quella opposta, così si invertono alto e basso **e destra e sinistra**, e
 così tutto quello che c'è sopra (robot coi piedi in basso, colpi, globi, schegge, casse, trappole;
 le pozze di pece cadono sul terreno sotto o spariscono). Non si gioca mai a testa in
 giù. Il client lo fa vedere girando la mappa e lo sfondo attorno al centro dello schermo in 0,7 s
 (il mondo rimpicciolisce un po' a metà giro, i diavoletti e le targhe restano dritti), poi la leva
-vola in 0,55 s dalla borchia vecchia alla nuova. Poi il tempo si ferma per
+vola in 0,55 s dal posto vecchio al nuovo. Poi il tempo si ferma per
 `LEVER.freeze` = 90 tick (1,5 s): niente si muove, nemmeno il cronometro del turno, e un anello con la
 freccia mostra dove atterrerà ognuno (`hz.lx`, `hz.ly`, -1 se cade fuori). Poi tutti cadono, col
 danno da caduta normale. Le rinascite stanno sulle travi d'acciaio e sull'ancora (d'acciaio dal 2 dic), libere sopra e sotto: a ogni
@@ -88,12 +86,12 @@ finché qualcuno la tira»). Chi la tira conta come l'ultimo che ha colpito tutt
 (Sergio, 27 nov): chi muore cadendo nei `KILL_CREDIT_SECONDS` dopo è una sua uccisione, anche se prima
 l'aveva colpito un altro. I compagni non contano.
 
-Dopo lo scatto salta su un'altra borchia, a caso con i pesi (`LEVER`): `min(d, 700) / 700` con `d` la
+Dopo lo scatto salta su un altro posto, a caso con i pesi (`LEVER`): `min(d, 700) / 700` con `d` la
 distanza da dove atterra chi l'ha tirata, per 0,2 entro 250, per 0,5 vicino (350) a un suo compagno;
-mai la borchia di prima. Per `LEVER.cool` = 90 tick dopo il fermo non si può ritirare (se no chi
+mai il posto di prima. Per `LEVER.cool` = 90 tick dopo il fermo non si può ritirare (se no chi
 atterra lì vicino la tira subito di nuovo). Il client cambia dipinto (`limbo_sotto`, lo stesso
 disegno specchiato con la luce dall'alto: `tools/grafica/mappe_dipinte.py`, `limbo(True)`; dal 1 dic in
-alto ci sono le nuvole e l'ancora di Codex, `tools/grafica/limbo_nuvole.py`, e le borchie nelle nuvole
+alto ci sono le nuvole e l'ancora di Codex, `tools/grafica/limbo_nuvole.py`, e i posti nelle nuvole
 hanno `sky = true`: la leva non ci va),
 Il mare davanti ai blocchi in fondo (`river` della mappa: la superficie, 88 sopra la faccia di sotto)
 uccide chi lo tocca a mappa dritta; non Caronte, il traghettatore, né chi sta sulla sua barca. Il mare non sente la gravità
@@ -101,11 +99,13 @@ uccide chi lo tocca a mappa dritta; non Caronte, il traghettatore, né chi sta s
 dal fondo mentre la leva si raffredda (`hazards.river_level`). Lo disegna il gioco, non il dipinto:
 `client/battle/sea.lua` e `client/battle/sea.glsl` (nel materiale del velo dei passaggi: le GUI hanno al
 più 16 materiali), con le gocce come particelle (`part_goccia`).
-ridisegna la maschera specchiata coi crateri e disegna la leva di Codex (`docs/handoff/WB-099`, ritagliata
-da `tools/grafica/leva.py`). I bot non la vedono ancora (niente `risk`): non la tirano apposta.
+ridisegna la maschera specchiata coi crateri e disegna la leva. I bot non la vedono ancora (niente `risk`): non la tirano apposta.
 
-La leva disegnata è una volta e mezza quella di prima (piastra 45, manico 67,5, pomo a 53 dal perno,
-`LEVER.out`), ritagliata di nuovo dal foglio di Codex senza ingrandire. Il 27 nov (Sergio) via le
+Dal 2 dic 2026 (Sergio) la leva è una **campanella del traghetto** di Codex (`docs/handoff/WB-120`,
+ritagliata da `tools/grafica/campanella.py`): sotto una faccia che guarda in giù pende da un gancio con la
+catenella, accanto a un muro o sopra una faccia che guarda in su pende in aria (`hazards.bell`, misure in
+`LEVER` di `sim/config.lua`). Si tira toccando o colpendo il cerchio della campana (`LEVER.r`); dondola
+piano, e a ogni giro suona con un dondolo grande. Il 27 nov (Sergio) via le
 isole 8 e 19 e la 7 spostata a sinistra, perché si cada più spesso dopo il giro; la rinascita a terra
 sta su una trave d'acciaio incassata.
 

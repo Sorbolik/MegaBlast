@@ -11,8 +11,8 @@
 --   rocks = { { x, dir } }           boulders: where one starts at the end of each round, and the way it rolls
 --   water = { y }                    the starting level of the rising water (world y)
 --   tombs = { { x0, x1, y0, y1 } }   the tombs, world rectangles; the ones that are open burn whoever is in
---   levers = { { x, y, dx, dy } }    (hazard "lever") the steel studs the lever can stand on, and the face
---                                    it sticks out of; respawns need y2 too, the top of the beam upside down
+--   levers = { { x, y, dx, dy } }    (hazard "lever") the spots the bell (the lever) hangs from, and where the face
+--                                    looks; respawns need y2 too, the top of the beam upside down
 -- The state of a hazard of the rounds lives only in g.hz, a table of numbers and
 -- lists: the server sends it as it is (state field "hz", server/net.lua) and the
 -- client copies it back, so whoever draws it (battle/hazards.lua) reads g.hz and
@@ -488,27 +488,38 @@ KINDS.tombs = {
 	end,
 }
 
--- The lever (Limbo): g.levers are the steel studs where it can stand, { x, y, dx, dy } in the
--- world with the map the right way up (dx, dy: the face it sticks out of). hz.at is the stud it is
--- on now, hz.flip 1 when the map is upside down (then the stud is at y = WORLD_H - y and dy flips).
--- A shot or a body that reaches its knob sets hz.pull (who pulled it); at the end of the tick the
--- whole map mirrors vertically, terrain and everything on it, hz.freeze stops time for a second
--- (game:step) showing in hz.lx, hz.ly where each robot will land (ly -1: nowhere, it falls off),
--- then everyone falls. hz.cool: ticks before it can be pulled again; hz.touch[i] 1 while robot i
--- is touching the knob (the body pulls it on entering, not standing there).
+-- The lever (Limbo), a ferry bell since 2 Dec 2026: g.levers are the spots where it can hang,
+-- { x, y, dx, dy } in the world with the map the right way up (a point on a face, dx, dy: where the
+-- face looks). hz.at is the spot it is on now, hz.flip 1 when the map is upside down (then the spot is
+-- at y = WORLD_H - y and dy flips). A shot or a body that reaches the bell sets hz.pull (who pulled
+-- it); at the end of the tick the whole map mirrors vertically, terrain and everything on it,
+-- hz.freeze stops time for a second (game:step) showing in hz.lx, hz.ly where each robot will land
+-- (ly -1: nowhere, it falls off), then everyone falls. hz.cool: ticks before it can be pulled again;
+-- hz.touch[i] 1 while robot i is touching the bell (the body pulls it on entering, not standing there).
 local function lever_spot(g, hz, i)
 	local s = g.levers[i]
 	if hz.flip == 1 then return g.WORLD_W - s.x, g.terrain.h * g.terrain.cell - s.y, -s.dx, -s.dy end
 	return s.x, s.y, s.dx, s.dy
 end
 
--- the middle of the knob, where shots and bodies pull it
-local function lever_knob(g, hz)
-	local x, y, dx, dy = lever_spot(g, hz, hz.at)
-	local t = hz.n % 2 == 0 and C.LEVER.tilt or -C.LEVER.tilt
-	local c, sn = math.cos(t), math.sin(t)
-	return x + (dx * c - dy * sn) * C.LEVER.out, y + (dx * sn + dy * c) * C.LEVER.out
+-- The bell on spot i as the map is now: its middle and the top of its chain, and true if the chain hangs
+-- from a hook under a face looking down, false if it hangs in the air (beside a wall, over a face looking up)
+local function bell(g, hz, i)
+	local L = C.LEVER
+	local x, y, dx, dy = lever_spot(g, hz, i)
+	local drop = L.chain + L.h / 2
+	if dy < 0 then return x, y - L.hang - drop, x, y - L.hang, true end
+	if dx ~= 0 then return x + dx * L.side, y - drop, x + dx * L.side, y, false end
+	local cy = y + L.gap + L.h / 2
+	return x, cy, x, cy + drop, false
 end
+
+-- the middle of the bell, where shots and bodies pull it
+local function lever_knob(g, hz)
+	local x, y = bell(g, hz, hz.at)
+	return x, y
+end
+M.bell = bell
 M.lever_spot, M.lever_knob = lever_spot, lever_knob
 
 local function lever_ready(hz)
@@ -582,7 +593,7 @@ local function mirror(g)
 	end
 end
 
--- The next stud: never the one it was on, far from where the puller lands and from their teammates
+-- The next spot: never the one it was on, far from where the puller lands and from their teammates
 local function next_lever(g, hz, by)
 	local L, cand, total = C.LEVER, {}, 0
 	local px, py = hz.lx[by], hz.ly[by]
@@ -640,49 +651,29 @@ local function flip(g, hz)
 		hz.lx[i], hz.ly[i] = rb.x, gy or -1
 	end
 	local from = hz.at
-	-- (a level's lever can stay on its stud, turning with the map: opts.lever_fixed)
+	-- (a level's lever can stay on its spot, turning with the map: opts.lever_fixed)
 	if hz.fixed ~= 1 then hz.at = next_lever(g, hz, by) end
 	hz.pull, hz.by, hz.freeze, hz.cool = 0, by, C.LEVER.freeze, C.LEVER.cool
 	g:emit({ type = "flip", robot = by, flip = hz.flip, from = from, at = hz.at })
 end
 
--- is (x, y) within r of the steel stud the lever stands on (a square C.LEVER.stud from its middle)?
--- Sergio, 1 Dec 2026: the lever goes also touching its stud, or with a blast that reaches it from
--- any side, even from under the block
-local function on_stud(g, hz, x, y, r)
-	local sx, sy = lever_spot(g, hz, hz.at)
-	local h = C.LEVER.stud
-	local dx = math.max(math.abs(x - sx) - h, 0)
-	local dy = math.max(math.abs(y - sy) - h, 0)
-	return dx * dx + dy * dy <= r * r
-end
-
--- a shot or a blast at (x, y) with reach r, by robot by: is the knob or its stud in it?
+-- a shot or a blast at (x, y) with reach r, by robot by: is the bell in it? (Sergio, 1 Dec 2026: a
+-- blast reaching it from any side)
 local function lever_hit(g, hz, x, y, r, by)
 	if not lever_ready(hz) then return end
 	local kx, ky = lever_knob(g, hz)
 	local dx, dy, rr = x - kx, y - ky, r + (hz.wide == 1 and C.LEVER.wide or C.LEVER.r)
-	if dx * dx + dy * dy <= rr * rr or on_stud(g, hz, x, y, r + C.LEVER.stud_pad) then hz.pull = by or g.current end
+	if dx * dx + dy * dy <= rr * rr then hz.pull = by or g.current end
 end
 
 local MELEE = { "swing", "punch", "mallet", "lunge" }
-
--- a body touching the stud: the stud's corner nearest to it inside its hurt shape (game.hurt_at)
-local function touches_stud(g, hz, rb)
-	local sx, sy = lever_spot(g, hz, hz.at)
-	local h = C.LEVER.stud
-	local cy = rb.y + g.HURT_Y
-	local px = math.max(sx - h, math.min(rb.x, sx + h))
-	local py = math.max(sy - h, math.min(cy, sy + h))
-	return g.hurt_at(rb, px, py, C.LEVER.stud_pad)
-end
 
 KINDS.lever = {
 	setup = function(g, hz, opts)
 		hz.flip, hz.n, hz.pull, hz.by, hz.freeze, hz.cool = 0, 0, 0, 0, 0, 0
 		hz.lx, hz.ly, hz.touch = {}, {}, {}
 		for i = 1, #g.robots do hz.lx[i], hz.ly[i], hz.touch[i] = 0, -1, 0 end
-		-- the first stud: the level's (opts.lever), else a random one where nobody starts (Sergio,
+		-- the first spot: the level's (opts.lever), else a random one where nobody starts (Sergio,
 		-- 29 Nov: standing on it at the start, the map turned before anyone played)
 		local free = {}
 		for i = 1, #g.levers do
@@ -697,7 +688,7 @@ KINDS.lever = {
 				if not near then free[#free + 1] = i end
 			end
 		end
-		-- studs in the clouds (sky) never hold the lever (Sergio, 1 Dec)
+		-- spots in the clouds (sky) never hold the lever (Sergio, 1 Dec)
 		if #free == 0 then
 			for i = 1, #g.levers do
 				if not g.levers[i].sky then free[#free + 1] = i end
@@ -706,7 +697,7 @@ KINDS.lever = {
 		hz.at = free[math.floor(g.rng:next() * #free) + 1]
 		if opts.lever then hz.at = opts.lever end
 		hz.fixed = opts.lever_fixed and 1 or 0
-		-- a bigger knob to hit, and the shot bursts on it (the Limbo's seven walls)
+		-- a bigger bell to hit, and the shot bursts on it (the Limbo's seven walls)
 		hz.wide = opts.lever_wide and 1 or 0
 		-- the respawns become copies: they swap face at every flip
 		local spots = {}
@@ -729,9 +720,9 @@ KINDS.lever = {
 		end
 		local kx, ky = lever_knob(g, hz)
 		local L = C.LEVER
-		-- bodies: whoever reaches the knob (its hit circle), on entering
+		-- bodies: whoever reaches the bell, on entering
 		for i, rb in ipairs(g.robots) do
-			local on = not rb.dead and not rb.gone and (g.hurt_at(rb, kx, ky, L.r * 0.5) or touches_stud(g, hz, rb))
+			local on = not rb.dead and not rb.gone and g.hurt_at(rb, kx, ky, L.r * 0.75)
 			if on and hz.touch[i] == 0 and lever_ready(hz) then hz.pull = i end
 			hz.touch[i] = on and 1 or 0
 			-- a melee hit going on near it
@@ -739,7 +730,7 @@ KINDS.lever = {
 				for _, f in ipairs(MELEE) do
 					if rb[f] then
 						local dx, dy = rb.x - kx, rb.y + g.HURT_Y - ky
-						if dx * dx + dy * dy <= L.melee * L.melee or on_stud(g, hz, rb.x, rb.y + g.HURT_Y, L.melee) then hz.pull = i end
+						if dx * dx + dy * dy <= L.melee * L.melee then hz.pull = i end
 					end
 				end
 			end

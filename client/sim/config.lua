@@ -378,21 +378,22 @@ C.BRIDGE = { delay = 150 }
 -- Ice (Tradimento, Lucifero's lake): whoever stops walking on it keeps sliding, the speed
 -- (world units per tick, at most max) shrinking by decay at every tick.
 C.ICE = { decay = 0.97, max = 1.2, min = 0.05 }
--- The lever (Limbo, Sergio 27 Nov 2026): it sits on a steel stud, sticking out of its face by out
--- (world units); whoever hits it with a shot or touches it with the body flips the whole map upside
--- down (half a turn around the middle of the map, Sergio 27 Nov: you never play upside down), then
--- time stops for freeze ticks (1.5 s: the map turns, the lever flies to its new stud) to show
--- (the handle leans tilt off the face, to one side and after every flip to the other; out is from
--- the hinge to the middle of the gold knob, as drawn by tools/grafica/leva.py)
--- where everyone will land. r is the reach of the knob, melee the reach of a melee hit from the
+-- The lever (Limbo, Sergio 27 Nov 2026) is a ferry bell since 2 Dec 2026 (WB-120): it hangs from
+-- one of the map's spots; whoever hits it with a shot or touches it with the body flips the whole map
+-- upside down (half a turn around the middle of the map, Sergio 27 Nov: you never play upside down),
+-- then time stops for freeze ticks (1.5 s: the map turns, the bell flies to its new spot) to show
+-- where everyone will land. The bell always hangs down: from a hook under a face that looks down, from a
+-- hook hook out of a wall, or in the air (Sergio: «mettile appese anche in aria») gap above a face that
+-- looks up; chain is its chain, h its height. r is the reach of the bell, melee the reach of a melee hit from the
 -- attacker's middle, cool the ticks after the freeze during which it can't be pulled again. The
--- next stud is drawn with weights: min(d, far) / far from where the puller lands, times near_mul
+-- next spot is drawn with weights: min(d, far) / far from where the puller lands, times near_mul
 -- within near of it, times mate_mul within mate of one of their teammates. At the start of the match
--- it never stands within start of anyone (the knob from the middle of the body).
-C.LEVER = { out = 53, tilt = math.rad(35), r = 22, wide = 90, melee = 52, freeze = 90, cool = 90, far = 700, near = 250, near_mul = 0.2,
+-- it never stands within start of anyone (the bell from the middle of the body).
+C.LEVER = { r = 22, wide = 90, melee = 52, freeze = 90, cool = 90, far = 700, near = 250, near_mul = 0.2,
 	mate = 350, mate_mul = 0.5, start = 120,
-	-- the steel stud under it: half its side, and how close a body or a blast's edge pulls the lever from it
-	stud = 15, stud_pad = 4 }
+	-- the bell (tools/grafica/campanella.py): its chain, its height, how far under a face the hook
+	-- holds the chain, how far from a wall it hangs in the air, the gap above a face that looks up
+	chain = 30, h = 38, hang = 12, side = 26, gap = 14 }
 
 -- Which weapon gives which effect (our choice). Burn comes from the Uova of
 -- whoever has stats.burning_blasts (the Fornace set).

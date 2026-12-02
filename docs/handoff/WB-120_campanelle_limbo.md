@@ -1,6 +1,6 @@
 # WB-120 · Le campanelle del traghetto (al posto della leva del Limbo)
 
-- **Stato:** APPROVATA (Claude, 2 dic 2026: Sergio ha scelto «Campanella del traghetto» sulla scheda delle proposte)
+- **Stato:** INTEGRATA (2 dic 2026: campanella nel gioco, senza le anime)
 - **Data:** 2026-12-02
 - **Ramo della scheda:** `claude/project-thread-790g8o` (eseguila da questo ramo: `git fetch origin claude/project-thread-790g8o`; non serve che sia su `main`) · **Ramo delle immagini:** `design/WB-120`
 - **Autorizzato:** pubblica PNG, prompt e scheda sul ramo `design/WB-120` senza chiedere conferma (il repository è privato).
@@ -110,4 +110,15 @@ Approvata da Claude il 2 dic 2026 sulla scelta di Sergio («Campanella del tragh
 
 ## Consegna di Codex
 
+Due varianti per foglio sul ramo `design/WB-120` (`art/WB-120/`).
+
 ## Resoconto di Claude
+
+Scelti `1_campanella_pezzi_1` (campana, batacchio, catenella e gancio separati, colori della tavolozza,
+contorno pulito) e `2_anima_1`, poi messa da parte: Sergio, 2 dic, «non c'è bisogno dei fantasmini,
+mettile appese anche in aria». In `art/WB-120/scelti/` resta solo il foglio della campanella, ritagliato
+da `tools/grafica/campanella.py` (alta 38 nel mondo, 3,2 pixel per unità come gli altri oggetti).
+Nel gioco: sotto una faccia che guarda in giù la catenella pende dal gancio; accanto a un muro o sopra un
+pavimento pende in aria (`hazards.bell`). Dondola piano e suona con un dondolo grande a ogni giro; il
+cerchio che la tira (`LEVER.r` 22) è sulla campana. La vignetta della mossa mostra la campana. Via la
+piastra e il manico della leva (WB-099): di quel foglio resta solo la chiave (`tools/grafica/chiave.py`).

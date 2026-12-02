@@ -1,6 +1,6 @@
 # Le campanelle del traghetto del Limbo (WB-120, Sergio 2 dic 2026: al posto della leva). Ritaglia dal
-# magenta i pezzi dei fogli di Codex scelti (la campana, il batacchio, la catenella, il gancio; l'anima
-# calma e spaventata) come cassa_vita.py: l'alfa dalla distanza dal fondo, il magenta tolto dai bordi,
+# magenta i pezzi del foglio di Codex scelto (la campana, il batacchio, la catenella, il gancio; le anime
+# che la reggevano in aria non servono: Sergio, 2 dic, «mettile appese anche in aria») come cassa_vita.py: l'alfa dalla distanza dal fondo, il magenta tolto dai bordi,
 # il contorno di fuori a china. Li riduce a PX pixel per unità del mondo e li scrive in client/assets/fx/.
 #   python3 tools/grafica/campanella.py
 from pathlib import Path
@@ -18,7 +18,6 @@ PIENO, RAMPA = 40.0, 70.0
 # foglio, pezzi da sinistra a destra, e quanto è alto ognuno nel mondo (il diavoletto è alto 46)
 FOGLI = [
     ("campanella.png", [("campana", 38), ("campana_batacchio", 21), ("campana_catena", 30), ("campana_gancio", 18)]),
-    ("anima.png", [("anima_calma", 46), ("anima_sveglia", 48)]),
 ]
 
 

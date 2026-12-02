@@ -59,7 +59,7 @@ do
 	local g = started(1, "limbo", { players = C.MODES["2v2"] })
 	local hz = g.hz
 	check(g.gravity == game.GRAVITY, "limbo: the usual gravity")
-	check(#map.respawns == 12 and #map.levers >= 20, "limbo: 12 respawns and at least 20 studs for the lever")
+	check(#map.respawns == 12 and #map.levers >= 20, "limbo: 12 respawns and at least 20 spots for the lever")
 	-- every respawn is on steel on both faces, every lever spot on a face
 	local both = true
 	for _, s in ipairs(map.respawns) do
@@ -75,17 +75,18 @@ do
 		if s.sky then goto continue end
 		-- on a face: terrain just behind the spot, air a cell in front (no stud since 2 Dec 2026)
 		face = face and g.terrain:solid(s.x - s.dx * 2, s.y - s.dy * 2) and not g.terrain:solid(s.x + s.dx * 5, s.y + s.dy * 5)
-		-- the knob leans to one side, then to the other
-		for _, t in ipairs({ C.LEVER.tilt, -C.LEVER.tilt }) do
-			local c, sn = math.cos(t), math.sin(t)
-			local kx, ky = s.x + (s.dx * c - s.dy * sn) * C.LEVER.out, s.y + (s.dx * sn + s.dy * c) * C.LEVER.out
-			if g.terrain:solid(kx, ky) then blocked[#blocked + 1] = i end
+		-- the bell hangs free, with the map upright and upside down (the terrain turns with the map)
+		for f = 0, 1 do
+			local kx, ky = hazards.bell(g, { flip = f }, i)
+			if f == 1 then kx, ky = g.WORLD_W - kx, g.WORLD_H - ky end
+			local h = C.LEVER.h / 2
+			if g.terrain:solid(kx, ky) or g.terrain:solid(kx, ky - h) or g.terrain:solid(kx, ky + h) then blocked[#blocked + 1] = i end
 		end
 		::continue::
 	end
 	check(face, "limbo: every spot of the lever is on a face of the terrain")
-	check(#blocked == 0, "limbo: the knob is out of the terrain on both sides (" .. table.concat(blocked, ",") .. ")")
-	check(hz.flip == 0 and hz.at >= 1 and hz.at <= #map.levers, "limbo: the lever starts on a stud, the map the right way up")
+	check(#blocked == 0, "limbo: the bell hangs out of the terrain both ways (" .. table.concat(blocked, ",") .. ")")
+	check(hz.flip == 0 and hz.at >= 1 and hz.at <= #map.levers, "limbo: the lever starts on a spot, the map the right way up")
 	-- the map mirrors: a cell and its mirror swap, robots too
 	local before = {}
 	for i = 1, #g.terrain.data do before[i] = g.terrain.data[i] end
@@ -110,7 +111,7 @@ do
 	check(same, "limbo: the terrain is the one before turned half a turn")
 	check(math.abs(rb.y - (g.WORLD_H - y0 - g.ROBOT_H)) < 1e-6 and math.abs(rb.x - (g.WORLD_W - x0)) < 1e-6 and not rb.grounded,
 		"limbo: the robots turn with the map and fall")
-	check(hz.at ~= at, "limbo: the lever jumps to another stud")
+	check(hz.at ~= at, "limbo: the lever jumps to another spot")
 	check(hz.freeze == C.LEVER.freeze - 1 or hz.freeze == C.LEVER.freeze, "limbo: time stops for a second")
 	-- in the freeze nothing moves, not even the turn clock
 	local timer, ry = g.timer, rb.y
@@ -187,7 +188,7 @@ do
 		run(cg, 900)
 		check(c.landed and cg:object_collides(c.x, c.y - 0.5, cg.CRATE_HALF_W), "crates: it lands on the ground")
 	end
-	-- the next stud is far from whoever pulled it
+	-- the next spot is far from whoever pulled it
 	local far, total = 0, 0
 	for seed = 1, 40 do
 		local b = started(seed, "limbo")
@@ -206,7 +207,7 @@ do
 end
 
 -- Limbo: the lever never starts where someone stands (Sergio, 29 Nov: the map turned before anyone
--- played); a campaign level can put it on its stud and move the start points (regole)
+-- played); a campaign level can put it on its spot and move the start points (regole)
 do
 	local near = 0
 	for seed = 1, 200 do
@@ -242,8 +243,8 @@ do
 	check(not rb.dead, "limbo: above the sea, alive")
 end
 
--- Limbo: the lever goes also from its stud (Sergio, 1 Dec 2026): a blast that reaches the stud from
--- the other side of the block, or a body touching the stud
+-- Limbo: the bell goes with a blast that reaches it from any side (Sergio, 1 Dec 2026), or a body
+-- touching it
 do
 	local function fresh()
 		local g = started(1, "limbo", { players = C.MODES["1v1"], lever = 14,
@@ -251,22 +252,21 @@ do
 		return g, g.hz
 	end
 	local g, hz = fresh()
-	local sx, sy = hazards.lever_spot(g, hz, hz.at)
-	local _, dy = select(3, hazards.lever_spot(g, hz, hz.at))
-	-- from behind: the side opposite the knob, 40 beyond the stud's edge
-	local bx, by = sx, sy - dy * (C.LEVER.stud + 40)
+	local kx, ky = hazards.lever_knob(g, hz)
+	-- from under it, 60 below its middle
+	local bx, by = kx, ky - 60
 	hazards.blast(g, bx, by, 30, 1)
 	g:step()
-	check(hz.n == 0, "limbo: a blast that doesn't reach the stud leaves the lever")
+	check(hz.n == 0, "limbo: a blast that doesn't reach the bell leaves it")
 	hazards.blast(g, bx, by, 45, 1)
 	g:step()
-	check(hz.n == 1, "limbo: a blast reaching the stud from behind the block pulls the lever")
+	check(hz.n == 1, "limbo: a blast reaching the bell from below rings it")
 	g, hz = fresh()
-	sx, sy = hazards.lever_spot(g, hz, hz.at)
+	kx, ky = hazards.lever_knob(g, hz)
 	local o = g.robots[2]
-	o.x, o.y = sx + C.LEVER.stud + g.BODY_R, sy - g.HURT_Y
+	o.x, o.y = kx + g.BODY_R, ky - g.HURT_Y
 	g:step()
-	check(hz.n == 1 and hz.by ~= nil, "limbo: a body touching the stud pulls the lever")
+	check(hz.n == 1 and hz.by ~= nil, "limbo: a body touching the bell rings it")
 end
 
 -- Limbo: in a bot's copy the lever is a probe (sim/bot.lua, M.world): a shot on the knob is seen

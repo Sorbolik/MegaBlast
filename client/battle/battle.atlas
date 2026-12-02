@@ -47,9 +47,6 @@ images {
   image: "/assets/fx/targa_bianco.png"
 }
 images {
-  image: "/assets/fx/leva_manico.png"
-}
-images {
   image: "/assets/fx/part_anello.png"
 }
 images {
@@ -89,7 +86,16 @@ images {
   image: "/assets/fx/part_tondo.png"
 }
 images {
-  image: "/assets/fx/leva_piastra.png"
+  image: "/assets/fx/campana.png"
+}
+images {
+  image: "/assets/fx/campana_batacchio.png"
+}
+images {
+  image: "/assets/fx/campana_catena.png"
+}
+images {
+  image: "/assets/fx/campana_gancio.png"
 }
 images {
   image: "/assets/fx/nascosta_trave.png"

@@ -13,10 +13,10 @@
 --   hazards.gust(o)                            -- the "gust" event: the arrow flashes
 -- The fire rain (Violenza) is the hail with orange stones; the false bridges (Frode) shine in
 -- warning over the rectangle of the one that is about to fall (the crumbling is announced).
--- The lever (Limbo) sits on its steel stud: a plate with the hinge and the handle, which snaps to
--- the other side at every flip (Codex's drawings, WB-099); during the second of stopped time a
+-- The lever (Limbo) is a ferry bell (Codex's drawings, WB-120) on its chain, from a hook under a face
+-- or in the air; it sways, and rings (a big swing) at every flip; during the second of stopped time a
 -- ring with an arrow marks where each robot will land. At the flip the whole map turns half a turn
--- (spin) and the lever flies from its old stud to the new one.
+-- (spin) and the bell flies from its old spot to the new one.
 --   hazards.painting(g)                        -- the map's painting: the Limbo upside down has its own
 --   hazards.turned(g)                          -- is the Limbo's map turned half a turn (the background too)
 --   hazards.flip(o, e, clock)                  -- the "flip" event: the turn and the lever's flight start
@@ -51,15 +51,20 @@ local LID = vmath.vector4(0.2, 0.09, 0.07, 1)
 local FLAME = vmath.vector4(1, 0.55, 0.15, 0.9)
 local FLAME_CORE = vmath.vector4(1, 0.82, 0.3, 0.95)
 local ROCKS, TOMBS, FLAMES = 4, 4, 3
--- the lever's drawings in the world (Codex, WB-099; numbers printed by tools/grafica/leva.py): the
--- plate as wide as the stud, the handle with the middle of its eye eye_x, eye_y from its top left
-local LEVER_ART = { plate_w = 45, plate_h = 45.4, handle_w = 67.5, handle_h = 17.0, eye_x = 6.1, eye_y = 8.4 }
+-- the ferry bell's drawings in the world (Codex, WB-120; sizes printed by tools/grafica/campanella.py):
+-- width and height of the bell, its clapper, its chain and the hook
+local BELL_ART = { bell = { 32.2, 38.1 }, clapper = { 6.6, 20.9 }, chain = { 5.6, 30.0 }, hook = { 13.4, 18.1 } }
+-- how it swings: the kick when it rings (degrees), how fast it swings and how soon it calms down, and
+-- the slow sway of a bell left alone
+local SWING, SWING_W, SWING_DAMP, SWAY = 28, 9, 1.6, 3
 -- after the flip (Sergio, 27 Nov): the map turns half a turn around the middle of the screen in SPIN
 -- seconds (game.gui_script turns the world and the background with M.spin), then the lever leaves
 -- its old stud and flies in FLY seconds to the new one, while everyone still hangs in stopped time
 local SPIN, FLY, FLY_ARC = 0.7, 0.55, 140
 local LANDING = vmath.vector4(1, 0.88, 0.5, 0.95)
-local LEVER_TILT = config.LEVER.tilt
+local BELL = config.LEVER
+-- the hook's bowl, where the chain hangs, is this far left of the middle of its drawing
+local HOOK_DX = 2
 local MAX_ROBOTS = 4
 -- the steel hidden in the clouds (maps.lua hidden): it fades in in REVEAL seconds once uncovered
 local REVEAL, MAX_HIDDEN = 0.25, 4
@@ -157,15 +162,22 @@ function M.new()
 		end
 		o.tombs[i] = { root = root, lid = lid, flames = flames }
 	end
-	-- the lever (WB-099, tools/grafica/leva.py): the handle turns around its eye on the hinge, the
-	-- plate sits over it on the stud
+	-- the ferry bell (WB-120, tools/grafica/campanella.py): the root at the top of the chain, the hook
+	-- above it (only under a face looking down), and the swing turning chain, clapper and bell
+	-- around the top of the chain
 	o.lever = node(0, 0, vmath.vector4(1, 1, 1, 1))
 	gui.set_enabled(o.lever, false)
-	o.handle = node(0, 0, vmath.vector4(1, 1, 1, 1), o.lever)
-	local handle = image("leva_manico", LEVER_ART.handle_w, LEVER_ART.handle_h, o.handle)
-	pos(handle, LEVER_ART.handle_w / 2 - LEVER_ART.eye_x, LEVER_ART.eye_y - LEVER_ART.handle_h / 2)
-	image("leva_piastra", LEVER_ART.plate_w, LEVER_ART.plate_h, o.lever)
-	o.tilt = LEVER_TILT
+	o.swing = node(0, 0, vmath.vector4(1, 1, 1, 1), o.lever)
+	local chain = image("campana_catena", BELL_ART.chain[1], BELL_ART.chain[2], o.swing)
+	pos(chain, 0, -BELL_ART.chain[2] / 2)
+	o.clapper = image("campana_batacchio", BELL_ART.clapper[1], BELL_ART.clapper[2], o.swing)
+	pos(o.clapper, 0, -BELL.chain - BELL.h + BELL_ART.clapper[2] * 0.3)
+	local bell = image("campana", BELL_ART.bell[1], BELL_ART.bell[2], o.swing)
+	pos(bell, 0, -BELL.chain - BELL.h / 2)
+	-- the hook in front of the chain's first link, its plate against the face above (config.LEVER.hang)
+	o.hook = image("campana_gancio", BELL_ART.hook[1], BELL_ART.hook[2], o.lever)
+	pos(o.hook, HOOK_DX, BELL.hang - BELL_ART.hook[2] / 2)
+	o.rang = -100
 	-- where each one lands while time is stopped: a ring on the ground and an arrow above it
 	o.landing = {}
 	for i = 1, MAX_ROBOTS do
@@ -332,27 +344,25 @@ function M.update(o, g, clock)
 	end
 	hidden(o, g, clock)
 	if kind == "lever" and hz then
-		-- the handle leans to one side of its face, and snaps to the other at every flip
-		local x, y, dx, dy = sim_hazards.lever_spot(g, hz, hz.at)
-		local want = hz.n % 2 == 0 and LEVER_TILT or -LEVER_TILT
-		local angle = math.atan2(dy, dx) + want
+		-- the bell hangs from the top of its chain; it rings (a big swing) at every flip
+		local _, _, x, y, hooked = sim_hazards.bell(g, hz, hz.at)
 		local t = o.flip_clock and hz.freeze > 0 and clock - o.flip_clock or nil
+		local flying = false
 		if t and o.from and o.from >= 1 and t < SPIN + FLY then
-			-- just flipped: the lever is on its old stud (turned with the map), then flies to the new one
-			local fx, fy, fdx, fdy = sim_hazards.lever_spot(g, hz, o.from)
-			local a0 = math.atan2(fdy, fdx) - want
+			-- just flipped: the bell is on its old spot (turned with the map), then flies to the new one
+			local _, _, fx, fy = sim_hazards.bell(g, hz, o.from)
 			local k = ease(math.max(0, t - SPIN) / FLY)
-			local a1 = angle + 2 * math.pi
 			x, y = fx + (x - fx) * k, fy + (y - fy) * k + math.sin(math.pi * k) * FLY_ARC
-			angle = a0 + (a1 - a0) * k
-			o.tilt = want
-		else
-			o.tilt = o.tilt + (want - o.tilt) * 0.35
-			angle = math.atan2(dy, dx) + o.tilt
+			flying = k > 0
 		end
 		pos(o.lever, x, y)
-		S.x, S.y, S.z = 0, 0, math.deg(angle)
-		gui.set_euler(o.handle, S)
+		gui.set_enabled(o.hook, hooked and not flying)
+		local since = clock - (o.flip_clock or -100)
+		local a = SWAY * math.sin(clock * 1.7) + SWING * math.sin(since * SWING_W) * math.exp(-since * SWING_DAMP)
+		S.x, S.y, S.z = 0, 0, a
+		gui.set_euler(o.swing, S)
+		S.z = -a * 0.6
+		gui.set_euler(o.clapper, S)
 		for i, l in ipairs(o.landing) do
 			local ly = hz.freeze > 0 and hz.ly[i] or -1
 			local rb = g.robots[i]

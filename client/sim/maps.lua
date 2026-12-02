@@ -73,7 +73,7 @@ add("limbo", "Il Limbo", { hazard = "lever", river = 88,
 		{ x = 1020, y = 717, y2 = 402 }, { x = 1207.5, y = 555, y2 = 549 }, { x = 1350, y = 405, y2 = 699 },
 		{ x = 1470, y = 405, y2 = 699 }, { x = 1800, y = 750, y2 = 354 }, { x = 1887, y = 297, y2 = 138 } },
 	levers = { { x = 225, y = 960, dx = 0, dy = -1, sky = true }, { x = 420, y = 897, dx = 0, dy = -1, sky = true }, { x = 1050, y = 681, dx = 0, dy = -1 },
-		{ x = 900, y = 870, dx = -1, dy = 0 }, { x = 1650, y = 885, dx = 0, dy = -1, sky = true }, { x = 1350, y = 975, dx = 0, dy = -1, sky = true },
+		{ x = 900, y = 810, dx = -1, dy = 0 }, { x = 1650, y = 885, dx = 0, dy = -1, sky = true }, { x = 1350, y = 975, dx = 0, dy = -1, sky = true },
 		{ x = 300, y = 585, dx = 0, dy = 1 }, { x = 180, y = 570, dx = -1, dy = 0 }, { x = 960, y = 462, dx = 0, dy = -1 },
 		{ x = 960, y = 510, dx = 0, dy = 1 }, { x = 1545, y = 561, dx = 0, dy = -1 }, { x = 1725, y = 615, dx = 1, dy = 0 },
 		{ x = 675, y = 993, dx = 0, dy = -1, sky = true }, { x = 570, y = 237, dx = 0, dy = 1 }, { x = 1027.5, y = 177, dx = 0, dy = -1 },
@@ -89,7 +89,7 @@ add("limbo", "Il Limbo", { hazard = "lever", river = 88,
 	build = function(t) t:load(mapdata.limbo) end })
 -- The Acheronte, where Caronte keeps the Limbo (Claude, 30 Nov 2026): the Limbo without the arched
 -- bridge, the river wide between the two banks, for its boat (sim/ferry.lua). The same lever, the
--- same respawns and studs, less the two studs that were on the bridge. Campaign only (M.OFFLINE)
+-- same respawns and spots, less the two spots that were on the bridge. Campaign only (M.OFFLINE)
 do
 	local limbo, levers = M.maps.limbo, {}
 	for _, s in ipairs(limbo.levers) do

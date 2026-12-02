@@ -32,6 +32,7 @@ local T = require("lang.text").vignette
 local common = require("lang.text").common
 local scoria = require "battle.scoria"
 local audio = require "ui.audio"
+local config = require "sim.config"
 
 local M = {}
 
@@ -635,12 +636,13 @@ end, frame = function(d, t)
 	end
 end }
 
--- the lever of the Limbo (sim/hazards.lua): you walk into it, it snaps, the whole map turns half a
--- turn with you on it, then you hang upright where the map put you (the ring: where you land) and
--- fall onto what was the ceiling. The real lever (WB-099) at its size in the match.
-local LEVER_PLATE, LEVER_HANDLE, LEVER_EYE = { 45, 45.4 }, { 67.5, 17.0 }, { 6.1, 8.4 }
-local LEVER_X, LEVER_TILT = 60, math.rad(35)
-local SLAB_X, SLAB_Y, SLAB_W, SLAB_H = 34, 26, 130, 10
+-- the ferry bell of the Limbo (sim/hazards.lua, lever): you walk into it, it rings, the whole map turns
+-- half a turn with you on it, then you hang upright where the map put you (the ring: where you land)
+-- and fall onto what was the ceiling. The real bell (WB-120) at its size in the match, under a beam.
+local BELL = config.LEVER
+local BELL_ART = { bell = { 32.2, 38.1 }, clapper = { 6.6, 20.9 }, chain = { 5.6, 30.0 }, hook = { 13.4, 18.1 } }
+local BELL_X, HOOK_DX = 60, 2
+local SLAB_X, SLAB_Y, SLAB_W, SLAB_H = 34, 50, 130, 10
 local DEVIL_H = 46
 local function art(name, w, h, parent)
 	local n = gui.new_box_node(vec(0, 0), vec(w, h))
@@ -655,22 +657,25 @@ DRAW.leva = { loop = 5, build = function(d)
 	gui.set_parent(d.world, d.stage)
 	box(0, FLOOR - 6, SW + 80, 12, GROUND, d.world)
 	box(SLAB_X, SLAB_Y, SLAB_W, SLAB_H, STEP, d.world)
-	d.lever = gui.new_box_node(vec(LEVER_X, FLOOR), vec(1, 1))
-	gui.set_visible(d.lever, false)
-	gui.set_parent(d.lever, d.world)
-	d.handle = gui.new_box_node(vec(0, 0), vec(1, 1))
-	gui.set_visible(d.handle, false)
-	gui.set_parent(d.handle, d.lever)
-	local h = art("leva_manico", LEVER_HANDLE[1], LEVER_HANDLE[2], d.handle)
-	at(h, LEVER_HANDLE[1] / 2 - LEVER_EYE[1], LEVER_EYE[2] - LEVER_HANDLE[2] / 2)
-	art("leva_piastra", LEVER_PLATE[1], LEVER_PLATE[2], d.lever)
+	-- the top of the chain, hanging from the hook under the beam; the swing turns chain, clapper and bell
+	d.bell = gui.new_box_node(vec(BELL_X, SLAB_Y - SLAB_H / 2 - BELL.hang), vec(1, 1))
+	gui.set_visible(d.bell, false)
+	gui.set_parent(d.bell, d.world)
+	d.swing = gui.new_box_node(vec(0, 0), vec(1, 1))
+	gui.set_visible(d.swing, false)
+	gui.set_parent(d.swing, d.bell)
+	at(art("campana_catena", BELL_ART.chain[1], BELL_ART.chain[2], d.swing), 0, -BELL_ART.chain[2] / 2)
+	d.clapper = art("campana_batacchio", BELL_ART.clapper[1], BELL_ART.clapper[2], d.swing)
+	at(d.clapper, 0, -BELL.chain - BELL.h + BELL_ART.clapper[2] * 0.3)
+	at(art("campana", BELL_ART.bell[1], BELL_ART.bell[2], d.swing), 0, -BELL.chain - BELL.h / 2)
+	at(art("campana_gancio", BELL_ART.hook[1], BELL_ART.hook[2], d.bell), HOOK_DX, BELL.hang - BELL_ART.hook[2] / 2)
 	d.ring = ui.ring_node(0, 0, 40, 3, c(1, 0.88, 0.5, 0.95), d.stage)
 	gui.set_size(d.ring, vec(40, 12))
 end, frame = function(d, t)
 	local st = d.st
 	st.facing, st.aim = 1, nil
-	-- the body touches the knob, which leans up and to the left of the plate
-	local stop = LEVER_X - 40
+	-- the body touches the bell
+	local stop = BELL_X - 22
 	local turned = t >= 2.2
 	-- the devil turns with the map, then hangs upright where the map put it (game.lua mirror)
 	local parent = turned and d.stage or d.world
@@ -678,8 +683,12 @@ end, frame = function(d, t)
 		gui.set_parent(d.s.root, parent)
 		d.on = parent
 	end
-	local tilt = t < 1.3 and LEVER_TILT or -LEVER_TILT
-	gui.set_rotation(d.handle, vmath.vector3(0, 0, 90 + math.deg(tilt)))
+	-- it sways a little, rings when touched, then flies to another place (gone from the drawing)
+	local since = t - 1.3
+	local a = 3 * math.sin(t * 1.7) + (since > 0 and 28 * math.sin(since * 9) * math.exp(-since * 1.6) or 0)
+	gui.set_rotation(d.swing, vmath.vector3(0, 0, a))
+	gui.set_rotation(d.clapper, vmath.vector3(0, 0, -a * 0.6))
+	shown(d.bell, not turned)
 	gui.set_rotation(d.world, vmath.vector3(0, 0, 180 * ease((t - 1.5) / 0.7)))
 	shown(d.ring, turned and t < 2.7)
 	local land = -SLAB_Y + SLAB_H / 2

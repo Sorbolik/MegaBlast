@@ -16,7 +16,7 @@ sys.path.insert(0, QUI)
 import limbo_nuvole   # noqa: E402
 
 FX = os.path.join(RADICE, "client", "assets", "fx")
-PX = 3.2                     # pixel per unità del mondo, come la leva (tools/grafica/leva.py)
+PX = 3.2                     # pixel per unità del mondo, come la campanella (tools/grafica/campanella.py)
 MONDO = 1.5                  # unità del mondo per pixel della scena 1280 x 720
 # la trave nascosta (scena: x, y, larghezza, altezza; mappe_dipinte.py LIMBO_NASCOSTE) col suo contorno,
 # che esce di ORLO dal rettangolo

@@ -672,7 +672,7 @@ M.girone_2 = {
 		-- the opening line has the drawing of the lever (battle/vignette.lua, DRAW.leva)
 		disegno = "leva",
 		-- a regular match (Sergio, 29 Nov): the draft, and the only scripted thing is the first lever,
-		-- on the stud a short walk to your right (the 14th, maps.lua limbo); you start on the step
+		-- on the spot a short walk to your right (the 14th, maps.lua limbo); you start on the step
 		-- before it, not on it
 		draft = true,
 		regole = { lever = 14, spawns = { { x = 390, from = 400 } } },
