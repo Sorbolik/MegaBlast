@@ -57,6 +57,7 @@ PEDINE = {
 # larghe sullo schermo così quando il girone è davanti
 NUVOLE = {
     "nuvola_tabellone_1": (os.path.join(ART, "WB-115", "scelti", "nuvola_1.png"), 160),
+    "nuvola_tabellone_2": (os.path.join(ART, "WB-115", "scelti", "nuvola_2.png"), 145),
     "nuvola_tabellone_3": (os.path.join(ART, "WB-115", "scelti", "nuvola_3.png"), 150),
 }
 INK = (10, 8, 11, 255)

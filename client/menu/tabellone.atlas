@@ -941,6 +941,9 @@ images {
   image: "/assets/tabellone/nuvola_tabellone_1.png"
 }
 images {
+  image: "/assets/tabellone/nuvola_tabellone_2.png"
+}
+images {
   image: "/assets/tabellone/nuvola_tabellone_3.png"
 }
 images {

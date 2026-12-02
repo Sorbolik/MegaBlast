@@ -323,6 +323,7 @@ return {
 	limbo_parete_mezzo_101 = { w = 2, h = 237 },
 	limbo_parete_mezzo_102 = { w = 1, h = 237 },
 	nuvola_tabellone_1 = { w = 320, h = 139 },
+	nuvola_tabellone_2 = { w = 290, h = 107 },
 	nuvola_tabellone_3 = { w = 300, h = 119 },
 	pallino_aperto_1 = { w = 132, h = 159 },
 	pallino_aperto_2 = { w = 132, h = 159 },

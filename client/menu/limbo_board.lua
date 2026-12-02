@@ -96,8 +96,10 @@ end
 -- the clouds over the secret road (WB-115): where along it (0..1), how wide and how high above
 -- it (screen pixels, the slice in front)
 local CLOUDS = {
-	{ name = "nuvola_tabellone_1", t = 0.22, w = 74, up = 30 },
-	{ name = "nuvola_tabellone_3", t = 0.78, w = 66, up = 28 },
+	{ name = "nuvola_tabellone_1", t = 0.1, w = 70, up = 44 },
+	{ name = "nuvola_tabellone_2", t = 0.27, w = 62, up = 40 },
+	{ name = "nuvola_tabellone_3", t = 0.48, w = 60, up = 38 },
+	{ name = "nuvola_tabellone_1", t = 0.88, w = 58, up = 44 },
 }
 -- the dots of the roads: how far apart (units)
 local GAP, GAP_SHORT = 21, 17
