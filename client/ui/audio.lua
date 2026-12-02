@@ -76,7 +76,14 @@ M.MOMENTS = {
 	cassa_cade = { s = "cassa_cade", var = 0.05 },  -- a crate arrives
 	ultimo_giro = { s = "ultimo_giro" },            -- the last lap, double points
 	remo = { s = "remo", var = 0.06 },              -- Caronte's oar
-	chiave = { s = "chiave" },                      -- a level's key taken
+	chiave = { s = "chiave" },                      -- a level's key taken: it flies up to the HUD and lands
+	voragine = { s = "voragine", var = 0.04, max = 2 }, -- the Voragine pulls everything in (its ring)
+	morso = { s = "morso", var = 0.05 },            -- the Catena del Patto bites whoever it reaches
+	catena_manca = { s = "aggancio", gain = 0.6, var = 0.05 }, -- or hits nothing: iron sparks
+	sfuma = { s = "sfuma", var = 0.05 },            -- a shot that fizzles out (the Giano that can't swap)
+	esce = { s = "indietro" },                      -- a player leaves the match (online): cold glass
+	caronte_cade = { s = "atterra" },               -- Caronte thrown ashore by the flip
+	caronte_sale = { s = "remo" },                  -- and back on the boat
 	-- statuses, and the last moments of a devil
 	brucia = { s = "brucia", var = 0.05 },
 	lento = { s = "lento", var = 0.05 },
@@ -141,8 +148,10 @@ M.MOMENTS = {
 	prova = { s = "prova", var = 0.05 },            -- a piece tried on in the ZAINO
 	indossa = { s = "indossa", var = 0.04 },        -- and worn
 	finestra = { s = "finestra", var = 0.04 },      -- POTENZIA opens over the screen
+	sigilli_tic = { s = "punto", max = 2 },         -- SIGILLI: a − or + held repeats (a scale)
 	-- the campaign: the board's pawns, the vignettes
 	pedina = { s = "pedina", var = 0.06, max = 4 },
+	segreto = { s = "segreto" },                    -- the board's secret road draws itself
 	vignetta = { s = "vignetta", var = 0.04 },      -- the big vignette opens
 	pagina = { s = "pagina", var = 0.05 },          -- its next page
 	vai = { s = "vai", var = 0.04 },                -- VAI! closes it
@@ -166,7 +175,7 @@ M.MOMENTS = {
 	fornace_moneta = { s = "scaglia", var = 0.05, max = 8 },
 	fornace_salto = { s = "salto_goccia" },
 	fornace_gemma = { s = "gemma", var = 0.05 },
-	fornace_fusione = { s = "scaglia", var = 0.04 },
+	fornace_fusione = { s = "fusione", var = 0.04 },  -- the molten metal pours into the mould
 	fornace_rintocco = { s = "martello", var = 0.04 },
 	fornace_muro = { s = "toc", var = 0.05 },
 }

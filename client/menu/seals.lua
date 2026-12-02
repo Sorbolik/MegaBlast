@@ -10,6 +10,7 @@
 -- moves the points by itself, faster and faster.
 
 local kit = require "ui.kit"
+local audio = require "ui.audio"
 local skills = require "sim.skills"
 local T = require("lang.text").backpack
 
@@ -221,6 +222,8 @@ function M.update(s, dt, run)
 	h.at = h.at + h.step
 	h.step = math.max(HOLD_MIN, h.step * HOLD_FASTER)
 	run(cmd)
+	-- a tick at each repeat: higher for +, lower for −
+	audio.play("sigilli_tic", { speed = cmd:find("^piu:") and 1.15 or 0.85 })
 	-- the screen was made again: hold the same button
 	for _, b in ipairs(s.buttons) do
 		if b.ui_action == cmd then

@@ -145,8 +145,6 @@ RICETTE.update({
     "maglio": ([("impact/impactWood_heavy_001", 0, 0, -3), ("impact/impactSoft_heavy_004", 0, -4, 0)], 0.4, 3000),
     # Affondo: soffio rapido
     "affondo": ([(soffio(0.2, (400, 1200), (900, 2600), att=0.03, seme=14), 0, 0, 0)], 0.2),
-    # Catena del Patto: maglie che tintinnano piano
-    "catena": ([("rpg/handleCoins", 0, 0, -5, 0.12, 0.3)], 0.3, 4000),
     # Rampino: lo scatto della fibbia e il filo che parte
     "rampino": ([("rpg/metalLatch", 0, -2, 0), (soffio(0.2, (900, 3000), att=0.02, seme=15), 0, -6, 0)], 0.25),
     # Pece: splat smorzato
@@ -276,9 +274,8 @@ RICETTE.update({
     "salto_goccia": ([("impact/impactSoft_medium_002", 0, 0, 5)], 0.2),
     "gemma": ([("impact/impactBell_heavy_004", 0, 0, 19)], 0.35, 7000),
     # quarto giro (1 dic): campagna, menu e gli ultimi della battaglia
-    # tabellone: la pedina di legno che atterra; la chiave presa
+    # tabellone: la pedina di legno che atterra (la chiave presa è nel quinto giro)
     "pedina": ([("impact/impactWood_light_004", 0, 0, 3)], 0.15, 4000),
-    "chiave": ([("rpg/metalLatch", 0, 0, 5), ("impact/impactBell_heavy_004", 0.04, -10, 19)], 0.5),
     # vignette: la carta che si apre, la pagina che gira, il VAI che chiude; la striscia che scende
     "vignetta": ([("rpg/bookOpen", 0, 0, 0)], 0.4, 5000),
     "pagina": ([("rpg/bookFlip2", 0, 0, 0)], 0.3, 5000),
@@ -296,6 +293,36 @@ RICETTE.update({
     "incrinato": ([("impact/impactPlate_light_003", 0, 0, 0), ("impact/impactGlass_light_003", 0.02, -6, -3)], 0.35),
     "catena_rotta": ([("rpg/metalPot1", 0, -4, 3, 0.05, 0.25), ("rpg/handleCoins", 0.03, -8, -3, 0.12, 0.2)], 0.35, 5000),
     "resiste": ([("impact/impactBell_heavy_001", 0, 0, -5), ("impact/impactSoft_heavy_001", 0, -6, 0)], 1.0),
+})
+# quinto giro (2 dic): quello che è arrivato dopo (Voragine col cerchio, Catena che vola, chiave che
+# va nell'HUD, la strada segreta, la colata della Fornace), sempre morbidi
+RICETTE.update({
+    # Voragine: l'aria che gira e viene risucchiata verso il centro (scende di tono), poi il tonfo
+    # sordo quando si chiude (il cerchio tiene 0,22 s e tira dentro in 0,4 s)
+    "voragine": ([(soffio(0.7, (1200, 3500), (90, 350), att=0.45, onda=2.5, seme=60), 0, 0, 0),
+                  (pouf(0.6, 300, 61), 0.6, -2, 0), ("impact/impactMining_002", 0.62, -10, -6)], 1.3, 2500),
+    # Catena del Patto lanciata: lo sbuffo con le maglie che tintinnano mentre vola (0,12-0,3 s)
+    "catena": ([(soffio(0.28, (500, 1500), (1000, 2800), att=0.04, seme=62), 0, -2, 0),
+                ("rpg/handleCoins", 0, -4, -5, 0.12, 0.3), ("rpg/metalLatch", 0, -14, 3)], 0.35, 4500),
+    # la Catena che morde chi prende: scatto di ferro e un colpo sordo
+    "morso": ([("rpg/metalLatch", 0, 0, -5), ("impact/impactPunch_medium_002", 0, -6, -2),
+               ("impact/impactMetal_light_002", 0.01, -14, -3)], 0.35, 4000),
+    # la chiave presa: lo scatto, il fwip mentre vola in arco fino all'HUD (dopo 0,15 s, per
+    # 0,55 s) e il tin quando si posa (battle/key.lua)
+    "chiave": ([("rpg/metalLatch", 0, 0, 5), ("impact/impactBell_heavy_004", 0.04, -10, 19),
+                (soffio(0.55, (400, 1200), (900, 2400), att=0.3, seme=63), 0.15, -10, 0),
+                ("impact/impactMetal_light_003", 0.7, -6, 9)], 1.0),
+    # la strada segreta che si disegna sul tabellone: incudine bassa e tre campanelle lontane
+    # che salgono, con un luccichio
+    "segreto": ([("impact/impactMetal_medium_002", 0, -4, -3),
+                 (soffio(1.2, (1500, 4000), (3000, 8000), att=0.8, crepita=10, seme=64), 0, -16, 0),
+                 ("impact/impactBell_heavy_003", 0.1, -8, 12), ("impact/impactBell_heavy_003", 0.45, -10, 17),
+                 ("impact/impactBell_heavy_003", 0.8, -12, 24)], 1.6),
+    # Fornace: il metallo fuso che cola nello stampo, bolle e sfrigolio
+    "fusione": ([("scifi/slime_001", 0, -4, -6), (soffio(0.8, (400, 1600), att=0.1, crepita=50, seme=65), 0, -6, 0),
+                 ("scifi/slime_000", 0.25, -8, -9)], 0.9, 3500),
+    # un colpo che si spegne senza fare niente (Giano che non scambia): soffio che crepita e scende
+    "sfuma": ([(soffio(0.4, (1500, 4000), (300, 800), att=0.02, crepita=40, seme=66), 0, 0, 0)], 0.4, 5000),
 })
 for k in range(3):
     # i tre colpi d'incudine, ognuno più acuto

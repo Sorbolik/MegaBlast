@@ -95,7 +95,7 @@ cambia la ricetta e si rilancia.
 | Pugno che prende | `pugno` | pugno + tonfo morbido |
 | Maglio che batte | `maglio` | legno pesante + tonfo morbido |
 | Affondo | `affondo` | soffio rapido |
-| Catena del Patto | `catena` | monete che tintinnano piano |
+| Catena del Patto lanciata | `catena` | sbuffo e maglie che tintinnano mentre vola (2 dic) |
 | Rampino | `rampino` | fibbia + fwip |
 | Pece | `pece` | splat smorzato |
 | Petardo | `petardo` | pouf piccolo + toc |
@@ -131,7 +131,7 @@ cambia la ricetta e si rilancia.
 | Comprare, barattare, fondi | `compra` | manciata di monete |
 | Potenziare | `potenzia` | incudine + campanella |
 | Fornace: la goccia che salta, la gemma | `salto_goccia`, `gemma` | tonfo; campanella acuta |
-| Tabellone: pedina che atterra, chiave presa | `pedina`, `chiave` | legno leggero; scatto + campanella |
+| Tabellone: pedina che atterra | `pedina` | legno leggero |
 | Stelle di fine livello | `stella` | campanella, più acuta a ogni stella |
 | Vignette: si apre, pagina, VAI, battuta nella striscia | `vignetta`, `pagina`, `vai`, `battuta` | libro che si apre, pagina, libro che si chiude + filo di metallo, foglio posato |
 | Menu: scheda che cambia, pezzo provato, indossato, POTENZIA | `scheda`, `prova`, `indossa`, `finestra` | pagina; cintura; fibbia + scatto; soffio + legno |
@@ -147,6 +147,15 @@ cambia la ricetta e si rilancia.
 | Goccia della Fornace | `colpo` | tonfo morbido + legno |
 | Fune che si spezza | `strappo` | colpo d'accetta + fwip che cade |
 | Scatto di un pezzo | `scatto_carica`, `scatto_colpo1`...`3`, `scatto_boom`, `scatto_titolo`, `scatto_riga` | fibbia e mantice che sale; tre colpi d'incudine; pouf; legno e piastra; colpetto |
+| Voragine: il cerchio che risucchia | `voragine` | soffio che gira e scende verso il centro, poi un pouf sordo (al posto dell'esplosione) |
+| Catena del Patto che arriva: morde, o manca | `morso`; `aggancio` piano | scatto di ferro + colpo sordo; clic e metallo |
+| Chiave presa: vola nell'HUD e si posa | `chiave` | scatto + campanella, fwip lungo l'arco, tin quando si posa |
+| Giano che non scambia (anche sulla barca di Caronte) | `sfuma` | soffio che crepita e si spegne |
+| Un giocatore esce dalla partita | `indietro` più basso | vetro (freddo: chi se ne va) |
+| Caronte sbalzato a terra, di nuovo sulla barca | `atterra`; `remo` | |
+| Strada segreta del tabellone che si disegna | `segreto` | incudine bassa + tre campanelle lontane che salgono, luccichio |
+| SIGILLI: − e + tenuti premuti che ripetono | `punto` | lo stesso clic dei punti, più acuto col +, più basso col − |
+| Fornace: la colata nello stampo | `fusione` | bolle + sfrigolio |
 
 1 dic, Sergio: «troppo futuristici [...] mi servono suoni semplici, come soffi di un colpo
 che si muove in aria, non così impattanti [...] tutto più soft e meno esagerato» e «quelli
@@ -161,7 +170,7 @@ Con la seconda ondata i P1 ci sono tutti. Poi: i P2 (menu, premi, Fornace) e i c
 volume.
 
 Il motore tiene di base 32 componenti suono: `[sound] max_component_count` in
-`client/game.project` è a 128, come i suoni diversi (`max_sound_data`): oggi ne usiamo 121. Alzarlo a 192 (1 dic) blocca la home nella simulazione: prima di superare 128 va capito perché.
+`client/game.project` è a 128, come i suoni diversi (`max_sound_data`): oggi ne usiamo 123 (quinto giro, 2 dic). Alzarlo a 192 (1 dic) blocca la home nella simulazione (il 2 dic con 192 lo scenario base è passato: va riprovato quello della home): prima di superare 128 va capito perché.
 
 
 Ritardo (1 dic, Sergio: «ho la sensazione che ogni tanto i suoni lagghino»): il motore manda

@@ -1,0 +1,4 @@
+sound: "/assets/sounds/fusione.ogg"
+looping: 0
+group: "interfaccia"
+gain: 0.45

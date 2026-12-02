@@ -522,6 +522,7 @@ local REVEAL = { wait = 0.35, step = 0.045 }
 local function reveal(L)
 	local road, c = L.reveal, L.c
 	L.revealing = true
+	audio.play("segreto")
 	-- the dot nearest to the shop: there the gift lights
 	local best, at = math.huge, 1
 	for i, it in ipairs(road) do
