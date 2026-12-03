@@ -262,16 +262,16 @@ C.CANNON = { speed = 640, min_power = 0.35, gravity = 0.8, damage = 40, push = 3
 -- ruba vita con una bella meccanica"): a straight instant shot up to range that
 -- stops at the first robot or terrain. An enemy hit loses damage and the
 -- shooter gets back what was taken, and it stays chained to the shooter
--- (rb.pact). During the chained one's own next turn, while the chain holds, it
--- takes rate a second (every tick of aiming, given every second) and gives it to
--- the shooter, and at the end of that turn a last tap of final, then it lets go
--- (Sergio, 30 Nov: "quando ti attacca ti toglie un po' di vita e ne cura un po' a
--- me, ma nel tuo turno deve toglierti vita al secondo e caricarla a me nel tempo
--- finché non esci dal range e un colpetto finale a fine turno"). It snaps if the
--- two get further than snap apart (centre to centre, at any moment: run, get
--- thrown) or if the chained one hits the shooter. Not a status effect: a link
--- between two robots. worth: what the bot expects a chain to drain.
-C.CHAIN = { damage = 10, range = 400, rate = 2, final = 8, snap = 350, worth = 20 }
+-- (rb.pact). From then on, in any turn, the chain takes rate a second (every
+-- tick, given every second) and gives it to the shooter, until it has taken max
+-- (the bite not counted), then it lets go (Sergio, 3 Dec: "continui a togliere
+-- vita da quello legato e a darla a te, non solo nel turno di quello legato, ma
+-- costantemente fino ad un massimo [...] succhia vita per il resto del tuo turno
+-- e poi direi per un altro po' finché non finisce"). It snaps if the two get
+-- further than snap apart (centre to centre, at any moment: run, get thrown) or
+-- if the chained one hits the shooter. Not a status effect: a link between two
+-- robots. worth: what the bot expects a chain to drain.
+C.CHAIN = { damage = 10, range = 550, rate = 2, max = 30, snap = 600, worth = 30 }
 -- Petardo (secondary, petard): a small bomb thrown like the Uovo that bounces and
 -- blows up on touching a robot (not the thrower in the first moments) or after
 -- fuse ticks: damage, no crater, and everyone within radius (the thrower too, for

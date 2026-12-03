@@ -525,7 +525,7 @@ local function lever(b, g, w)
 end
 
 -- The Catena del Patto (sim/game.lua rb.pact): a chain that copy w puts on a robot or takes off
--- it is worth a share of what it would drain in the chained one's turn (C.CHAIN.worth, PACT_WORTH:
+-- it is worth a share of what it would still drain (C.CHAIN.worth, PACT_WORTH:
 -- it can still be broken): a loss for the chained one's team, a gain for the other. So the bot
 -- fires it, and chained it goes far enough to break it.
 local PACT_WORTH = 0.8

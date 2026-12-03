@@ -72,6 +72,14 @@ https://claude.ai/artifact/W8SfXvxVNLSZDAx4Wc8QXJ
 - All'aggancio toglie 10 e li dà a chi l'ha lanciata; nel turno del legato, mentre mira, toglie 2 al secondo e li passa a chi l'ha lanciata; a fine di quel turno, se la catena tiene ancora, un ultimo morso di 8 e poi lascia. Si strappa oltre 350 px o se il legato colpisce chi l'ha lanciata, come prima. Numeri di Claude (`config.CHAIN`), da ritarare giocando: chi resta fermo tutto il turno (25 s) perde 58 punti di vita.
 - Resta secondaria per ora (Sergio: «me l'ero immaginata come una primaria, non cambiare subito questo, ci devo riflettere»): analisi nella PR.
 
+## Catena del Patto: risucchio continuo (3 dic, Sergio)
+
+- Sergio, sulle misure (era la secondaria più debole: 46% di vittorie in arena, il 79% delle catene si strappava prima del turno del legato): «continui a togliere vita da quello legato e a darla a te, non solo nel turno di quello legato, ma costantemente fino ad un massimo che tariamo noi, allunghiamo anche la distanza alla quale si scioglie il patto e di conseguenza anche la distanza del tiro».
+- Il morso resta 10. Da lì la catena toglie 2 al secondo e li dà a chi l'ha lanciata in ogni turno (il resto del tuo e i successivi), finché ne ha tolti 30 (15 s), poi lascia. Niente più ultimo morso a fine turno.
+- Tiro da 400 a 550 px, si strappa oltre 600 (prima 350: chi colpiva da lontano la perdeva subito). Si strappa ancora se il legato colpisce chi l'ha lanciata.
+- Numeri di Claude (`config.CHAIN`, da ritarare giocando). Arena 2v2, 400 partite: la Catena sale dal 46% al 54% di vittorie, come le secondarie migliori; ogni catena toglie in media 27 (prima 13).
+- Scartate dopo la prova (Claude): solo numeri più grandi con lo strappo nel turno del legato (44%), patto che si rompe solo colpendo (Sergio: no).
+
 ## Scartate
 
 - Secondaria scelta illimitata (31 ott, Sergio): con la Lama sempre in mano la scelta la batteva quasi sempre e la Lama non serviva più.
