@@ -1530,6 +1530,21 @@ end
 
 -- Points, kills and respawn -------------------------------------------------------
 do
+	-- the points go by the weapon's damage, not by Attack, Defense or life (Sergio, 3 Dec)
+	local g = game.new(3, "pavimento")
+	run(g, 60)
+	local a, b = g.robots[1], g.robots[2]
+	a.stats.attack, b.stats.defense, b.stats.max_hp, b.max_hp, b.hp = 100, 300, 400, 400, 400
+	local p0 = a.points
+	local done = g:hurt(b, 20, a, "test")
+	check(done == 10 and a.points - p0 == 20 * config.SCORE.damage,
+		"Attack and Defense change the damage (" .. done .. "), not the points (" .. (a.points - p0) .. ")")
+	-- past death only the share that was there counts
+	b.hp, p0 = 5, a.points
+	g:hurt(b, 20, a, "test")
+	check(math.abs(a.points - p0 - 10 * config.SCORE.damage - config.SCORE.kill) < 1e-9, "past death: half the hit's points")
+end
+do
 	-- kill by hits: damage and kill points to the attacker, minus for whoever dies
 	local g3 = game.new(3, "pavimento")
 	run(g3, 60)
