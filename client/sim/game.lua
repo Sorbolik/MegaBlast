@@ -2116,12 +2116,12 @@ end
 
 -- Catena del Patto (config.CHAIN) ---------------------------------------------
 -- The shot bites an enemy hit (what it takes goes to the shooter) and chains it to
--- the shooter (rb.pact = { by = shooter id, t = ticks drained }); the chain is
--- checked every tick (update_pacts), drains a second at a time during the chained
--- one's turn and gives a last tap at the end of it (end_turn).
+-- the shooter (rb.pact = { by = shooter id, t = ticks chained, n = taken so far }); the
+-- chain is checked every tick (update_pacts) and drains a second at a time, in any
+-- turn, until it has taken config.CHAIN.max.
 
 -- The chain takes amount from rb and gives the shooter what it took (not past
--- full health; nothing if the shooter is dead). kind: "bite", "tick" or "final"
+-- full health; nothing if the shooter is dead). kind: "bite" or "tick"
 function M:pact_transfer(rb, by, amount, kind)
 	local before = rb.hp
 	self:hurt(rb, amount, by, nil, "chain")
@@ -2147,7 +2147,7 @@ function M:fire_chain(angle)
 	end
 	if chained and not hit.dead then
 		if hit.pact then self:snap_pact(hit) end
-		hit.pact = { by = rb.id, t = 0 }
+		hit.pact = { by = rb.id, t = 0, n = 0 }
 	end
 end
 
@@ -2159,8 +2159,9 @@ function M:snap_pact(rb)
 end
 
 -- Every tick: a chain snaps if one of the two is dead or they are too far apart;
--- while the chained one aims in its own turn it drains rate a second
+-- otherwise it drains rate a second, in any turn, and lets go once it has taken max
 function M:update_pacts()
+	if self.phase == "over" then return end
 	local s = C.CHAIN
 	local far = s.snap * s.snap
 	for _, rb in ipairs(self.robots) do
@@ -2170,19 +2171,21 @@ function M:update_pacts()
 			local dx, dy = rb.x - by.x, rb.y - by.y
 			if rb.dead or by.dead or dx * dx + dy * dy > far then
 				self:snap_pact(rb)
-			elseif rb.id == self.current and self.phase == "aim" then
+			else
 				p.t = p.t + 1
-				if p.t % M.TICKS_PER_SECOND == 0 then self:pact_transfer(rb, by, s.rate, "tick") end
+				if p.t % M.TICKS_PER_SECOND == 0 then
+					local amount = math.min(s.rate, s.max - p.n)
+					p.n = p.n + amount
+					self:pact_transfer(rb, by, amount, "tick")
+					-- drained to the end (or the drain finished it): it lets go
+					if rb.pact == p and (p.n >= s.max or rb.dead) then
+						rb.pact = nil
+						self:emit({ type = "chain_done", robot = by.id, target = rb.id })
+					end
+				end
 			end
 		end
 	end
-end
-
--- At the end of the chained one's turn the last tap, then the chain lets go
-function M:drain_pact(rb)
-	local by = self.robots[rb.pact.by]
-	rb.pact = nil
-	self:pact_transfer(rb, by, C.CHAIN.final, "final")
 end
 
 -- One tick of the Tonante's recoil, in place of the robot's normal physics:
@@ -4017,7 +4020,6 @@ end
 -- final_round_ticks is left is the last, with multiplied points, and then it ends.
 function M:end_turn()
 	local rb = self.robots[self.current]
-	if rb.pact and not rb.dead then self:drain_pact(rb) end
 	self:age_status(rb)
 	-- the trap lets go at the end of the trapped robot's own turn
 	if rb.trapped then

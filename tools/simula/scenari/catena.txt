@@ -1,5 +1,5 @@
-# Catena del Patto: morde il nemico e ti cura, lo lega (catena di anelli), nel suo turno gli ruba
-# vita ogni secondo (gocce lungo la catena) e a fine turno un ultimo morso. Con prova_secondaria chain è il tasto 3.
+# Catena del Patto: morde il nemico e ti cura, lo lega (catena di anelli) e da lì gli ruba vita ogni
+# secondo (gocce lungo la catena), in ogni turno, finché ne ha presi config.CHAIN.max. Con prova_secondaria chain è il tasto 3.
 imposta prova_secondaria chain
 imposta prova_vicino -200
 imposta zoom 2

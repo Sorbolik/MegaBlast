@@ -261,32 +261,32 @@ do
 	check(ax / ay < bx / by, "it leans more the further to the side")
 end
 
--- Catena del Patto: bites and chains the enemy hit, drains it a second at a time
--- in its turn, a last tap at the end of it, snaps
+-- Catena del Patto: bites and chains the enemy hit, then drains it a second at a
+-- time in any turn until it has taken config.CHAIN.max, snaps
 do
 	local cc = config.CHAIN
 	local q, a, b = arena("chain", 600, 800)
 	local hp = b.hp
-	a.hp = a.hp - 40
+	a.hp = a.hp - 60
 	local ahp = a.hp
 	fire(q, "chain", 0, 1)
 	check(hp - b.hp == cc.damage and b.pact and b.pact.by == a.id, "the Catena hits and chains the enemy")
 	check(a.hp - ahp == cc.damage, "the bite heals the shooter by what it took")
 	check(q.used.secondary and next(b.status) == nil, "secondary, no status effects")
-	-- the shooter's turn: nothing is taken
-	run(q, 2 * game.TICKS_PER_SECOND)
+	-- the rest of the shooter's turn: rate a second, given to the shooter
 	ahp = a.hp
 	local bhp = b.hp
+	run(q, 3 * game.TICKS_PER_SECOND)
+	check(bhp - b.hp == 3 * cc.rate and a.hp - ahp == 3 * cc.rate, "in the shooter's turn it drains config.CHAIN.rate a second")
+	-- the turn passes: it goes on draining
 	q.current = a.id
 	q:end_turn()
-	check(b.pact and b.hp == bhp and a.hp == ahp, "in and at the end of the shooter's turn nothing is taken")
-	check(q.current == b.id and q.phase == "aim", "then it's the chained one's turn")
-	-- the chained one's turn: rate a second, given to the shooter
-	run(q, 3 * game.TICKS_PER_SECOND)
-	check(bhp - b.hp == 3 * cc.rate and a.hp - ahp == 3 * cc.rate, "in its turn the chain drains config.CHAIN.rate a second")
-	q:end_turn()
-	check(not b.pact and bhp - b.hp == 3 * cc.rate + cc.final and a.hp - ahp == 3 * cc.rate + cc.final,
-		"at the end of its turn a last tap, then the chain lets go")
+	check(b.pact, "the turn passes, the chain holds")
+	run(q, 2 * game.TICKS_PER_SECOND)
+	check(bhp - b.hp == 5 * cc.rate, "in the next turn it goes on draining")
+	-- until it has taken max, then it lets go
+	run(q, math.ceil(cc.max / cc.rate) * game.TICKS_PER_SECOND)
+	check(not b.pact and bhp - b.hp == cc.max and a.hp - ahp == cc.max, "it takes config.CHAIN.max at most, then lets go")
 	-- too far apart: it snaps
 	local q2, a2, b2 = arena("chain", 600, 800)
 	fire(q2, "chain", 0, 1)

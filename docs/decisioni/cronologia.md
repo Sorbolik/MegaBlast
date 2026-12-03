@@ -488,3 +488,4 @@ Un rigo per giorno e per PR. I dettagli stanno nei file delle aree.
 | 2 dic | Mantelli piatti WB-119, pilota Fabbro: catena di 10 punti, larghezza che si apre in volo, taratura per famiglia nel pannello Mantello. | personaggio.md, #505 |
 | 2 dic | Mantelli piatti WB-119 anche per Vuoto, Corvo, Fornace e Leviatano. | personaggio.md, #508 |
 | 2 dic | **Niente buchini nei pezzi** (Sergio, sempre): i forellini sotto l'1% del pezzo si chiudono di nero (`buchi.py`, controllato in `tutti.sh`); scartato il contorno rifatto a 2,5 unità. | personaggio.md |
+| 3 dic | **Catena del Patto: risucchio continuo** (Sergio: «costantemente fino ad un massimo [...] allunghiamo anche la distanza»): morso 10, poi 2 al secondo in ogni turno fino a 30, tiro 550 e strappo a 600. Scelte di Claude: i numeri, niente ultimo morso. | arsenale.md, questa PR |
