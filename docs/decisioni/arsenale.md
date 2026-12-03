@@ -80,6 +80,13 @@ https://claude.ai/artifact/W8SfXvxVNLSZDAx4Wc8QXJ
 - Numeri di Claude (`config.CHAIN`, da ritarare giocando). Arena 2v2, 400 partite: la Catena sale dal 46% al 54% di vittorie, come le secondarie migliori; ogni catena toglie in media 27 (prima 13).
 - Scartate dopo la prova (Claude): solo numeri più grandi con lo strappo nel turno del legato (44%), patto che si rompe solo colpendo (Sergio: no).
 
+## Uovo: esplosione più grande (3 dic, Sergio)
+
+- Sergio: «voglio che il raggio di esplosione dell'uovo sia più grande di così».
+- Cratere da 5,5 a 7,5 U (+36%, l'esplosione disegnata lo segue da sola), raggio del danno e della spinta da 10 a 14 U (+40%). Danno (65 al centro, 20 al bordo) e spinta invariati. Numeri di Claude.
+- Arena 1v1, 300 partite sugli stessi semi prima e dopo: danno per Uovo da 25,5 a 27,2, uccisioni da 179 a 197, vittorie di chi lo sceglie dal 47% al 49% (nel rumore). Più grande senza diventare la primaria migliore.
+- Scartati (Claude): solo il cratere (si vede più grande ma colpisce uguale), +50% (danno a 15 U: un Uovo vicino a un compagno lo prende quasi sempre).
+
 ## Scartate
 
 - Secondaria scelta illimitata (31 ott, Sergio): con la Lama sempre in mano la scelta la batteva quasi sempre e la Lama non serviva più.

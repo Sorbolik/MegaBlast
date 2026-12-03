@@ -113,7 +113,7 @@ della spinta** (`damage_r`, sempre più grande). Per ogni robot nel raggio:
 | Esplosione | Cratere | Raggio del danno | Danno | Impulso |
 |---|---|---|---|---|
 | Lanciarune | 5 U | 9 U | 12,5–25 | 10 |
-| Uovo di Fiamma | 5,5 U | 10 U | 25–80 | 15 |
+| Uovo di Fiamma | 7,5 U | 14 U | 20–65 | 15 |
 | Scheggia | 12,25 px | 21 px | 0–11 | 30 |
 
 ## Colpi corpo a corpo

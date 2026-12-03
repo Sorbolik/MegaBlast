@@ -1,0 +1,20 @@
+# L'esplosione dell'Uovo (raggio allargato il 3 dicembre 2026): un Uovo corto
+# davanti al robot, foto dell'esplosione e del cratere.
+imposta prova_armi 1
+imposta prova_vicino 160
+imposta prova_vignette no
+
+aspetta 2
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 5
+aspetta 1
+foto 01_prima
+premi 2
+mira 120 60 0.3                    # Uovo verso il nemico
+aspetta_evento explosion 10
+aspetta 0.08
+foto 02_scoppio
+aspetta 0.25
+foto 03_scoppio_dopo
+aspetta 1.5
+foto 04_cratere
