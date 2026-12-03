@@ -491,3 +491,4 @@ Un rigo per giorno e per PR. I dettagli stanno nei file delle aree.
 | 3 dic | **Catena del Patto: risucchio continuo** (Sergio: «costantemente fino ad un massimo [...] allunghiamo anche la distanza»): morso 10, poi 2 al secondo in ogni turno fino a 30, tiro 550 e strappo a 600. Scelte di Claude: i numeri, niente ultimo morso. | arsenale.md, questa PR |
 | 3 dic | **Punti del danno = danno dell'arma**, prima di Attacco e Difesa (Sergio); la campagna resta com'è. | gameplay.md, questa PR |
 | 3 dic | (Claude) Stelle ritarate dopo i punti dell'arma (#512), coi nuovi avvisi delle "Stelle della campagna": Fuori portata ★★★ 791, Giù dal bordo ★★ 506, Il Fabbro 520 / 687. | questa PR |
+| 3 dic | (Claude) **Browser: tela con un tetto di pixel** che scende da sola sotto i 40 FPS (Safari di Gabri: il frame era tutto disegno su schermo Retina); nota FPS al server ogni minuto online. Scartati `high_dpi = 0` e shader più leggeri. | architettura.md, questa PR |

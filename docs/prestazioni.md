@@ -101,6 +101,29 @@ che si vede. Per questo anche la partita che parte dopo la scelta delle armi
 quando online si gioca sulle mappe dipinte): online i messaggi del server che
 arrivano mentre l'iride si chiude aspettano e passano subito dopo.
 
+## Nel browser: la risoluzione con un tetto (3 dic)
+
+Gabri su Safari giocava sotto i 15 FPS. Misura (build web di main in Chromium senza
+GPU, contatore e tempi per pezzo): gli script lavorano circa 1,5 ms per frame in
+battaglia (fino a 5 quando un bot pensa, solo in allenamento), tutto il resto è
+disegno e cresce esattamente con i pixel: home a 640 x 360 42 FPS, a 1280 x 720
+14, a 2560 x 1440 (schermo Retina, `high_dpi`) 3,6. Safari su iPhone e sui Mac
+Retina disegna la tela a 2-3 volte per lato: 4-9 volte i pixel. Non è Lua né la rete.
+
+Per questo la pagina (`tools/web/megablast.html`) decide lei la grandezza della tela
+(al posto di quella di `dmloader.js`, che usa tutto `devicePixelRatio`): al più
+1920 x 1080 pixel; se per due finestre di 2 secondi di fila gli FPS stanno sotto i
+40, la risoluzione scende del 20%, fino a 1024 x 576 pixel, e resta lì finché la
+pagina si ricarica. Nella stessa prova a 2560 x 1440: 3,6 → 20 FPS nella home, 35
+in battaglia. L'APK non cambia. Scartati: `high_dpi = 0` per il web (su iPhone
+sarebbe sotto i 1024 x 576, sfocato anche dove la GPU regge) e alleggerire gli
+shader (si perdono dettagli, Sergio 2 nov).
+
+Online, ogni minuto di partita, il gioco manda al server una nota (`CP.fps_report`,
+il server la scrive nel log come «nota del client: fps ...»): FPS, frame peggiore,
+frame oltre 50 ms, lavoro di Lua e, nel browser, la risoluzione della pagina. Si
+legge con il workflow **Log del server** (testo `nota del client`).
+
 ## Il controllo che lo mantiene
 
 `simula.py` fallisce se in un frame Lua lavora più di **150 ms** (`LUA_MAX`),

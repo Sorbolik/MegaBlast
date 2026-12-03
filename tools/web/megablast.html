@@ -23,4 +23,58 @@ body { position: fixed; inset: 0; background: var(--bg); color: var(--fg);
 <div id="ruota">Gira il telefono in orizzontale</div>
 <script>if (typeof globalThis === 'undefined') { window.globalThis = window; }</script>
 <script id="engine-loader" src="dmloader.js"></script>
-<script>EngineLoader.load("canvas", "MegaBlast");</script>
+<script>
+// La risoluzione del browser (3 dic, docs/prestazioni.md "Nel browser"): nel browser
+// il frame è quasi tutto disegno e costa quanto i pixel. Safari su iPhone e sui Mac
+// Retina disegna a 2-3 volte per lato (4-9 volte i pixel di 1280 x 720) e scendeva
+// sotto i 15 FPS. La tela parte con al più PIXEL_MAX pixel; se gli FPS restano sotto
+// FPS_MIN la risoluzione scende a passi, fino a PIXEL_MIN, e resta lì finché la pagina
+// si ricarica. Il gioco legge window.megablast_res per il suo rapporto al server.
+(function () {
+  var PIXEL_MAX = 1920 * 1080, PIXEL_MIN = 1024 * 576, FPS_MIN = 40, STEP = 0.8, EVERY = 2000;
+  var real = window.devicePixelRatio || 1, ratio = 0, fps = 0;
+  function bounds() {
+    var css = Math.max(1, innerWidth * innerHeight);
+    return { max: Math.min(real, Math.sqrt(PIXEL_MAX / css)), min: Math.min(real, Math.sqrt(PIXEL_MIN / css)) };
+  }
+  function apply() {
+    var b = bounds();
+    ratio = ratio ? Math.max(b.min, Math.min(b.max, ratio)) : b.max;
+    var app = document.getElementById("app-container"), canvas = document.getElementById("canvas");
+    app.style.width = innerWidth + "px";
+    app.style.height = innerHeight + "px";
+    var w = Math.floor(innerWidth * ratio), h = Math.floor(innerHeight * ratio);
+    if (canvas.width != w) canvas.width = w;
+    if (canvas.height != h) canvas.height = h;
+    window.megablast_res = w + "x" + h + " su " + innerWidth + "x" + innerHeight + " dpr " + real + " fps " + fps;
+  }
+  CUSTOM_PARAMETERS.resize_window_callback = apply;
+  // gli FPS veri, dai giri dello schermo; in secondo piano (pausa lunga) non contano
+  // (due finestre di fila sotto FPS_MIN, così un caricamento non basta; si conta da
+  // quando il motore gira)
+  var frames = 0, from = 0, last = 0, slow = 0;
+  function tick(t) {
+    requestAnimationFrame(tick);
+    if (!(window.Module && Module["calledRun"])) return;
+    if (last && t - last > 500) { frames = 0; from = t; }
+    last = t;
+    if (!from) from = t;
+    frames++;
+    if (t - from >= EVERY) {
+      fps = Math.round(frames * 1000 / (t - from));
+      frames = 0; from = t;
+      var b = bounds();
+      slow = fps < FPS_MIN ? slow + 1 : 0;
+      if (slow >= 2 && ratio > b.min * 1.01) {
+        slow = 0;
+        ratio = Math.max(b.min, ratio * STEP);
+        apply();
+      } else if (window.megablast_res) {
+        window.megablast_res = window.megablast_res.replace(/fps \d+$/, "fps " + fps);
+      }
+    }
+  }
+  requestAnimationFrame(tick);
+})();
+EngineLoader.load("canvas", "MegaBlast");
+</script>
