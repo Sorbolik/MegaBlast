@@ -780,13 +780,21 @@ end
 function M:hurt(rb, amount, by, reason, weapon)
 	-- (pinned for a whole level, a puzzle: nothing hurts, sim/missions.lua fermo)
 	if rb.dead or amount <= 0 or rb.pinned then return 0 end
+	-- the points go by the weapon's own damage, before Attack, Defense and the
+	-- signatures (Sergio, 3 Dec: the stats decide who lasts, the points how well you hit)
+	local raw = amount
 	amount = self:power(rb, amount, by, weapon)
 	if amount <= 0 then return 0 end
 	local foe = by and enemies(by, rb)
 	if by and by ~= rb then rb.last_hit, rb.last_hit_tick = by.id, self.tick end
 	-- the chained one who hits its shooter breaks the chain (Catena del Patto)
 	if by and by.pact and by.pact.by == rb.id then self:snap_pact(by) end
-	if rb.status.cracked then amount = math.floor(amount * C.STATUS.cracked.damage + 0.5) end
+	-- (cracked armour is the play's, not the gear's: it counts for the points too)
+	if rb.status.cracked then
+		amount = math.floor(amount * C.STATUS.cracked.damage + 0.5)
+		raw = raw * C.STATUS.cracked.damage
+	end
+	local full = amount
 	if rb.shield then
 		-- the shield absorbs first
 		local absorbed = math.min(rb.shield, amount)
@@ -822,7 +830,9 @@ function M:hurt(rb, amount, by, reason, weapon)
 		if foe then
 			by.damage = by.damage + real
 			rb.life_damage[by.id] = (rb.life_damage[by.id] or 0) + real
-			self:add_points(by, real * 100 / rb.stats.max_hp * score.damage * mult, "damage", rb)
+			-- the share of the hit that reached life (not the shield, not past death), of the
+			-- weapon's damage: a whole base life (C.STATS.max_hp) is 100 points
+			self:add_points(by, raw * real / full * 100 / C.STATS.max_hp * score.damage * mult, "damage", rb)
 			-- Morsa (the Leviatano's gloves): after hitting in your turn, pushes move you less until your next one
 			if by.stats.sig_grip > 0 and by.id == self.current then by.grip = true end
 			-- Brace addosso: whoever hits you up close catches fire
