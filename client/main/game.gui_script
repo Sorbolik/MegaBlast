@@ -5752,6 +5752,7 @@ function final(self)
 end
 
 function update(self, dt)
+	local update_start = socket.gettime()
 	frames.begin()
 	-- imposta prova_lento MS: every frame takes MS milliseconds more, like a slow
 	-- phone in the browser (scenario lento_online.txt)
@@ -5979,6 +5980,40 @@ function update(self, dt)
 	end
 	self.simulate_mode, self.simulate_coda = self.mode, coda
 	CP.frames(self, dt)
+	CP.fps_report(self, socket.gettime() - update_start)
+end
+
+-- Online, every minute of match: how smooth this screen is, as a note for the
+-- server's log (server.go, "nota"), so a slow phone or browser can be read
+-- from far away (Gabri on Safari, 3 Dec). In the browser also the drawing's
+-- resolution and FPS from the page (tools/web/megablast.html). One short message
+-- a minute; nothing outside online matches.
+CP.FPS_REPORT = 60
+function CP.fps_report(self, lua)
+	-- the real clock: Defold's dt stops at 1/30 s (engine.max_time_step)
+	local now = socket.gettime()
+	local r = self.fps_rep
+	local dt = r and now - r.at
+	if self.mode ~= "online" or not self.conn or (dt and dt > 1) then
+		self.fps_rep = nil
+		return
+	end
+	if not r then
+		self.fps_rep = { at = now, n = 0, t = 0, worst = 0, slow = 0, lua = 0, lua_worst = 0 }
+		return
+	end
+	r.at = now
+	r.n, r.t, r.lua = r.n + 1, r.t + dt, r.lua + lua
+	if dt > r.worst then r.worst = dt end
+	if lua > r.lua_worst then r.lua_worst = lua end
+	if dt > 0.05 then r.slow = r.slow + 1 end
+	if r.t < CP.FPS_REPORT then return end
+	local info = sys.get_sys_info()
+	local page = html5 and html5.run("window.megablast_res || ''") or ""
+	send(self, { t = "nota", w = string.format("fps %s %s: %.0f FPS, peggiore %.0f ms, %d frame oltre 50 ms, lua %.1f ms (peggiore %.0f)%s",
+		info.system_name or "?", info.device_model or "", r.n / r.t, r.worst * 1000, r.slow,
+		r.lua * 1000 / r.n, r.lua_worst * 1000, page ~= "" and ", pagina " .. page or ""):sub(1, 280) })
+	self.fps_rep = nil
 end
 
 -- The frame counter (ui/frames.lua, docs/prestazioni.md): a new screen is
