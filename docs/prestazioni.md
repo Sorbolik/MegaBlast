@@ -393,6 +393,39 @@ rischiano l'ordine di disegno, il caricamento asincrono delle texture toglie sol
 l'upload (1-6 ms) mentre la decodifica resta. In partita Lua usa 0,5-0,8 ms per
 frame (disegno 0,37, personaggi 0,15, simulazione 0,05): il resto è GPU.
 
+## Bot su un altro core (4 dic)
+
+Nelle partite contro i bot giocate sul dispositivo (ALLENAMENTO) i bot pensano su un altro
+core (Sergio, 4 dic: «lo voglio fare per i bot di oggi»): l'estensione `client/pensiero` ha un
+secondo motore Lua su un thread suo, dove gira il gemello della partita
+(`client/sim/second_core.lua`); nei turni dei bot manda i loro tasti al gioco
+(`client/main/side_core.lua`), che disegna soltanto. C'è su Android e su Windows (la build di
+prova compila per tutti e due); nel browser e nel simulatore l'estensione non c'è e i bot
+pensano come prima. Campagna, replay e online restano come prima.
+
+- **Il risultato non cambia.** Il bot pensa una quantità fissa di calcolo per tick (`lavoro`),
+  non un tempo: su un telefono lento arriva alla stessa mossa più tardi. I tasti sono gli
+  stessi tick per tick (`tests/side_core_test.lua`), la ricetta è quella di sempre e il server
+  la rigioca uguale. Ogni `replay.EVERY` tick le due partite confrontano l'impronta: se sono
+  diverse, o l'altro core tace per 3 s, i bot tornano a pensare qui (riga `[pensiero]` nel log).
+- **La misura prima/dopo.** Con l'APK «CON I LOG» (e nell'editor) le partite di allenamento si
+  alternano da sole: una sull'altro core, una coi bot qui. Ogni partita scrive nel log le righe
+  `MISURA core=altro|qui ...` (`client/ui/frames.lua`: FPS, frame al 50/95/99%, peggiore,
+  scatti, Lua per frame, divisi fra turni tuoi e turni dei bot; attese dell'altro core).
+  Sul PC, col telefono collegato con adb (senza cavo, vedi sotto):
+
+  ```bash
+  python tools/prestazioni/telefono.py misura
+  ```
+
+  campiona ogni 4 s potenza e temperatura della batteria, CPU dei thread (quello dei bot si
+  chiama `pensiero`) e memoria, e a fine sessione (Invio) scrive
+  `simulazione/telefono/<data>/rapporto.md` con il confronto. Perché valga: telefono staccato
+  dalla corrente, stessa luminosità, stessa mappa, modo e difficoltà, almeno 2 partite per parte.
+- **Il MAESTRO** (26 nov) pensava già così ma ha bisogno di secondi a mossa: la partita
+  aspettava l'altro core (Sergio, 27 nov: «lagga troppo»). È tolto dall'ALLENAMENTO; resta
+  nell'arena (`tools/arena/maestro.py`).
+
 ## I log dal telefono, senza cavo (9 nov)
 
 L'APK di tutti i giorni è "release": Defold lì non scrive log. Per le misure c'è
