@@ -28,6 +28,9 @@
 #include <thread>
 #include <utility>
 #include <vector>
+#if defined(__ANDROID__) || defined(__linux__)
+#include <pthread.h>
+#endif
 
 extern "C" {
 LUALIB_API void(luaL_openlibs)(lua_State* L);
@@ -109,6 +112,10 @@ static void Fail(const char* what)
 
 static void WorkerMain()
 {
+#if defined(__ANDROID__) || defined(__linux__)
+    // its name in "top -H" (tools/prestazioni/telefono.py tells its CPU from the game's)
+    pthread_setname_np(pthread_self(), "pensiero");
+#endif
     lua_State* L = luaL_newstate();
     if (!L)
     {

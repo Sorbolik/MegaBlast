@@ -254,6 +254,7 @@ end
 function M.match_start(label)
 	M.shot = { label = label, kb = collectgarbage("count"),
 		io = { dt = {}, lua = {}, scatti = 0 }, bot = { dt = {}, lua = {}, scatti = 0 } }
+	print("MISURA core=" .. label .. " inizio")
 end
 
 function M.match_end(extra)

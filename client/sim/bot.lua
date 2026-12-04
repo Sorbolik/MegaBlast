@@ -49,11 +49,11 @@ M.LEVELS = {
 	difficile = { reaction = 20, mira = 0.008, potenza = 0.008, sbaglia = 0, walk_ticks = 420, powers = 5,
 		teletrasporto = true, rampino = true, oggetti = true, lavoro = 400, pericolo = 1 },
 }
--- maestro (the training's MAESTRO, Sergio, 26 Nov 2026: "mettila solo in
--- allenamento oltre il livello difficile"): the hard bot that, among its two best
--- attacks (and covers), plays each on a copy of the match up to the enemy's
--- reply and keeps the better one (sim/master.lua; 77% against grade 10 in the
--- arena). It thinks more per tick (lavoro) and for longer.
+-- maestro: the hard bot that, among its two best attacks (and covers), plays each
+-- on a copy of the match up to the enemy's reply and keeps the better one
+-- (sim/master.lua; 77% against grade 10 in the arena). It thinks more per tick
+-- (lavoro) and for longer: tried in ALLENAMENTO on 26 Nov 2026 and taken out on 4 Dec
+-- (Sergio: "lagga troppo"), it waits for a version that chooses at once.
 M.LEVELS.maestro = { maestro = { candidate = 2, semi = 1, turni = 2, leggero = true, tempo = 3 }, lavoro = 3000 }
 for k, v in pairs(M.LEVELS.difficile) do
 	if M.LEVELS.maestro[k] == nil then M.LEVELS.maestro[k] = v end

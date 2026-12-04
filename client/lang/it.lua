@@ -126,7 +126,7 @@ return {
 	training = {
 		mode = "MODO",
 		difficulty = "DIFFICOLTÀ",
-		levels = { facile = "FACILE", normale = "NORMALE", difficile = "DIFFICILE", maestro = "MAESTRO" },
+		levels = { facile = "FACILE", normale = "NORMALE", difficile = "DIFFICILE" },
 		offline = "SENZA RETE",
 		map = "MAPPA",
 		mode_and_bot = "%s · %s",
