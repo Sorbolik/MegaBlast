@@ -585,7 +585,7 @@ M.girone_1 = {
 		al_posto = true,
 		-- the second enemy is half-done: with two full bots the normal bot won 43% (collaudo)
 		vita = { [4] = 50 },
-		stelle = { punti = { 556, 664 } },
+		stelle = { punti = { 556, 791 } },
 		obiettivo = { { win = true, testo = "Vinci la partita con Favilla" } },
 	},
 	-- Giù dal bordo: a duel on the Fabbro's pit against the bot that evolved to
@@ -598,7 +598,7 @@ M.girone_1 = {
 		mappa = "fossa",
 		giocatori = { { team = 1 }, { team = 2, bot = 3, carattere = "spingitore", nome = "Lo spingitore" } },
 		globi_tempo = true,
-		stelle = { punti = { 626, 675 } },
+		stelle = { punti = { 506, 675 } },
 		obiettivo = { { win = true, testo = "Vinci la partita" } },
 		righe = {
 			{ testo = "Chi cade nella lava è abbattuto subito: altri 50 punti a chi ce l'ha buttato",
@@ -633,7 +633,7 @@ M.girone_1 = {
 		-- 180 (docs/campagna_gironi.md): with 240 the normal bot won 30% (collaudo)
 		vita = { [2] = 180 },
 		globi_tempo = true,
-		stelle = { punti = { 660, 760 } },
+		stelle = { punti = { 520, 687 } },
 		obiettivo = { { win = true, testo = "Batti il Fabbro" } },
 	},
 	-- the end of the circle: a full 2 v 2 match, with Favilla at your side
