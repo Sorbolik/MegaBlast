@@ -1,0 +1,47 @@
+# Caronte fuori dal suo livello (Sergio, 1 dic: «quando esco dal livello e faccio una partita di
+# allenamento mi ritrovo contro la barca vuota di Caronte, e se faccio rigioca o esci dal livello e
+# rientro lui non c'è e si blocca tutto»): RIPROVA ricomincia col Caronte sulla barca, e la partita
+# di prova dopo il livello non ha né barca né la faccia di Caronte.
+imposta prova_missione caronte
+aspetta 4
+tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
+aspetta_stato modo=scelta 12        # il draft, come negli altri livelli (Sergio, 1 dic)
+aspetta 0.5
+tocca_bordo 175 52 basso destra    # ARMI
+aspetta 0.4
+tocca_bordo 525 290 alto centro     # primaria
+aspetta 0.3
+tocca_bordo 1015 194 alto centro     # secondaria
+aspetta 0.3
+tocca_bordo 175 52 basso destra     # GIOCA
+aspetta_stato modo=local 12
+aspetta 4
+tocca 910 294                       # VAI
+aspetta 2
+foto 01_partita
+tocca 62 658                        # rotellina
+aspetta 0.3
+tocca 186 658                       # RIPROVA
+aspetta_stato modo=local 12
+aspetta 4
+tocca 910 294                       # VAI
+aspetta 2
+foto 02_riprova
+mira 150 100 0.4
+aspetta_stato turno=2 fase=aim 20
+aspetta 1
+foto 03_riprova_tocca_a_caronte
+tocca 62 658
+aspetta 0.3
+tocca 408 658                       # ESCI DALLA PARTITA
+aspetta 3
+foto 04_uscito
+premi Escape
+aspetta 2
+premi Escape
+aspetta 2
+foto 05_home
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 8
+aspetta 1
+foto 06_partita_di_prova

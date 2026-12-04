@@ -232,8 +232,10 @@ h2 { font: 600 12px/1 var(--f-testo); text-transform: uppercase; letter-spacing:
 			<label>largo <input type="number" class="hb" id="hb-largo" step="0.1" min="4"></label>
 			<label>alto <input type="number" class="hb" id="hb-alto" step="0.1" min="4"></label>
 			<label style="color: var(--colpi)"><input type="checkbox" id="vedi-colpi" checked> colpi</label>
-			<label>raggio <input type="number" class="hb" id="hb-raggio" step="0.1" min="2"></label>
+			<label>testa: raggio <input type="number" class="hb" id="hb-raggio" step="0.1" min="2"></label>
 			<label>centro <input type="number" class="hb" id="hb-centro" step="0.1" min="0"></label>
+			<label>corpo: largo <input type="number" class="hb" id="hb-clargo" step="0.1" min="4"></label>
+			<label>alto <input type="number" class="hb" id="hb-calto" step="0.1" min="4"></label>
 			<span id="hb-stato"></span>
 			<span id="hb-nota" style="color: var(--tenue)"></span>
 			<span class="spazio"></span>
@@ -297,10 +299,10 @@ h2 { font: 600 12px/1 var(--f-testo); text-transform: uppercase; letter-spacing:
 		</div>
 	</details>
 	<details id="mantello-box">
-		<summary>Mantello <span>peso, aria, piega e misura del mantello, dal vivo</span></summary>
+		<summary>Mantello <span>fisica, lunghezza e larghezze del mantello di ogni famiglia, dal vivo</span></summary>
 		<div class="strumenti">
 			<div class="strumento">
-				<p>Il mantello pende da una catena simulata, come nel gioco (stessa fisica, stesso disegno piegato). Scegli il mantello nelle pelli sopra il palco, una clip (corsa, aria, mira...) e un movimento: il diavoletto resta al centro ma per il mantello corre e salta davvero. Muovi i cursori e guarda. "Manda a Claude": Claude lo mette nel gioco (client/battle/cape_tuning.lua, vale per tutti i mantelli).</p>
+				<p>Il mantello pende da una catena simulata, come nel gioco (stessa fisica, stesso disegno piegato). Scegli il mantello nelle pelli sopra il palco, una clip (corsa, aria, mira...) e un movimento: il diavoletto resta al centro ma per il mantello corre e salta davvero. Muovi i cursori e guarda. "Manda a Claude": Claude lo mette nel gioco (client/battle/cape_tuning.lua). Ogni famiglia di set ha la sua taratura: i cursori cambiano quella del mantello addosso, base e forgiato insieme.</p>
 				<div class="righe">
 					<label>movimento <select id="mt-moto">
 						<option value="fermo">fermo</option>
@@ -335,7 +337,7 @@ h2 { font: 600 12px/1 var(--f-testo); text-transform: uppercase; letter-spacing:
 		<div id="tempo-scorri"><canvas id="tempo"></canvas></div>
 	</section>
 	<div id="aiuto" class="box" hidden>
-		<div class="aiuto">I pezzi stanno nel <b>secchio</b> sopra il palco: trascinane uno sul palco e va in scena dove lo lasci, da quel momento della clip; trascinalo dal palco al secchio e esce di scena (un clic sul secchio lo mette e lo toglie dov'è). Le manine sono pezzi liberi: si spostano e si girano come gli altri. Trascina un pezzo del diavoletto per ruotarlo; con <kbd>Maiusc</kbd> (o "Trascina: sposta") lo sposti in tutte le direzioni; con "Trascina: perno" clicchi sul pezzo nel punto attorno a cui deve girare e la crocetta va lì (tenendo premuto la sposti), per tutte le animazioni. Le hitbox (pixel del mondo, dai piedi) si cambiano con le maniglie quadrate o coi numeri: la capsula verde per camminare (terreno, spinte, casse), il cerchio viola per i colpi (proiettili, esplosioni, spada, pugno, affondo). Sono fisica: cambiano il gioco per tutti, anche online. Nelle clip con l'arma i cerchi blu sull'arma sono le <b>impugnature</b> (dove vanno i pugni, per ogni arma, in tutte le sue clip): trascinali, e con "Clip solo per quest'arma" un'arma ha la sua versione della clip. Ogni modifica mette una chiave al tempo dove sei; nel primo fotogramma sposta anche le altre chiavi del pezzo (si toglie con "dal primo fotogramma sposta tutta la clip"). Nella linea del tempo: clic per andare a un tempo (sul righello trascinando scorri), trascina le chiavi per spostarle, doppio clic su una riga per aggiungere una chiave, <kbd>Canc</kbd> la toglie. Più chiavi insieme: trascina un rettangolo sulle righe o <kbd>Maiusc</kbd>+clic su ognuna, poi le trascini tutte in blocco (anche la curva e <kbd>Canc</kbd> valgono per tutte); <kbd>Ctrl+C</kbd> le copia e <kbd>Ctrl+V</kbd> le incolla al tempo dove sei, anche in un'altra clip (senza chiavi scelte Ctrl+C copia la posa). L'arma si ingrandisce con "grandezza" o <kbd>Maiusc</kbd> + rotellina sopra di lei, per tutte le sue clip. <kbd>K</kbd> chiave sul canale scelto, <kbd>←</kbd> <kbd>→</kbd> (e ◀︎ ▶︎) vanno alla chiave prima o dopo, su qualsiasi canale; con <kbd>Maiusc</kbd> un fotogramma (1/60 s, la griglia su cui si posano le chiavi); <kbd>spazio</kbd> avvia.</div>
+		<div class="aiuto">I pezzi stanno nel <b>secchio</b> sopra il palco: trascinane uno sul palco e va in scena dove lo lasci, da quel momento della clip; trascinalo dal palco al secchio e esce di scena (un clic sul secchio lo mette e lo toglie dov'è). Le manine sono pezzi liberi: si spostano e si girano come gli altri. Trascina un pezzo del diavoletto per ruotarlo; con <kbd>Maiusc</kbd> (o "Trascina: sposta") lo sposti in tutte le direzioni; con "Trascina: perno" clicchi sul pezzo nel punto attorno a cui deve girare e la crocetta va lì (tenendo premuto la sposti), per tutte le animazioni. Le hitbox (pixel del mondo, dai piedi) si cambiano con le maniglie quadrate o coi numeri: la capsula verde per camminare (terreno, spinte, casse), in viola i colpi (proiettili, esplosioni, spada, pugno, affondo): il cerchio della testa, dove Cecchino, Tonante e Falcetto al ritorno fanno più danno, e la capsula del corpo. Sono fisica: cambiano il gioco per tutti, anche online. Nelle clip con l'arma i cerchi blu sull'arma sono le <b>impugnature</b> (dove vanno i pugni, per ogni arma, in tutte le sue clip): trascinali, e con "Clip solo per quest'arma" un'arma ha la sua versione della clip. Ogni modifica mette una chiave al tempo dove sei; nel primo fotogramma sposta anche le altre chiavi del pezzo (si toglie con "dal primo fotogramma sposta tutta la clip"). Nella linea del tempo: clic per andare a un tempo (sul righello trascinando scorri), trascina le chiavi per spostarle, doppio clic su una riga per aggiungere una chiave, <kbd>Canc</kbd> la toglie. Più chiavi insieme: trascina un rettangolo sulle righe o <kbd>Maiusc</kbd>+clic su ognuna, poi le trascini tutte in blocco (anche la curva e <kbd>Canc</kbd> valgono per tutte); <kbd>Ctrl+C</kbd> le copia e <kbd>Ctrl+V</kbd> le incolla al tempo dove sei, anche in un'altra clip (senza chiavi scelte Ctrl+C copia la posa). L'arma si ingrandisce con "grandezza" o <kbd>Maiusc</kbd> + rotellina sopra di lei, per tutte le sue clip. <kbd>K</kbd> chiave sul canale scelto, <kbd>←</kbd> <kbd>→</kbd> (e ◀︎ ▶︎) vanno alla chiave prima o dopo, su qualsiasi canale; con <kbd>Maiusc</kbd> un fotogramma (1/60 s, la griglia su cui si posano le chiavi); <kbd>spazio</kbd> avvia.</div>
 	</div>
 </div>
 <div id="messaggio" role="status"></div>
@@ -397,7 +399,7 @@ function leggiLua(src) {
 // coi nomi italiani, si aprono) e quando si scrivono
 const CAMPI = {
 	diavoletto: { height: "altezza", outline: "bordo", pieces: "pezzi", tint: "tinta", points: "punti", tail: "coda", tail_rest: "coda_riposo", chute_y: "paracadute_y" },
-	corpo: { walk: "cammina", width: "largo", height: "alto", hit: "colpi", radius: "raggio", center: "centro" },
+	corpo: { walk: "cammina", width: "largo", height: "alto", hit: "colpi", head: "testa", body: "corpo", radius: "raggio", center: "centro" },
 	pelli: { replace: "sostituisce", over: "sopra", skins: "pelli", category: "categoria", pieces: "pezzi", tint: "tinta", mode: "modo", tail: "coda", tail_rest: "coda_riposo", tail_root: "coda_radice" },
 	armi: { weapons: "armi", pieces: "pezzi", shots: "colpi", tint: "tinta" },
 	impugnature: { grip: "presa", pivot: "perno", shoulder: "spalla", scale: "scala" },
@@ -429,6 +431,9 @@ const LARGO = D.altezza * 0.75; // largo come in battle/scoria.lua, per l'ombra
 // "Copia da" (Sergio, 19 nov). Il gioco usa quelli del personaggio di tutti
 // (DATI.attivo, scoria.PERSONAGGIO).
 const PERSONAGGI = DATI.personaggi;
+// pixel del mondo per unità del disegno di chi lavori adesso: un personaggio grande (Caronte, scale
+// in characters.lua) nel gioco è disegnato più grande, quindi le sue hitbox qui si misurano con lui
+const KH = () => K * ((PERSONAGGI[pers] && PERSONAGGI[pers].scala) || 1);
 let pers = DATI.attivo; // il personaggio su cui lavori adesso
 // il testo di un file del personaggio (animazioni, perni, impugnature); uno
 // nuovo, senza file, parte da quelli del personaggio di tutti
@@ -442,7 +447,7 @@ function scriviBozza(tipo, testo) {
 const copia = (v) => JSON.parse(JSON.stringify(v));
 
 // Le hitbox (sim/body.lua), in pixel del mondo dai piedi: la capsula per
-// camminare e il cerchio dei colpi, per personaggio
+// camminare e i colpi (un cerchio sulla testa, una capsula sul corpo), per personaggio
 const CORPI = leggiDati(DATI.corpo, CAMPI.corpo);
 const corpoDi = (p) => CORPI[p] || CORPI[DATI.attivo];
 let CORPO_GIOCO = corpoDi(pers);
@@ -450,7 +455,7 @@ let hb = copia(CORPO_GIOCO);
 // body.lua com'è, coi numeri nuovi solo nella riga del personaggio (le altre e i commenti restano)
 function corpoInLua(c, p = pers) {
 	const n = (v) => String(Math.round(v * 100) / 100);
-	const riga = `\t${p} = { walk = { width = ${n(c.cammina.largo)}, height = ${n(c.cammina.alto)} }, hit = { radius = ${n(c.colpi.raggio)}, center = ${n(c.colpi.centro)} } },`;
+	const riga = `\t${p} = { walk = { width = ${n(c.cammina.largo)}, height = ${n(c.cammina.alto)} }, hit = { head = { radius = ${n(c.colpi.testa.raggio)}, center = ${n(c.colpi.testa.centro)} }, body = { width = ${n(c.colpi.corpo.largo)}, height = ${n(c.colpi.corpo.alto)} } } },`;
 	const re = new RegExp(`^\\t${p} = \\{.*\\},?$`, "m");
 	return re.test(DATI.corpo) ? DATI.corpo.replace(re, riga) : DATI.corpo.replace(/\}\s*$/, riga + "\n}\n");
 }
@@ -573,6 +578,7 @@ const CANALI = [
 	{ id: "arma", nome: "Arma, gira", tipo: "ang", arma: true },
 	{ id: "arma_x", nome: "Arma, avanti e indietro", tipo: "len", arma: true },
 	{ id: "arma_y", nome: "Arma, su e giù", tipo: "len", arma: true },
+	{ id: "arma_lunga", nome: "Arma, si allunga", tipo: "scala", limiti: [0.2, 4.0, 0.01], arma: true },
 	// i pezzi che si vedono: si mettono e si tolgono a scatto
 	// le manine staccate: pezzi liberi sul corpo, da ferme dove finiscono le braccia
 	{ id: "manina_a", nome: "Manina davanti, gira", tipo: "ang", extra: true },
@@ -597,7 +603,7 @@ const CANALI = [
 ];
 // le clip con l'arma in mano (battle/scoria.lua) e quelle solo per un'arma,
 // che il gioco usa al posto loro con quell'arma (fermo_arma_mallet, mira_mallet)
-const ARMATE = ["fermo_arma", "corsa_arma", "aria_arma", "sale_arma", "scende_arma", "mira", "lancio"];
+const ARMATE = ["fermo_arma", "corsa_arma", "aria_arma", "sale_arma", "scende_arma", "mira", "lancio", "rema", "colpo"];
 const NOMI_ARMI = new Set(Object.keys(leggiDati(DATI.armi, CAMPI.armi).armi));
 function variante(n) {
 	for (const b of ARMATE) if (n.startsWith(b + "_") && NOMI_ARMI.has(n.slice(b.length + 1))) return { base: b, arma: n.slice(b.length + 1) };
@@ -621,7 +627,7 @@ function visibile(ch, pannello) {
 }
 const TIPO = {};
 CANALI.forEach((c) => { TIPO[c.id] = c.tipo; });
-const NEUTRO = { schiaccia: 1, fiamma_schiaccia: 1, fiamma_scala_x: 1, fiamma_scala_y: 1 };
+const NEUTRO = { arma_lunga: 1, schiaccia: 1, fiamma_schiaccia: 1, fiamma_scala_x: 1, fiamma_scala_y: 1 };
 CANALI.forEach((c) => { if (c.tipo === "vis") NEUTRO[c.id] = /manina/.test(c.id) ? 0 : 1; });
 CANALI.forEach((c) => { if (NEUTRO[c.id] === undefined) NEUTRO[c.id] = 0; });
 const LIMITI = { ang: [-180, 180, 1], len: [-60, 60, 0.5], scala: [0.4, 1.6, 0.01], vis: [0, 1, 1] };
@@ -656,6 +662,11 @@ const CLIP = [
 		["scende_arma", "Si somma ad <b>aria arma</b> scendendo. Qui la vedi sopra aria arma.", "aria_arma"],
 		["mira", "Fermo mentre mira: l'arma va dove si mira (prova col cursore <b>mira</b>), la testa la segue. Correndo o in aria mirando si usano corsa arma e aria arma."],
 		["lancio", "Il tiro di un'arma a braccio, una volta dall'inizio: per ora solo il Mestolo della Fornace (\"con mestolo\"). L'arma resta in mano e la gira solo \"Arma, gira\" (non la mira): la goccia parte nel tratto in cui l'arma va più veloce in avanti, e la telecamera la segue."],
+	]],
+	["Caronte (il boss del Limbo, con il remo)", [
+		["rema", "Sulla barca, in ciclo: rema mentre la barca va verso chi deve colpire (\"con remo\")."],
+		["colpo", "Il suo attacco, una volta: allunga il remo e colpisce quattro volte, poi lo ritira (\"con remo\"). Lo stesso dalla barca e a terra."],
+		["caduto", "Caduto dalla barca: a terra stordito, in ciclo, finché salta il turno."],
 	]],
 ];
 const INFO = {};
@@ -830,7 +841,7 @@ function statoDi(p) {
 		const i = leggiBozza("impugnature", p);
 		if (i && preseInLua(copiaPrese(JSON.parse(i))) !== PRESE_DEL_GIOCO) { st.pr = copiaPrese(JSON.parse(i)); st.bozze.push("impugnature"); }
 		const c = leggiBozza("corpo", p);
-		if (c) { const v = JSON.parse(c); if (v.cammina && v.colpi && corpoInLua(v) !== CORPO_DEL_GIOCO) { st.hb = v; st.bozze.push("hitbox"); } }
+		if (c) { const v = JSON.parse(c); if (v.cammina && v.colpi && v.colpi.testa && corpoInLua(v) !== CORPO_DEL_GIOCO) { st.hb = v; st.bozze.push("hitbox"); } }
 	} catch (e) { /* bozza rotta: si parte dal gioco */ }
 	STATO[p] = st;
 	return st;
@@ -1074,9 +1085,10 @@ $("arma-scala").onchange = () => scalaArma((parseFloat($("arma-scala").value) ||
 // come nel gioco (vince la clip col peso più grande)
 const IMPUGNA = [["braccio_a", "braccio davanti"], ["braccio_d", "braccio dietro"], ["manina_a", "manina davanti"],
 	["manina_d", "manina dietro"], ["nessuno", "nessuno"]];
-const LIVELLI = ["coda", "ala", "braccio_d", "manina_d", "gamba_d", "gamba_a", "busto", "testa", "fiamma", "arma", "braccio_a", "manina_a"];
+// busto_sopra: la corazza, sopra il busto e la gamba davanti (strada A, Sergio 2 dic)
+const LIVELLI = ["coda", "ala", "braccio_d", "manina_d", "gamba_d", "gamba_a", "busto", "busto_sopra", "testa", "fiamma", "arma", "braccio_a", "manina_a"];
 const NOMI_LIVELLI = { coda: "coda", ala: "ala", braccio_d: "braccio dietro", manina_d: "manina dietro", gamba_d: "gamba dietro",
-	gamba_a: "gamba davanti", busto: "busto", testa: "testa", fiamma: "fiamma", arma: "arma", braccio_a: "braccio davanti", manina_a: "manina davanti" };
+	gamba_a: "gamba davanti", busto: "busto", busto_sopra: "corazza", testa: "testa", fiamma: "fiamma", arma: "arma", braccio_a: "braccio davanti", manina_a: "manina davanti" };
 function clipDellaScena() {
 	const b = info(nome) && info(nome).base;
 	return b && clips[b] ? clips[b] : clip();
@@ -1086,7 +1098,12 @@ const impugnaOra = () => clipDellaScena().impugna || "braccio_a";
 const proprie = () => !(info(nome) && info(nome).base && clips[info(nome).base]);
 function livelliOra() {
 	const l = (clipDellaScena().livelli || []).filter((x) => LIVELLI.includes(x));
-	return l.concat(LIVELLI.filter((x) => !l.includes(x)));
+	if (l.includes("busto_sopra")) return l.concat(LIVELLI.filter((x) => !l.includes(x)));
+	// la corazza, se la clip non la nomina, subito sopra il busto e la gamba davanti
+	// (quello dei due che viene dopo), come battle/scoria.lua
+	const t = l.concat(LIVELLI.filter((x) => !l.includes(x) && x !== "busto_sopra"));
+	t.splice(Math.max(t.indexOf("busto"), t.indexOf("gamba_a")) + 1, 0, "busto_sopra");
+	return t;
 }
 let miraAng = 0; // la mira nella clip mira, radianti verso avanti
 
@@ -1249,8 +1266,9 @@ function disegna(dt) {
 		// la scala dell'arma (grandezza): l'immagine si ingrandisce attorno al perno,
 		// presa e perno restano in unità dell'immagine com'è
 		const sc = gr.scala || 1;
-		armaM = scala(sposta(pernoM, -gr.perno[0] * sc / K, -gr.perno[1] * sc / K), sc, sc);
-		const dx = (gr.presa[0] - gr.perno[0]) * sc / K, dy = (gr.presa[1] - gr.perno[1]) * sc / K, c = Math.cos(th), sn = Math.sin(th);
+		const L = po.arma_lunga;
+		armaM = scala(sposta(pernoM, -gr.perno[0] * sc * L / K, -gr.perno[1] * sc / K), sc * L, sc);
+		const dx = (gr.presa[0] - gr.perno[0]) * sc * L / K, dy = (gr.presa[1] - gr.perno[1]) * sc / K, c = Math.cos(th), sn = Math.sin(th);
 		presaF = [ax + (dx * c - dy * sn) / lx, ay + (dx * sn + dy * c) / q];
 		if (chi === "braccio_a") braccia[0] = Math.atan2(presaF[1] - J("braccio")[1] - po.braccio_a_y, presaF[0] - J("braccio")[0] - po.braccio_a_x) - verso("a");
 		if (chi === "braccio_d") braccia[1] = Math.atan2(presaF[1] - J("braccio_dietro")[1] - po.braccio_d_y, presaF[0] - J("braccio_dietro")[0] - po.braccio_d_x) - verso("d");
@@ -1298,6 +1316,8 @@ function disegna(dt) {
 	const mBusto = giunto(forma, J("busto")[0] + po.busto_x, J("busto")[1] + po.busto_y, po.busto);
 	posti.busto = punto(mBusto, 0, 0);
 	strati.busto = () => { if (vede("mostra_busto")) vestePerno(mBusto, "busto", "busto"); };
+	// la corazza nel giunto del busto, col suo perno
+	strati.busto_sopra = () => { if (vede("mostra_busto")) { const d = sposto("busto"); veste(sposta(mBusto, -d[0], -d[1]), "busto_sopra", "busto", punto(mBusto, 0, 0), col); } };
 	const collo = scala(giunto(forma, J("testa")[0] + po.testa_x, J("testa")[1] + po.testa_y, testa), 1 / lx, 1 / q);
 	posti.testa = punto(collo, 0, 0);
 	strati.testa = () => {
@@ -1360,13 +1380,18 @@ function disegna(dt) {
 		g.font = `${12 * dpr}px ${css.getPropertyValue("--f-testo")}`;
 		g.fillText(etichetta[2], ex + 8 * dpr, ey);
 	};
-	const r = hb.cammina.largo / 2 / K, a = hb.cammina.alto / K;
+	const kh = KH();
+	const r = hb.cammina.largo / 2 / kh, a = hb.cammina.alto / kh;
 	forma_hb("vedi-cammina", "--hitbox", () => {
 		g.arc(0, a - r, r, 0, Math.PI); g.arc(0, r, r, Math.PI, 2 * Math.PI); g.closePath();
 	}, [r, a * 0.2, "camminare"], [["largo", r, a / 2, "ew-resize"], ["alto", 0, a, "ns-resize"]]);
-	const cr = hb.colpi.raggio / K, cc = hb.colpi.centro / K;
+	const cr = hb.colpi.testa.raggio / kh, cc = hb.colpi.testa.centro / kh;
 	forma_hb("vedi-colpi", "--colpi", () => { g.arc(0, cc, cr, 0, 2 * Math.PI); },
-		[cr * 0.7, cc + cr * 0.75, "colpi"], [["raggio", -cr, cc, "ew-resize"], ["centro", 0, cc, "ns-resize"]]);
+		[cr * 0.7, cc + cr * 0.75, "testa"], [["raggio", -cr, cc, "ew-resize"], ["centro", 0, cc, "ns-resize"]]);
+	const br = hb.colpi.corpo.largo / 2 / kh, ba = hb.colpi.corpo.alto / kh;
+	forma_hb("vedi-colpi", "--colpi", () => {
+		g.arc(0, ba - br, br, 0, Math.PI); g.arc(0, br, br, Math.PI, 2 * Math.PI); g.closePath();
+	}, [-br * 1.9, ba * 0.2, "corpo"], [["clargo", -br, ba / 2, "ew-resize"], ["calto", 0, ba, "ns-resize"]]);
 
 	// sull'arma la presa (dove la impugna chi la tiene, un cerchio) e il perno
 	// (dove gira, una croce), da trascinare
@@ -1480,8 +1505,10 @@ function cambiaCorpo(id, v) {
 	if (!(t >= 0)) return;
 	if (id === "largo") c.cammina.largo = Math.max(4, Math.min(c.cammina.alto, t));
 	else if (id === "alto") c.cammina.alto = Math.max(c.cammina.largo, Math.min(150, t));
-	else if (id === "raggio") c.colpi.raggio = Math.max(2, Math.min(80, t));
-	else if (id === "centro") c.colpi.centro = Math.max(0, Math.min(150, t));
+	else if (id === "raggio") c.colpi.testa.raggio = Math.max(2, Math.min(80, t));
+	else if (id === "centro") c.colpi.testa.centro = Math.max(0, Math.min(150, t));
+	else if (id === "clargo") c.colpi.corpo.largo = Math.max(4, Math.min(c.colpi.corpo.alto, t));
+	else if (id === "calto") c.colpi.corpo.alto = Math.max(c.colpi.corpo.largo, Math.min(150, t));
 	scriviBozza("corpo", corpoInLua(hb) === CORPO_DEL_GIOCO ? null : JSON.stringify(hb));
 	aggiorna();
 }
@@ -1562,8 +1589,9 @@ palco.addEventListener("pointermove", (e) => {
 		// dal canvas alle unità del disegno (piedi in 0, 0) e poi ai pixel del mondo
 		const [u, v] = punto(inversa(schermo), px, py);
 		const id = presa.maniglia;
-		cambiaCorpo(id, id === "largo" ? 2 * Math.abs(u) * K : id === "alto" || id === "centro" ? v * K
-			: Math.hypot(u, v - hb.colpi.centro / K) * K);
+		const kh = KH();
+		cambiaCorpo(id, id === "largo" || id === "clargo" ? 2 * Math.abs(u) * kh : id === "alto" || id === "calto" || id === "centro" ? v * kh
+			: Math.hypot(u, v - hb.colpi.testa.centro / kh) * kh);
 		return;
 	}
 	let v;
@@ -2055,7 +2083,7 @@ function aggiorna() {
 	const prl = preseInLua(pr);
 	$("pr-stato").textContent = prl === PRESE_DEL_GIOCO ? "come nel gioco" : prl === preseSalvate ? "salvate" : "cambiate, da salvare";
 	if (document.activeElement !== $("arma-scala")) $("arma-scala").value = Math.round((pr[arma].scala || 1) * 100);
-	const nums = { largo: hb.cammina.largo, alto: hb.cammina.alto, raggio: hb.colpi.raggio, centro: hb.colpi.centro };
+	const nums = { largo: hb.cammina.largo, alto: hb.cammina.alto, raggio: hb.colpi.testa.raggio, centro: hb.colpi.testa.centro, clargo: hb.colpi.corpo.largo, calto: hb.colpi.corpo.alto };
 	for (const id in nums) if (document.activeElement !== $("hb-" + id)) $("hb-" + id).value = nums[id];
 	const cl = corpoInLua(hb);
 	const pl = perniInLua(pn);
@@ -2210,7 +2238,7 @@ function mettiMira(a) {
 	aggiorna();
 }
 $("mira").oninput = () => mettiMira(+$("mira").value * Math.PI / 180);
-["largo", "alto", "raggio", "centro"].forEach((id) => { $("hb-" + id).onchange = () => cambiaCorpo(id, parseFloat($("hb-" + id).value)); });
+["largo", "alto", "raggio", "centro", "clargo", "calto"].forEach((id) => { $("hb-" + id).onchange = () => cambiaCorpo(id, parseFloat($("hb-" + id).value)); });
 $("hb-gioco").onclick = () => {
 	hb = copia(CORPO_GIOCO);
 	scriviBozza("corpo", null);
@@ -2493,20 +2521,24 @@ $("ripristina").onclick = () => {
 const MT_GIOCO = leggiLua(DATI.mantello);
 const copiaMt = (t) => JSON.parse(JSON.stringify(t));
 let mt = copiaMt(MT_GIOCO);
+// le chiavi di ogni famiglia, nell'ordine del file
+const MT_CHIAVI = ["gravity", "drag", "follow", "top_speed", "bend", "back", "forward", "lean", "turn", "length", "top",
+	"hem", "hem_fly", "at", "breath", "wave", "hit", "fire"];
 function mantelloInLua(t) {
 	const n = (v) => String(Math.round(v * 1000) / 1000);
 	const corpo = [];
 	for (let i = 0; i < t.body.length; i += 3) corpo.push(t.body.slice(i, i + 3).map(n).join(", "));
-	return DATI.mantello.replace(/return \{[\s\S]*$/, "return {\n" +
-		["gravity", "drag", "bend", "back", "forward", "hit", "fire", "size"].map((k) => `\t${k} = ${n(t[k])},\n`).join("") +
-		`\tat = { ${n(t.at[0])}, ${n(t.at[1])} },\n\tbody = { ${corpo.join(", ")} },\n}\n`);
+	const fam = Object.keys(t.families).map((f) => `\t\t${f} = { ` + MT_CHIAVI.map((k) => k === "at"
+		? `at = { ${n(t.families[f].at[0])}, ${n(t.families[f].at[1])} }` : `${k} = ${n(t.families[f][k])}`).join(", ") + " },\n");
+	return DATI.mantello.replace(/return \{[\s\S]*$/, "return {\n\tfamilies = {\n" + fam.join("") +
+		`\t},\n\tbody = { ${corpo.join(", ")} },\n}\n`);
 }
 const MT_DEL_GIOCO = mantelloInLua(MT_GIOCO);
 let mtSalvato = MT_DEL_GIOCO;
 const fileMantello = {};
 
 // battle/cloth.lua, riga per riga
-const CL = { STEP: 1 / 120, ITERATIONS: 4, TELEPORT: 1.5 };
+const CL = { STEP: 1 / 120, ITERATIONS: 6, TELEPORT: 1.5, SOFT: 0.3 };
 function clNuova(n, seg) {
 	const c = { n, seg, x: [], y: [], ox: [], oy: [], t: 0, ax: null, ay: null };
 	for (let i = 0; i < n; i++) { c.x[i] = c.ox[i] = 0; c.y[i] = c.oy[i] = -i * seg; }
@@ -2541,21 +2573,21 @@ function clCerchi(c, l) {
 	}
 }
 function clVincoli(c, bend, from, to) {
-	const x = c.x, y = c.y, seg = c.seg;
+	const x = c.x, y = c.y, seg = c.seg, soft = CL.SOFT, P2 = 2 * Math.PI;
+	let pa = 0;
 	for (let i = 1; i < c.n; i++) {
 		let dx = x[i] - x[i - 1], dy = y[i] - y[i - 1];
-		const d = Math.sqrt(dx * dx + dy * dy);
-		if (d < 1e-6) { dx = 0; dy = -1; }
+		if (dx * dx + dy * dy < 1e-12) { dx = 0; dy = -1; }
 		let a = Math.atan2(dy, dx);
 		if (i === 1 && from !== undefined) {
-			const da = modulo(a - from, 2 * Math.PI), span = modulo(to - from, 2 * Math.PI);
-			if (da > span) a = da - span < 2 * Math.PI - da ? to : from;
+			const da = modulo(a - from, P2), span = modulo(to - from, P2);
+			if (da > span) { const meta = da - span < P2 - da ? to : from; a += (modulo(meta - a + Math.PI, P2) - Math.PI) * soft; }
 		} else if (i > 1 && bend) {
-			const pa = Math.atan2(y[i - 1] - y[i - 2], x[i - 1] - x[i - 2]);
-			const da = modulo(a - pa + Math.PI, 2 * Math.PI) - Math.PI;
-			if (da > bend) a = pa + bend; else if (da < -bend) a = pa - bend;
+			const da = modulo(a - pa + Math.PI, P2) - Math.PI;
+			if (da > bend) a -= (da - bend) * soft; else if (da < -bend) a -= (da + bend) * soft;
 		}
 		x[i] = x[i - 1] + Math.cos(a) * seg; y[i] = y[i - 1] + Math.sin(a) * seg;
+		pa = a;
 	}
 }
 function clPasso(c, dt, ax, ay, o) {
@@ -2568,14 +2600,18 @@ function clPasso(c, dt, ax, ay, o) {
 	n = Math.min(n, 12);
 	c.t = Math.max(0, c.t - n * CL.STEP);
 	const h = CL.STEP, g = (o.gravity || 0) * h * h, keep = 1 - Math.min(1, (o.drag || 0) * h);
+	const px = (o.push_x || 0) * h * h, py = (o.push_y || 0) * h * h;
+	const fo = o.follow || 0, cx = jx / n * fo, cy = jy / n * fo, top = (o.top_speed || Infinity) * h;
 	const x = c.x, y = c.y, ox = c.ox, oy = c.oy;
 	for (let s = 1; s <= n; s++) {
 		const f = s / n;
 		x[0] = ox[0] = lx + jx * f; y[0] = oy[0] = ly + jy * f;
 		for (let i = 1; i < c.n; i++) {
-			const vx = (x[i] - ox[i]) * keep, vy = (y[i] - oy[i]) * keep;
+			let vx = (x[i] - ox[i] - cx) * keep, vy = (y[i] - oy[i] - cy) * keep;
+			const v2 = vx * vx + vy * vy;
+			if (v2 > top * top) { const k = top / Math.sqrt(v2); vx *= k; vy *= k; }
 			ox[i] = x[i]; oy[i] = y[i];
-			x[i] += vx; y[i] += vy - g;
+			x[i] += cx + vx + px; y[i] += cy + vy - g + py;
 		}
 		for (let k = 0; k < CL.ITERATIONS; k++) { clVincoli(c, o.bend, o.from, o.to); clCerchi(c, o.circles); }
 		if (o.solid) for (let i = 1; i < c.n; i++) if (o.solid(x[i], y[i])) { x[i] = ox[i]; y[i] = oy[i]; }
@@ -2604,7 +2640,7 @@ function mtGl() {
 	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 	const la = gl.getAttribLocation(p, "a");
 	gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
-	MTG.u = { a: gl.getUniformLocation(p, "chain_a"), b: gl.getUniformLocation(p, "chain_b"), c: gl.getUniformLocation(p, "chain_c"), frame: gl.getUniformLocation(p, "frame"), tex: gl.getUniformLocation(p, "texture_sampler") };
+	MTG.u = { catena: ["chain_a", "chain_b", "chain_c", "chain_d", "chain_e"].map((n) => gl.getUniformLocation(p, n)), shape: gl.getUniformLocation(p, "shape"), frame: gl.getUniformLocation(p, "frame"), tex: gl.getUniformLocation(p, "texture_sampler") };
 	return gl;
 }
 function mtTex(gl, nomeImg) {
@@ -2639,23 +2675,35 @@ function muovi(dt) {
 	moto.y += moto.vy * dt;
 	if (moto.y < 0) { moto.y = 0; moto.vy = 0; }
 }
-// il mantello addosso, alla misura e nel posto tarati (come make_cape di scoria.lua)
+// il mantello addosso, alla taratura della sua famiglia (come make_cape di scoria.lua):
+// il disegno alla lunghezza tarata, poi stirato di traverso alle larghezze tarate
+const MT_PUNTI = 10, MT_APRE = 300, MT_RIGHE = [0.05, 0.85];
+function famiglia() {
+	const pl = addosso.mantello && PL.pelli[addosso.mantello];
+	const f = pl && pl.cape && (/^mantello_([a-z]+)/.exec(pl.cape.img) || [])[1];
+	return f && mt.families[f] ? f : "fabbro";
+}
 function mantelloOra() {
 	const pl = addosso.mantello && PL.pelli[addosso.mantello];
 	const c = pl && pl.cape;
 	if (!c) return null;
-	const z = mt.size;
-	const cp = { img: c.img, x: c.x * z, y: c.y * z, w: c.w * z, h: c.h * z, at: [c.at[0] + mt.at[0], c.at[1] + mt.at[1]] };
+	const T = mt.families[famiglia()];
+	const z = T.length / ((c.h / 2 - c.y) * 0.96);
+	const cp = { img: c.img, x: c.x * z, y: c.y * z, w: c.w * z, h: c.h * z, at: [c.at[0] + T.at[0], c.at[1] + T.at[1]], T };
+	cp.spread = [T.top / ((c.top || c.w) * z), T.hem / ((c.hem || c.w) * z), T.hem_fly / ((c.hem || c.w) * z)];
 	cp.left = cp.w / 2 - cp.x; cp.top = cp.h / 2 + cp.y;
+	const largo = Math.max(...cp.spread);
 	let reach = 0;
-	for (const [ex, ey] of [[-cp.left, cp.top], [cp.w - cp.left, cp.top], [-cp.left, cp.top - cp.h], [cp.w - cp.left, cp.top - cp.h]]) reach = Math.max(reach, Math.hypot(ex, ey));
+	for (const [ex, ey] of [[-cp.left, cp.top], [cp.w - cp.left, cp.top], [-cp.left, cp.top - cp.h], [cp.w - cp.left, cp.top - cp.h]]) reach = Math.max(reach, Math.hypot(ex * largo, ey));
 	cp.side = 2 * (reach + 4);
 	return cp;
 }
+const mtStato = { faccia: null, aperto: 0, t: 0 };
 function mantello(mBusto, forma, s) {
 	const cp = mantelloOra();
 	mtVisto = null;
 	if (!cp || posaOra().mostra_busto <= 0.5) return;
+	const T = cp.T;
 	const ora = performance.now(), dt = Math.min(0.05, mtUltimo ? (ora - mtUltimo) / 1000 : 0);
 	mtUltimo = ora;
 	muovi(dt);
@@ -2670,31 +2718,48 @@ function mantello(mBusto, forma, s) {
 		const w = mondo(dis(punto(forma, mt.body[i], mt.body[i + 1])));
 		cerchi.push(w[0], w[1], mt.body[i + 2] * K);
 	}
-	const seg = (cp.h - cp.top) * 0.96 * K / 5;
-	if (!mtCloth || Math.abs(mtCloth.seg - seg) > 1e-6) mtCloth = clNuova(6, seg);
+	const seg = (cp.h - cp.top) * 0.96 * K / (MT_PUNTI - 1);
+	if (!mtCloth || Math.abs(mtCloth.seg - seg) > 1e-6) mtCloth = clNuova(MT_PUNTI, seg);
+	// qui il diavoletto guarda sempre a destra (faccia 1)
+	const cf = mtStato.faccia === null ? 1 : mtStato.faccia + (1 - mtStato.faccia) * Math.min(1, dt * T.turn);
+	mtStato.faccia = cf; mtStato.t += dt;
+	const m = (cf + 1) / 2, gr = T.gravity * K, ct = mtStato.t;
+	const n = MT_PUNTI, hx = mtCloth.x[n - 1], hy = mtCloth.y[n - 1];
 	clPasso(mtCloth, dt, pin[0], pin[1], {
-		gravity: DATI.gravita * mt.gravity, drag: mt.drag, bend: mt.bend, circles: cerchi, dir: -1,
-		from: -Math.PI / 2 - mt.back, to: -Math.PI / 2 + mt.forward, solid: (x, y) => y < 0,
+		gravity: gr, drag: T.drag, follow: T.follow, top_speed: T.top_speed * K, bend: T.bend, circles: cerchi, dir: -1,
+		from: -Math.PI / 2 - (T.forward + (T.back - T.forward) * m), to: -Math.PI / 2 + (T.back + (T.forward - T.back) * m),
+		push_x: -cf * T.lean * gr + T.breath * K * (0.6 * Math.sin(ct * 1.3) + 0.4 * Math.sin(ct * 2.9)), solid: (x, y) => y < 0,
 	});
-	// i punti della catena nel nodo (da -0.5 a 0.5 sul lato, y in su)
+	if (dt > 0) {
+		const vola = Math.min(1, Math.hypot(mtCloth.x[n - 1] - hx, mtCloth.y[n - 1] - hy) / dt / K / MT_APRE);
+		mtStato.aperto += (vola - mtStato.aperto) * Math.min(1, dt * (vola > mtStato.aperto ? 6 : 2.5));
+	}
+	// i punti della catena nel nodo (da -0.5 a 0.5 sul lato, y in su), con l'onda verso l'orlo
+	const px = [], py = [];
+	for (let i = 0; i < n; i++) { px.push(((mtCloth.x[i] - moto.x) / K - ad[0]) / cp.side); py.push(((mtCloth.y[i] - moto.y) / K - ad[1]) / cp.side); }
 	const nodo = [];
-	for (let i = 0; i < 6; i++) nodo.push(((mtCloth.x[i] - moto.x) / K - ad[0]) / cp.side, ((mtCloth.y[i] - moto.y) / K - ad[1]) / cp.side);
+	for (let i = 0; i < n; i++) {
+		const v = i / (n - 1), w = T.wave / cp.side * Math.sin(ct * 4 - v * 7) * v * v;
+		const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), tx = px[b] - px[a], ty = py[b] - py[a], l = Math.hypot(tx, ty);
+		nodo.push(l > 1e-9 ? px[i] + ty / l * w : px[i], l > 1e-9 ? py[i] - tx / l * w : py[i]);
+	}
 	mtVisto = { cerchi, ad };
 	const gl = mtGl();
 	if (!gl) return;
 	const tex = mtTex(gl, "mantelli/" + cp.img);
 	if (!tex) return;
-	const px = Math.max(64, Math.min(1024, Math.ceil(cp.side * s)));
-	if (gl.canvas.width !== px) { gl.canvas.width = gl.canvas.height = px; }
-	gl.viewport(0, 0, px, px);
+	const lato = Math.max(64, Math.min(1024, Math.ceil(cp.side * s)));
+	if (gl.canvas.width !== lato) { gl.canvas.width = gl.canvas.height = lato; }
+	gl.viewport(0, 0, lato, lato);
 	gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
 	gl.bindTexture(gl.TEXTURE_2D, tex);
 	gl.uniform1i(MTG.u.tex, 0);
-	gl.uniform4fv(MTG.u.a, nodo.slice(0, 4)); gl.uniform4fv(MTG.u.b, nodo.slice(4, 8)); gl.uniform4fv(MTG.u.c, nodo.slice(8, 12));
+	MTG.u.catena.forEach((u, i) => gl.uniform4fv(u, nodo.slice(i * 4, i * 4 + 4)));
+	gl.uniform4f(MTG.u.shape, cp.spread[0], cp.spread[1] + (cp.spread[2] - cp.spread[1]) * mtStato.aperto, MT_RIGHE[0], MT_RIGHE[1]);
 	gl.uniform4f(MTG.u.frame, cp.left / cp.w, cp.top / cp.h, cp.w / cp.side, cp.h / cp.side);
 	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-	const m = scala(sposta(schermo, ad[0], ad[1]), cp.side, -cp.side);
-	g.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
+	const mm = scala(sposta(schermo, ad[0], ad[1]), cp.side, -cp.side);
+	g.setTransform(mm[0], mm[1], mm[2], mm[3], mm[4], mm[5]);
 	g.drawImage(gl.canvas, -0.5, -0.5, 1, 1);
 }
 // sopra tutto, se si vuole: la catena e i cerchi del corpo
@@ -2709,31 +2774,43 @@ function mantelloSopra(s) {
 	for (let i = 0; i < l.length; i += 3) { const [x, y] = aDis(l[i], l[i + 1]); g.beginPath(); g.arc(x, y, l[i + 2] / K, 0, 2 * Math.PI); g.stroke(); }
 	g.strokeStyle = css.getPropertyValue("--brace");
 	g.beginPath();
-	for (let i = 0; i < 6; i++) { const [x, y] = aDis(mtCloth.x[i], mtCloth.y[i]); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+	for (let i = 0; i < mtCloth.n; i++) { const [x, y] = aDis(mtCloth.x[i], mtCloth.y[i]); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
 	g.stroke();
 	g.fillStyle = css.getPropertyValue("--brace");
-	for (let i = 0; i < 6; i++) { const [x, y] = aDis(mtCloth.x[i], mtCloth.y[i]); g.beginPath(); g.arc(x, y, 3 / s, 0, 2 * Math.PI); g.fill(); }
+	for (let i = 0; i < mtCloth.n; i++) { const [x, y] = aDis(mtCloth.x[i], mtCloth.y[i]); g.beginPath(); g.arc(x, y, 3 / s, 0, 2 * Math.PI); g.fill(); }
 }
 
 // i cursori: nome, chiave, minimo, massimo, passo, e come si mostra (gradi, %)
 const GRADI = 180 / Math.PI;
 const MT_CURSORI = [
-	["peso", "gravity", 0, 2.5, 0.05, (v) => `${Math.round(v * 100)}%`, "Quanta gravità del gioco sente il mantello"],
-	["aria", "drag", 0, 15, 0.1, (v) => v.toFixed(1), "Quanto l'aria lo frena: più alta, più lento e morbido"],
-	["piega", "bend", 0.05, 1.4, 0.01, (v) => `${Math.round(v * GRADI)}°`, "Quanto si piega al massimo ogni giunto: bassa è un mantello rigido, alta è stoffa leggera"],
+	["gravità", "gravity", 300, 15000, 50, (v) => v.toFixed(0), "Quanto in fretta cade (unità del disegno al secondo²)"],
+	["aria", "drag", 0, 25, 0.1, (v) => v.toFixed(1), "Quanto l'aria lo frena: più alta, più lento e morbido"],
+	["segue il corpo", "follow", 0, 1, 0.01, (v) => `${Math.round(v * 100)}%`, "Quanta aria si porta dietro chi corre: più alto, meno lo strappa la corsa"],
+	["velocità massima", "top_speed", 20, 1500, 5, (v) => v.toFixed(0), "Il freno: nessun punto va più veloce di così rispetto alle spalle (unità al secondo)"],
+	["piega", "bend", 0.02, 1.4, 0.01, (v) => `${Math.round(v * GRADI)}°`, "Quanto si piega al massimo ogni giunto: bassa è un mantello rigido, alta è stoffa leggera"],
 	["indietro", "back", 0, 2.9, 0.01, (v) => `${Math.round(v * GRADI)}°`, "Quanto può alzarsi verso dietro dalla spalla (90° è orizzontale)"],
 	["avanti", "forward", 0, 1.6, 0.01, (v) => `${Math.round(v * GRADI)}°`, "Quanto può andare avanti dalla spalla"],
+	["appoggio dietro", "lean", 0, 1, 0.01, (v) => `${Math.round(v * 100)}%`, "Una spinta all'indietro, in parte della gravità: da fermo resta un po' dietro"],
+	["giro", "turn", 1, 30, 0.5, (v) => v.toFixed(1), "Quanto in fretta dietro e davanti si scambiano quando si gira"],
+	["lunghezza", "length", 40, 180, 1, (v) => v.toFixed(0), "Quanto è lungo dall'attacco (unità del disegno)"],
+	["larghezza alle spalle", "top", 10, 120, 1, (v) => v.toFixed(0), "Quanto è largo in alto"],
+	["larghezza in fondo da fermo", "hem", 10, 200, 1, (v) => v.toFixed(0), "Quanto è largo in fondo quando pende"],
+	["larghezza in fondo in volo", "hem_fly", 10, 240, 1, (v) => v.toFixed(0), "Quanto è largo in fondo quando vola veloce"],
+	["attacco avanti", "at.0", -40, 40, 0.5, (v) => v.toFixed(1), "Dove è attaccato: avanti e indietro"],
+	["attacco su", "at.1", -40, 40, 0.5, (v) => v.toFixed(1), "Dove è attaccato: su e giù"],
+	["respiro da fermo", "breath", 0, 600, 5, (v) => v.toFixed(0), "Un dondolio lento anche da fermo"],
+	["onda all'orlo", "wave", 0, 20, 0.5, (v) => v.toFixed(1), "Un'onda leggera che cresce verso l'orlo"],
 	["colpo", "hit", 0, 20, 0.5, (v) => v.toFixed(1), "Quanto lo sbatte un colpo preso"],
 	["rinculo", "fire", 0, 20, 0.5, (v) => v.toFixed(1), "Quanto lo spinge indietro lo sparo"],
-	["grandezza", "size", 0.5, 2, 0.01, (v) => `${Math.round(v * 100)}%`, "Quanto è grande il disegno (tutti i mantelli)"],
-	["attacco avanti", "at.0", -40, 40, 0.5, (v) => v.toFixed(1), "Dove è attaccato: avanti e indietro (unità del disegno)"],
-	["attacco su", "at.1", -40, 40, 0.5, (v) => v.toFixed(1), "Dove è attaccato: su e giù (unità del disegno)"],
 ];
-const mtLeggi = (k) => k.startsWith("at.") ? mt.at[+k[3]] : mt[k];
-function mtScrivi(k, v) { if (k.startsWith("at.")) mt.at[+k[3]] = v; else mt[k] = v; }
+const mtLeggi = (k) => { const T = mt.families[famiglia()]; return k.startsWith("at.") ? T.at[+k[3]] : T[k]; };
+function mtScrivi(k, v) { const T = mt.families[famiglia()]; if (k.startsWith("at.")) T.at[+k[3]] = v; else T[k] = v; }
 function costruisciMantello() {
 	const box = $("mt-cursori");
 	box.textContent = "";
+	const titolo = document.createElement("p");
+	titolo.textContent = "Famiglia: " + famiglia() + " (base e forgiato)";
+	box.appendChild(titolo);
 	for (const [testo, k, a, b, passo, mostra, aiuto] of MT_CURSORI) {
 		const l = document.createElement("label");
 		l.className = "mt-cursore"; l.title = aiuto;
@@ -2753,8 +2830,8 @@ function mtCambiato() {
 	if (!suona) disegna(0);
 }
 $("mt-gioco").onclick = () => { mt = copiaMt(MT_GIOCO); costruisciMantello(); };
-$("mt-rinculo").onclick = () => { if (mtCloth) clPush(mtCloth, -mt.fire * DATI.disegno_h, 0); };
-$("mt-colpo").onclick = () => { if (mtCloth) clPush(mtCloth, -mt.hit * DATI.disegno_h, mt.hit * DATI.disegno_h * 0.4); };
+$("mt-rinculo").onclick = () => { const T = mt.families[famiglia()]; if (mtCloth) clPush(mtCloth, -T.fire * DATI.disegno_h, 0); };
+$("mt-colpo").onclick = () => { const T = mt.families[famiglia()]; if (mtCloth) clPush(mtCloth, -T.hit * DATI.disegno_h, T.hit * DATI.disegno_h * 0.4); };
 $("mt-salva").onclick = async () => { if (await scrivi(mantelloInLua(mt), "cape_tuning.lua", "client/battle", fileMantello)) { mtSalvato = mantelloInLua(mt); mtCambiato(); } };
 $("mt-manda").onclick = async () => {
 	try {
@@ -2784,7 +2861,7 @@ $("mantello-box").ontoggle = () => {
 };
 try {
 	const bozza = localStorage.getItem("megablast-mantello");
-	if (bozza && bozza !== MT_DEL_GIOCO) mt = leggiLua(bozza);
+	if (bozza && bozza !== MT_DEL_GIOCO) { const b = leggiLua(bozza); if (b.families) mt = b; }
 } catch (e) { /* niente memoria del browser o bozza rotta */ }
 costruisciMantello();
 

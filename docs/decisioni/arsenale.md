@@ -45,6 +45,41 @@ https://claude.ai/artifact/W8SfXvxVNLSZDAx4Wc8QXJ
 - Regola "solo da fermi" proposta da Claude e **non adottata** (Sergio: il globo del teletrasporto non è immediato e, se hai già teletrasportato, mirare mentre cadi è una prova di abilità); resta pronta in `config.JANUS.need_ground`. Niente merito di uccisione e niente danno (Claude).
 - Per ora accanto al Rampino per tutti (stesso attrezzo-per-turno); chi lo sceglie al posto del Rampino (assetto o draft) è da decidere.
 
+## Affondo, Voragine e Tonante rifatti (30 nov, Sergio)
+
+- Affondo: prima di scattare carica all'indietro (36 px in 0,25 s) fermo in aria, attraversando chi ha dietro, che poi lo scatto colpisce.
+- Voragine: buco più grande (125) e risucchio a frusta entro 240 px: scaglia verso il centro attraverso il terreno (lo frena appena), più forte ai bordi, e oltre il centro si continua a volare. Vale anche per chi la lancia.
+- Tonante: rinculo più forte e poi il volo continua con la sua velocità, come col trampolino.
+- Numeri scelti da Claude, da tarare giocando (`client/sim/config.lua`).
+- Effetto dell'Affondo: "Strappo d'aria" (Sergio tra tre proposte): aria risucchiata verso la punta in carica, anello che si strappa al via, strisce dietro, polvere all'arrivo; a particelle nello stile China e ombra.
+- Arma ruba-vita: **Catena del Patto** (secondaria, Sergio tra quattro proposte): colpo dritto 400 px, 10 di danno, lega il nemico; a fine del suo turno, se la catena tiene, gli toglie 25 e li dà a chi l'ha lanciata. Si strappa oltre 350 px o se il legato colpisce chi l'ha lanciata. Non è uno stato (le secondarie non ne hanno): è un legame. Icona e arma in mano provvisorie (quelle del Rampino) finché Codex non le disegna con le armi della Bottega.
+
+## Petardo rifatto: spinge sempre in su (30 nov, Sergio)
+
+- Sergio: «ti spinge in aria in maniera veramente poco intuitiva e poco prevedibile, dobbiamo fare che l'angolo con cui ti spinge è sempre verso l'alto, e migliora quando lo prendi proprio sotto i piedi». Prima la spinta andava dal centro dello scoppio al petto: di lato al petto quasi orizzontale, sopra la testa verso il basso.
+- Ora la distanza si misura dall'asse del corpo (piedi-petto) e la spinta va sempre in su: dritta sotto i piedi, inclinata via dallo scoppio quanto più è di lato (fino a 40° al bordo del raggio), da 400 px/s sull'asse a 220 al bordo; sotto i piedi (non sopra le ginocchia) fino a 1,2 volte, cioè 480 px/s, che sfuma entro 24 px di lato. Numeri di Claude, da ritarare giocando (`config.PETARD`).
+
+## Pozza di Pece rifatta (1 dic, Sergio)
+
+- Sergio: «è strano che faccia l'hit solo se ti prende in pieno, quella deve solo infuocare il terreno, quindi ti fa la hit piena anche se ti prende solo con il suo fuoco, poi vorrei che il fuoco continuasse a farti danni nel tempo anche nel turno degli altri, pochissimi, ma costanti, e facciamo il fuoco con le particelle usate per l'esplosione [...] ad un certo punto in aria esplode da sola, non va bene, deve esplodere quando colpisce qualcosa».
+- Il fiasco non ha più la miccia (4 s): si rompe solo contro terreno o robot.
+- Quando si rompe, chi è colpito e chi sta nel fuoco (60 px di lato sul terreno) prende il colpo pieno: 45 e bruciatura. Chi l'ha lanciato no (scelta di Claude), ma se resta nella pozza brucia come prima.
+- La bruciatura, per tutti (Pece, Uovo col set Fornace, pioggia di fuoco, tombe, spine): non più 17 all'inizio del proprio turno, ma 0,4 al secondo mentre corre un turno, di chiunque, un punto alla volta (scelta di Claude: un fuoco solo, una regola sola; in un giro di 2v2 fa più o meno quanto prima). Si spegne come prima, a fine del prossimo turno di chi brucia.
+- Fuoco della pozza, di chi brucia e del fiasco che si rompe con le palle di fuoco delle esplosioni (bianco che si raffredda in rosso).
+## Catena del Patto: morso e risucchio nel turno (30 nov, Sergio)
+
+- Sergio: «vorrei che il suo effetto sia quello che quando ti attacca ti toglie un po' di vita e ne cura un po' a me, ma nel tuo turno deve toglierti vita al secondo e caricarla a me nel tempo finché non esci dal range e un colpetto finale a fine turno nel caso in cui non si fosse già usciti».
+- All'aggancio toglie 10 e li dà a chi l'ha lanciata; nel turno del legato, mentre mira, toglie 2 al secondo e li passa a chi l'ha lanciata; a fine di quel turno, se la catena tiene ancora, un ultimo morso di 8 e poi lascia. Si strappa oltre 350 px o se il legato colpisce chi l'ha lanciata, come prima. Numeri di Claude (`config.CHAIN`), da ritarare giocando: chi resta fermo tutto il turno (25 s) perde 58 punti di vita.
+- Resta secondaria per ora (Sergio: «me l'ero immaginata come una primaria, non cambiare subito questo, ci devo riflettere»): analisi nella PR.
+
+## Catena del Patto: risucchio continuo (3 dic, Sergio)
+
+- Sergio, sulle misure (era la secondaria più debole: 46% di vittorie in arena, il 79% delle catene si strappava prima del turno del legato): «continui a togliere vita da quello legato e a darla a te, non solo nel turno di quello legato, ma costantemente fino ad un massimo che tariamo noi, allunghiamo anche la distanza alla quale si scioglie il patto e di conseguenza anche la distanza del tiro».
+- Il morso resta 10. Da lì la catena toglie 2 al secondo e li dà a chi l'ha lanciata in ogni turno (il resto del tuo e i successivi), finché ne ha tolti 30 (15 s), poi lascia. Niente più ultimo morso a fine turno.
+- Tiro da 400 a 550 px, si strappa oltre 600 (prima 350: chi colpiva da lontano la perdeva subito). Si strappa ancora se il legato colpisce chi l'ha lanciata.
+- Numeri di Claude (`config.CHAIN`, da ritarare giocando). Arena 2v2, 400 partite: la Catena sale dal 46% al 54% di vittorie, come le secondarie migliori; ogni catena toglie in media 27 (prima 13).
+- Scartate dopo la prova (Claude): solo numeri più grandi con lo strappo nel turno del legato (44%), patto che si rompe solo colpendo (Sergio: no).
+
 ## Scartate
 
 - Secondaria scelta illimitata (31 ott, Sergio): con la Lama sempre in mano la scelta la batteva quasi sempre e la Lama non serviva più.

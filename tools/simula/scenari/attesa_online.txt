@@ -1,40 +1,31 @@
-# La ricerca dei giocatori online (Sergio, 3 nov): prima una partita sullo
-# stesso telefono, lasciata con ESCI; poi GIOCA, 2 contro 2, con un solo
-# giocatore finto (la coda non si riempie). Mentre si cerca non si deve vedere
-# la mappa della partita di prima, solo lo sfondo della Forgia. La sala è una
-# schermata come le altre (Sergio, 17 nov): la freccia in basso a sinistra esce
-# dalla coda, la piastra a destra torna ai menu restando in coda. Tocchi ai bordi: va anche con
+# La ricerca dei giocatori online (Sergio, 3 nov): GIOCA, 2 contro 2, con un solo
+# giocatore finto (la coda non si riempie). La sala è lo schieramento che si riempie (Sergio,
+# 2 dic): lo sfondo diviso in obliquo col VS, la freccia in basso a sinistra torna ai
+# menu restando in coda, ESCI DALLA CODA a destra esce. Tocchi ai bordi: va anche con
 # --schermo 1600x720 e 960x720.
 
 aspetta 1
 server 2v2 1
-tocca_bordo 222 148 mezzo sinistra                     # PARTITA DI PROVA (zona nascosta della home)
-aspetta_stato modo=local turno=1 fase=aim 5
-aspetta 1
-foto 00_partita_prima
-tocca_bordo 62 62 alto sinistra                       # rotellina
-aspetta 0.3
-tocca_bordo 408 62 alto sinistra                      # ESCI DALLA PARTITA
-aspetta_stato modo=menu 3
-aspetta 1
+aspetta_stato modo=menu 5
+aspetta 1.5
 tocca_bordo 175 52 basso destra                     # GIOCA
 aspetta 0.5
 tocca_bordo 175 52 basso destra    # GIOCA ONLINE: CERCA (2 contro 2)
 aspetta_stato modo=connecting 5
 aspetta 4                           # il finto è entrato: due cartellini su quattro
 foto 01_ricerca                     # la sala: il mio cartellino, quello del finto, due posti IN ARRIVO; niente ingranaggio
-tocca_bordo 74 62 basso sinistra                      # la freccia in basso a sinistra: ESCI DALLA CODA
+tocca_bordo 208 54 basso destra                     # ESCI DALLA CODA, a destra
 aspetta_stato modo=menu 3
 aspetta 1
 foto 03_home
-# di nuovo in coda, e si gira per i menu restando in coda con la piastra a destra
+# di nuovo in coda, e si gira per i menu restando in coda con la freccia
 tocca_bordo 175 52 basso destra                     # GIOCA
 aspetta 0.5
 tocca_bordo 175 52 basso destra    # GIOCA ONLINE: CERCA (2 contro 2)
 aspetta_stato modo=connecting 5
 aspetta 1.5
 foto 04_ricerca_di_nuovo
-tocca_bordo 208 54 basso destra                     # TORNA AI MENU · RESTI IN CODA
+tocca_bordo 74 62 basso sinistra                      # la freccia: MENU · RESTI IN CODA
 aspetta_stato modo=menu 3
 aspetta 1
 foto 05_home_in_coda                # la home con la pillola della coda

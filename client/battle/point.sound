@@ -1,4 +1,4 @@
-sound: "/assets/sounds/punto.wav"
+sound: "/assets/sounds/punto.ogg"
 looping: 0
-group: "master"
+group: "effetti"
 gain: 0.5

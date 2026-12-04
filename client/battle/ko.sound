@@ -1,4 +1,4 @@
 sound: "/assets/sounds/ko.ogg"
 looping: 0
-group: "master"
-gain: 0.6
+group: "effetti"
+gain: 0.5

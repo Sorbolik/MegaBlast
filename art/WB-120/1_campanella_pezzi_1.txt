@@ -1,0 +1,18 @@
+Image 1 shows two objects of our game (a lever and a key): copy their rendering exactly (flat colors, thick dark outline, one hard-edged shadow and one hard-edged highlight, no texture). Image 2 is the painted map where these objects will hang.
+
+Draw, as SEPARATE PIECES spread out on one sheet with plenty of magenta space between them (no piece touches another), the parts of a small cartoon FERRY BELL, the old bronze hand bell that calls the ferryman of the dead:
+
+1. The BELL BODY, front view, hanging straight down: a classic bell shape (rounded top, flared rim), old bronze, slightly worn, with one raised ring band near the rim and a small iron loop on top to hang it. The inside of the mouth is a dark hard-edged shape. About 300 pixels tall.
+2. The CLAPPER alone: a short iron rod with a round iron ball at the bottom and a small ring at the top, about 180 pixels tall.
+3. A short iron CHAIN alone, hanging straight down: six oval links, alternating front view and side view, about 260 pixels tall.
+4. An iron WALL HOOK alone, seen from the front, to hang the bell under a beam: a small square iron plate with two round rivets, with a curved hook coming down from its middle, about 160 pixels wide.
+
+Rendering rules, very strict, because each piece will be cut out and animated separately:
+- FLAT COLORS ONLY: bronze #B07A2E with shadow #7E5420 and highlight #D9A54A; iron #4E5654 with shadow #343A39. One hard-edged shadow shape and at most one hard-edged highlight per piece. No gradients, no soft shading, no glow, no motion lines, no texture, no hatching.
+- Thick, clean, closed dark #1E2623 outline around every piece.
+- Background: flat pure magenta #FF00FF everywhere outside the pieces, with no halo and no cast shadow. Nothing else in the picture.
+- No text, numbers, labels, arrows or signatures. Landscape 3:2, 1536x1024.
+
+Riferimenti in ordine
+1. art/WB-120/riferimenti/R1_leva_stile.png
+2. art/WB-120/riferimenti/R3_mappa_acheronte.jpg

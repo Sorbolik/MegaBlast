@@ -12,11 +12,12 @@
 --   orders_ui.badge(g, cx, cy, n) -- the orange round with a number (n = 0: a dot)
 --   orders_ui.news(p)             -- how many orders are ready, whether new ones wait
 --
--- The materials and the fragments are Codex's icons (WB-084: materiale_<id>,
--- frammento_<family>, 192 px squares in the fucina atlas). Until Codex draws
+-- The materials and the fragments are Codex's icons (WB-084: materiale_<id>;
+-- WB-116: frammento_<family>; 192 px squares in the fucina atlas). Until Codex draws
 -- the clients (WB-086, WB-087) a client shows the miniature of its map.
 
 local ui = require "ui.ui"
+local audio = require "ui.audio"
 local kit = require "ui.kit"
 local coins = require "ui.coins"
 local equip = require "sim.gear"
@@ -197,6 +198,8 @@ local function client_card(a, g, o, x, y)
 	foot(c, ix, y + CARD_H - PAD - 2, iw, o, prog, ready, true)
 	kit.zone(g, a.buttons, x, y, CARD_W, CARD_H, "cartellino:" .. o.n)
 end
+
+M.client_card = client_card
 
 -- an empty place: the pin and when the next card comes
 local function empty_place(g, x, y)
@@ -663,7 +666,7 @@ modal_cmd = function(a, kind, x)
 	elseif kind == "baratta" then
 		local o = find(p, m.n)
 		local mat = o and (o.materiale or (o.poi and o.poi.materiale))
-		if mat and m.sel and profile.act(p, { k = "scambia", da = m.sel, a = mat }) then sound.play("#scaglia") end
+		if mat and m.sel and profile.act(p, { k = "scambia", da = m.sel, a = mat }) then audio.play("baratto") end
 		if m.sel and orders.materials(p, m.sel) < orders.TRADE then m.sel = nil end
 	elseif kind == "consegnala" then
 		deliver(a, { { n = m.n, set = m.k == "famiglia" and m.sel or nil } }, true)

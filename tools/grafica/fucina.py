@@ -177,8 +177,8 @@ def fai_monete():
 
 
 def fai_commesse():
-    """I frammenti di famiglia e i materiali delle Commesse (WB-084, 23 nov): frammenti_1
-    (fabbro, corvo, fornace, leviatano, vuoto), materiali_a_1 (due file da tre) e materiali_b_2.
+    """I materiali delle Commesse (WB-084, 23 nov): materiali_a_1 (due file da tre) e
+    materiali_b_2 (i frammenti di famiglia sono in fai_frammenti).
     Il verde si toglie solo fuori dalla china (l'Acqua dello Stige e il Leviatano sono verdi
     dentro). Ognuno al centro di un quadrato, cosi' in una griglia hanno tutti lo stesso
     ingombro: 192 px, il doppio della misura piu' grande sullo schermo (96)."""
@@ -203,10 +203,6 @@ def fai_commesse():
         salva(q, nome)
         MISURE[nome] = (lato, lato)
 
-    fr = sorted(pezzi(fuori(os.path.join(p, "frammenti_1.png"))), key=lambda t: t[1])
-    assert len(fr) == 5, len(fr)
-    for nome, t in zip(FAMIGLIE, fr):
-        quadrato("frammento_" + nome, t[2])
     a = pezzi(fuori(os.path.join(p, "materiali_a_1.png")))
     assert len(a) == 6, len(a)
     ymid = np.mean([t[0] for t in a])
@@ -217,6 +213,58 @@ def fai_commesse():
     for nome, t in zip(nomi, a + b):
         quadrato("materiale_" + nome, t[2])
 
+
+
+def fai_frammenti(lato=192):
+    """I frammenti di famiglia di WB-116 (Sergio, 1 dic: la strada A, la scheggia strappata
+    dalla corazza del set, e il secondo foglio): cinque schegge in fila nell'ordine corvo,
+    fabbro, fornace, leviatano, vuoto, ognuna con la sua schegginetta. Sfondo magenta:
+    l'alfa viene dalla distanza dal magenta del foglio, che nei pixel di bordo si toglie
+    dal colore (niente frange rosa), e il contorno di fuori torna a china. Le schegge si
+    separano per colonne vuote (cosi' la schegginetta resta con la sua). Ognuna al centro
+    di un quadrato di 192 px, il doppio della misura piu' grande sullo schermo (96),
+    ridotta premoltiplicata."""
+    im = np.asarray(Image.open(os.path.join(ART, "WB-116", "frammenti_2.png")).convert("RGB")).astype(float)
+    bordo = np.concatenate([im[0], im[-1], im[:, 0], im[:, -1]])
+    fondo = np.median(bordo, axis=0)
+    d = np.sqrt(((im - fondo) ** 2).sum(axis=2))
+    al = np.clip((d - 40.0) / 70.0, 0, 1)
+    # niente pulviscolo: solo le macchie grandi
+    lab, _ = ndi.label(al > 0.5)
+    conta = np.bincount(lab.ravel())
+    grandi = np.isin(lab, np.nonzero(conta > 300)[0][1:])
+    al = al * ndi.binary_dilation(grandi, iterations=4)
+    a3 = al[..., None]
+    rgb = np.clip(np.where(a3 > 0.01, (im - (1 - a3) * fondo) / np.maximum(a3, 0.01), 0), 0, 255)
+    fascia = ndi.binary_dilation(al < 0.5, iterations=4)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    viola = (b > g + 12) & (r + g + b < 360)
+    rgb[fascia & (viola | (al < 1)) & (al > 0)] = (20, 12, 10)
+    colonne = (al > 0.5).any(axis=0)
+    corse, x = [], 0
+    while x < len(colonne):
+        if colonne[x]:
+            x0 = x
+            while x < len(colonne) and colonne[x]:
+                x += 1
+            corse.append((x0, x))
+        x += 1
+    corse = [c for c in corse if c[1] - c[0] > 40]
+    assert len(corse) == 5, corse
+    for nome, (x0, x1) in zip(["corvo", "fabbro", "fornace", "leviatano", "vuoto"], corse):
+        ys = np.nonzero((al[:, x0:x1] > 0).any(axis=1))[0]
+        y0, y1 = ys[0], ys[-1] + 1
+        sa = al[y0:y1, x0:x1, None]
+        pre = np.dstack([rgb[y0:y1, x0:x1] * sa, sa * 255]).astype(np.uint8)
+        pz = Image.fromarray(pre, "RGBa")
+        k = (lato - 4) / max(pz.size)
+        pz = pz.resize((round(pz.size[0] * k), round(pz.size[1] * k)), Image.LANCZOS)
+        q = Image.new("RGBa", (lato, lato), (0, 0, 0, 0))
+        q.paste(pz, ((lato - pz.size[0]) // 2, (lato - pz.size[1]) // 2))
+        q = np.asarray(q.convert("RGBA")).copy()
+        q[q[..., 3] == 0, :3] = (20, 12, 10)
+        salva(Image.fromarray(q, "RGBA"), "frammento_" + nome)
+        MISURE["frammento_" + nome] = (lato, lato)
 
 def fai_bottega():
     """La carta dei cartellini e il Fabbro al banco delle Commesse (WB-085, 23 nov).
@@ -355,6 +403,11 @@ def fai_medaglia_jackpot():
         im = im.resize((128, round(im.size[1] * 128 / im.size[0])), Image.LANCZOS)
         salva(im, nome)
         MISURE[nome] = im.size
+    # quella degli 8, di acciaio azzurrato (WB-096, variante 2)
+    im = stretto(ritaglia(os.path.join(ART, "WB-096", "medaglia_8_2.png")))
+    im = im.resize((128, round(im.size[1] * 128 / im.size[0])), Image.LANCZOS)
+    salva(im, "medaglia_rintocchi_8")
+    MISURE["medaglia_rintocchi_8"] = im.size
 
 
 def fai_perle():
@@ -440,6 +493,8 @@ def fai_secondario():
     # incontri cosi' male in punta, e che sia ben definito il <»): un pezzo solo, la punta
     # unita ad angolo vivo, i capi tondi, niente contorno
     fai_freccina()
+    fai_croce()
+    fai_interruttore()
 
 
 def lastra(nome, h, ferro, luce):
@@ -469,10 +524,12 @@ def lastra(nome, h, ferro, luce):
 # Ferro liscio tinto del colore del posto, e la sua icona grande di WB-089 senza cornice
 # che sporge dal capo verso il bordo. (porta, colore, foglio, posto da 0 a 3 nella riga)
 PORTE = [
-    ("campagna", (214, 62, 42), "porte_scenette_2", 0),
-    ("allenamento", (90, 200, 170), "porte_oggetti_2", 1),
-    ("eventi", (240, 190, 60), "porte_scenette_1", 2),
-    ("armeria", (176, 124, 70), "porte_oggetti_2", 3),
+    ("campagna", (214, 62, 42), "WB-089/porte_scenette_2", 0),
+    ("allenamento", (90, 200, 170), "WB-089/porte_oggetti_2", 1),
+    ("eventi", (240, 190, 60), "WB-089/porte_scenette_1", 2),
+    # la bancarella col fondo di assi (WB-091, variante 1: Sergio, 24 nov, «fa vedere quello
+    # che c'è dietro»): un foglio con una sola icona
+    ("armeria", (176, 124, 70), "WB-091/bancarella_chiusa_1", None),
 ]
 
 
@@ -493,29 +550,22 @@ def fai_porte():
         }.items():
             lastra("porta_%s_%s" % (porta, stato), h, tinta(ferro, col), tinta(luce, col))
         # l'icona: il verde tolto come per le icone delle azioni, via i puntini staccati
-        o = senza_verde(os.path.join(ART, "WB-089", foglio + ".png"))
-        w = o.shape[1] // 4
-        cella = o[:, posto * w:(posto + 1) * w].copy()
+        o = senza_verde(os.path.join(ART, foglio + ".png"))
+        w = o.shape[1] // 4 if posto is not None else o.shape[1]
+        cella = o[:, (posto or 0) * w:((posto or 0) + 1) * w].copy()
         lab, n = ndi.label(cella[..., 3] > 40)
         if n:
             grandi = ndi.sum(np.ones_like(lab), lab, range(1, n + 1))
             for i, g in enumerate(grandi):
                 if g < 400:
                     cella[lab == i + 1, 3] = 0
-        if porta == "armeria":
-            # la bancarella aperta mostrava la home dietro (Sergio, 24 nov): i buchi chiusi
-            # di legno scuro finche' Codex non la rifa' col fondo di assi (WB-091)
-            dentro = cella[..., 3] > 40
-            lab, _ = ndi.label(~dentro)
-            fuori = set(lab[0, :]) | set(lab[-1, :]) | set(lab[:, 0]) | set(lab[:, -1])
-            buchi = ~dentro & ~np.isin(lab, list(fuori))
-            cella[buchi] = (58, 34, 24, 255)
         ys, xs = np.nonzero(cella[..., 3] > 40)
         pezzo = cella[max(0, ys.min() - 4):ys.max() + 5, max(0, xs.min() - 4):xs.max() + 5]
         # alta il doppio di come la mostra la home (136 px a 1280 x 720): nitida fino a 2560
         intero("porta_icona_" + porta, pezzo, 280)
     fai_azioni()
     fai_card_filo()
+    fai_cornice_pezzo()
     fai_filo_corto()
 
 
@@ -584,6 +634,45 @@ def fai_card_filo():
         nove(nome, np.asarray(im), L, C / L)
 
 
+def fai_cornice_pezzo():
+    """La card dei pezzi (Sergio, 27 nov, scopo 6 di docs/ui-catalogo.md): una cornice d'inchiostro
+    con dentro una fascia bianca, che il gioco tinge col colore del posto (gear_ui.TINT), e il
+    fondo scuro a parte. Quattro pezzi in nove parti, angoli 48 su 192 (il gioco li disegna a
+    circa 22): il fondo, la cornice (fascia bianca fra due inchiostri, dentro vuota), la luce
+    (solo la fascia, per la luce che passa: battle/flash.fp) e l'anello sottile della linea
+    d'oro dei pezzi indossati. Colori pieni, niente aloni, come il Ferro liscio."""
+    S, L, C = 4, 192, 48
+    INK = (0x0B, 0x08, 0x0D, 255)
+    R, A, B = 30, 6.5, 21.5          # il raggio fuori, dove comincia e finisce la fascia
+
+    def rr(d, i, r, **kw):
+        d.rounded_rectangle((i * S, i * S, (L - i) * S - 1, (L - i) * S - 1), max(1, r) * S, **kw)
+
+    def giu(im):
+        return np.asarray(im.resize((L, L), Image.LANCZOS))
+
+    im = Image.new("RGBA", (L * S, L * S), (0, 0, 0, 0))
+    rr(ImageDraw.Draw(im), 0, R, fill=(0x14, 0x0F, 0x18, 255))
+    nove("cornice_pezzo_fondo", giu(im), L, C / L)
+
+    def anello(da, a, colore):
+        im = Image.new("RGBA", (L * S, L * S), (0, 0, 0, 0))
+        rr(ImageDraw.Draw(im), da, R - da, fill=colore)
+        buco = Image.new("L", (L * S, L * S), 0)
+        rr(ImageDraw.Draw(buco), a, max(2, R - a), fill=255)
+        im.putalpha(ImageChops.subtract(im.getchannel("A"), buco))
+        return im
+
+    cornice = anello(0, B + 4.5, INK)
+    cornice.alpha_composite(anello(A, B, (255, 255, 255, 255)))
+    nove("cornice_pezzo", giu(cornice), L, C / L)
+    nove("cornice_pezzo_luce", giu(anello(A, B, (255, 255, 255, 255))), L, C / L)
+
+    im = Image.new("RGBA", (L * S, L * S), (0, 0, 0, 0))
+    rr(ImageDraw.Draw(im), 4, 12, outline=(255, 255, 255, 255), width=round(4.4 * S))
+    nove("anello_oro", giu(im), L, C / L)
+
+
 def fai_filo_corto():
     """Le etichette e i filtri (Sergio, 23 nov, scopo 7 di docs/ui-catalogo.md): un filo
     sottile intorno alla parola, sul fondo scuro della card minimale, al posto delle
@@ -622,6 +711,99 @@ def fai_freccina():
         d.ellipse(((cx - h) * S, (cy - h) * S, (cx + h) * S, (cy + h) * S), fill=(0xF4, 0xEC, 0xE1, 255))
     intero("freccina", np.asarray(im), 96)
     # (le monete del foglio monete_* non sono piaciute a Sergio: si rifanno con WB-072)
+
+
+def fai_croce():
+    # la X che chiude le finestre (Sergio, 27 nov: «una bella x fatta bene», senza lastra
+    # ma col rilievo dei pulsanti): contorno d'inchiostro spesso, faccia di ferro chiara con
+    # la luce in alto, l'ombra nera sotto come la lastra. croce_premuta: scesa sull'ombra
+    S, W, H = 8, 40, 46             # misure del disegno (la X sta in 40 x 40, 6 sotto per l'ombra)
+
+    X = (((10, 10), (30, 30)), ((30, 10), (10, 30)))
+    # il + e il − dei Sigilli (Sergio, 2 dic: niente pallini arancioni): gli stessi tratti
+    # della X, dritti, senza tondo intorno
+    PIU = (((20, 8), (20, 32)), ((8, 20), (32, 20)))
+    MENO = (((8, 20), (32, 20)),)
+    segni = X
+
+    def tratti(dy, spess, colore, im):
+        d = ImageDraw.Draw(im)
+        r = spess / 2
+        for (x0, y0), (x1, y1) in segni:
+            d.line(((x0 * S, (y0 + dy) * S), (x1 * S, (y1 + dy) * S)), fill=colore, width=round(spess * S))
+            for cx, cy in ((x0, y0 + dy), (x1, y1 + dy)):
+                d.ellipse(((cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S), fill=colore)
+
+    def croce(giu):
+        im = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
+        if not giu:
+            tratti(4, 15, (0, 0, 0, 255), im)
+        dy = 3 if giu else 0
+        tratti(dy, 15, (0x0B, 0x08, 0x0D, 255), im)
+        # la faccia: dal bianco caldo in alto al ferro in basso
+        faccia = Image.new("L", im.size, 0)
+        tratti(dy, 8, 255, faccia)
+        y = np.linspace(0, 1, H * S)[:, None]
+        top, mid, bot = np.array([255, 246, 230.]), np.array([227, 216, 198.]), np.array([169, 157, 140.])
+        k = np.clip(((y * H) - (10 + dy - 4)) / 28, 0, 1)[..., None]
+        col = np.where(k < 0.55, top + (mid - top) * (k / 0.55), mid + (bot - mid) * ((k - 0.55) / 0.45))
+        col = np.broadcast_to(col, (H * S, W * S, 3))
+        if giu:
+            col = col * 0.9
+        f = np.dstack([col, np.asarray(faccia)]).astype(np.uint8)
+        im.alpha_composite(Image.fromarray(f, "RGBA"))
+        # il filo di luce sulle due metà in alto
+        luce = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(luce)
+        fili = {X: (((11.5, 10.5 + dy), (19, 18 + dy)), ((28.5, 10.5 + dy), (22, 17 + dy))),
+                PIU: (((9.5, 18.6 + dy), (18, 18.6 + dy)), ((22, 18.6 + dy), (30.5, 18.6 + dy)), ((18.6, 9.5 + dy), (18.6, 17 + dy))),
+                MENO: (((9.5, 18.6 + dy), (30.5, 18.6 + dy)),)}[segni]
+        for a, b in fili:
+            d.line(((a[0] * S, a[1] * S), (b[0] * S, b[1] * S)), fill=(255, 255, 255, 215), width=round(2.2 * S))
+        im.alpha_composite(luce)
+        return np.asarray(im)
+
+    intero("croce", croce(False), 112)
+    intero("croce_premuta", croce(True), 112)
+    for nome, forma in (("segno_piu", PIU), ("segno_meno", MENO)):
+        segni = forma
+        intero(nome, croce(False), 112)
+        intero(nome + "_premuto", croce(True), 112)
+
+
+def fai_interruttore():
+    # l'interruttore fra due modi della stessa azione (Sergio, 27 nov: «mi piaceva lo switch
+    # che avevi fatto in anteprima»): una pista scura con contorno d'inchiostro e l'ombra
+    # nera dei pulsanti, divisa a meta'; la meta' scelta nel ferro rovente del principale.
+    # Due pezzi interi, 300 x 46 sullo schermo (+3 d'ombra), al doppio: interruttore_sx
+    # (scelta la sinistra) e interruttore_dx
+    S, W, H, R, B, O = 2, 300, 46, 12, 3, 3
+    INK, FONDO, ACCESO = (0x0B, 0x08, 0x0D, 255), (0x24, 0x1C, 0x2B, 255), (0x6C, 0x2B, 0x19, 255)
+    for lato in ("sx", "dx"):
+        im = Image.new("RGBA", (W * S, (H + O) * S), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle((0, O * S, W * S - 1, (H + O) * S - 1), R * S, fill=(0, 0, 0, 255))
+        d.rounded_rectangle((0, 0, W * S - 1, H * S - 1), R * S, fill=INK)
+        dentro = (B * S, B * S, (W - B) * S - 1, (H - B) * S - 1)
+        d.rounded_rectangle(dentro, (R - B) * S, fill=FONDO)
+        # la meta' scelta: la stessa forma tagliata a meta'
+        mezza = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        ImageDraw.Draw(mezza).rounded_rectangle(dentro, (R - B) * S, fill=ACCESO)
+        m = np.asarray(mezza).copy()
+        if lato == "sx":
+            m[:, W * S // 2:] = 0
+        else:
+            m[:, :W * S // 2] = 0
+        im.alpha_composite(Image.fromarray(m, "RGBA"))
+        # il filo di luce in alto sulla meta' accesa, come sulla lastra
+        x0, x1 = (B + 4, W // 2 - 4) if lato == "sx" else (W // 2 + 4, W - B - 4)
+        d = ImageDraw.Draw(im)
+        d.line((x0 * S, (B + 2) * S, x1 * S, (B + 2) * S), fill=(0xA0, 0x4A, 0x2E, 255), width=2 * S)
+        # il taglio in mezzo
+        d.rectangle(((W // 2 - 1.5) * S, 0, (W // 2 + 1.5) * S, H * S - 1), fill=INK)
+        nome = "interruttore_" + lato
+        im.save(os.path.join(OUT, nome + ".png"), optimize=True)
+        MISURE[nome] = im.size
 
 
 def griglia(percorso, per_riga, minimo=1500):
@@ -758,14 +940,9 @@ MENU_INTERI = [
     # il piedistallo dell'apprendista nel cielo del Limbo (WB-090, Sergio 24 nov: la 2B, la
     # roccia coi due sassolini; al posto della grata di WB-050 e dello zainetto di WB-048)
     ("piedistallo", "piedistallo_roccia_2", 399, "WB-090"),
-    # le caselle dei pezzi, dritte (WB-078, Sergio 18 nov: al posto di quelle di WB-044 in
-    # ogni posto): la cornice, la linguetta del tipo in alto a sinistra col suo simbolo,
-    # la fascia INDOSSATO in basso; i simboli rifatti in WB-079 dalle icone dei nostri pezzi
-    ("casella", "cornice", 324, "WB-078"),
-    ("casella_scelta", "cornice_scelta", 324, "WB-078"),
-    ("casella_vuota", "cornice_vuota", 324, "WB-078"),
-    ("linguetta", "linguetta", 112, "WB-078"),
-    ("fascia_indossato", "fascia_indossato", 64, "WB-078"),
+    # i simboli dei tipi dei pezzi (WB-079, dalle icone dei nostri pezzi: i filtri dello
+    # ZAINO); le caselle di WB-078 hanno lasciato il posto alle card dei pezzi (27 nov,
+    # fai_cornice_pezzo)
     ("tipo_elmo", "tipo_elmo", 80, "WB-079"),
     ("tipo_corazza", "tipo_corazza", 80, "WB-079"),
     ("tipo_mantello", "tipo_mantello", 80, "WB-079"),
@@ -773,8 +950,6 @@ MENU_INTERI = [
     ("tipo_guanti", "tipo_guanti", 80, "WB-079"),
     # livelli, segni (WB-044)
     ("chiodo", "chiodo", 40, "WB-044"),
-    ("livello_ferro", "livello_ferro", 80, "WB-044"),
-    ("livello_oro", "livello_oro", 80, "WB-044"),
     ("sconto", "sconto", 64, "WB-044"),
     ("podio_1", "podio_1", 420, "WB-044"),
     ("podio_2", "podio_2", 352, "WB-044"),
@@ -786,9 +961,6 @@ MENU_INTERI = [
     ("ic_torneo", "ic_torneo", 128, "WB-047"),
     ("ic_maglio", "ic_maglio", 140, "WB-047"),
     ("ic_notte", "ic_notte", 108, "WB-047"),
-    ("barrato", "barrato", 34, "WB-047"),
-    # il cartello ARMERIA che scende dal taglio delle schede dello zaino (WB-080)
-    ("cartello_armeria", "cartello_armeria", 180, "WB-080"),
 ]
 # dove si scrive su un pezzo, misurato sul disegno (margini sinistra, alto, destra, basso),
 # quando la misura automatica (spazio) non lo trova
@@ -920,50 +1092,15 @@ def griglia_trasparente(percorso, per_riga, minimo=1500):
     return [t[2] for t in out]
 
 
-def fai_bivio():
-    """I Sigilli col bivio (WB-062, foglio 1, Sergio 15 nov): per acceso, spento e
-    chiuso il binario dei punti (in tre parti, si allunga), il nodo del gradino, i
-    rami su e giu', la piastra del potere (in nove parti). E le tacche dei punti,
-    le fiammelle dei punti liberi, i pulsanti meno e piu' (foglio 1 delle tacche)."""
+def fai_punti_liberi():
+    """Le fiammelle dei punti liberi dei Sigilli, accesa e spenta (WB-062, foglio 1 delle
+    tacche). Il resto di WB-062 (binario, nodi, rami, piastre, tacche, tasti tondi) non si
+    usa piu': Sergio, 2 dic, la pagina dei Sigilli senza strade ne' pallini arancioni."""
     p = os.path.join(ART, "WB-062")
-    o = trasparente(os.path.join(p, "pezzi_bivio_1.png"))
-    # i rami su e giu' a volte si toccano: un pezzo troppo alto si taglia nella riga
-    # piu' vuota a meta' altezza
-    tutti = []
-    for y, x, a in pezzi(o, 3000):
-        h = a.shape[0]
-        if h > 250:
-            piene = (a[..., 3] > 0).sum(axis=1)
-            k = int(h * 0.35) + int(np.argmin(piene[int(h * 0.35):int(h * 0.65)]))
-            tutti += [(y, x, a[:k]), (y + k, x, a[k:])]
-        else:
-            tutti.append((y, x, a))
-    righe = {}
-    for y, x, a in tutti:
-        r = int((y + a.shape[0] / 2) / (o.shape[0] / 3))
-        righe.setdefault(r, []).append((y, x, a))
-    for r, stato in enumerate(("acceso", "spento", "chiuso")):
-        riga = righe[r]
-        # da sinistra: binario, nodo, i due rami (su sopra, giu' sotto), piastra
-        riga.sort(key=lambda t: t[1])
-        binario, nodo = riga[0][2], riga[1][2]
-        rami = sorted(riga[2:4], key=lambda t: t[0])
-        su, giu = rami[0][2], rami[1][2]
-        piastra = riga[4][2]
-        # i rami su e giu' li disegna il codice (quelli del foglio sono troppo larghi
-        # per cinque gradini in una riga); binario e nodo chiusi non servono
-        if stato != "chiuso":
-            tre("bivio_binario_" + stato, binario, 40, 0.3)
-            intero("bivio_nodo_" + stato, nodo, 96)
-        scheda("bivio_piastra_" + stato, piastra)
     t = griglia_trasparente(os.path.join(p, "tacche_1.png"), [2, 2, 2, 4], 1500)
-    # (le prime quattro del foglio, le tacche a rombo, non servono piu': Sergio, 16 nov)
-    nomi = [None, None, None, None, "punto_libero", "punto_speso",
-            "tasto_meno", "tasto_meno_spento", "tasto_piu", "tasto_piu_spento"]
-    for nome, a in zip(nomi, t):
+    for nome, a in zip([None, None, None, None, "punto_libero", "punto_speso"], t):
         if nome:
-            intero(nome, a, 96 if nome.startswith("tasto") else 64)
-    fai_tacca_sigillo()
+            intero(nome, a, 64)
 
 
 def tondo_storto(w, h, raggi, n=24):
@@ -976,23 +1113,6 @@ def tondo_storto(w, h, raggi, n=24):
             a = np.radians(a0 + 90 * i / n)
             punti.append((cx + r * np.cos(a), cy + r * np.sin(a)))
     return punti
-
-
-def fai_tacca_sigillo():
-    """La tacca dei punti dei Sigilli (Sergio, 16 nov: stretta e alta come nella
-    bozza approvata, 13 x 24 con gli angoli 5 3 6 3 e il bordo d'inchiostro):
-    disegnata qui, bianca, il gioco la tinge del colore della via."""
-    from PIL import ImageDraw
-    k = 8 * 4  # quattro volte la misura sullo schermo, disegnata otto volte piu' grande
-    w, h, bordo = 13 * k, 24 * k, 2 * k
-    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.polygon(tondo_storto(w, h, [5 * k, 3 * k, 6 * k, 3 * k]), fill=(18, 11, 12, 255))
-    dentro = tondo_storto(w - 2 * bordo, h - 2 * bordo, [3 * k, 1.5 * k, 4 * k, 1.5 * k])
-    d.polygon([(x + bordo, y + bordo) for x, y in dentro], fill=(255, 255, 255, 255))
-    im = im.resize((w // 8, h // 8), Image.LANCZOS)
-    salva(im, "tacca_sigillo")
-    MISURE["tacca_sigillo"] = im.size
 
 
 def fai_profilo():
@@ -1070,6 +1190,7 @@ if __name__ == "__main__":
     fai_pezzi()
     fai_monete()
     fai_commesse()
+    fai_frammenti()
     fai_bottega()
     fai_perle()
     fai_stendardo()
@@ -1078,7 +1199,7 @@ if __name__ == "__main__":
     fai_piccoli()
     fai_menu()
     fai_segni()
-    fai_bivio()
+    fai_punti_liberi()
     fai_profilo()
     fai_fette()
     fai_sfondi()

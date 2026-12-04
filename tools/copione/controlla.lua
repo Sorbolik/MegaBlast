@@ -154,6 +154,7 @@ local function livello(l, cap)
 	testo(l.titolo, dove .. ".titolo")
 	if l.goal_text then testo(l.goal_text, dove .. ".goal_text") end
 	if l.highlight and not COMANDI[l.highlight] then male(dove, "highlight sconosciuto " .. l.highlight) end
+	if l.disegno and not DISEGNI[l.disegno] then male(dove, "disegno sconosciuto " .. l.disegno .. " (client/battle/vignette.lua)") end
 	if not l.mappa and not l.arena then male(dove, "serve una mappa o un'arena") end
 	local passi = {}
 	for i, p in ipairs(l.obiettivo or {}) do
@@ -161,12 +162,18 @@ local function livello(l, cap)
 		local dp = dove .. ".obiettivo[" .. i .. "]"
 		testo(p.testo, dp)
 		if p.reach then dentro(p.reach.x, p.reach.y, dp .. ".reach") end
+		if p.rompi and not (l.bersagli and p.rompi >= 1 and p.rompi <= #l.bersagli) then
+			male(dp, "rompi vuole i bersagli del livello, al più quanti sono")
+		end
 		if p.prendi and not game.WEAPONS[p.prendi] then male(dp, "arma sconosciuta " .. p.prendi) end
 		if p.con and not COMANDI[p.con] then male(dp, "arma sconosciuta " .. p.con) end
 		for _, o in ipairs(p.only or {}) do
 			if not COMANDI[o] then male(dp, "comando sconosciuto " .. o) end
 		end
 	end
+	for i, b in ipairs(l.bersagli or {}) do dentro(b.x, b.y, dove .. ".bersagli[" .. i .. "]") end
+	if l.solo and not game.WEAPONS[l.solo] then male(dove, "arma sconosciuta " .. l.solo) end
+	if l.colpi and not (type(l.colpi) == "number" and l.colpi >= 1) then male(dove, "colpi è quanti tiri hai") end
 	for i, r in ipairs(l.arena or {}) do
 		local dr = dove .. ".arena[" .. i .. "]"
 		dentro(r[1], r[2], dr)
@@ -186,6 +193,7 @@ local function livello(l, cap)
 		end
 	end
 	if l.scintilla then dentro(l.scintilla.x, l.scintilla.y, dove .. ".scintilla") end
+	if l.chiave then dentro(l.chiave.x, l.chiave.y, dove .. ".chiave") end
 	if l.guida then
 		for i, pt in ipairs(l.guida.percorso or {}) do dentro(pt.x, pt.y, dove .. ".guida[" .. i .. "]") end
 	end

@@ -4,8 +4,11 @@
 -- The game logic lives in sim/ (pure Lua). Locally we run it here, online the
 -- server runs it and we draw the state it sends us.
 
+-- how far Caronte is drawn behind its feet, against its facing (its drawing leans forward)
+local CARONTE_DX = 12
 local game = require "sim.game"
 local ui = require "ui.ui"
+local audio = require "ui.audio"
 local gconfig = require "sim.config"
 local scoria = require "battle.scoria"
 local plate = require "battle.plate"
@@ -29,6 +32,7 @@ local menu = { podium = require "menu.podium", armory = require "menu.armory", p
 	settings = require "menu.settings", board = require "menu.board", queue = require "menu.queue",
 	lineup = require "menu.lineup", profile_tabs = require "menu.profile_tabs", lobby = require "menu.lobby",
 	story = require "menu.story", private = require "menu.private", backpack = require "menu.backpack",
+	gift = require "menu.gift",
 	hud_editor = require "menu.hud_editor",
 	-- not screens, here so as not to add local variables (limit of 200): the
 	-- server's events and their rules (start online)
@@ -121,7 +125,7 @@ local WHITE = vmath.vector4(1, 1, 1, 1)
 -- name under its health, with the turns left (no accents: the font lacks them)
 local STATUS_NAME = { { "burn", TM.status_name.burn }, { "slow", TM.status_name.slow }, { "cracked", TM.status_name.cracked } }
 local BAR_WEAPONS = { "missile", "grenade", "shards", "punch", "sniper", "boomerang", "tar", "drill", "sword", "eagle", "mallet",
-	"lunge", "bellows", "vortex", "cannon", "petard",
+	"lunge", "bellows", "vortex", "cannon", "petard", "chain",
 	"trap", "shield", "trampoline", "hook", "janus", "parachute" }
 -- border color of the four groups: primaries, secondaries, items, Grapple
 local BAR_COLORS = { ui.C.BRACE, ui.C.STEEL, ui.C.MINT, ui.C.COPPER }
@@ -129,10 +133,24 @@ local function bar_group(w)
 	if w == "hook" or w == "janus" then return 4 end
 	return game.SECONDARY[w] and 2 or (game.TOOLS[w] and 3 or 1)
 end
+-- the teleport orb in flight rolls as if this round (world units): about a turn every 75
+local ORB_ROLL_R = 12
+-- every trail starts detached from its shot (Sergio, 2 Dec: not on its center, not
+-- touching it): behind its back by TRAIL_GAP world units. The back is half the shot's
+-- longest side (battle/weapons.lua shots), the way it flies
+local TRAIL_GAP = 14
+local SHOT_BACK
+do
+	local shots = require("battle.weapons").shots
+	local function back(img) return math.max(shots[img].w, shots[img].h) / 2 end
+	SHOT_BACK = { default = back("razzo"), sniper = back("palla"), grenade = back("uovo"), boomerang = back("falce"),
+		tar = back("fiasco"), drill = back("punta"), petard = back("petardo_volo"), janus = back("giano"),
+		vortex = back("voragine_volo") }
+end
 -- icons of the bar and of the draft (weapons atlas, tools/grafica/armi.py)
 local WEAPON_ICON = {}
-for _, w in ipairs({ "missile", "sniper", "grenade", "shards", "punch", "sword", "eagle", "mallet", "lunge", "bellows", "hook",
-	"boomerang", "tar", "drill", "vortex", "cannon", "petard",
+for _, w in ipairs({ "missile", "sniper", "grenade", "shards", "punch", "sword", "eagle", "mallet", "lunge", "bellows", "hook", "janus",
+	"boomerang", "tar", "drill", "vortex", "cannon", "petard", "chain",
 	"trap", "shield", "trampoline", "parachute" }) do
 	WEAPON_ICON[w] = w .. "_icona"
 end
@@ -239,9 +257,6 @@ local PODIUM_WAIT = 1.5
 -- standing still for that long: the match and its ticks are the same.
 local FEEL = { idle = { 0.04, 0.07, 0.11 }, idle_ko = 0.16, shake_base = 3, shake_max = 28, punch = { 0, 0.015, 0.035 } }
 -- explosion debris: few and big, they fly and fade
-local DEBRIS, DEBRIS_PER_SHOT, DEBRIS_LIFE = 15, 5, 0.9
-local STONE = vmath.vector4(0.16, 0.13, 0.15, 1)
-local DARK_EMBER = vmath.vector4(0.85, 0.3, 0.08, 1)
 -- The buttons stuck to the edges are written for 16:9: arrange() moves them
 -- onto the real screen edges.
 -- zoom button, at the top right
@@ -406,7 +421,9 @@ local function paint_terrain(self)
 	else
 		self.mask_tex = resource.create_texture(MASK_PATH, mask_params(TW, TH), buf)
 	end
-	msg.post("/terreno#script", "maschera", { path = self.mask_tex, mappa = self.g.map })
+	-- the Limbo upside down has its own painting (battle/hazards.lua)
+	local HZ = require("battle.hazards")
+	msg.post("/terreno#script", "maschera", { path = self.mask_tex, mappa = HZ.painting(self.g), giro = HZ.turned(self.g) })
 end
 
 -- Updates the mask in the given rectangle (cell coordinates); fresh: the
@@ -483,7 +500,7 @@ local function announce_turn(self, robot)
 		local big = self.announce_scale * 1.8
 		gui.set_scale(self.announcement, big * 1.6)
 		gui.animate(self.announcement, "scale", big, gui.EASING_OUTBACK, 0.3)
-		sound.play("#punto", { speed = 0.5 })
+		audio.play("annuncio")
 	else
 		gui.set_scale(self.announcement, self.announce_scale)
 	end
@@ -513,7 +530,8 @@ end
 
 local function set_controls_visible(self, visible)
 	self.controls_visible = visible
-	gui.set_enabled(self.move_pad.base, visible and self.touch_ui)
+	-- a level where you never move (sim/missions.lua fermo): no movement stick
+	gui.set_enabled(self.move_pad.base, visible and self.touch_ui and not (self.missione and self.missione.l.fermo))
 	gui.set_enabled(self.aim_pad.base, visible and self.touch_ui)
 	gui.set_enabled(self.bar, visible)
 	gui.set_enabled(self.btn_tele.nodo, visible)
@@ -602,6 +620,8 @@ local function show_menu(self, without_veil, quiet, keep_room)
 	self.vetrine, self.conta = nil, nil
 	if self.flag then self.flag:display(nil) end
 	if self.favilla then require("battle.favilla").update(self.favilla, 0, 0, nil, nil) end
+	if self.key then require("battle.key").hide(self.key) end
+	if self.targets then require("battle.targets").hide(self.targets) end
 	self.favilla_at = nil
 	if self.signal then self.signal:display(nil) end
 	score.goal(self.punti, nil)
@@ -687,6 +707,7 @@ local function capture(pose, g)
 		end
 		pc.x, pc.y, pc.landed, pc.seen = c.x, c.y, c.landed, true
 		pc.item = c.item and c.weapon or nil
+		pc.heal = c.heal
 	end
 	for id, pc in pairs(pose.c) do
 		if not pc.seen then pose.c[id] = nil end
@@ -753,6 +774,12 @@ local function new_match(self, seed, map, opts)
 	self.speak = nil
 	if self.carta then self.carta:close_view(); self.carta = nil end
 	self.flights = nil
+	-- Caronte's boat and cut-out (battle/ferry.lua) go with the match before it, before the rigs are
+	-- dressed again (the cut-out hangs on its rig): the new match puts them back if it has a ferry
+	if self.ferry then
+		require("battle.ferry").drop(self.ferry)
+		self.ferry = nil
+	end
 	self.ricetta = replay.new(seed, map, opts)
 	-- the bots' keys too: the replay of a moment (profile, PARTITE) gets there at once
 	self.ricetta.bot_keys = true
@@ -800,6 +827,7 @@ local function new_match(self, seed, map, opts)
 	self.trail_n = 0
 	for _, v in ipairs(self.old_shots) do v.trail_n = 0 end
 	if self.fx then impact.reset(self.fx) end
+	if self.oggetti then items.reset(self.oggetti) end
 	if self.lights then self.lights:reset() end
 	self.pose_dt = game.DT
 	reset_pose(self)
@@ -829,31 +857,54 @@ end
 
 local EULER = vmath.vector3(0, 0, 0)
 
--- Explosion: particles (battle/impact.lua) and, on top, rock and ember debris.
--- The nodes are few and reused in rotation, so none are created during the match.
 local BRACE = vmath.vector4(1, 0.478, 0.102, 1)
-local function hide_node(_, node) gui.set_enabled(node, false) end
 
-local function explosion(self, x, y, r)
-	impact.explosion(self.fx, x, y, r)
+-- Sounds of the battle's events (one table: the chunk is at the 200 locals limit)
+local SND = {}
+-- The weapon's sound when the shot leaves (event type -> moment)
+SND.SHOT = { fire = "sparo", sniper = "cecchino", grenade = "lancio", orb = "lancio", shards = "schegge" }
+
+-- Events that only need their sound (event type -> moment and its options)
+SND.EVENT = {
+	teleport = { "teletrasporto" }, headshot = { "testa" }, phoenix = { "fenice" }, respawn = { "rinascita" },
+	parachute = { "paracadute" }, parachute_close = { "paracadute_chiude" }, parachute_land = { "atterra" },
+	shield = { "scudo" }, shield_hit = { "scudo_colpo" }, shield_end = { "scudo_rotto" },
+	place = { "posa" }, trap = { "tagliola" }, trap_free = { "libera" }, bounce = { "molla" },
+	cannon = { "miccia" }, cannon_land = { "palla" }, chain_drain = { "risucchio" }, recharge = { "ricarica" },
+	drill_in = { "scavo" }, drill_out = { "scavo", { speed = 1.15 } }, crate = { "cassa_cade" },
+	air_jump = { "salto", { speed = 1.25 } }, final_round = { "ultimo_giro" },
+	-- the maps' hazards (docs/pericoli_mappe.md)
+	gust = { "raffica" }, hail = { "grandine" }, boulders = { "massi" }, water = { "acqua" },
+	tombs = { "tombe" }, bridge_shaking = { "ponte" }, wings = { "ali" },
+	key = { "chiave" }, chain_snap = { "catena_rotta" }, last_stand = { "resiste" }, orb_time = { "globo" },
+}
+-- a status taken (burn, slow, cracked) -> moment
+SND.STATUS = { burn = "brucia", slow = "lento", cracked = "incrinato" }
+
+-- The loop of each shot in flight (projectile kind -> moment, ui/audio.lua)
+SND.FLIGHT = { missile = "volo_runa", grenade = "volo_miccia", tar = "volo_miccia", petard = "volo_miccia",
+	boomerang = "volo_falcetto", vortex = "volo_vortice", drill = "volo_trapano" }
+SND.on = {}
+-- every frame: the loops of the shots flying now (on = false: none)
+function SND.flight(g, on)
+	for k in pairs(SND.on) do SND.on[k] = nil end
+	if on then
+		local p = g.projectile
+		if p and SND.FLIGHT[p.kind] then SND.on[SND.FLIGHT[p.kind]] = true end
+		for _, f in ipairs(g.flying) do
+			if SND.FLIGHT[f.kind] then SND.on[SND.FLIGHT[f.kind]] = true end
+		end
+	end
+	audio.hold(SND.on)
+end
+
+-- Explosion: particles (battle/impact.lua), the light's flash, the sound, the jolt.
+local function explosion(self, x, y, r, fire)
+	impact.explosion(self.fx, x, y, r, fire)
 	if self.lights then self.lights:flash(x, y, r) end
-	sound.play("#boom", { gain = 0.7 + 0.3 * math.min(1, r / 40), speed = 1.25 - math.min(0.45, r / 90) + math.random() * 0.1 })
+	audio.play("esplosione", { gain = 0.7 + 0.3 * math.min(1, r / 40), speed = 1.3 - math.min(0.45, r / 90) })
 	phone.blast(r)
 
-	-- debris: pieces of rock and ember thrown upward
-	for j = 1, DEBRIS_PER_SHOT do
-		self.debris_i = self.debris_i % #self.debris + 1
-		local d = self.debris[self.debris_i]
-		local a = math.pi / 2 + (math.random() * 2 - 1) * 1.1
-		local v = r * (5 + math.random() * 5)
-		d.x, d.y, d.vx, d.vy = x, y, math.cos(a) * v, math.sin(a) * v
-		d.a, d.va, d.t = math.random() * 360, (math.random() * 2 - 1) * 720, 0
-		local side_of = r * (0.16 + math.random() * 0.14)
-		gui.set_size(d.node, vmath.vector3(side_of, side_of, 0))
-		local c = j % 2 == 0 and DARK_EMBER or STONE
-		d.col.x, d.col.y, d.col.z = c.x, c.y, c.z
-		gui.set_enabled(d.node, true)
-	end
 	-- the screen jolts even if nobody is hit; we remember where a hit comes from
 	-- to push whoever is hit
 	camera.shake(self.cam, math.random() - 0.5, -1, 3 + r * 0.2)
@@ -874,23 +925,6 @@ local function light_up(self, dt)
 	self.lights:update(dt, f, game.MAX_PLAYERS)
 end
 
-local function move_debris(self, dt)
-	for _, d in ipairs(self.debris) do
-		if d.t < DEBRIS_LIFE then
-			d.t = d.t + dt
-			d.vy = d.vy - game.GRAVITY * dt
-			d.x, d.y, d.a = d.x + d.vx * dt, d.y + d.vy * dt, d.a + d.va * dt
-			d.col.w = math.min(1, (DEBRIS_LIFE - d.t) / 0.3)
-			POS.x, POS.y = d.x, d.y
-			gui.set_position(d.node, POS)
-			EULER.z = d.a
-			gui.set_euler(d.node, EULER)
-			gui.set_color(d.node, d.col)
-			if d.t >= DEBRIS_LIFE then gui.set_enabled(d.node, false) end
-		end
-	end
-end
-
 -- Where the hit that took robot i's health comes from: the explosion or the
 -- punch of a moment ago, otherwise whoever's turn it is (the sword)
 local function shot_from(self, i)
@@ -898,18 +932,6 @@ local function shot_from(self, i)
 	local v = self.view[self.g.current]
 	if self.g.current == i then return v.x - 1, v.y end
 	return v.x, v.y + game.DISEGNO_H / 2
-end
-
--- Titan's Fist shockwave: a ring of embers spreading out
-local function shock(self, x, y)
-	local n = self.shock
-	gui.set_enabled(n, true)
-	gui.cancel_animations(n)
-	gui.set_position(n, vmath.vector3(x, y, 0))
-	gui.set_size(n, vmath.vector3(20 * K, 20 * K, 0))
-	gui.set_color(n, BRACE)
-	gui.animate(n, "size", vmath.vector3(90 * K, 90 * K, 0), gui.EASING_OUTQUAD, 0.35)
-	gui.animate(n, "color.w", 0, gui.EASING_INQUAD, 0.35, 0, hide_node)
 end
 
 local function who_name(self, robot)
@@ -932,34 +954,64 @@ end
 
 -- Grapple and Bellows as drawn, in a single table: the file is close to the
 -- 200 locals Lua allows
-local RM = { MAX_FLY = 3, fune = require "battle.rope", cannon = require "battle.cannon", hazards = require "battle.hazards", focus = require "battle.turn_focus", layout = require "battle.hud_layout", GUSTS = 5,
+local RM = { MAX_FLY = 3, fune = require "battle.rope", chain = require "battle.chain", cannon = require "battle.cannon", hazards = require "battle.hazards", sea = require "battle.sea", hitbox = require "battle.hitbox", focus = require "battle.turn_focus", layout = require "battle.hud_layout",
 	-- the images of the new shots in flight (battle/weapons.lua, shots), by projectile kind
 	NEW_SHOTS = { boomerang = "falce", tar = "fiasco", drill = "punta", petard = "petardo_volo", janus = "giano", vortex = "voragine_volo" } }
--- The weapons' signatures (WB-066): one drawing on the impact, tinted
--- (battle/impact.lua, impact.sign). The explosion's comes from the last shot fired.
-RM.SIGN = {
-	brace = { 1, 0.48, 0.1 }, white = { 1, 0.97, 0.92 }, steel = { 0.72, 0.84, 0.95 },
-	shell = { 0.3, 0.25, 0.3 }, clay = { 0.78, 0.41, 0.23 }, pitch = { 0.36, 0.28, 0.4 },
-	paper = { 0.95, 0.79, 0.3 }, void = { 0.55, 0.4, 0.9 },
-}
+-- The weapons' own particles on a blast (battle/impact.lua, impact.signature), by the last shot fired
+RM.BLAST_SIGNATURE = { fire = "rune", grenade = "egg", vortex = "vortex", shards = "shard" }
+-- A seal of the Limbo's seven walls broken (sim/missions.lua bersagli): a burst of embers and
+-- sparks, the rune's star of sparks, a thump, a note higher at each one, the count
+function RM.seal(self, e)
+	local n = e.n or 1
+	impact.explosion(self.fx, e.x, e.y, 45)
+	impact.sparks(self.fx, e.x, e.y, -1, 1, 3)
+	impact.sparks(self.fx, e.x, e.y, 1, 1, 3)
+	impact.signature(self.fx, "seal", e.x, e.y)
+	camera.shake(self.cam, 0, 1, 12)
+	audio.play("sigillo", { speed = 0.75 + 0.12 * n })
+	phone.tap()
+	show_message(self, TM.seal:format(n, e.of or n))
+end
+
+-- The lever turned the map half a turn (sim/hazards.lua, lever): the craters go to their place, the
+-- mask is redrawn from the turned cells with the painting turned (battle/hazards.lua painting), robots,
+-- shots and crates jump to their new place without sliding there, and the world spins into place
+function RM.flip(self, e)
+	local H, W2 = game.WORLD_H, game.WORLD_W
+	-- the map turned half a turn around its middle: so do the craters and the camera's point, and the
+	-- world is drawn turned back, then turns into place (battle/hazards.lua spin)
+	for _, k in ipairs(CR.list(self)) do k.x, k.y = W2 - k.x, H - k.y end
+	impact.mirror(self.fx, W2, H)
+	local c = self.cam
+	camera.jump(c, W2 - c.x, H - c.y, c.s)
+	RM.hazards.flip(self.pericoli, e, self.clock)
+	RM.sea.flip(self.sea, self.clock)
+	draw_terrain(self)
+	-- the next match on this map starts the right way up: the whole mask again
+	self.drawn_map = nil
+	capture(self.pose_a, self.g)
+	capture(self.pose_b, self.g)
+	for i, rg in ipairs(self.g.robots) do
+		local v = self.view[i]
+		v.x, v.y, v.px = rg.x, rg.y, nil
+	end
+	camera.shake(self.cam, 0, 1, 14)
+	audio.play("terra_scossa")
+	show_message(self, TM.flip)
+	if e.robot and self.robots[e.robot] then plate.announcement(self.robots[e.robot].plate, TM.flip_by) end
+end
 function RM.blast_signature(self, e)
 	-- only a shot fired a moment ago (a missile lost in the water leaves no blast)
 	local w = self.last_shot_t and self.clock - self.last_shot_t < 8 and self.last_shot
 	self.last_shot = nil
-	if w == "fire" then
-		impact.sign(self.fx, "fx_runa", e.x, e.y, e.r * 1.6, RM.SIGN.brace, "pop")
-	elseif w == "grenade" then
-		for _ = 1, 3 do impact.sign(self.fx, "fx_guscio", e.x, e.y, e.r * 0.4, RM.SIGN.shell, "fall") end
-	elseif w == "vortex" then
-		impact.sign(self.fx, "fx_risucchio", e.x, e.y, e.r * 2, RM.SIGN.void, "shrink")
-	end
+	return RM.BLAST_SIGNATURE[w]
 end
 
 -- The character sheet (Sergio, 31 Oct) in a single table: tags, lineup,
 -- end-of-match stats and replay. The functions further down, before
 -- start_local (they use new_match, show_menu and the others)
 local CP = { conta = require "sim.tally", vetrina = require "menu.showcase", tag = require "ui.tag_card",
-	vignette = require "battle.vignette", favilla = require "battle.favilla", tale = require "ui.story",
+	vignette = require "battle.vignette", favilla = require "battle.favilla", key = require "battle.key", targets = require "battle.targets", ferry = require "battle.ferry", tale = require "ui.story",
 	-- the recipes of the matches played here go to the server, which checks them
 	recipe_check = require "main.recipe_check",
 	account = require "main.account" }
@@ -1208,7 +1260,7 @@ function CP.open_room(self, m)
 	for i = 1, math.min(#m.vetrine, of) do
 		if i ~= m.you then list[#list + 1] = CP.vetrina.from_net(m.vetrine[i], TM.player, nil, TM.in_queue) end
 	end
-	if menu.lobby.players(self.sala, list) then sound.play("#punto") end
+	if menu.lobby.players(self.sala, list) then audio.play("sala_entra") end
 	menu.lobby.bot_in(self.sala, m.bot_in)
 end
 
@@ -1261,33 +1313,138 @@ function CP.iris(self, change)
 end
 
 -- Where the hand of whoever fires the Grapple is, in the drawing (the rope starts there)
+-- The Catena del Patto thrown (Sergio, 2 Dec: you couldn't see where it went): the
+-- simulation hits at once (sim/game.lua fire_chain), the drawing has it fly out from
+-- the hand to the hit point, a hot link at its tip, in fly seconds (distance / speed,
+-- between the two limits); there it bites (the signature, the bite's gush and the
+-- hit on whoever it hits wait for it). Chained: in settle seconds its two ends slide onto the pact's chain (from
+-- body to body), which takes over. Not chained: it runs back into the hand.
+RM.CHAIN_FLY = { 0.12, 0.3, 1400 }
+RM.CHAIN_SETTLE, RM.CHAIN_BACK, RM.CHAIN_LINK = 0.12, 0.18, 15
+-- its sparks leave a little behind the hot tip link (chain.lua: 19 long), like every trail
+RM.CHAIN_TAIL = 10 + 14
+-- Draws the thrown chain (if there is one) and says whose pact chain it is drawing
+function RM.chain_throw(self, dt)
+	local c = self.chain_throw
+	if not c then return end
+	local v = self.view[c.robot]
+	local t = self.clock - c.t0
+	if not v or t < 0 then
+		self.chain_throw = nil
+		return
+	end
+	if t >= c.fly and not c.bit then
+		c.bit = true
+		-- the bite killed it (or nothing held): the chain comes back
+		if c.target and not self.g.robots[c.target].pact then c.target = nil end
+		impact.signature(self.fx, c.sig, c.x1, c.y1)
+		if c.bite then
+			local a, b = self.view[c.hit], v
+			impact.signature(self.fx, "chain_drain", a.x, a.y + game.HURT_Y, b.x, b.y + game.HURT_Y)
+		end
+	end
+	local x0, y0, x1, y1, u
+	if t < c.fly then
+		-- flying: fast out of the hand, slowing as it reaches
+		local p = t / c.fly
+		u = 1 - (1 - p) * (1 - p)
+		x0, y0, x1, y1 = c.x0, c.y0, c.x0 + (c.x1 - c.x0) * u, c.y0 + (c.y1 - c.y0) * u
+	elseif c.target then
+		local p = (t - c.fly) / RM.CHAIN_SETTLE
+		local a = self.view[c.target]
+		if p >= 1 then
+			self.chain_throw = nil
+			return
+		end
+		-- the ends slide from hand and hit point to the two bodies
+		local bx, by, ax, ay = v.x, v.y + game.HURT_Y, a.x, a.y + game.HURT_Y
+		x0, y0 = c.x0 + (bx - c.x0) * p, c.y0 + (by - c.y0) * p
+		x1, y1 = c.x1 + (ax - c.x1) * p, c.y1 + (ay - c.y1) * p
+		u = 1
+	else
+		local p = (t - c.fly) / RM.CHAIN_BACK
+		if p >= 1 then
+			self.chain_throw = nil
+			return
+		end
+		-- back into the hand
+		u = 1 - p * p
+		x0, y0, x1, y1 = c.x0, c.y0, c.x0 + (c.x1 - c.x0) * u, c.y0 + (c.y1 - c.y0) * u
+	end
+	local dx, dy = x1 - x0, y1 - y0
+	local n = math.max(2, math.min(RM.chain.THROWN, math.floor(math.sqrt(dx * dx + dy * dy) / RM.CHAIN_LINK + 0.5)))
+	RM.chain.draw(self.catena, x0, y0, x1, y1, 0.7, n, true)
+	-- hot sparks behind the tip while it flies out
+	if t < c.fly then
+		local a = math.atan2(c.y1 - c.y0, c.x1 - c.x0)
+		impact.signature(self.fx, "chain_trail", x1 - math.cos(a) * RM.CHAIN_TAIL, y1 - math.sin(a) * RM.CHAIN_TAIL, a, dt)
+	end
+	return c.target
+end
+
 function RM.rope_hand(self, who)
 	local v = self.view[who]
 	return v.x + self.g.robots[who].facing * game.MUZZLE * 0.5, v.y + game.SWORD_PIVOT_Y
 end
 
--- The Bellows' gust: RM.GUSTS lines of air fanning out from the nozzle,
--- stretching and fading, as long as its reach (config.BELLOWS)
-function RM.gust(self, x, y, angle)
-	local b = gconfig.BELLOWS
-	for i = 1, RM.GUSTS do
-		local n = self.gusts[i]
-		local a = angle + b.cone * 0.8 * ((i - 1) / (RM.GUSTS - 1) * 2 - 1)
-		local l = b.range * (i % 2 == 1 and 0.85 or 0.65)
-		gui.set_enabled(n, true)
-		gui.cancel_animations(n)
-		gui.set_euler(n, vmath.vector3(0, 0, math.deg(a)))
-		gui.set_position(n, vmath.vector3(x + math.cos(a) * 6, y + math.sin(a) * 6, 0))
-		gui.set_size(n, vmath.vector3(10, 3 * K, 0))
-		gui.set_color(n, vmath.vector4(1, 1, 1, 0.85))
-		local d = 0.22 + i % 2 * 0.06
-		gui.animate(n, "position", vmath.vector3(x + math.cos(a) * l * 0.6, y + math.sin(a) * l * 0.6, 0), gui.EASING_OUTQUAD, d)
-		gui.animate(n, "size", vmath.vector3(l * 0.7, 1.5 * K, 0), gui.EASING_OUTQUAD, d)
-		gui.animate(n, "color.w", 0, gui.EASING_INQUAD, d, 0, hide_node)
+-- The particles of items and moves (battle/impact.lua): where each event happens.
+-- A robot's event puts it on the robot as drawn; the things that go away say only
+-- their id, so items.where gives where they were last drawn.
+local FX_ITEM
+do
+	local function fx_body(self, robot, f)
+		local v = self.view[robot]
+		if v then return v.x, v.y + game.DISEGNO_H * f end
 	end
+	local function fx_on(name, f)
+		return function(self, e)
+			local x, y = fx_body(self, e.robot, f)
+			if x then impact.signature(self.fx, name, x, y) end
+		end
+	end
+	local function fx_team(name)
+		return function(self, e)
+			local x, y = fx_body(self, e.robot, 0.5)
+			local c = self.colors and self.colors[e.robot]
+			if x and c then impact.signature(self.fx, name, x, y, c) end
+		end
+	end
+	local function fx_gone(name, kind)
+		return function(self, e)
+			local x, y = items.where(self.oggetti, kind, e.id)
+			if x then impact.signature(self.fx, name, x, y) end
+		end
+	end
+	FX_ITEM = {
+		place = function(self, e) impact.signature(self.fx, "place", e.x, e.y) end,
+		-- a body bouncing on a springboard says where; a robot standing on it, only who
+		bounce = function(self, e)
+			if e.x then
+				impact.signature(self.fx, "bounce", e.x, e.y)
+			else
+				local x, y = fx_body(self, e.robot, 0)
+				if x then impact.signature(self.fx, "bounce", x, y) end
+			end
+		end,
+		shield = fx_team("shield_up"),
+		shield_hit = fx_team("shield_hit"),
+		shield_end = fx_team("shield_end"),
+		parachute_land = fx_on("land", 0),
+		parachute_close = fx_on("parachute_close", 1.9),
+		trap_free = fx_on("trap_free", 0),
+		air_jump = fx_on("air_jump", 0),
+		janus_fizzle = function(self, e) impact.signature(self.fx, "fizzle", e.x, e.y) end,
+		drill_in = function(self, e) impact.signature(self.fx, "drill_in", e.x, e.y) end,
+		drill_out = function(self, e) impact.signature(self.fx, "drill_out", e.x, e.y) end,
+		pool = function(self, e) impact.signature(self.fx, "pool", e.x, e.y, e.r) end,
+		placed_gone = fx_gone("placed_gone", "placed"),
+		pool_gone = fx_gone("pool_gone", "pool"),
+	}
 end
 
 local function handle_event(self, e)
+	local es = SND.EVENT[e.type]
+	if es then audio.play(es[1], es[2]) end
 	if SIMULATE then print("SIMULA evento " .. e.type) end
 	if self.conta then CP.conta.event(self.conta, self.g, e) end
 	-- the bots with a character comment (battle/quips.lua): plain text over
@@ -1306,8 +1463,9 @@ local function handle_event(self, e)
 			math.max(cx1, math.floor((e.x + e.r) / game.CELL) + CR.OX + 1), math.max(cy1, row_max + 1))
 		-- the Trapano's tunnel ("carve") digs without the blast
 		if e.type == "explosion" then
-			explosion(self, e.x, e.y, e.r)
-			RM.blast_signature(self, e)
+			local sig = RM.blast_signature(self, e)
+			explosion(self, e.x, e.y, e.r, sig == "vortex" and impact.VOID or nil)
+			if sig then impact.signature(self.fx, sig, e.x, e.y, e.r) end
 			self.cam_pause, self.pause_x, self.pause_y = CAMERA_HOLD, e.x, e.y
 		end
 	elseif e.type == "phoenix" then
@@ -1321,11 +1479,18 @@ local function handle_event(self, e)
 		show_message(self, TM.orb_time:format(who_name(self, e.robot), math.floor(e.ticks / 60 + 0.5)))
 	elseif e.type == "fire" or e.type == "sniper" or e.type == "grenade" or e.type == "orb" or e.type == "shards" then
 		self.last_shot, self.last_shot_t = e.type, self.clock
+		if self.ferry then CP.ferry.event(self.ferry, e, self.clock) end
 		-- recoil of the Rune launcher (and of the sniper), throw momentum, shard burst
 		local kind = (e.type == "fire" or e.type == "sniper") and "missile" or (e.type == "shards" and "shards" or "throw")
 		scoria.fire(self.robots[e.robot].rig, kind)
+		audio.play(SND.SHOT[e.type])
 	elseif e.type == "janus" then
 		scoria.fire(self.robots[e.robot].rig, "throw")
+		audio.play("lancio")
+	elseif e.type == "janus_ferry" then
+		-- the Giano on Caronte's boat: no swap, the coin fizzles and whoever threw it is in the river
+		impact.signature(self.fx, "fizzle", e.x, e.y)
+		show_message(self, TM.janus_ferry)
 	elseif e.type == "janus_swap" then
 		-- the two trade places: the view jumps (like a teleport), each gets a flash and a word
 		for _, id in ipairs({ e.a, e.b }) do
@@ -1338,9 +1503,12 @@ local function handle_event(self, e)
 			impact.swap(self.fx, sp[1], sp[2] + game.DISEGNO_H / 2, { col.x, col.y, col.z })
 		end
 		self.cam_pause, self.pause_x, self.pause_y = CAMERA_HOLD, e.bx, e.by
-		sound.play("#globo", { speed = 1.5 })
+		audio.play("giano", { speed = 1.5 })
 	elseif e.type == "teleport" then
+		-- sucked into a point where it was, a violet burst where it arrives
+		impact.signature(self.fx, "tele_out", e.from_x, e.from_y + game.DISEGNO_H / 2)
 		snap_robot(self, e.robot)
+		impact.signature(self.fx, "tele_in", e.x, e.y + game.DISEGNO_H / 2)
 	elseif e.type == "teleports" or e.type == "swap" then
 		-- swapping the second attack gives an orb, which flies like the time ones
 		e.amount = e.amount or 1
@@ -1366,24 +1534,18 @@ local function handle_event(self, e)
 		hud.orbs(self.chrono, e.amount, where, slowed, my_own and function(i)
 			self.orbs_wait = math.max(0, self.orbs_wait - 1)
 			hud.round_flash(self.btn_tele)
-			sound.play("#globo", { speed = hud.ORB_TONES[math.min(i, #hud.ORB_TONES)] })
+			audio.play("globo", { speed = hud.ORB_TONES[math.min(i, #hud.ORB_TONES)] })
 		end)
 	elseif e.type == "trap" then
 		show_message(self, TM.trapped:format(who_name(self, e.robot)))
-		shock(self, e.x, e.y)
+		impact.signature(self.fx, "dust", e.x, e.y)
 		items.snap(self.oggetti, e.x, e.y)
+		items.where(self.oggetti, "placed", e.id)  -- snapped shut: no placed_gone follows, forget it
 	elseif e.type == "eagle" then
-		-- straight shot: the white trace from the barrel to the point hit, fading in
-		-- a quarter of a second
+		-- straight shot: a row of sparks from the barrel to the point hit, the recoil's puff
 		scoria.fire(self.robots[e.robot].rig, "missile")
-		local n, dx, dy = self.tracer, e.x1 - e.x0, e.y1 - e.y0
-		gui.set_enabled(n, true)
-		gui.cancel_animations(n)
-		gui.set_position(n, vmath.vector3((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, 0))
-		gui.set_size(n, vmath.vector3(math.sqrt(dx * dx + dy * dy), 2.5 * K, 0))
-		gui.set_euler(n, vmath.vector3(0, 0, math.deg(math.atan2(dy, dx))))
-		gui.set_color(n, WHITE)
-		gui.animate(n, "color.w", 0, gui.EASING_INQUAD, 0.25, 0, hide_node)
+		audio.play("cecchino", { speed = 0.85 })
+		impact.signature(self.fx, "thunder", e.x0, e.y0, e.x1, e.y1)
 		if e.target then
 			-- the shot comes from the barrel: the push on whoever is hit goes from there
 			self.shot_x, self.shot_y, self.shot_t = e.x0, e.y0, self.clock
@@ -1392,95 +1554,152 @@ local function handle_event(self, e)
 		-- the hook leaves: it leaves the barrel and the rope stretches behind it (render)
 		scoria.fire(self.robots[e.robot].rig, "shards")
 		scoria.hook(self.robots[e.robot].rig, false)
+		audio.play("rampino")
 		self.rope_who, self.rope = e.robot, nil
 	elseif e.type == "hook" then
 		-- the rope stays taut while it pulls (rope): to the hooked robot, or to the
 		-- puller if it hooked the terrain. A miss: it falls with the wire
-		self.rope = e.target or e.anchor and e.robot or nil
+		-- reverse: Caronte pulls whoever hooked him (sim/game.lua fire_hook)
+		self.rope = e.reverse and e.robot or e.target or e.anchor and e.robot or nil
 		if not self.rope then
 			local x0, y0 = RM.rope_hand(self, e.robot)
 			RM.fune.fall(self.fune, x0, y0, e.x1, e.y1)
 		end
-		if e.target then
+		if e.target or e.anchor then
+			audio.play("aggancio")
+			impact.signature(self.fx, "hook_hit", e.x1, e.y1, math.atan2(e.y0 - e.y1, e.x0 - e.x1))
+		end
+		if e.target and not e.reverse then
 			self.shot_x, self.shot_y, self.shot_t = e.x0, e.y0, self.clock
 			plate.announcement(self.robots[e.target].plate, TM.hooked)
 		end
 	elseif e.type == "hook_end" and e.snap then
 		-- the rope ran out before arriving: it snaps with a crack and falls with its
 		-- hook, the enemy stays there (over the void it falls)
-		sound.play("#strappo")
+		audio.play("strappo")
 		plate.announcement(self.robots[e.robot].plate, TM.snapped)
 		if self.rope == e.robot then
 			self.rope = nil
 			local x0, y0 = RM.rope_hand(self, e.by)
 			local v = self.view[e.robot]
 			RM.fune.fall(self.fune, x0, y0, v.x, v.y + game.DISEGNO_H / 2)
+			impact.signature(self.fx, "hook_snap", (x0 + v.x) / 2, (y0 + v.y + game.DISEGNO_H / 2) / 2)
 		end
+	elseif e.type == "oar" then
+		-- Caronte swings its oar (battle/ferry.lua: the colpo clip)
+		if self.ferry then CP.ferry.event(self.ferry, e, self.clock) end
+	elseif e.type == "oar_lever" then
+		-- Caronte stretches its oar out to the lever's knob (battle/ferry.lua), then pulls it
+		if self.ferry then CP.ferry.event(self.ferry, e, self.clock) end
+		audio.play("lancio")
+	elseif e.type == "oar_strike" then
+		-- Caronte's oar (sim/ferry.lua): each of its four strikes whistles
+		audio.play("lancio")
+	elseif e.type == "oar_splash" or e.type == "splash_end" then
+		-- the oar slaps the water and throws a splash; where it lands it bursts
+		if e.type == "oar_splash" then audio.play("remo") end
+		RM.sea.spray(self.sea, e.x, e.y, 0, e.type == "oar_splash" and 120 or 260, 16, 520, 1.3)
 	elseif e.type == "bellows" then
 		-- the gust: the bellows squash and a fan of air leaves the nozzle
 		scoria.fire(self.robots[e.robot].rig, "missile")
-		RM.gust(self, e.x, e.y, e.angle)
-		impact.sign(self.fx, "fx_vento", e.x + math.cos(e.angle) * 30, e.y + math.sin(e.angle) * 30, 34, RM.SIGN.white, "pop",
-			math.deg(e.angle))
+		audio.play("mantice")
+		impact.signature(self.fx, "bellows", e.x + math.cos(e.angle) * 12, e.y + math.sin(e.angle) * 12, e.angle)
 	elseif e.type == "bellows_hit" then
 		self.shot_x, self.shot_y, self.shot_t = self.g.robots[e.robot].x, self.g.robots[e.robot].y + game.DISEGNO_H / 2, self.clock
 		plate.announcement(self.robots[e.target].plate, TM.blown)
-	elseif e.type == "lunge" then
+	elseif e.type == "lunge_go" then
 		scoria.lunge(self.robots[e.robot].rig)
+		audio.play("affondo")
+		-- the air tears around the body (battle/impact.lua)
+		local rb = self.g.robots[e.robot]
+		impact.signature(self.fx, "lunge_go", e.x, e.y + game.DISEGNO_H / 2, math.atan2(rb.lunge_vy or 0, rb.lunge_vx or 1))
+	elseif e.type == "lunge_end" then
+		impact.signature(self.fx, "lunge_end", e.x, e.y)
+	elseif e.type == "whip_end" then
+		impact.signature(self.fx, "whip_end", e.x, e.y + game.DISEGNO_H / 2, e.angle)
+	elseif e.type == "chain" then
+		-- the Catena del Patto: thrown, it flies out to where it hits (RM.chain_throw); there a
+		-- bite on whoever is hit, iron sparks on a miss
+		scoria.fire(self.robots[e.robot].rig, "missile")
+		audio.play("catena")
+		local dx, dy = e.x1 - e.x0, e.y1 - e.y0
+		self.chain_throw = { robot = e.robot, target = e.chained and e.target, hit = e.target, x0 = e.x0, y0 = e.y0, x1 = e.x1, y1 = e.y1,
+			t0 = self.clock, fly = math.max(RM.CHAIN_FLY[1], math.min(RM.CHAIN_FLY[2], math.sqrt(dx * dx + dy * dy) / RM.CHAIN_FLY[3])),
+			sig = e.target and "chain_hit" or "chain_snap" }
+	elseif e.type == "chain_snap" then
+		impact.signature(self.fx, "chain_snap", e.x, e.y)
+	elseif e.type == "chain_drain" and e.kind == "bite" and self.chain_throw and not self.chain_throw.bit then
+		-- the bite's gush waits for the chain to arrive (RM.chain_throw)
+		self.chain_throw.bite = true
+	elseif e.type == "chain_drain" then
+		local a, b = self.g.robots[e.target], self.g.robots[e.robot]
+		-- every second of the chained one's turn a sip, the bite and the last tap a gush
+		impact.signature(self.fx, e.kind == "tick" and "chain_sip" or "chain_drain", a.x, a.y + game.HURT_Y, b.x,
+			b.y + game.HURT_Y)
 	elseif e.type == "cannon" then
 		-- the Cannonata: into the cannon, the fuse, BOOM (battle/cannon.lua)
 		local v = self.view[e.robot]
 		RM.cannon.start(self.cannone, e.robot, v.x, v.y, e.angle, self.robots[e.robot].rig.color)
 	elseif e.type == "cannon_fire" then
 		RM.cannon.fire(self.cannone)
-		sound.play("#boom", { gain = 0.8, speed = 1.15 })
+		audio.play("cannonata", { speed = 1.15 })
 		camera.shake(self.cam, -math.cos(e.angle), -math.sin(e.angle), 10)
 	elseif e.type == "boomerang" or e.type == "vortex" then
 		self.last_shot, self.last_shot_t = e.type, self.clock
 		scoria.fire(self.robots[e.robot].rig, "throw")
+		audio.play("lancio")
 	elseif e.type == "petard_blast" or e.type == "cannon_land" or e.type == "tar_break" or e.type == "boomerang_turn" then
-		shock(self, e.x, e.y)
 		if e.type == "cannon_land" then
 			-- the ball splits and the devil pops out
 			RM.cannon.land(self.cannone, e.x, e.y)
 			scoria.lunge(self.robots[e.robot].rig)
-		end
-		if e.type == "petard_blast" then
-			impact.sign(self.fx, "fx_anello_fumo", e.x, e.y, (e.r or 30) * 1.8, RM.SIGN.white, "pop")
-			for _ = 1, 3 do impact.sign(self.fx, "fx_coriandolo", e.x, e.y, 9, RM.SIGN.paper, "fall") end
+			impact.signature(self.fx, "cannon_land", e.x, e.y)
+		elseif e.type == "petard_blast" then
+			impact.signature(self.fx, "petard", e.x, e.y)
+			audio.play("petardo")
 		elseif e.type == "tar_break" then
-			for _ = 1, 3 do impact.sign(self.fx, "fx_coccio", e.x, e.y, 10, RM.SIGN.clay, "fall") end
-			impact.sign(self.fx, "fx_bolla", e.x, e.y + 6, 14, RM.SIGN.pitch, "drift")
+			impact.signature(self.fx, "tar", e.x, e.y)
+			audio.play("pece")
+		else
+			-- the Falcetto turns back: from now on it cracks the armour
+			impact.signature(self.fx, "slash", e.x, e.y, nil, true)
+			audio.play("fendente", { speed = 1.3 })
 		end
 	elseif e.type == "boomerang_hit" or e.type == "cannon_hit" then
 		self.shot_x, self.shot_y, self.shot_t = self.g.robots[e.robot].x, self.g.robots[e.robot].y + game.DISEGNO_H / 2, self.clock
-		shock(self, e.x, e.y)
 		if e.type == "boomerang_hit" then
-			impact.sign(self.fx, "fx_fendente", e.x, e.y, 26, RM.SIGN.white, "pop", math.random(-30, 30))
+			impact.signature(self.fx, "slash", e.x, e.y)
+			audio.play("lama", { speed = 1.15 })
 		else
-			impact.sign(self.fx, "fx_stella", e.x, e.y, 30, RM.SIGN.white, "pop")
+			impact.signature(self.fx, "cannon_hit", e.x, e.y)
 		end
-	elseif e.type == "mallet" then
+	elseif e.type == "mallet" or e.type == "punch" then
 		scoria.fire(self.robots[e.robot].rig, "throw")
+		audio.play("lancio", { speed = 0.8 })
+	elseif e.type == "swing" then
+		audio.play("fendente")
 	elseif e.type == "mallet_hit" then
 		-- the wave where the hammer struck; if the hitter bounces, its plate says so
-		shock(self, e.x, e.y)
-		if e.target then impact.sign(self.fx, "fx_stella", e.x, e.y, 32, RM.SIGN.white, "pop") end
+		impact.signature(self.fx, "mallet", e.x, e.y)
+		audio.play("maglio")
 		local by = self.g.robots[e.robot]
 		if e.target then self.shot_x, self.shot_y, self.shot_t = by.x, by.y + game.SWORD_PIVOT_Y, self.clock end
 		if e.bounce then plate.announcement(self.robots[e.robot].plate, TM.bounce) end
 	elseif e.type == "lunge_hit" then
-		shock(self, e.x, e.y)
-		impact.sign(self.fx, "fx_stella", e.x, e.y, 26, RM.SIGN.steel, "pop")
+		impact.signature(self.fx, "lunge", e.x, e.y)
 		self.shot_x, self.shot_y, self.shot_t = e.x, e.y, self.clock
 	elseif e.type == "sniper_bounce" then
 		-- the sniper's shot bounces clumsily: it squashes and shakes
 		self.boing = self.clock
+		audio.play("rimbalzo")
 	elseif e.type == "sniper_hit" then
-		shock(self, e.x, e.y)
-		impact.sign(self.fx, "fx_gocce", e.x, e.y, 22, RM.SIGN.brace, "pop")
+		impact.signature(self.fx, "molten", e.x, e.y)
 		plate.announcement(self.robots[e.target].plate, TM.knocked)
 		self.shot_x, self.shot_y, self.shot_t = e.x, e.y, self.clock
+	elseif e.type == "headshot" then
+		-- a precise shot on the head: TESTA! over whoever took it (after the weapon's own shout)
+		plate.announcement(self.robots[e.target].plate, TM.headshot)
+		impact.signature(self.fx, "seal", e.x, e.y)
 	elseif e.type == "gust" then
 		RM.hazards.gust(self.pericoli)
 		show_message(self, TM.gust)
@@ -1490,6 +1709,7 @@ local function handle_event(self, e)
 		show_message(self, TM.bridge_shaking)
 	elseif e.type == "collapse" then
 		show_message(self, TM.collapse)
+		audio.play("crollo")
 	elseif e.type == "wings" then
 		show_message(self, TM.wings)
 	elseif e.type == "boulders" then
@@ -1498,36 +1718,51 @@ local function handle_event(self, e)
 		show_message(self, TM.water)
 	elseif e.type == "tombs" then
 		show_message(self, TM.tombs)
+	elseif e.type == "flip" then
+		RM.flip(self, e)
+	elseif e.type == "target" then
+		RM.seal(self, e)
 	elseif e.type == "final_round" then
 		score.last_lap(self.punti)
 	elseif e.type == "parachute" then
 		show_message(self, TM.parachute)
+		local v = self.view[e.robot or self.g.current]
+		if v then impact.signature(self.fx, "parachute", v.x, v.y + game.DISEGNO_H * 1.9) end
 	elseif e.type == "status" then
 		plate.announcement(self.robots[e.robot].plate, TM.status_shout[e.kind])
-	elseif e.type == "heal_spawn" then
-		show_message(self, TM.heal_circle)
+		if SND.STATUS[e.kind] then audio.play(SND.STATUS[e.kind]) end
 	elseif e.type == "heal" then
-		plate.announcement(self.robots[e.robot].plate, "+" .. e.amount)
+		-- a life crate taken: it bursts into green crosses, the crosses rise around whoever
+		-- is healed and the plate's bar climbs (battle/plate.lua), with the green "+N"
+		plate.announcement(self.robots[e.robot].plate, "+" .. e.amount, self.crate_look.heal_text)
+		impact.signature(self.fx, "heal_crate", e.x, e.y + self.heal_box.y * K / 2)
+		audio.play("cura")
+		impact.signature(self.fx, "heal", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 2)
 	elseif e.type == "recharge" then
 		-- the Blade hit an enemy: a secondary shot comes back
 		plate.announcement(self.robots[e.robot].plate, "+1 " .. (hud.NAMES[e.weapon] or string.upper(e.weapon)))
 		CP.recharge(self, e)
 	elseif e.type == "crate" then
-		show_message(self, e.item and TM.item_drop:format(TM.weapon_found[e.item]) or TM.crate)
+		show_message(self, e.heal and TM.heal_crate or e.item and TM.item_drop:format(TM.weapon_found[e.item]) or TM.crate)
 	elseif e.type == "crate_pick" then
 		local found = (self.mode == "online" and e.robot == self.me) and TM.you_found or TM.found
+		audio.play("cassa")
 		show_message(self, found:format(who_name(self, e.robot), TM.weapon_found[e.weapon]))
 		-- no card (Sergio, 4 Nov: «sono brutte e nessuno le legge»): the icon
 		-- flies to its button like a shot the Blade gives back, and in the lessons
 		-- the new weapon goes in hand
 		if profile.new_weapon(self.profilo, e.weapon) then profile.save(self.profilo) end
 		CP.give(self, e.robot, e.weapon, self.mode == "local" and e.robot == 1 and self.missione)
+		impact.signature(self.fx, "crate", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 3)
+	elseif FX_ITEM[e.type] then
+		FX_ITEM[e.type](self, e)
 	elseif e.type == "sword_hit" then
 		local o = self.g.robots[e.target]
-		if o then impact.sign(self.fx, "fx_fendente", o.x, o.y + game.HURT_Y, 26, RM.SIGN.steel, "pop", math.random(-30, 30)) end
+		if o then impact.signature(self.fx, "slash", o.x, o.y + game.HURT_Y) end
+		audio.play("lama")
 	elseif e.type == "punch_hit" then
-		shock(self, e.x, e.y)
-		impact.sign(self.fx, "fx_stella", e.x, e.y, 34, RM.SIGN.white, "pop")
+		impact.signature(self.fx, "punch", e.x, e.y)
+		audio.play("pugno")
 		self.shot_x, self.shot_y, self.shot_t = e.x, e.y, self.clock
 		self.cam_pause, self.pause_x, self.pause_y = CAMERA_HOLD * 0.5, e.x, e.y
 	elseif e.type == "points" then
@@ -1550,11 +1785,15 @@ local function handle_event(self, e)
 			self.hand_of = who
 		end
 		PAD.release_controls(self)
-		if announce_turn(self, e.robot) and not self.missione then CP.vibrate() end
+		if announce_turn(self, e.robot) and not self.missione then
+			CP.vibrate()
+			audio.play("turno")
+		end
 	elseif e.type == "death" then
 		-- collapses and fades by itself; after 1.5 s it reappears elsewhere, in the same turn
 		scoria.die(self.robots[e.robot].rig)
-		sound.play("#ko", { gain = 0.9 })
+		impact.signature(self.fx, "ko", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 2)
+		audio.play("ko")
 		self.fermo = math.max(self.fermo, FEEL.idle_ko)
 		plate.set_enabled(self.robots[e.robot].plate, false)
 		-- without points (the lessons that don't talk about them) only what happened
@@ -1579,6 +1818,7 @@ local function handle_event(self, e)
 		scoria.set_enabled(self.robots[e.robot].rig, true)
 		plate.set_enabled(self.robots[e.robot].plate, true)
 		snap_robot(self, e.robot)
+		impact.signature(self.fx, "respawn", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 2)
 	elseif e.type == "over" then
 		-- prova_vince 1: the first robot's team wins (scenari/podio_forgia.txt)
 		if SIMULATE and config_int("megablast.prova_vince", 0) > 0 then e.winner = self.g.robots[1].team end
@@ -1588,12 +1828,14 @@ local function handle_event(self, e)
 			return
 		end
 		local text
+		-- whoever plays on this phone (locally the first robot) hears whether they won
+		local mine = self.g.robots[self.mode == "online" and self.me or 1].team
 		if self.mode == "online" then
-			local mine = self.g.robots[self.me].team
 			text = e.winner == mine and TM.you_won or (e.winner and TM.you_lost or TM.draw)
 		else
 			text = e.winner and TM.team_wins:format(TEAM_NAMES[e.winner]) or TM.draw
 		end
+		audio.play(e.winner == mine and "vittoria" or "sconfitta")
 		if e.reason == "time" then text = TM.time_up:format(text) end
 		show_message(self, text, true)
 		self.online_end = self.mode == "online"
@@ -1618,6 +1860,12 @@ function CP.clear_field(self)
 		plate.set_enabled(self.robots[i].plate, false)
 	end
 	if self.favilla then CP.favilla.update(self.favilla, 0, 0, nil, nil) end
+	if self.key then CP.key.hide(self.key) end
+	if self.targets then CP.targets.hide(self.targets) end
+	if self.ferry then
+		CP.ferry.drop(self.ferry)
+		self.ferry = nil
+	end
 	self.favilla_at = nil
 end
 
@@ -1681,7 +1929,7 @@ local function open_podium(self)
 	CP.clear_field(self)
 	-- first the screen, then the mode: if new breaks, no mode is left without a screen
 	self.schermata = { mod = menu.podium, obj = menu.podium.new(res, giocatori, me, gain, self.profilo, number) }
-	self.schermata.obj.tick = function(i) sound.play("#punto", { speed = 1 + 0.08 * i }) end
+	self.schermata.obj.tick = function(i) audio.play("podio_tic", { speed = 1 + 0.08 * i }) end
 	self.schermata.obj.coin = CP.coin_sound
 	self.schermata.obj.xp = CP.xp_sound
 	self.mode = "schermata"
@@ -1932,12 +2180,17 @@ local function on_server_message(self, m)
 		-- the room; after its match it arrives under the podium, and waits there
 		-- for the way back (CP.leave_end)
 		self.private_room = m
+		if CP.on_screen(self, menu.queue) and self.privata then
+			-- the room is open: its own screen, over the keypad of GIOCA ONLINE
+			close_screen(self)
+			open_screen(self, menu.private)
+		end
 		if CP.private_screen(self) then CP.private_status(self, m) end
-	elseif m.t == "error" and CP.private_screen(self) then
+	elseif m.t == "error" and (CP.private_screen(self) or CP.on_screen(self, menu.queue)) then
 		-- wrong code, room full: said on the keypad (the server closes)
 		self.privata = nil
 		disconnect(self)
-		menu.private.error(self.schermata.obj, TM.server_errors[m.e] or TM.server_error)
+		CP.private_back(self, TM.server_errors[m.e] or TM.server_error)
 	elseif m.t == "draft" and self.queue and self.mode ~= "connecting" then
 		-- the queue filled while you were in the menus or training: three seconds
 		-- on the pill, then the lineup
@@ -2148,10 +2401,10 @@ on_socket = function(self, conn, data)
 			timer.delay(RECONNECT_WAIT, false, function()
 				if (self.mode == "online" or self.mode == "connecting" or self.mode == "scelta_online") and not self.conn then connect(self) end
 			end)
-		elseif CP.private_screen(self) then
+		elseif CP.private_screen(self) or (self.privata and CP.on_screen(self, menu.queue)) then
 			-- the private room is gone with the connection: back to the keypad
 			self.privata = nil
-			menu.private.error(self.schermata.obj, TM.connection_lost)
+			CP.private_back(self, TM.connection_lost)
 		elseif self.queue and self.mode ~= "connecting" then
 			-- in the queue outside the room: the pill says so, a tap and you are back in
 			self.queue.lost = true
@@ -2200,7 +2453,7 @@ end
 function CP.private_connect(self, code)
 	local p = self.schermata.obj
 	if not ws then
-		menu.private.error(p, TM.no_websocket)
+		menu.queue.error(p, TM.no_websocket)
 		return
 	end
 	-- a queue still alive (the pill) is left: one connection at a time
@@ -2208,12 +2461,26 @@ function CP.private_connect(self, code)
 	self.queue, self.coda, self.privata = nil, nil, code
 	self.tok, self.tries = nil, 0
 	self.exited, self.online_teams = {}, nil
-	menu.private.busy(p)
+	menu.queue.busy(p)
 	connect(self)
 end
 
+function CP.on_screen(self, mod)
+	return self.mode == "schermata" and self.schermata and self.schermata.mod == mod
+end
+
 function CP.private_screen(self)
-	return self.mode == "schermata" and self.schermata and self.schermata.mod == menu.private
+	return CP.on_screen(self, menu.private)
+end
+
+-- Out of the private room (or it never opened): GIOCA ONLINE on its STANZA PRIVATA
+-- tab, with the reason under CREA UNA STANZA
+function CP.private_back(self, why)
+	if not CP.on_screen(self, menu.queue) then
+		close_screen(self)
+		open_screen(self, menu.queue, "privata")
+	end
+	menu.queue.error(self.schermata.obj, why)
 end
 
 -- The room on its screen; back from a match we are still on its podium for the
@@ -2261,7 +2528,7 @@ function CP.queue_wait(self, m)
 		-- someone arrived while you are around: a small jump and the tick
 		if q.n and n > q.n and self.mode ~= "connecting" then
 			menu.pill.flash(self.pill)
-			sound.play("#punto")
+			audio.play("coda_arriva")
 		end
 		q.n, q.of, q.last, q.bot_left = n, tonumber(m.of) or 0, m, tonumber(m.bot_in)
 	end
@@ -2272,7 +2539,7 @@ function CP.queue_found(self, m)
 	local q = self.queue
 	if not q.found then
 		q.found = { wait = CP.QUEUE_FOUND }
-		sound.play("#punto")
+		audio.play("partita_trovata")
 		menu.pill.flash(self.pill)
 	end
 	-- the draft arrives at every pick: the last one counts, with when it came
@@ -2433,6 +2700,8 @@ function CP.showcases(self, players, name_list, opt)
 			v.bot = (p.bot or p.dummy) and true or nil
 		end
 		v.tu = i == opt.me or nil
+		-- a keeper of the campaign (Caronte): a boss, his emblem and no tag in the lineup
+		if p.pelle and require("ui.pieces")["badge_" .. p.pelle] then v.boss = p.pelle end
 		out[i] = v
 	end
 	return out
@@ -2451,6 +2720,9 @@ function CP.open_lineup(self, showcases, title, seconds_left, orders)
 	-- they leave with the draft, however it closes
 	menu.pick.when_closing(self.scelta, function() CP.close_choice(self) end)
 	self.vetrine = showcases
+	-- the draft has the lineup's flat backdrop: the teams split by the slanted seam
+	menu.pick.backdrop(self.scelta, menu.lineup.backdrop(showcases))
+	menu.pick.scene_back(self.scelta)
 	if seconds_left and seconds_left <= 0 then
 		self.strip = menu.lineup.strip(showcases)
 		return
@@ -2522,9 +2794,11 @@ function CP.begin(self, me, net, cluster, replay_ok)
 			dress(self, i, i == me and scoria.player or scoria.look_of(gear, tiers))
 		end
 	elseif self.look == scoria.PERSONAGGIO then
-		-- the training's bots wear their pieces too (sim/loadout.lua rival)
+		-- the training's bots wear their pieces too (sim/loadout.lua rival), and the campaign's
+		-- (sim/missions.lua bot_eq), except a character with its own skin (Favilla)
+		local cast = self.missione and self.missione.l.giocatori or {}
 		for i in ipairs(self.g.robots) do
-			if self.bots[i] and (opt[i] or {}).eq then
+			if self.bots[i] and (opt[i] or {}).eq and not (cast[i] or {}).pelle then
 				local gear, tiers = {}, {}
 				for _, pz in ipairs(v[i].pezzi or {}) do gear[pz.slot], tiers[pz.slot] = pz.set, pz.tier end
 				dress(self, i, scoria.look_of(gear, tiers))
@@ -2729,16 +3003,16 @@ end
 -- Ossidiana lower
 function CP.coin_sound(kind, i)
 	local speed = kind == "ossidiana" and 0.75 * 2 ^ ((i - 1) / 12) or 2 ^ ((i - 1) / 12)
-	sound.play("#scaglia", { speed = speed })
+	audio.play("moneta", { speed = speed })
 end
 
 -- a spark of experience landing in the bar: a semitone higher at each one;
 -- the last one of a new level is the chord instead
 function CP.xp_sound(i, n, level_up)
 	if level_up then
-		sound.play("#livello")
+		audio.play("livello")
 	else
-		sound.play("#xp", { speed = 2 ^ ((i - 1) / 12) })
+		audio.play("xp", { speed = 2 ^ ((i - 1) / 12) })
 	end
 end
 
@@ -2892,7 +3166,7 @@ start_local_match = function(self, picked)
 		-- prova_nuove N: N shots of the three new primaries too (Falcetto, Pozza di Pece, Trapano),
 		-- apart from prova_armi so the old scenarios' bar stays the same
 		local new_n = config_int("megablast.prova_nuove", 0)
-		-- prova_secondaria = eagle | mallet | lunge | bellows | vortex | cannon | petard: everyone has that secondary
+		-- prova_secondaria = eagle | mallet | lunge | bellows | vortex | cannon | petard | chain: everyone has that secondary
 		local secondary_weapon = config_string("megablast.prova_secondaria", "")
 		opts = {
 			players = opts.players,
@@ -2927,6 +3201,19 @@ start_local_match = function(self, picked)
 		self.g.match_left = duration * 60
 		self.ricetta.durata = self.g.match_left
 	end
+	local heal_test = SIMULATE and config_int("megablast.prova_cura", 0) or 0
+	if heal_test > 0 then
+		-- the first robot hurt (prova_cura 2: with full life, it walks in front of the crate),
+		-- a life crate dropping just beside it, another somewhere and a weapons crate
+		-- (scenario cassa_vita.txt)
+		local rb = self.g.robots[1]
+		if heal_test == 1 then rb.hp = math.floor(rb.max_hp * 0.45) end
+		local c = self.g:spawn_crate("medkit", rb.x + 60)
+		-- from just above (straight from the sky it could land on a ledge above)
+		if c then c.y = rb.y + 140 end
+		self.g:spawn_crate("medkit")
+		self.g:spawn_crate()
+	end
 	if SIMULATE and config_int("megablast.prova_stati", 0) > 0 then
 		-- everyone starts with the three status effects, to see them (scenario stati.txt)
 		for _, rb in ipairs(self.g.robots) do
@@ -2941,9 +3228,28 @@ start_local_match = function(self, picked)
 		local y = self.g.terrain:ground_below(a.x + near, a.y + 3 * game.ROBOT_H)
 		if y then b.x, b.y, b.grounded = a.x + near, y, true end
 	end
+	-- prova_sopra 1: the first robot starts standing on the second one's head (scenario contatto.txt)
+	if SIMULATE and config_int("megablast.prova_sopra", 0) > 0 then
+		local a, b = self.g.robots[1], self.g.robots[2]
+		a.x, a.y, a.grounded = b.x, b.y + game.ROBOT_H + 1, false
+	end
+	CP.test_lever(self)
 	CP.begin(self, 1, nil, nil, true)
 	self.mode = "local"
 	set_controls_visible(self, true)
+end
+
+-- prova_leva N: the Limbo's lever on stud N and the first robot on the ground 90 px to its left (past the knob)
+-- (scenari leva.txt and limbo_livello2.txt: it walks into it)
+function CP.test_lever(self)
+	local lever = SIMULATE and config_int("megablast.prova_leva", 0) or 0
+	local hz = self.g.hz
+	if lever > 0 and hz and self.g.levers and self.g.levers[lever] then
+		hz.at = lever
+		local s, a = self.g.levers[lever], self.g.robots[1]
+		local y = self.g.terrain:ground_below(s.x - 90, s.y + 3 * game.ROBOT_H)
+		if y then a.x, a.y, a.grounded = s.x - 90, y, true end
+	end
 end
 
 -- Campaign missions, lessons and guided match (sim/missions.lua, CAMPAGNA
@@ -2969,7 +3275,7 @@ function CP.mission_line(self, r)
 	local txt = line.testo:gsub("{(%a+)}", PAD.texts(self))
 	if line.apertura or line.mostra == "grande" then
 		-- (the mission's illustration came before, on its postcard: CP.enter_mission)
-		local pages = { { chi = chi, faccia = "spiega", testo = txt, disegno = line.highlight } }
+		local pages = { { chi = chi, faccia = "spiega", testo = txt, disegno = line.disegno or line.highlight } }
 		if not self.vign_read[line.testo] then
 			self.vign_read[line.testo] = true
 			for _, pg in ipairs(pages) do self.vign_pages[#self.vign_pages + 1] = pg end
@@ -3027,7 +3333,16 @@ local function start_mission(self, id, picks)
 		-- in the campaign the draft is guided: no timer, it explains more, it ends with GIOCA
 		menu.pick.show(self.scelta, d, name_list, palette, true)
 		for i, p in ipairs(players) do name_list[i] = p.nome or name_list[i] end
-		CP.open_lineup(self, CP.showcases(self, players, name_list, { me = 1 }), r.l.titolo or "")
+		-- the cards show what the campaign's bots wear (sim/missions.lua bot_eq), as in the match
+		local _, _, mo = missions.match(r, 1, nil, profile.help(self.profilo, id))
+		local shown = {}
+		for i, p in ipairs(players) do
+			local q = {}
+			for k, v in pairs(p) do q[k] = v end
+			q.eq = not p.pelle and mo.players[i] and mo.players[i].eq or nil
+			shown[i] = q
+		end
+		CP.open_lineup(self, CP.showcases(self, shown, name_list, { me = 1 }), r.l.titolo or "")
 		return
 	end
 	-- the opening shot only when coming from the flame (not on RIPROVA, not in the scenarios with the vignettes off)
@@ -3038,6 +3353,7 @@ local function start_mission(self, id, picks)
 	local own = profile.stats(self.profilo, my_own, game.base_stats())
 	local help = profile.help(self.profilo, id)
 	new_match(self, missions.match(r, os.time(), picks, help, own))
+	CP.test_lever(self)
 	-- the server builds the mission's match again from these (sim/judge.lua)
 	self.ricetta.missione = { id = id, picks = picks, help = help or nil }
 	-- prova_durata N also in the missions' battles (scenari/podio_forgia.txt)
@@ -3047,6 +3363,13 @@ local function start_mission(self, id, picks)
 		self.ricetta.durata = self.g.match_left
 	end
 	missions.prepare(r, self.g, self.bots)
+	-- the robots that aren't there (nascosti) never show, not even for a frame
+	for i, rb in ipairs(self.g.robots) do
+		if rb.gone then
+			scoria.set_enabled(self.robots[i].rig, false)
+			plate.set_enabled(self.robots[i].plate, false)
+		end
+	end
 	-- the keepers and the opponents with their names, and who speaks
 	for i, p in ipairs(r.l.giocatori) do
 		if p.nome then self.names[i] = p.nome end
@@ -3059,6 +3382,12 @@ local function start_mission(self, id, picks)
 	CP.begin(self, 1, nil, "campagna", false)
 	reset_pose(self)
 	self.missione, self.missione_attesa = r, nil
+	-- a level where you never move (the seven walls) starts from the farthest zoom (Sergio, 30 Nov)
+	if r.l.fermo then
+		camera.far(self.cam)
+		local rb = self.g.robots[self.g.current]
+		camera.jump(self.cam, rb.x, rb.y + game.DISEGNO_H / 2, camera.zoom(self.cam))
+	end
 	self.vign_read, self.vign_pages, self.vign_line = {}, {}, nil
 	-- prova_vignette tutte: one page per drawing of the moves (scenari/vignette.txt)
 	if SIMULATE and config_string("megablast.prova_vignette", "si") == "tutte" then
@@ -3116,8 +3445,13 @@ local function open_campaign(self)
 	show_menu(self, true, true)
 	-- a chapter of the story not seen yet comes first (ui/story.lua)
 	if CP.story(self, nil, function() open_campaign(self) end) then return end
+	self.profilo.svelati = self.profilo.svelati or {}
 	open_screen(self, menu.campaign, self.chosen_campaign, self.profilo.stelle,
-		#CP.tale.read_again(self.profilo) > 0, self.profilo.point_records)
+		#CP.tale.read_again(self.profilo) > 0, self.profilo.point_records, self.profilo.segreti,
+		-- (the gifts of the gironi's BOTTEGA still waiting: menu/gift.lua)
+		{ limbo = require("sim.wallet").board_gift(self.profilo, "limbo") and "open" or nil },
+		-- (the secret roads already drawn: they stay on this phone, main/account.lua)
+		self.profilo.svelati, function() profile.save(self.profilo) end)
 end
 
 -- The campaign's story (ui/story.lua, menu/story.lua): the chapter due now
@@ -3199,6 +3533,18 @@ local function mission_update(self, dt)
 	end
 	if self.favilla then CP.favilla.update(self.favilla, dt, self.clock, fav, sx, sy, self.g.robots[1].x) end
 	self.favilla_at = fav -- the strip goes see-through over her too (CP.strip_covers)
+	-- the key of the Limbo's level 2 (battle/key.lua): it turns with the map; taken, it flies under the goal
+	if r.l.chiave and not self.key then self.key = CP.key.new(self.mondo, self.robots[1].rig.root, self.punti.obiettivo) end
+	if self.key and r.l.chiave then
+		local kx, ky = missions.key(r, self.g)
+		CP.key.update(self.key, self.clock, kx, ky, RM.hazards.turned(self.g))
+	end
+	-- the seals of the Limbo's level 3 (battle/targets.lua): they turn with the map too
+	if r.l.bersagli and not self.targets then self.targets = CP.targets.new(self.mondo, self.robots[1].rig.root) end
+	if self.targets and r.l.bersagli then
+		self.targets_at = missions.targets(r, self.g, self.targets_at)
+		CP.targets.update(self.targets, self.clock, self.targets_at, RM.hazards.turned(self.g))
+	end
 	-- Favilla showing a move (insegna): what she says, over her head like the bots
 	local fi, said = missions.quip(r)
 	if fi then plate.quip(self.robots[fi].plate, said) end
@@ -3228,7 +3574,8 @@ local function mission_update(self, dt)
 		self.mission_tally = c
 		local _, n
 		self.mission_gain, _, n = profile.act(self.profilo, { k = "missione", id = r.l.id, stars = missions.stars(r),
-			made = missions.points(r), conta = CP.stats_of(c), ricetta = CP.recipe_text(self) })
+			made = missions.points(r), segreto = missions.secret(r) or nil, conta = CP.stats_of(c),
+			ricetta = CP.recipe_text(self) })
 		CP.expect(self, n)
 		if not r.l.guidata then
 			-- a moment to see the shot, then (or at the first tap) the stars
@@ -3280,7 +3627,7 @@ local function open_level_end(self)
 		record_prima = (won and self.mission_gain or {}).record_before,
 		avanti = won and (missions.after(r.l.id) ~= nil),
 		fallita = not won, gain = won and self.mission_gain or nil, prof = self.profilo, coin = CP.coin_sound, xp = CP.xp_sound,
-	}, function(v) sound.play("#punto", { speed = v }) end)
+	}, function(v) audio.play("fine_tic", { speed = v }) end)
 	if won then CP.verdict(self, self.verdict) end
 	self.mission_gain = nil
 end
@@ -3535,6 +3882,8 @@ local new_pad, pad_color, pad_press, pad_drag, pad_release = SP.new, SP.color, S
 local vibrate_touch = phone.tap
 
 CP.vibrate = vibrate_touch -- for the blocks above it (the zoom)
+-- (the setup function is at the 60 upvalues of LuaJIT: it reaches the sounds through CP)
+CP.audio = audio
 
 local function move_pad_drag(self, x, y)
 	local nx, ny = pad_drag(self.move_pad, x, y)
@@ -3748,12 +4097,24 @@ local function update_bar(self)
 			if LY then x, y, us = RM.layout.place(LY, AN.UNIT[gr], x, y, AN.x[gr], AN.y[gr]) end
 			if gr == 3 then ogg_top, ogg_x = y + d * us / 2, x end
 			local count = sl.weapon == "parachute" and rb.parachutes_left or rb.ammo[sl.weapon] or 0
+			-- a level that counts the shots (the Limbo's seven walls): the pill says how many are left
+			local left = l and l.l.solo == sl.weapon and missions.shots_left(l)
+			if left then count = left end
 			if sl.count ~= count then
 				if sl.tondo then
 					hud.round_number(sl.tondo, count > 0 and tostring(count) or "")
 				else
 					gui.set_enabled(sl.badge, count ~= 0)
 					gui.set_text(sl.label, count > 0 and ("x" .. count) or "")
+					-- the level's shots: the pill grows, bigger, and beats at each shot
+					if left then
+						gui.set_scale(sl.badge, vmath.vector3(2, 2, 1))
+						gui.animate(sl.badge, "scale", vmath.vector3(1.4, 1.4, 1), gui.EASING_OUTBACK, 0.35)
+					elseif sl.count_big then
+						gui.cancel_animations(sl.badge, "scale")
+						gui.set_scale(sl.badge, vmath.vector3(1, 1, 1))
+					end
+					sl.count_big = left and true or nil
 				end
 				sl.count = count
 			end
@@ -3814,9 +4175,14 @@ CP.hand = { FRAME = 1.16,
 	-- the shared PER TURNO badge once used ("0"): grey
 	BADGE = vmath.vector4(0.45, 0.42, 0.4, 1) }
 -- panel and icon of a button, in ash or lit
+local ASH_C = vmath.vector4()
+-- (keeping the panel's alpha: the teleport's panel is itself a root that fades on the
+-- others' turn, and setting its color lit it up again, the only button at full light)
 function CP.hand.ash(panel, icon, off)
 	local A = CP.hand.ASH
-	gui.set_color(panel, off and A.PANEL or ui.C.PANEL)
+	local c = off and A.PANEL or ui.C.PANEL
+	ASH_C.x, ASH_C.y, ASH_C.z, ASH_C.w = c.x, c.y, c.z, gui.get_color(panel).w
+	gui.set_color(panel, ASH_C)
 	if icon then
 		if off then gui.set_material(icon, "lampo") else gui.reset_material(icon) end
 		gui.set_color(icon, off and A.ICON or WHITE)
@@ -4091,6 +4457,9 @@ end
 -- the render view, where the terrain mesh is drawn. Labels and arrow grow
 -- less than the world, so up close they don't become huge.
 local CAM_POS, CAM_SCALE, LABEL_SCALE = vmath.vector3(0, 0, 0), vmath.vector3(1, 1, 1), vmath.vector3(1, 1, 1)
+local CAM_EULER = vmath.vector3(0, 0, 0)
+-- around the turning map (outside the terrain's rectangle) the Limbo's dark sky (docs/campagna_gironi.md)
+local SPIN_CLEAR = vmath.vector4(0.11, 0.145, 0.133, 1)
 local function apply_camera(self)
 	local c = self.cam
 	if self.zoom_point then ZM.display(self) end
@@ -4098,19 +4467,33 @@ local function apply_camera(self)
 	-- the zoom punch scales about the center of the screen
 	-- the last seconds of your turn close in a little (battle/turn_focus.lua)
 	local k = (self.sc_k or 1) * self.focus.zoom
+	-- the Limbo's lever: the world turns half a turn around the middle of the screen, smaller
+	-- halfway so it fits (battle/hazards.lua spin); the background turns with it (terrain.fp)
+	local phi = self.spin or 0
+	if (phi ~= 0) ~= (self.spin_clear == true) then
+		self.spin_clear = phi ~= 0
+		msg.post("@render:", "clear_color", { color = self.spin_clear and SPIN_CLEAR or vmath.vector4(
+			sys.get_config_number("render.clear_color_red", 0), sys.get_config_number("render.clear_color_green", 0),
+			sys.get_config_number("render.clear_color_blue", 0), sys.get_config_number("render.clear_color_alpha", 0)) })
+	end
+	k = k * (1 - 0.44 * math.abs(math.sin(phi)))
 	tx, ty = W / 2 + (tx - W / 2) * k + self.sc_ox, H / 2 + (ty - H / 2) * k + self.sc_oy
 	local cs = c.s * k
-	if tx == self.cam_tx and ty == self.cam_ty and cs == self.cam_s then return end
-	self.cam_tx, self.cam_ty, self.cam_s = tx, ty, cs
-	CAM_POS.x, CAM_POS.y = tx, ty
+	if tx == self.cam_tx and ty == self.cam_ty and cs == self.cam_s and phi == self.cam_phi then return end
+	self.cam_tx, self.cam_ty, self.cam_s, self.cam_phi = tx, ty, cs, phi
+	local co, si = math.cos(phi), math.sin(phi)
+	local rx, ry = (tx - W / 2) * co - (ty - H / 2) * si, (tx - W / 2) * si + (ty - H / 2) * co
+	CAM_POS.x, CAM_POS.y = W / 2 + rx, H / 2 + ry
 	gui.set_position(self.mondo, CAM_POS)
 	CAM_SCALE.x, CAM_SCALE.y = cs, cs
 	gui.set_scale(self.mondo, CAM_SCALE)
+	CAM_EULER.z = math.deg(phi)
+	gui.set_euler(self.mondo, CAM_EULER)
 	-- the render stretches 1280 x 720 over the whole screen: the view compensates,
 	-- so the terrain has the same proportions as the nodes (ui/screen.lua)
 	local view, kx, ky = self.cam_msg.view, screen.kx, screen.ky
-	view.m00, view.m11 = cs / kx, cs / ky
-	view.m03, view.m13 = W / 2 + (tx - W / 2) / kx, H / 2 + (ty - H / 2) / ky
+	view.m00, view.m01, view.m10, view.m11 = cs * co / kx, -cs * si / kx, cs * si / ky, cs * co / ky
+	view.m03, view.m13 = W / 2 + rx / kx, H / 2 + ry / ky
 	msg.post("@render:", "set_view_projection", self.cam_msg)
 	local l = c.s ^ -0.65
 	LABEL_SCALE.x, LABEL_SCALE.y = 0.7 * FONT_K * l, 0.7 * FONT_K * l
@@ -4155,11 +4538,21 @@ function CR.countdown(self, dt)
 				gui.animate(self.count_root, "color.w", 0, gui.EASING_INCUBIC, 0.5, 0.35)
 				announce_turn(self, g.current)
 				CP.vibrate()
+				audio.play("turno")
 			else
-				sound.play("#punto", { speed = 0.6 + 0.2 * (3 - n) })
+				audio.play("conto", { speed = 0.6 + 0.2 * (3 - n) })
 			end
 		end
 	end
+end
+
+-- Where the trail of a shot drawn at (x, y) starts: back + TRAIL_GAP behind it, against
+-- its movement (dx, dy; when it barely moves, the last way it went, kept in v)
+function RM.trail_start(v, x, y, dx, dy, back)
+	local d = math.sqrt(dx * dx + dy * dy)
+	if d > 0.01 then v.trail_ux, v.trail_uy = dx / d, dy / d end
+	local ux, uy, b = v.trail_ux or 0, v.trail_uy or 0, back + TRAIL_GAP
+	return x - ux * b, y - uy * b
 end
 
 -- One shot in flight as drawn (v: its nodes, RM.build_shot): the Uovo rolls
@@ -4182,7 +4575,8 @@ function RM.draw_shot(self, v, prev, cur, kind, fuse, owner, k, dt)
 			gui.set_color(v.egg_light, self.colors[owner])
 			v.egg_color = owner
 		end
-		impact.trail(self.fx, dt, x, p0.y + (cur.y - p0.y) * k, 30)
+		local ex, ey = RM.trail_start(v, fx, fy, cur.x - p0.x, cur.y - p0.y, SHOT_BACK.grenade)
+		impact.trail(self.fx, dt, ex, ey, 30)
 		local secs = math.max(1, math.ceil((fuse or 0) / 60))
 		if v.egg_secs ~= secs then
 			gui.set_text(v.egg_label, tostring(secs))
@@ -4250,11 +4644,13 @@ function RM.draw_shot(self, v, prev, cur, kind, fuse, owner, k, dt)
 			gui.set_scale(v.projectile, VK)
 			v.sniper_shape = false
 		end
-		impact.trail(self.fx, dt, x, y, 40)
+		-- the trail leaves a little behind the shot's back, the way it flies
+		local tx, ty = RM.trail_start(v, x, y, dx, dy, SHOT_BACK[kind] or SHOT_BACK.default)
+		impact.trail(self.fx, dt, tx, ty, 40)
 		local n = #v.trail
 		v.trail_i = v.trail_i % n + 1
 		local tp = v.trail_pos[v.trail_i]
-		tp.x, tp.y = x, y
+		tp.x, tp.y = tx, ty
 		v.trail_n = math.min(n, v.trail_n + 1)
 		for j = 1, n do
 			local node = v.trail[j]
@@ -4327,9 +4723,11 @@ function RM.prev_shot(pa, src)
 	if pa.has_p and pa.p_src == src then return pa.p end
 end
 
+local ROBOT_EULER = vmath.vector3(0, 0, 0)
 local function render(self, dt)
 	self.clock = self.clock + dt
 	local g = self.g
+	self.spin = g and g.hazard == "lever" and RM.hazards.spin(self.pericoli, self.clock) or 0
 	-- no match (home, screens, connecting): nothing to move
 	if not g then return end
 	if g.intro and (g.intro > 0 or self.count_n) then CR.countdown(self, dt) end
@@ -4347,7 +4745,9 @@ local function render(self, dt)
 			v.y = ty
 		end
 		local hp = math.max(0, rb.hp)
-		if v.hp ~= hp or v.scudo ~= rb.shield then
+		-- whoever the thrown Catena del Patto hits feels it when it arrives (RM.chain_throw)
+		local ct = self.chain_throw
+		if (v.hp ~= hp or v.scudo ~= rb.shield) and not (ct and not ct.bit and ct.hit == i) then
 			if hp < v.hp then
 				-- the hit: flash and push on the target, shake and hit-stop
 				local damage = v.hp - hp
@@ -4360,7 +4760,7 @@ local function render(self, dt)
 				self.fermo = math.max(self.fermo, FEEL.idle[tier])
 				-- sparks from the point of impact and the thud (the damage number is the score's: battle/score.lua)
 				impact.sparks(self.fx, v.x, v.y + game.DISEGNO_H / 2, dx, dy, tier)
-				sound.play("#colpo", { gain = 0.5 + 0.25 * tier, speed = 1.15 - 0.15 * tier + math.random() * 0.1 })
+				audio.play("colpo", { gain = 0.5 + 0.25 * tier, speed = 1.2 - 0.15 * tier })
 			end
 			v.hp, v.scudo = hp, rb.shield
 			plate.hp(r.plate, hp, rb.max_hp, rb.shield)
@@ -4395,6 +4795,18 @@ local function render(self, dt)
 		end
 		-- above the horns: 3 in the world and 4 screen pixels
 		plate.update(r.plate, dt, v.x, v.y + scoria.top(r.rig) + CP.PLATE_GAP / self.cam.s, plate.scale(self.cam))
+		-- while the world spins (the Limbo's lever) the name stays upright above the upright devil
+		if self.spin ~= 0 or r.plate_spun then
+			local h, sp = game.DISEGNO_H / 2, self.spin
+			local o = scoria.top(r.rig) + CP.PLATE_GAP / self.cam.s - h
+			local P = vmath.vector3(v.x - math.sin(sp) * o, v.y + h + math.cos(sp) * o, 0)
+			ROBOT_EULER.z = -math.deg(sp)
+			for _, n in ipairs({ r.plate.bars, r.plate.texts }) do
+				gui.set_position(n, P)
+				gui.set_euler(n, ROBOT_EULER)
+			end
+			r.plate_spun = sp ~= 0
+		end
 		local vx = v.px and (v.x - v.px) / math.max(dt, 1e-4) or 0
 		v.px = v.x
 
@@ -4406,6 +4818,12 @@ local function render(self, dt)
 		-- pushed stays idle
 		local by_itself = i == g.current and not rb.knocked and not rb.hooked
 		st.x, st.y, st.grounded, st.moving = v.x, v.y, rb2.g, by_itself and vx or 0
+		-- Caronte's boat rides the sea while it rises back from the bottom (battle/sea.lua)
+		if rb.ferry then st.y = st.y - RM.sea.sink(self.sea, g) end
+		-- Caronte's drawing leans forward of its feet: drawn back over its hit shapes (sim/body.lua),
+		-- its boat stays where the simulation has it (battle/ferry.lua)
+		local drawn_dx = rb.ferry and -rb.facing * CARONTE_DX or 0
+		st.x = st.x + drawn_dx
 		st.facing = rb.facing
 		st.turno = i == g.current
 		st.paracadute = rb.parachute and not rb.dead
@@ -4474,6 +4892,7 @@ local function render(self, dt)
 				st.facing = rb.lunge_vx < 0 and -1 or 1
 			end
 		end
+		RM.speed_fx(self, rb, st, dt)
 		-- Core Blade: during the slash the arm follows the blade's angle
 		if rb.swing ~= nil and not rb.dead then
 			weapon = "sword"
@@ -4484,6 +4903,8 @@ local function render(self, dt)
 			st.aim = dir > 0 and a or math.pi - a
 			st.facing = dir
 		end
+		-- Caronte (sim/ferry.lua) always holds its oar: whatever it fires, it hits with that
+		if rb.ferry then weapon = "remo" end
 		scoria.set_weapon(r.rig, weapon)
 		scoria.empty_hands(r.rig, rb.disarmed == true)
 		-- the terrain, for the cape (battle/cloth.lua: graphics only)
@@ -4497,7 +4918,42 @@ local function render(self, dt)
 		-- the Cannonata: curled up, into the cannon, the ball (battle/cannon.lua)
 		RM.cannon.rig(self.cannone, i, rb, st, dt)
 		if st.rannicchia or st.nascosto or st.palla then scoria.empty_hands(r.rig, true) end
+		-- steps, jump and landing are heard only on the battlefield (ui/audio.lua)
+		st.sounds = not st.nascosto and not st.palla
+		-- Caronte on its boat (battle/ferry.lua): its boat, and its clips (rows, strikes), its oar in front of the boat
+		if rb.ferry and not self.ferry then self.ferry = CP.ferry.new(self.mondo, i) end
+		local ferry = self.ferry and self.ferry.id == i and self.ferry
+		-- always in its own pieces (its pelle in the level), whatever the campaign's gear dressed
+		if ferry and r.look[1] ~= "caronte" then
+			dress(self, i, { "caronte" })
+			r = self.robots[i]
+		end
+		if ferry and rb.ferry then CP.ferry.pose(ferry, rb, st, self.clock) else st.clip = nil end
 		scoria.update(r.rig, dt, st)
+		if ferry then
+			if rb.ferry then
+				CP.ferry.update(ferry, r.rig, rb, st.x - drawn_dx, st.y, self.spin, RM.hazards.turned(g), RM.sea.sink(self.sea, g), self.sea.back, self.clock)
+				-- its splashes in flight leave a trail of drops (sim/ferry.lua, the wave)
+				if rb.splash then
+					-- the drops feel the splash's own gravity and fade quickly: the trail stays on its path
+					local gy = g.gravity * game.MISSILE_GRAVITY
+					for _, p in ipairs(rb.splash) do RM.sea.spray(self.sea, p.x, p.y, p.vx * 0.3, p.vy * 0.3, 1, 30, 0.6, gy, 0.35) end
+				end
+			else
+				CP.ferry.drop(self.ferry)
+				self.ferry = nil
+			end
+		end
+		-- while the world spins (the Limbo's lever) the devils stay upright, turning about their middle
+		if self.spin ~= 0 or r.spun then
+			local h = game.DISEGNO_H / 2
+			ROBOT_EULER.z = -math.deg(self.spin)
+			gui.set_euler(r.rig.root, ROBOT_EULER)
+			if self.spin ~= 0 then
+				gui.set_position(r.rig.root, vmath.vector3(st.x - math.sin(self.spin) * h, st.y + h - math.cos(self.spin) * h, 0))
+			end
+			r.spun = self.spin ~= 0
+		end
 	end
 
 	-- the Grapple's rope: while the hook flies it stretches from the hand to it;
@@ -4531,6 +4987,20 @@ local function render(self, dt)
 		scoria.hook(self.robots[who].rig, true)
 		self.rope_who = nil
 	end
+
+	-- the Catena del Patto: from each chained robot to its shooter (battle/chain.lua)
+	RM.chain.start(self.catena)
+	local thrown = RM.chain_throw(self, dt)
+	for i, rb in ipairs(g.robots) do
+		local p = rb.pact
+		if p and not rb.dead and thrown ~= i then
+			local a, b = self.view[i], self.view[p.by]
+			local x0, y0, x1, y1 = b.x, b.y + game.HURT_Y, a.x, a.y + game.HURT_Y
+			local dx, dy = x1 - x0, y1 - y0
+			RM.chain.draw(self.catena, x0, y0, x1, y1, math.sqrt(dx * dx + dy * dy) / gconfig.CHAIN.snap)
+		end
+	end
+	RM.chain.finish(self.catena)
 
 	-- the last shot fired, then the older ones still in flight (sim/game.lua flying)
 	local main = pb.has_p and g.projectile
@@ -4581,7 +5051,11 @@ local function render(self, dt)
 	end
 
 	items.update(self.oggetti, g, self.view, self.clock)
+	impact.ambient(self.fx, dt, g, self.view)
 	RM.hazards.update(self.pericoli, g, self.clock)
+	-- the hit shapes over the robots: a test view (IMPOSTAZIONI, or imposta prova_hitbox si)
+	RM.hitbox.update(self.sagome, g, profile.setting(self.profilo, "hitbox") == "accese"
+		or (SIMULATE and sys.get_config_string("megablast.prova_hitbox", "") ~= ""))
 
 	-- crates: they fall swaying, lock and teeth pulse
 	for _, n in ipairs(self.crate_nodes) do
@@ -4601,15 +5075,20 @@ local function render(self, dt)
 			end
 		end
 		if n then
-			-- chest, or the iron cube with the item's icon (the node is reused:
-			-- change it only when needed)
-			if n.item ~= (cb.item or false) then
-				n.item = cb.item or false
-				gui.play_flipbook(n.node, n.item and "attrezzo_cubo" or "cassa")
-				gui.set_size(n.node, n.item and self.item_box or self.crate_box)
-				gui.set_enabled(n.light, not n.item)
-				gui.set_enabled(n.icon, n.item and true or false)
-				if n.item then gui.play_flipbook(n.icon, n.item .. "_icona") end
+			-- chest, the iron cube with the item's icon or the life crate (the node is
+			-- reused: change it only when needed)
+			local kind = cb.heal and "heal" or cb.item or false
+			if n.kind ~= kind then
+				n.kind = kind
+				local box = kind == "heal" and self.heal_box or kind and self.item_box or self.crate_box
+				-- the life crate is the healer's case of WB-112 (1C); an item is the iron cube with its icon
+				gui.play_flipbook(n.node, kind == "heal" and "cassa_vita" or kind and "attrezzo_cubo" or "cassa")
+				gui.set_size(n.node, box)
+				n.dy = box.y * K / 2
+				gui.set_enabled(n.light, not kind)
+				local item = kind and kind ~= "heal"
+				gui.set_enabled(n.icon, item and true or false)
+				if item then gui.play_flipbook(n.icon, kind .. "_icona") end
 			end
 			local ca = pa.c[id] or cb
 			set_pos(n.node, ca.x + (cb.x - ca.x) * k, ca.y + (cb.y - ca.y) * k + n.dy)
@@ -4631,11 +5110,16 @@ local function render(self, dt)
 			local o0 = find_orb(pa, ob.id) or ob
 			local x, y = o0.x + (ob.x - o0.x) * k, o0.y + (ob.y - o0.y) * k
 			set_pos(node.root, x, y)
+			-- it rolls the way it flies (Sergio, 30 Nov: always facing the same way it looked
+			-- wrong): the turn follows how far it went sideways, like a ball rolling in the air
+			EULER.z = -math.deg(x / ORB_ROLL_R)
+			gui.set_euler(node.root, EULER)
 			CP.notch(self, x, y)
 			gui.set_color(node.light, self.colors[g.current])
 			gui.set_color(node.glow, self.colors[g.current])
 		end
 	end
+	EULER.z = 0
 
 	CP.notches_end(self, self.colors[g.current])
 	CP.strip_covers(self)
@@ -4739,8 +5223,12 @@ local function render(self, dt)
 		draw(self.mira, bx, by, self.aim_angle, s, self.aim_power, self.colors[g.current])
 		aim_name.tag(self.mira, bx, by, self.aim_angle, s, aim_name.degrees(self.aim_angle), self.aim_power)
 		-- a micro-vibration at every power tick, if on
-		local notch = aim_name.VIBRATE_TICKS and aim_name.notch(self.aim_power)
-		if notch and self.notch and notch ~= self.notch then vibrate_touch() end
+		-- and a tick a bit higher at every notch of power (one every 5%)
+		local notch = aim_name.notch(self.aim_power)
+		if self.notch and notch ~= self.notch then
+			CP.audio.play("carica", { speed = 0.8 + 0.03 * notch })
+			if aim_name.VIBRATE_TICKS then vibrate_touch() end
+		end
 		self.notch = notch
 		-- in the lessons (the Training, the Fabbro's), as help, the whole trajectory down to the terrain:
 		-- the one of the shot that would fire now, so with the aim from a moment
@@ -4891,22 +5379,37 @@ local function arrange(self)
 	msg.post("/terreno#script", "schermo", { kx = screen.kx, ky = screen.ky })
 end
 
--- The Grapple's rope with the hook (battle/rope.lua) and the Bellows' gust;
+-- Particles of speed every frame (battle/impact.lua): the Affondo's wind-up (air
+-- sucked into the spear tip) and dash (lines behind), the Voragine's whip
+function RM.speed_fx(self, rb, st, dt)
+	if rb.dead then return end
+	local cy = st.y + game.DISEGNO_H / 2
+	if rb.lunge and rb.lunge_vx then
+		local a = math.atan2(rb.lunge_vy, rb.lunge_vx)
+		if rb.lunge_wind then
+			local reach = gconfig.LUNGE.reach
+			impact.signature(self.fx, "lunge_charge", st.x + math.cos(a) * reach, cy + math.sin(a) * reach, a, dt)
+		else
+			impact.signature(self.fx, "lunge_trail", st.x, cy, a, dt)
+		end
+	elseif rb.whip then
+		impact.signature(self.fx, "whip_trail", st.x, cy, math.atan2(rb.whip.vy, rb.whip.vx), dt)
+	end
+end
+
+-- The Grapple's rope with the hook (battle/rope.lua) and the Cannonata;
 -- self.rm_nodes: their nodes, to put in the world (outside init, which already
 -- has almost all of the 60 upvalues Lua allows)
 function RM.nodes(self)
 	self.fune = RM.fune.new(K)
 	-- the falling rope rests on the match's terrain
 	self.is_solid = function(x, y) return self.g ~= nil and self.g.terrain:solid(x, y) end
-	self.gusts = {}
-	for i = 1, RM.GUSTS do
-		self.gusts[i] = box(0, 0, 1, 1, WHITE)
-		gui.set_enabled(self.gusts[i], false)
-	end
 	self.rm_nodes = RM.fune.nodes(self.fune)
-	for _, n in ipairs(self.gusts) do self.rm_nodes[#self.rm_nodes + 1] = n end
+	-- the Catena del Patto's links (battle/chain.lua)
+	self.catena = RM.chain.new()
+	for _, n in ipairs(RM.chain.nodes(self.catena)) do self.rm_nodes[#self.rm_nodes + 1] = n end
 	-- the Cannonata: the big cannon and the ball's shells (battle/cannon.lua; its fx after impact.new)
-	self.cannone = RM.cannon.new(nil, RM.SIGN)
+	self.cannone = RM.cannon.new(nil)
 	for _, n in ipairs(RM.cannon.nodes(self.cannone)) do self.rm_nodes[#self.rm_nodes + 1] = n end
 	-- the controller: buttons and sticks (ui/controller.lua), its aim and its
 	-- walking (here and not in init, which already has almost 60 upvalues)
@@ -4994,20 +5497,30 @@ function init(self)
 		self.shard_nodes[i] = n
 	end
 
-	-- traps, springboards, healing circles and shields (battle/items.lua)
+	-- traps, springboards and shields (battle/items.lua)
 	self.oggetti = items.new(TEAM_COLORS)
 	-- the map's hazards: the hail's shadows and stones, the storm's pill (battle/hazards.lua)
 	self.pericoli = RM.hazards.new()
+	-- the Limbo's sea, drawn by the game: at rest over the robots, falling in front of all (battle/sea.lua)
+	self.sea = RM.sea.new()
+	self.sagome = RM.hitbox.new()
 
 	-- crates (at most CRATE_MAX are needed, plus the items that drop visible),
 	-- with a glow above while falling: Gabriella's chest (tools/grafica/cassa.py,
-	-- 83 x 96 pixels), as tall as the old crate and as wide as the drawing; an
-	-- item is its icon
-	local crate_box = vmath.vector3(22.4 * 83 / 96, 22.4, 0)
-	-- the items' iron cube (tools/grafica/attrezzi.py) as tall as the chest
+	-- 111 x 128 pixels), 1.3 times the old crate since 1 Dec (Sergio: "ingrandiamo
+	-- la cassa", game.CRATE_H grew the same); an item is its icon
+	local crate_box = vmath.vector3(29.12 * 111 / 128, 29.12, 0)
+	-- the items' iron cube (tools/grafica/attrezzi.py) as tall as the old chest;
+	-- the life crate (tools/grafica/cassa_vita.py, 141 x 128 pixels) as big as the chest
+	-- (Sergio, 1 Dec: "della stessa dimensione"): the same area, so a bit lower and wider
 	self.crate_box, self.item_box = crate_box, vmath.vector3(22.4, 22.4, 0)
+	local heal_h = 29.12 * math.sqrt(111 / 141)
+	self.heal_box = vmath.vector3(heal_h * 141 / 128, heal_h, 0)
+	-- the icon on the items' cube, and the "+N" of a cure over the plate in the crosses'
+	-- green (not locals of the script: it is at the limit of 200)
+	self.crate_look = { item_icon = vmath.vector3(14, 14, 0), heal_text = vmath.vector4(0.55, 0.94, 0.68, 1) }
 	self.crate_nodes = {}
-	for i = 1, game.CRATE_MAX + gconfig.ITEM_DROPS.max do
+	for i = 1, game.CRATE_MAX + gconfig.ITEM_DROPS.max + gconfig.HEAL.max do
 		local n = fit(gui.new_box_node(vmath.vector3(0, 0, 0), crate_box))
 		gui.set_texture(n, "battaglia")
 		gui.play_flipbook(n, "cassa")
@@ -5019,35 +5532,22 @@ function init(self)
 		gui.set_blend_mode(light, gui.BLEND_ADD)
 		gui.set_parent(light, n)
 		-- the item's icon on the cube's plate
-		local icon = fit(gui.new_box_node(vmath.vector3(0, 0, 0), vmath.vector3(14, 14, 0)))
+		local icon = fit(gui.new_box_node(vmath.vector3(0, 0, 0), self.crate_look.item_icon))
 		gui.set_texture(icon, "armi")
 		gui.set_parent(icon, n)
 		gui.set_enabled(icon, false)
 		gui.set_enabled(n, false)
 		gui.set_scale(n, VK)
 		-- dy: from the center to the feet, which rest on the ground
-		self.crate_nodes[i] = { node = n, dy = crate_box.y * K / 2, chute = chute, light = light, light_col = vmath.vector4(BRACE), item = false, icon = icon }
+		self.crate_nodes[i] = { node = n, dy = crate_box.y * K / 2, chute = chute, light = light, light_col = vmath.vector4(BRACE), kind = false, icon = icon }
 	end
 
-	-- the Fist's shockwave
-	self.shock = glow(0, 0, 20, BRACE)
-	gui.set_enabled(self.shock, false)
-	-- trace of straight shots (Thunderer, Grapple)
-	self.tracer = box(0, 0, 1, 1, WHITE)
-	gui.set_enabled(self.tracer, false)
 	RM.nodes(self)
 
 	-- explosions, sparks and numbers: the particles' pools
 	self.fx = impact.new()
 	self.cannone.fx = self.fx
 
-	-- explosion debris, reused in rotation
-	self.debris, self.debris_i = {}, 0
-	for i = 1, DEBRIS do
-		local n = box(0, 0, 1, 1, STONE)
-		gui.set_enabled(n, false)
-		self.debris[i] = { node = n, x = 0, y = 0, vx = 0, vy = 0, a = 0, va = 0, t = DEBRIS_LIFE, col = vmath.vector4(STONE) }
-	end
 
 	local plates = plate.create(TEAM_COLORS, TEAM_NAMES)
 	for i = 1, game.MAX_PLAYERS do self.robots[i].plate = plates[i] end
@@ -5058,7 +5558,12 @@ function init(self)
 
 	-- in the world, in drawing order
 	local world = {}
+	-- the crates behind the robots: whoever walks over one (a life crate with full life)
+	-- passes in front of it (Sergio, 1 Dec)
+	for _, c in ipairs(self.crate_nodes) do world[#world + 1] = c.node end
 	for i = 1, game.MAX_PLAYERS do world[#world + 1] = self.robots[i].rig.root end
+	-- the sea at rest over the robots: whoever is in it is under water (Caronte rising with it too)
+	for _, n in ipairs(RM.sea.back_nodes(self.sea)) do world[#world + 1] = n end
 	for _, n in ipairs(self.mira.nodi) do world[#world + 1] = n end
 	for _, n in ipairs(self.trail) do world[#world + 1] = n end
 	world[#world + 1] = self.projectile
@@ -5070,15 +5575,12 @@ function init(self)
 		world[#world + 1] = v.egg
 	end
 	for _, n in ipairs(self.shard_nodes) do world[#world + 1] = n end
-	for _, c in ipairs(self.crate_nodes) do world[#world + 1] = c.node end
 	for _, n in ipairs(items.nodes(self.oggetti)) do world[#world + 1] = n end
 	for _, n in ipairs(RM.hazards.nodes(self.pericoli)) do world[#world + 1] = n end
-	world[#world + 1] = self.shock
-	world[#world + 1] = self.tracer
 	for _, n in ipairs(self.rm_nodes) do world[#world + 1] = n end
-	-- the debris under the explosion: they come out while it fades
-	for _, d in ipairs(self.debris) do world[#world + 1] = d.node end
 	for _, n in ipairs(impact.nodes(self.fx)) do world[#world + 1] = n end
+	for _, n in ipairs(RM.sea.front_nodes(self.sea)) do world[#world + 1] = n end
+	for _, n in ipairs(self.sagome.roots) do world[#world + 1] = n end
 	-- the plates: first all the bars, then the arrow, then all the texts (three
 	-- draw calls in all; the names and the announcements pass over the arrow)
 	for i = 1, game.MAX_PLAYERS do world[#world + 1] = self.robots[i].plate.bars end
@@ -5093,8 +5595,8 @@ function init(self)
 	hud.stopwatch_ticks(self.chrono)
 	-- the framing of the shooter and the shot stays above the ring and the match time
 	camera.margins(self.cam, 120, 90, SIZES.ring_y + hud.OUTSIDE + 40)
-	-- the points at the top center; the ticking is the game object's "punto" sound
-	self.punti = score.new(TEAM_COLORS, function(v) sound.play("#punto", { speed = v }) end)
+	-- the points at the top center; the ticking is the "punti" moment (ui/audio.lua)
+	self.punti = score.new(TEAM_COLORS, function(v) CP.audio.play("punti", { speed = v }) end)
 	-- the messages ("Una cassa cade dal cielo!") just under the strip of the
 	-- vignettes (battle/vignette.lua, now in the top band, 6 px under the top), never behind it
 	-- and above the head of whoever plays (the bots comment over their heads)
@@ -5234,7 +5736,8 @@ function init(self)
 	CP.layout_place(self)
 	-- imposta prova_test prova (or risorse): the test profile of the settings (scenari/bot_prova_online.txt)
 	if SIMULATE and sys.get_config_string("megablast.prova_test", "") ~= "" then profile.choose_test(self.profilo, sys.get_config_string("megablast.prova_test", "")) end
-	if SIMULATE and config_int("megablast.prova_profilo", 0) > 0 then profile.sample(self.profilo, config_int("megablast.prova_profilo", 0) == 2, config_int("megablast.prova_profilo", 0) == 3, config_int("megablast.prova_profilo", 0) == 4) end
+	local sample = SIMULATE and config_int("megablast.prova_profilo", 0) or 0
+	if sample > 0 then profile.sample(self.profilo, sample == 2, sample == 3 or sample == 5, sample == 4, sample == 5) end
 	if SIMULATE then profile.sample_void(self.profilo, config_int("megablast.prova_vuoto", 0), sys.get_config_string("megablast.prova_famiglia", "vuoto")) end
 	CP.account_start(self)
 	home.wear(self.home, self.profilo)
@@ -5292,6 +5795,7 @@ function update(self, dt)
 	if (playing or self.mode == "scelta" or self.mode == "scelta_online") and menu.door_pass.abort(self.door_pass) then
 		print("passaggio dei menu interrotto dalla partita: chiuso")
 	end
+	SND.flight(self.g, self.g and (playing or self.mode == "replay") and not self.menu_open)
 	if playing and menu.kit.scene_clear() then
 		print("sfondo dei menu rimasto acceso in partita: spento")
 	end
@@ -5402,9 +5906,9 @@ function update(self, dt)
 	frames.scope("disegno")
 	render(self, dt_world)
 	RM.cannon.update(self.cannone, dt_world)
-	move_debris(self, dt_world)
 	light_up(self, dt_world)
 	impact.update(self.fx, dt_world)
+	RM.sea.update(self.sea, dt_world, self.clock, self.g)
 	frames.scope_end()
 	if self.mode == "menu" then
 		home.update(self.home, dt)
@@ -5540,12 +6044,14 @@ local function choose_slot(self, w)
 			end
 		end
 		vibrate_touch()
+		audio.play("rifiuto")
 	elseif w == "teleport" then
 		-- the teleport is taken like a weapon, but has its own button
 		self.tele_armed = true
 	elseif game.TOOLS[w] and not game.THROWN[w] then
 		if my_turn(self) and g:can_use(w) then self.fire = { angle = 0, power = 1, weapon = w } end
 	else
+		if self.weapon ~= w then audio.play("equipaggia") end
 		self.weapon = w
 		self.tele_armed = false
 	end
@@ -5710,7 +6216,7 @@ local function pointer_down(self, id, px, py)
 	elseif picked_slot(self, px, py) then
 		choose_slot(self, picked_slot(self, px, py))
 	elseif self.touch_ui then
-		if x < PAD_ZONE.sx and y < PAD_ZONE.y and not self.move_pad.id then
+		if x < PAD_ZONE.sx and y < PAD_ZONE.y and not self.move_pad.id and not (self.missione and self.missione.l.fermo) then
 			self.pointers[id] = "move"
 			pad_press(self.move_pad, id, x, y)
 			move_pad_drag(self, x, y)
@@ -6290,12 +6796,6 @@ function PAD.on_input(self, action_id, action)
 				self.story_id, self.story_next = nil, nil
 				open_screen(self, menu.story, CP.tale.read_again(self.profilo), true)
 			end)
-		elseif end_of == "privata" then
-			-- GIOCA ONLINE: PARTITA PRIVATA
-			CP.slide(self, 1, function()
-				close_screen(self)
-				open_screen(self, menu.private)
-			end)
 		elseif type(end_of) == "table" and end_of.privata then
 			CP.private_connect(self, end_of.privata)
 		elseif type(end_of) == "table" and end_of.invia then
@@ -6306,7 +6806,7 @@ function PAD.on_input(self, action_id, action)
 			self.privata, self.private_room = nil, nil
 			CP.slide(self, -1, function()
 				close_screen(self)
-				open_screen(self, menu.queue)
+				open_screen(self, menu.queue, "privata")
 			end)
 		elseif type(end_of) == "table" and end_of.coda then
 			-- GIOCA ONLINE or GIOCA in an event's detail: the online match
@@ -6319,6 +6819,18 @@ function PAD.on_input(self, action_id, action)
 			CP.rewatch(self, end_of.rivedi, end_of.da)
 		elseif end_of == "disposizione" then
 			CP.iris(self, function() CP.layout_open(self) end)
+		elseif type(end_of) == "table" and end_of.bottega then
+			-- the BOTTEGA on a girone's board: its gift (menu/gift.lua)
+			CP.iris(self, function()
+				close_screen(self)
+				open_screen(self, menu.gift, self.profilo, end_of.bottega, TEAM_COLORS[1])
+			end)
+		elseif end_of == "indietro" and self.schermata.mod == menu.gift then
+			-- out of the gift (taken or not): back on the board
+			CP.iris(self, function()
+				close_screen(self)
+				open_campaign(self)
+			end)
 		elseif type(end_of) == "table" and end_of.missione then
 			self.ritorno = "campagna"
 			CP.enter_mission(self, end_of.missione, end_of.da)
@@ -6362,7 +6874,7 @@ function PAD.on_input(self, action_id, action)
 			if choice == "eventi" then
 				menu.door_pass.open(self.door_pass, self.home, "eventi", function() open_screen(self, mod, hud.NAMES) end)
 			else
-				CP.slide(self, 1, function() open_screen(self, mod, hud.NAMES) end)
+				CP.slide(self, 1, function() open_screen(self, mod) end)
 			end
 			-- not while the slide still moves the screen's nodes: rebuilding deletes
 			-- them, and the slide stopped on a deleted node (simulator, 3 Nov)

@@ -152,6 +152,7 @@ local function face_head(f, look)
 	local key = look and table.concat(look, ",") or ""
 	if f.look_key == key then return end
 	f.look_key = key
+	gui.set_texture(f.pezzi[1], "diavoletto")
 	local pieces = scoria.head_pieces(look or scoria.PERSONAGGIO)
 	local base = pieces[1]
 	local k = base and FACE_D * HEAD_W / base.w or 1
@@ -164,6 +165,21 @@ local function face_head(f, look)
 			gui.play_flipbook(n, pz.img)
 		end
 	end
+end
+
+-- Caronte's face (the Limbo's keeper, sim/ferry.lua): its head from Codex's cut-out
+-- (tools/grafica/caronte.py), as wide as a devil's head, in place of the devil's pieces
+local FERRY_HEAD = { 96, 105 }
+local function face_ferry(f)
+	if f.look_key == "caronte" then return end
+	f.look_key = "caronte"
+	for i, n in ipairs(f.pezzi) do gui.set_enabled(n, i == 1) end
+	local n, w = f.pezzi[1], FACE_D * HEAD_W
+	local h = w * FERRY_HEAD[2] / FERRY_HEAD[1]
+	gui.set_texture(n, "battaglia")
+	gui.play_flipbook(n, "caronte_testa")
+	size(n, w, h)
+	position(n, HEAD_DX, HEAD_DY - FACE_D / 2 + h / 2)
 end
 
 -- A face of the turn order, drawn at the playing size and scaled: halo, cream ring
@@ -200,7 +216,8 @@ end
 
 -- A turn-order face standing still, for the menus (the match list in the profile): the
 -- same face as in the HUD, d wide, ring in the team colour, head and helmet of look;
--- bare: only the head, without the disc and the team ring (the home: there is no team)
+-- bare: only the head, without the disc and the team ring (the home: there is no team);
+-- look "caronte": the keeper's head (the strip of the draft, menu/lineup.lua)
 function M.face(parent, x, y, d, color, look, bare)
 	local f = face_token(parent)
 	gui.set_enabled(f.radice, true)
@@ -210,7 +227,7 @@ function M.face(parent, x, y, d, color, look, bare)
 	gui.set_color(f.anello, color)
 	gui.set_enabled(f.anello, not bare)
 	gui.set_enabled(f.fondo, not bare)
-	face_head(f, look)
+	if look == "caronte" then face_ferry(f) else face_head(f, look) end
 	position(f.radice, x, y)
 	scale(f.radice, d / FACE_D)
 	return f.radice
@@ -709,7 +726,11 @@ local function faces(p, g, human, looks, views)
 			if rb then
 				local now = rb.id == playing
 				local c = p.gettoni[rb.team].colore
-				face_head(f, looks and looks[rb.id] and looks[rb.id].look)
+				if rb.ferry then
+					face_ferry(f)
+				else
+					face_head(f, looks and looks[rb.id] and looks[rb.id].look)
+				end
 				f.base = now and 1 or FACE_SMALL / FACE_D
 				f.now = now
 				scale(f.radice, f.base)

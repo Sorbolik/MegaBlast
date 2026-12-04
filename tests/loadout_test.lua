@@ -96,13 +96,14 @@ st = loadout.stats(BASE, a)
 check(st.jump_height > BASE.jump_height and BASE.jump_height == game.base_stats().jump_height, "ALI raises the jump, the base doesn't change")
 
 -- Rule 3: all the points of a path give a fifth of the maximum of its stats,
--- without powers: 72.5 points of power, 32.5% of movement
+-- without powers: 72.5 points of power, 32.5% of movement (48.75% since the
+-- air speed went half into the run and half into the jump, 1 Dec)
 for _, p in ipairs(skills.PATHS) do
 	local s2 = loadout.stats(BASE, { tree = { [p.id] = skills.PATH_MAX }, gear = {}, variant = "a" })
 	for _, e in ipairs(p.per_point) do
 		local points = equip.STATS[e.stat].points
 		local d = points and s2[e.stat] - BASE[e.stat] or (s2[e.stat] / BASE[e.stat] - 1) * 100
-		local want = equip.STATS[e.stat].move and 32.5 or 72.5
+		local want = equip.STATS[e.stat].move and 48.75 or 72.5
 		-- (the life is a whole number)
 		check(math.abs(d - want) < (e.stat == "max_hp" and 0.51 or 1e-6), string.format("%s full: %s +%.1f", p.id, e.stat, d))
 	end
@@ -134,10 +135,10 @@ check(st.attack == 156, "all on Attack: +156 from four pieces")
 -- no source gives more than about a fifth of a stat's maximum
 check(R.power.main <= 0.22 * equip.CAP_ALL.power and R.move.main <= 0.22 * equip.CAP_ALL.move
 	and skills.LEVEL_BONUS.attack <= 0.2 * equip.CAP_ALL.power * 100, "a main row and the level: a fifth of the maximum at most")
--- the caps: movement from the pieces +91% at most (all four on the jump give +64%)
+-- the caps: movement from the pieces +91% at most (the four Corvo pieces give the jump +86% and the pair +6.5%: they stop at the cap)
 a.gear = { legs = "corvo", cloak = "corvo", mask = "corvo", chest = "corvo" }
 st = loadout.stats(BASE, a, { mask = 30, chest = 30, legs = 30, cloak = 30 })
-check(near(st.jump_height / BASE.jump_height, 1 + R.move.main + 3 * R.move.second), "Corvo jump: main and three secondaries")
+check(near(st.jump_height / BASE.jump_height, 1 + equip.CAP_PIECES.move), "Corvo jump: two mains, two secondaries and the pair stop at the cap")
 a.tree = { wings = 25, pick = { wings = { 2 } } }
 local sig = loadout.stats(BASE, { tree = a.tree, gear = {} }, nil, 50)
 st = loadout.stats(BASE, a, { mask = 30, chest = 30, legs = 30, cloak = 30 }, 50)
@@ -165,13 +166,13 @@ check(st.sig_soft == 1 and near(st.fall_damage_mul, BASE.fall_damage_mul * (1 - 
 a.tree = {}
 check(#equip.pairs_on({ mask = "corvo", chest = "corvo", cloak = "vuoto", legs = "vuoto" },
 	{ mask = 20, chest = 25, cloak = 30, legs = 20 }) == 2, "two plus two: two family bonuses")
--- the level by itself: nothing at 1, Attack, Defense and life +46 and movement +19.5% at 50, a jump every ten levels
+-- the level by itself: nothing at 1, Attack, Defense and life +46 and movement +29.25% at 50, a jump every ten levels
 check(next(skills.level_bonus(1)) == nil or (skills.level_bonus(1).attack == 0 and skills.level_bonus(1).max_hp == 0), "level 1: nothing")
 check(skills.level_bonus(50).attack == 46 and skills.level_bonus(50).defense == 46 and skills.level_bonus(50).max_hp == 46
-	and skills.level_move(50).jump_height == 0.195 and skills.level_move(1).jump_height == 0, "level 50: Attack, Defense and life +46, movement +19.5%")
+	and skills.level_move(50).jump_height == 0.293 and skills.level_move(1).jump_height == 0, "level 50: Attack, Defense and life +46, movement +29.25%")
 check(skills.level_share(10) - skills.level_share(9) > 3 * (skills.level_share(9) - skills.level_share(8)), "level 10 is felt")
 st = loadout.stats(BASE, loadout.new(), nil, 50)
-check(st.attack == 46 and st.max_hp == BASE.max_hp + 46 and near(st.walk_speed / BASE.walk_speed, 1.195), "a level 50 devil with nothing: Attack 46, life 146, run +19.5%")
+check(st.attack == 46 and st.max_hp == BASE.max_hp + 46 and near(st.walk_speed / BASE.walk_speed, 1.293), "a level 50 devil with nothing: Attack 46, life 146, run +29.3%")
 
 -- In the match: damage = weapon x (100 + Attack) / (100 + Defense), signatures on top
 local function duel(s1, s2)
@@ -210,8 +211,8 @@ g, r1, r2 = duel({ max_hp = 300 }, {})
 g:hurt(r1, 20, nil, "fall")
 g:hurt(r2, 20, nil, "fall")
 check(r1.hp == 300 - 60 and r2.hp == BASE.max_hp - 20, "a fall takes the same share of life from everybody")
-r1.hp, g.heals = 100, { { id = 1, x = r1.x, y = r1.y } }
-g:apply_heals()
+r1.hp = 100
+g:take_crate(r1, { id = 1, x = r1.x, y = r1.y, heal = true })
 check(r1.hp == 100 + 3 * require("sim.config").HEAL.hp, "a heal gives the same share too")
 g = game.new(42, "pavimento", { ammo = { shield = 1 }, players = { { team = 1, stats = { max_hp = 300 } }, { team = 2 } } })
 for _ = 1, 60 do g:step({}) end
@@ -337,6 +338,58 @@ check(loadout.open(1, 1) and not loadout.open(2, 14) and loadout.open(2, 15) and
 check(awards.mvp({ { robot = 1, points = 80 }, { robot = 2, points = 120 } }) == 2
 	and awards.mvp({ { robot = 1, points = 0 } }) == nil, "MVP: most points, nobody without points")
 
+-- the gift of the Limbo's BOTTEGA (Sergio, 30 Nov; 2 Dec: the prize of the girone's only secret
+-- road): one of three pieces of the launch sets, by what you own, at its enemies' top level, once
+do
+	local wallet = require "sim.wallet"
+	local progress = require "sim.progress"
+	local campaign = require "sim.campaign"
+	local g = wallet.BOARD_GIFTS.limbo
+	check(g.family == campaign.CIRCLES[2].family and g.piece_level == campaign.CIRCLES[2].gear[2],
+		"the Limbo's gift: the girone's family first, at its enemies' top level")
+	for _, f in ipairs(wallet.LAUNCH_SETS) do check(equip.BY_ID[f], "the launch set " .. f .. " exists") end
+	local q = profile.new()
+	q.stelle.sette_muri = { true, false, false }
+	local gift, why = wallet.board_gift(q, "limbo")
+	check(gift == nil and why == "closed", "the gift is closed until the secret of Sottosopra is found, even with the seven walls won")
+	check(progress.act(q, { k = "regalo", girone = "limbo", set = "vuoto", slot = "mask" }) == nil, "and can't be taken")
+	q.segreti = { sottosopra = true }
+	gift = wallet.board_gift(q, "limbo")
+	local function has(list, set, slot)
+		for _, pc in ipairs(list) do if pc.set == set and pc.slot == slot then return true end end
+		return false
+	end
+	check(gift and #gift.pieces == 3, "secret found: three pieces to pick from")
+	local fams = {}
+	for _, pc in ipairs(gift.pieces) do fams[pc.set] = true end
+	check(#gift.pieces == 3 and fams[gift.pieces[1].set] and gift.pieces[1].set ~= gift.pieces[2].set
+		and gift.pieces[2].set ~= gift.pieces[3].set and gift.pieces[1].set ~= gift.pieces[3].set, "three different families")
+	check(has(gift.pieces, "vuoto", "mask"), "owning nothing: the girone's family first")
+	check(progress.act(q, { k = "regalo", girone = "limbo", set = "corvo", slot = "gloves" }) == nil, "a piece not among the three isn't given")
+	local pc = gift.pieces[2]
+	check(progress.act(q, { k = "regalo", girone = "limbo", set = pc.set, slot = pc.slot }) == true, "the piece picked is given")
+	check(wallet.owns(q, pc.set, pc.slot) and wallet.level(q, pc.set, pc.slot) == g.piece_level and not wallet.owns(q, "vuoto", "mask"),
+		"only that one, at the gift's level")
+	gift, why = wallet.board_gift(q, "limbo")
+	check(gift == nil and why == "taken" and progress.act(q, { k = "regalo", girone = "limbo", set = "vuoto", slot = "mask" }) == nil, "once only")
+	check(profile.import(q).regali.bottega_limbo == true, "the gift taken comes along when the profile is copied")
+	-- what you own leads: two Corvo and one Fabbro: a Corvo, a Fabbro, then the girone's family
+	q = profile.new()
+	q.segreti = { sottosopra = true }
+	q.posseduti.corvo_mask, q.posseduti.corvo_chest, q.posseduti.fabbro_legs = true, true, true
+	gift = wallet.board_gift(q, "limbo")
+	check(gift.pieces[1].set == "corvo" and gift.pieces[1].slot == "legs" and gift.pieces[2].set == "fabbro"
+		and gift.pieces[2].slot == "mask" and gift.pieces[3].set == "vuoto", "the families you own most come first, the pieces you lack")
+	-- only one family left: three of it; with none left, a voucher
+	for _, f in ipairs(wallet.LAUNCH_SETS) do
+		for _, sl in ipairs(wallet.GIFT_SLOTS) do q.posseduti[f .. "_" .. sl] = f ~= "fornace" or nil end
+	end
+	gift = wallet.board_gift(q, "limbo")
+	check(#gift.pieces == 3 and gift.pieces[1].set == "fornace" and gift.pieces[3].set == "fornace", "one family left: three of its pieces")
+	for _, sl in ipairs(wallet.GIFT_SLOTS) do q.posseduti["fornace_" .. sl] = true end
+	local before = q.buoni
+	check(progress.act(q, { k = "regalo", girone = "limbo" }) == true and q.buoni == before + 1, "everything owned: a voucher")
+end
 if failures > 0 then
 	print(failures .. " tests failed")
 	os.exit(1)

@@ -1,0 +1,26 @@
+# Le hitbox di Caronte (Sergio, 1 dic: «le hitbox di Caronte non hanno alcun senso»): la vista delle
+# hitbox disegna quelle di ognuno, anche quelle grandi di Caronte, sopra il suo disegno.
+imposta prova_missione caronte
+imposta prova_hitbox si
+aspetta 4
+tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
+aspetta_stato modo=scelta 12        # il draft, come negli altri livelli (Sergio, 1 dic)
+aspetta 1.5
+tocca_bordo 175 52 basso destra    # ARMI
+aspetta 0.4
+tocca_bordo 525 290 alto centro     # primaria
+aspetta 0.3
+tocca_bordo 1015 194 alto centro     # secondaria
+aspetta 1
+tocca_bordo 175 52 basso destra     # GIOCA
+aspetta_stato modo=local 12
+aspetta 4
+tocca 910 294                       # VAI
+aspetta 4
+foto 01_hitbox
+aspetta_stato turno=2 fase=aim 40
+aspetta 0.5
+zoom 02_caronte_hitbox 2
+aspetta_evento oar 20
+aspetta 1
+zoom 03_hitbox_col_remo 2

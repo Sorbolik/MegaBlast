@@ -1,0 +1,25 @@
+# Pozza di Pece rifatta (Sergio, 1 dic): la fiasca scoppia solo quando tocca qualcosa, il
+# fuoco dà il colpo pieno a chi raggiunge (non solo a chi è colpito in pieno), poi brucia poco
+# ma sempre, anche nel turno degli altri. Fuoco fatto con le particelle delle esplosioni.
+# Il nemico è 70 px a destra: la fiasca cade davanti a lui, il fuoco lo prende.
+imposta prova_nuove 1
+imposta prova_vicino 70
+imposta zoom 1
+
+aspetta 2
+tocca 222 148                      # PARTITA DI PROVA (zona nascosta della home)
+aspetta_stato modo=local turno=1 fase=aim 5
+aspetta 1
+tocca 318 62                        # Pozza di Pece
+aspetta 0.4
+mira 60 -60 0.3                     # corta, davanti al nemico
+aspetta_evento tar_break 4
+aspetta 0.15
+foto 01_si_accende
+aspetta 0.6
+foto 02_fuoco
+aspetta 1.2
+foto 03_fuoco_dopo
+aspetta_stato turno=2 fase=aim 40
+aspetta 3
+foto 04_brucia_nel_suo_turno

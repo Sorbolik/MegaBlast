@@ -22,6 +22,7 @@
 --   door_pass.drop(dp)        -- the screen went away by another way
 --   door_pass.is_active(dp)
 
+local audio = require "ui.audio"
 local kit = require "ui.kit"
 local screen = require "ui.screen"
 local home = require "menu.home"
@@ -222,7 +223,9 @@ function M.open(dp, h, id, change)
 		ride(d)
 		-- (a moment for the frame that made the screen, a long one) the line
 		-- comes in from the border up to the shield, then the button drags
-		timer.delay(0.03, false, step(dp, function() slide(page, d.p0 - d.back, gui.EASING_OUTQUAD, M.ENTER, step(dp, function()
+		-- the page's sound when it really starts moving, not on the tap (Sergio, 2 Dec:
+		-- the tap has the kit's click; the slide's peak falls mid-drag)
+		timer.delay(0.03, false, step(dp, function() audio.play("porta") slide(page, d.p0 - d.back, gui.EASING_OUTQUAD, M.ENTER, step(dp, function()
 			-- 3. the button drags it across, and in the last stretch it goes out
 			-- over the screen's border with the line (Sergio, 15 Nov: it must not
 			-- come off the edge, «lo dovrebbe accompagnare fino alla fine»)
@@ -277,6 +280,7 @@ function M.close(dp, h, change)
 			unride(d)
 			dp.kind, dp.busy, dp.d = nil, false, nil
 		end
+		audio.play("porta")
 		slide(join(page, tops, { dp.line }), d.back, gui.EASING_INOUTCUBIC, M.ACROSS_BACK, step(dp, function()
 			-- (all in one frame: the backdrop back in its place under the home)
 			shift(tops, -d.back)
@@ -373,6 +377,7 @@ function M.grow(dp, h, change, done)
 		local rest = places(page)
 		around(page, 0.12, px, py)
 		timer.delay(0.03, false, step(dp, function()
+			audio.play("porta")
 			grow_to(page, rest, px, py, 1, gui.EASING_OUTBACK, M.GROW, step(dp, function()
 				dp.busy = false
 				if done then done() end
@@ -382,6 +387,7 @@ function M.grow(dp, h, change, done)
 end
 
 function M.shrink(dp, h, change, done)
+	audio.play("porta")
 	dp.busy = true
 	local px, py = home.apprentice_point(h)
 	local page = alive(kit.tracked())

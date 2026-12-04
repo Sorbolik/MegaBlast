@@ -99,7 +99,7 @@ function M.TALL(opt)
 	local portrait = opt.portrait == true and PORTRAIT or opt.portrait or 0
 	local top = PAD + HEAD + portrait + piece_size(opt.wide or M.WIDE) + 14 + POWERS
 	if opt.short then return top + 4 + RESOURCES + PAD - 4 end
-	return top + (opt.label == false and 4 or LABEL) + 4 * ROW
+	return top + (opt.label == false and 4 or LABEL) + #showcase.BARS * ROW
 		+ RESOURCES + (opt.tree == "line" and TREE_LINE or TREE) + PAD - 4
 end
 
@@ -126,7 +126,7 @@ function M.client_badge(id, grade, x, y, d, parent)
 	return root_node
 end
 
--- A Forge's medal (the jackpot's, WB-094; the knocks', WB-095): the medal itself, d
+-- A Forge's medal (the jackpot's, WB-094; the knocks', WB-095 and WB-096): the medal itself, d
 -- wide (fornace_jackpot: medaglia_jackpot, fornace_rintocchi_6: medaglia_rintocchi_6)
 function M.forge_badge(id, x, y, d, parent)
 	local name = "medaglia_" .. id:sub(#"fornace_" + 1)
@@ -221,12 +221,12 @@ function M.new(v, x, y, opt, parent)
 		yy = yy + room
 	end
 
-	-- the pieces worn: the slots of the ZAINO, each with its picture and level
-	-- (an empty slot: the shadow of what goes there)
+	-- the pieces worn: the small piece cards (menu/gear_ui.lua, mini), each with its
+	-- picture and its +N (an empty slot: the shadow of what goes there)
 	local ps = piece_size(W)
 	local pgap = (wide - SLOTS * ps) / (SLOTS - 1)
 	for i, p in ipairs(v.pezzi or {}) do
-		gear_ui.slot(g, sx + (i - 1) * (ps + pgap), yy, ps,
+		gear_ui.mini(g, sx + (i - 1) * (ps + pgap), yy, ps,
 			{ set = p.set, slot = p.slot, level = p.set and p.livello or nil })
 	end
 	yy = yy + ps + 14

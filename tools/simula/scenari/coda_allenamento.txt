@@ -13,7 +13,7 @@ aspetta 0.5
 tocca_bordo 175 52 basso destra    # GIOCA ONLINE: CERCA (2 contro 2)
 aspetta_stato modo=connecting 5
 aspetta 0.5
-tocca_bordo 208 54 basso destra                    # TORNA AI MENU
+tocca_bordo 74 62 basso sinistra                     # la freccia: MENU · RESTI IN CODA
 aspetta_stato modo=menu coda=si 3
 aspetta 1
 tocca 220 172                      # ALLENAMENTO

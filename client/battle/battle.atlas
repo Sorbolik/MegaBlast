@@ -5,6 +5,15 @@ images {
   image: "/assets/crates/cassa_luce.png"
 }
 images {
+  image: "/assets/crates/cassa_vita.png"
+}
+images {
+  image: "/assets/fx/caronte_barca.png"
+}
+images {
+  image: "/assets/fx/caronte_testa.png"
+}
+images {
   image: "/assets/fx/attrezzo_bolla.png"
 }
 images {
@@ -29,13 +38,7 @@ images {
   image: "/assets/fx/bagliore.png"
 }
 images {
-  image: "/assets/fx/cura_anello.png"
-}
-images {
-  image: "/assets/fx/cura_cuore.png"
-}
-images {
-  image: "/assets/fx/cura_scintilla.png"
+  image: "/assets/fx/chiave.png"
 }
 images {
   image: "/assets/fx/targa_corona.png"
@@ -44,37 +47,70 @@ images {
   image: "/assets/fx/targa_bianco.png"
 }
 images {
-  image: "/assets/fx/fx_anello_fumo.png"
+  image: "/assets/fx/part_anello.png"
 }
 images {
-  image: "/assets/fx/fx_bolla.png"
+  image: "/assets/fx/part_anello_pieno.png"
 }
 images {
-  image: "/assets/fx/fx_coccio.png"
+  image: "/assets/fx/part_carta.png"
 }
 images {
-  image: "/assets/fx/fx_coriandolo.png"
+  image: "/assets/fx/part_carta_piena.png"
 }
 images {
-  image: "/assets/fx/fx_fendente.png"
+  image: "/assets/fx/part_croce.png"
 }
 images {
-  image: "/assets/fx/fx_gocce.png"
+  image: "/assets/fx/part_croce_piena.png"
 }
 images {
-  image: "/assets/fx/fx_guscio.png"
+  image: "/assets/fx/part_disco.png"
 }
 images {
-  image: "/assets/fx/fx_risucchio.png"
+  image: "/assets/fx/part_goccia.png"
 }
 images {
-  image: "/assets/fx/fx_runa.png"
+  image: "/assets/fx/part_goccia_piena.png"
 }
 images {
-  image: "/assets/fx/fx_stella.png"
+  image: "/assets/fx/part_sasso.png"
 }
 images {
-  image: "/assets/fx/fx_vento.png"
+  image: "/assets/fx/part_sasso_pieno.png"
+}
+images {
+  image: "/assets/fx/part_scintilla.png"
+}
+images {
+  image: "/assets/fx/part_tondo.png"
+}
+images {
+  image: "/assets/fx/campana.png"
+}
+images {
+  image: "/assets/fx/campana_batacchio.png"
+}
+images {
+  image: "/assets/fx/campana_catena.png"
+}
+images {
+  image: "/assets/fx/campana_gancio.png"
+}
+images {
+  image: "/assets/fx/nascosta_trave.png"
+}
+images {
+  image: "/assets/fx/nascosta_ancora.png"
+}
+images {
+  image: "/assets/fx/sigillo.png"
+}
+images {
+  image: "/assets/fx/sigillo_dx.png"
+}
+images {
+  image: "/assets/fx/sigillo_sx.png"
 }
 margin: 0
 extrude_borders: 2

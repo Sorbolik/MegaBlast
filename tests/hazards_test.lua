@@ -53,31 +53,239 @@ for _, id in ipairs(maps.CIRCLES) do
 	check(free, id .. ": the fixed spawns stand on the ground")
 end
 
--- Limbo: less gravity, same jump speed: higher and longer
+-- Limbo: the lever turns the map upside down
 do
-	local low, normal = started(1, "limbo"), started(1, "pavimento")
-	check(math.abs(low.gravity - game.GRAVITY * maps.get("limbo").gravity) < 1e-9, "limbo: gravity from the map")
-	check(normal.gravity == game.GRAVITY, "the other maps keep the usual gravity")
-	local function apex(g)
-		local rb = g.robots[1]
-		local y0 = rb.y
-		local top = y0
-		local input = { jump = true, hold = true }
-		for _ = 1, 120 do
-			g:step(input)
-			if rb.y > top then top = rb.y end
+	local map = maps.get("limbo")
+	local g = started(1, "limbo", { players = C.MODES["2v2"] })
+	local hz = g.hz
+	check(g.gravity == game.GRAVITY, "limbo: the usual gravity")
+	check(#map.respawns == 12 and #map.levers >= 20, "limbo: 12 respawns and at least 20 spots for the lever")
+	-- every respawn is on steel on both faces, every lever spot on a face
+	local both = true
+	for _, s in ipairs(map.respawns) do
+		local c = g.terrain.cell
+		both = both and g.terrain:get(math.floor(s.x / c), math.floor(s.y / c) - 1) == 2
+			and g.terrain:get(math.floor(s.x / c), math.floor((g.WORLD_H - s.y2) / c)) == 2
+			and not g.terrain:solid(s.x, s.y + 1)
+	end
+	check(both, "limbo: the respawns stand on steel beams free on both faces")
+	local face, blocked = true, {}
+	for i, s in ipairs(map.levers) do
+		-- the spots in the clouds are gone (sky: the lever never goes there)
+		if s.sky then goto continue end
+		-- on a face: terrain just behind the spot, air a cell in front (no stud since 2 Dec 2026)
+		face = face and g.terrain:solid(s.x - s.dx * 2, s.y - s.dy * 2) and not g.terrain:solid(s.x + s.dx * 5, s.y + s.dy * 5)
+		-- the bell hangs free, with the map upright and upside down (the terrain turns with the map)
+		for f = 0, 1 do
+			local kx, ky = hazards.bell(g, { flip = f }, i)
+			if f == 1 then kx, ky = g.WORLD_W - kx, g.WORLD_H - ky end
+			local h = C.LEVER.h / 2
+			if g.terrain:solid(kx, ky) or g.terrain:solid(kx, ky - h) or g.terrain:solid(kx, ky + h) then blocked[#blocked + 1] = i end
 		end
-		return top - y0
+		::continue::
 	end
-	local a, b = apex(low), apex(normal)
-	check(a > b * 1.4, string.format("limbo: the jump is higher (%.0f against %.0f)", a, b))
-	-- a shot flies farther: the range of a missile at 45 degrees on flat ground
-	local function range(g)
-		local vx, vy = math.cos(0.78) * game.MISSILE_SPEED, math.sin(0.78) * game.MISSILE_SPEED
-		local gr = g.gravity * game.MISSILE_GRAVITY
-		return vx * (2 * vy / gr)
+	check(face, "limbo: every spot of the lever is on a face of the terrain")
+	check(#blocked == 0, "limbo: the bell hangs out of the terrain both ways (" .. table.concat(blocked, ",") .. ")")
+	check(hz.flip == 0 and hz.at >= 1 and hz.at <= #map.levers, "limbo: the lever starts on a spot, the map the right way up")
+	-- the map mirrors: a cell and its mirror swap, robots too
+	local before = {}
+	for i = 1, #g.terrain.data do before[i] = g.terrain.data[i] end
+	local rb = g.robots[1]
+	local x0, y0 = rb.x, rb.y
+	local kx, ky = hazards.lever_knob(g, hz)
+	local at = hz.at
+	hazards.blast(g, kx, ky, 10, 1)
+	g:step()
+	check(hz.flip == 1 and hz.n == 1, "limbo: a blast on the knob flips the map")
+	local credit = true
+	for _, o in ipairs(g.robots) do
+		if (o.team ~= rb.team) ~= (o.last_hit == rb.id) then credit = false end
 	end
-	check(range(low) > range(normal) * 1.5, "limbo: the shots fly farther")
+	check(credit, "limbo: whoever pulls the lever hit all their enemies (the falls are their kills)")
+	local w, h, same = g.terrain.w, g.terrain.h, true
+	for _, cy in ipairs({ 0, 40, 100, 200, 359 }) do
+		for cx = 0, w - 1, 7 do
+			if g.terrain.data[cy * w + cx + 1] ~= before[(h - 1 - cy) * w + (w - 1 - cx) + 1] then same = false end
+		end
+	end
+	check(same, "limbo: the terrain is the one before turned half a turn")
+	check(math.abs(rb.y - (g.WORLD_H - y0 - g.ROBOT_H)) < 1e-6 and math.abs(rb.x - (g.WORLD_W - x0)) < 1e-6 and not rb.grounded,
+		"limbo: the robots turn with the map and fall")
+	check(hz.at ~= at, "limbo: the lever jumps to another spot")
+	check(hz.freeze == C.LEVER.freeze - 1 or hz.freeze == C.LEVER.freeze, "limbo: time stops for a second")
+	-- in the freeze nothing moves, not even the turn clock
+	local timer, ry = g.timer, rb.y
+	run(g, 20)
+	check(g.timer == timer and rb.y == ry, "limbo: in the freeze nothing moves")
+	check(hz.ly[1] ~= nil, "limbo: where each one lands is known")
+	run(g, C.LEVER.freeze)
+	check(rb.y < ry, "limbo: after the freeze everyone falls")
+	-- the sea doesn't feel gravity (Sergio, 1 Dec): upside down it has fallen away, nobody drowns up there
+	local sw = g.robots[3]
+	sw.x, sw.y, sw.vx, sw.vy = 960, g.WORLD_H - 40, 0, 0
+	g:step()
+	check(not sw.dead, "limbo: upside down there is no sea where it was")
+	-- the respawns swapped face
+	check(g.spawn_spots[1].y == map.respawns[1].y2 and g.spawn_spots[1].x == g.WORLD_W - map.respawns[1].x,
+		"limbo: the respawns are on the other face of the beams, on the other side")
+	-- in the cool down nothing pulls it, then a body does
+	kx, ky = hazards.lever_knob(g, hz)
+	hazards.blast(g, kx, ky, 10, 1)
+	g:step()
+	check(hz.n == 1, "limbo: right after a flip the lever rests")
+	-- only robot 2 goes to the knob (the others could land by it)
+	kx, ky = hazards.lever_knob(g, hz)
+	for i, r in ipairs(g.robots) do
+		if i ~= 2 and math.abs(r.x - kx) < 300 then r.x = kx < 960 and 1800 or 120 end
+	end
+	run(g, C.LEVER.cool + 10)
+	check(hz.n == 1, "limbo: nobody else pulled it in the cool down")
+	kx, ky = hazards.lever_knob(g, hz)
+	local o = g.robots[2]
+	o.x, o.y = kx, ky - g.HURT_Y
+	g:step()
+	check(hz.n == 2 and hz.flip == 0 and hz.by == 2, "limbo: touching the knob with the body flips it back")
+	-- back upright the sea rises from the bottom while the lever cools down
+	check(hazards.river_level(g, hz) == 0, "limbo: turned back, the sea starts from the bottom")
+	run(g, C.LEVER.freeze + C.LEVER.cool / 2)
+	local half = hazards.river_level(g, hz)
+	check(half > 0 and half < g.river, "limbo: the sea rises little by little (" .. half .. ")")
+	run(g, C.LEVER.cool)
+	check(hazards.river_level(g, hz) == g.river, "limbo: then it is back at its level")
+	local dr = g.robots[4]
+	if not dr.dead then
+		dr.x, dr.y = 960, g.river - 20
+		g:step()
+		check(dr.dead, "limbo: whoever touches the sea upright drowns")
+	end
+	-- the same seed gives the same flips: client and server agree
+	local function play(seed)
+		local a = started(seed, "limbo", { players = C.MODES["2v2"] })
+		for _ = 1, 3 do
+			local x, y = hazards.lever_knob(a, a.hz)
+			hazards.blast(a, x, y, 10, a.current)
+			run(a, C.LEVER.freeze + C.LEVER.cool + 5)
+		end
+		return a.hz.at, a.hz.n, a:fingerprint()
+	end
+	local a1, n1, f1 = play(7)
+	local a2, n2, f2 = play(7)
+	check(a1 == a2 and n1 == n2 and f1 == f2 and n1 == 3, "limbo: the flips are the same with the same seed")
+	-- crates: on a random surface you can stand on (not only the highest), never in the void
+	do
+		local cg = started(3, "limbo", { players = C.MODES["1v1"] })
+		local below_top, n, ok = 0, 0, true
+		for _ = 1, 30 do
+			local x, gy, from = cg:crate_drop(function() return true end)
+			if x then
+				n = n + 1
+				if gy < cg.terrain:surface_y(x) then below_top = below_top + 1 end
+				if from < gy or gy <= cg.river then ok = false end
+			end
+		end
+		check(n == 30 and ok and below_top > 5, "crates: random standable surfaces, not only the top ones (" .. below_top .. "/" .. n .. ")")
+		local c = cg:spawn_crate("grenade")
+		run(cg, 900)
+		check(c.landed and cg:object_collides(c.x, c.y - 0.5, cg.CRATE_HALF_W), "crates: it lands on the ground")
+	end
+	-- the next spot is far from whoever pulled it
+	local far, total = 0, 0
+	for seed = 1, 40 do
+		local b = started(seed, "limbo")
+		local x, y = hazards.lever_knob(b, b.hz)
+		hazards.blast(b, x, y, 10, 1)
+		b:step()
+		local lx, ly = b.hz.lx[1], b.hz.ly[1]
+		local sx, sy = hazards.lever_spot(b, b.hz, b.hz.at)
+		if ly >= 0 then
+			total = total + 1
+			local dx, dy = sx - lx, sy - ly
+			if dx * dx + dy * dy > C.LEVER.near * C.LEVER.near then far = far + 1 end
+		end
+	end
+	check(total > 0 and far >= total * 0.8, string.format("limbo: the lever reappears far from the puller (%d of %d)", far, total))
+end
+
+-- Limbo: the lever never starts where someone stands (Sergio, 29 Nov: the map turned before anyone
+-- played); a campaign level can put it on its spot and move the start points (regole)
+do
+	local near = 0
+	for seed = 1, 200 do
+		local g = game.new(seed, "limbo", { players = C.MODES["2v2"] })
+		local kx, ky = hazards.lever_knob(g, g.hz)
+		for _, rb in ipairs(g.robots) do
+			local dx, dy = rb.x - kx, rb.y + g.HURT_Y - ky
+			if dx * dx + dy * dy < C.LEVER.start * C.LEVER.start then near = near + 1 end
+		end
+	end
+	check(near == 0, "limbo: the lever never starts within reach of a robot (" .. near .. ")")
+	local g = game.new(1, "limbo", { players = C.MODES["2v2"], lever = 14, spawns = { { x = 390, from = 400 } } })
+	check(g.hz.at == 14 and g.robots[g.order[1]].x == 390, "limbo: the level's lever and start point")
+end
+
+-- Limbo: the sea drowns whoever touches it upright; upside down it has fallen away (Sergio, 1 Dec 2026)
+do
+	local g = started(1, "limbo", { players = C.MODES["1v1"] })
+	local rb = g.robots[1]
+	rb.x, rb.y, rb.vx, rb.vy = 720, 70, 0, 0
+	g:step()
+	check(rb.dead, "limbo: in the sea below, drowned")
+	g = started(1, "limbo", { players = C.MODES["1v1"] })
+	g.hz.flip = 1
+	rb = g.robots[1]
+	rb.x, rb.y, rb.vx, rb.vy = 720, g.WORLD_H - 70 - g.ROBOT_H, 0, 0
+	g:step()
+	check(not rb.dead, "limbo: upside down, where the sea was, nobody drowns")
+	g = started(1, "limbo", { players = C.MODES["1v1"] })
+	rb = g.robots[1]
+	rb.x, rb.y, rb.vx, rb.vy = 720, 120, 0, 0
+	g:step()
+	check(not rb.dead, "limbo: above the sea, alive")
+end
+
+-- Limbo: the bell goes with a blast that reaches it from any side (Sergio, 1 Dec 2026), or a body
+-- touching it
+do
+	local function fresh()
+		local g = started(1, "limbo", { players = C.MODES["1v1"], lever = 14,
+			spawns = { { x = 1380, from = 400 }, { x = 1665, from = 400 } } })
+		return g, g.hz
+	end
+	local g, hz = fresh()
+	local kx, ky = hazards.lever_knob(g, hz)
+	-- from under it, 60 below its middle
+	local bx, by = kx, ky - 60
+	hazards.blast(g, bx, by, 30, 1)
+	g:step()
+	check(hz.n == 0, "limbo: a blast that doesn't reach the bell leaves it")
+	hazards.blast(g, bx, by, 45, 1)
+	g:step()
+	check(hz.n == 1, "limbo: a blast reaching the bell from below rings it")
+	g, hz = fresh()
+	kx, ky = hazards.lever_knob(g, hz)
+	local o = g.robots[2]
+	o.x, o.y = kx + g.BODY_R, ky - g.HURT_Y
+	g:step()
+	check(hz.n == 1 and hz.by ~= nil, "limbo: a body touching the bell rings it")
+end
+
+-- Limbo: in a bot's copy the lever is a probe (sim/bot.lua, M.world): a shot on the knob is seen
+-- there (w.hz.n, w.hz.flip) but nothing turns, neither the copy nor the real match
+do
+	local bot = require "sim.bot"
+	local g = started(1, "limbo", { players = C.MODES["2v2"] })
+	local w = bot.world(g)
+	local cells = {}
+	for i = 1, #g.terrain.data do cells[i] = g.terrain.data[i] end
+	local kx, ky = hazards.lever_knob(w, w.hz)
+	hazards.blast(w, kx, ky, 10, 1)
+	w:advance({}, true)
+	local same = true
+	for i = 1, #cells do if g.terrain.data[i] ~= cells[i] then same = false break end end
+	check(w.hz.n == 1 and w.hz.flip == 1 and g.hz.n == 0 and g.hz.flip == 0 and same,
+		"limbo: in a bot's copy the lever counts the pull, but nothing turns over")
+	local w2 = bot.world(g, w)
+	check(w2.hz.n == 0 and w2.hz.flip == 0, "limbo: a new copy starts from the real lever")
 end
 
 -- Lussuria: the storm
@@ -406,7 +614,7 @@ do
 	-- tombs: standing in one burns
 	g, f = risk_of("eresia")
 	local t = g.tombs[1]
-	check(f({ x = (t[1] + t[2]) / 2, y = (t[3] + t[4]) / 2 }) == C.STATUS.burn.damage, "risk: eresia: a tomb burns")
+	check(f({ x = (t[1] + t[2]) / 2, y = (t[3] + t[4]) / 2 }) == C.STATUS.burn.worth, "risk: eresia: a tomb burns")
 	-- bridges: on a bridge that stands it kills, once fallen it does not
 	g, f = risk_of("malebolge")
 	local b = g.bridges[1]
@@ -433,6 +641,122 @@ do
 		if y and f({ x = x, y = y, facing = 1 }) >= hazards.DEATH then died = true end
 	end
 	check(died, "risk: lucifero: somewhere the ice or the wings kill")
+end
+
+-- Caronte (sim/ferry.lua, Sergio 1 Dec): it sails the river carrying whoever is on the boat, strikes
+-- four times with the stretched oar, never used up; the fury at whoever is on board when its turn
+-- starts; the map upside down, it is ashore and at its second turn there it pulls the lever itself
+do
+	local missions = require "sim.missions"
+	local ferry = require "sim.ferry"
+	local function caronte()
+		local r = missions.new("caronte")
+		local seed, map_name, opts = missions.match(r, 1)
+		local g = game.new(seed, map_name, opts)
+		run(g, 5)
+		return g, g.robots[1], g.robots[2]
+	end
+	local g, me, ch = caronte()
+	check(ch.ferry == 1 and g.ferry == ch.id and ch.ferry_min < ch.x and ch.x < ch.ferry_max,
+		"caronte: on its boat, between the banks")
+	-- on the deck: a floor, not the sea
+	g:start_turn(2)
+	me.x, me.y, me.vx, me.vy, me.grounded = ch.x - 60, ch.y + 30, 0, 0, false
+	g.robots[1].hp = me.max_hp
+	run(g, 60, {})
+	check(not me.dead and me.grounded and ferry.on_deck(g, me), "caronte: you can stand on its boat, the sea doesn't drown you there")
+	-- its hull is solid as steel for every shot (Sergio, 1 Dec), open only where Caronte stands
+	local hx, hy = ch.x - 40, ch.y + 15
+	check(not g.terrain:solid(hx - 60, hy) and g:solid(hx - 60, hy) and g:get(math.floor((hx - 30) / game.CELL),
+		math.floor(hy / game.CELL)) == 2 and not g:solid(ch.x, hy) and not g:solid(hx - 60, ch.y + 40),
+		"caronte: the hull is solid up to the deck, not where Caronte stands")
+	local rx = g:ray(hx - 300, hy, 0, 400, 1)
+	check(rx > hx - 115 and rx < hx - 100, "caronte: a shot along the water stops on the hull")
+	-- an orb of the teleport rests on it too (Sergio, 1 Dec)
+	local orb = { id = 99, x = ch.x - 110, y = ch.y + 120, vx = 0, vy = 0, owner = 1, timer = 100000, age = 0 }
+	g.orbs[#g.orbs + 1] = orb
+	run(g, 90, {})
+	check(math.abs(orb.y - game.ORB_R - (ch.y + 32)) < 2, "caronte: an orb stops on the boat")
+	local x0, mx0, ox0 = ch.x, me.x, orb.x
+	run(g, 60, { right = true })
+	check(ch.x > x0 + 40 and math.abs((me.x - mx0) - (ch.x - x0)) < 1, "caronte: it sails and carries whoever is on board")
+	check(math.abs((orb.x - ox0) - (ch.x - x0)) < 1, "caronte: and the orb on it")
+	g.orbs = {}
+	-- the fury at its next turn
+	g.current = 1
+	local hp = me.hp
+	g:start_turn(2)
+	check(ch.oar and ch.oar.fury == 1, "caronte: on board at its turn: the fury")
+	local strikes, died = 0, false
+	for _ = 1, 160 do
+		g:step({})
+		for _, e in ipairs(g:pop_events()) do if e.type == "oar_strike" then strikes = strikes + 1 end end
+		died = died or me.dead
+	end
+	check(strikes == 4 and (died or (me.hp < hp and not ferry.on_deck(g, me))),
+		"caronte: four strikes, and you are dead or off the boat")
+	-- the Giano on Caronte's boat: no swap, you are dead (Sergio, 1 Dec)
+	g, me, ch = caronte()
+	g:start_turn(1)
+	local cx0 = ch.x
+	g.projectile = { kind = "janus", x = ch.x, y = ch.y + 60, vx = 0, vy = 0, owner = 1, age = 0 }
+	local refused = false
+	g:step({})
+	for _, e in ipairs(g:pop_events()) do refused = refused or e.type == "janus_ferry" end
+	check(refused and me.dead and ch.x == cx0 and ch.ferry == 1, "caronte: the Giano doesn't swap him, you die")
+	-- the Rampino brings you to him, never him to you
+	g, me, ch = caronte()
+	g:start_turn(1)
+	me.x, me.y, me.vx, me.vy, me.grounded = ch.x - 60, ch.y + 32, 0, 0, true
+	run(g, 10, {})
+	local mx = me.x
+	g:fire_hook(math.atan2(ch.y + 60 - (me.y + game.SWORD_PIVOT_Y), ch.x - me.x))
+	for _ = 1, 30 do g:step({}) end
+	check(me.x > mx + 5 and ch.x == cx0 and not ch.hooked, "caronte: the Rampino pulls you to him")
+	-- the oar in reach: four strikes, never used up
+	g, me, ch = caronte()
+	g:start_turn(2)
+	me.x, me.y, me.vx, me.vy = ch.x - 200, ch.y + 150, 0, 0
+	local ammo = ch.ammo[ch.secondary]
+	local a = math.atan2(me.y + g.HURT_Y - (ch.y + g.BODY_TOP * 1.1), me.x - ch.x)
+	hp = me.hp
+	g:step({ fire = { weapon = ch.secondary, angle = a, power = 1 } })
+	run(g, 200, {})
+	check(ch.ammo[ch.secondary] == ammo and game.has_weapon(ch, ch.secondary), "caronte: the oar is never used up")
+	-- upside down: ashore, and at its second turn there it pulls the lever itself
+	g, me, ch = caronte()
+	local hz = g.hz
+	local kx, ky = hazards.lever_knob(g, hz)
+	hazards.blast(g, kx, ky, 10, 1)
+	g:step()
+	check(hz.flip == 1 and ch.ferry == 0, "caronte: the map upside down, it is off its boat")
+	run(g, C.LEVER.freeze + C.LEVER.cool + 10)
+	g:start_turn(2)
+	run(g, 30, {})
+	check(hz.flip == 1, "caronte: at its first turn ashore it doesn't pull the lever")
+	g:start_turn(1)
+	g:start_turn(2)
+	run(g, C.FERRY.late + 30, {})
+	check(hz.flip == 0 and hz.by == ch.id and ch.ferry == 1, "caronte: at its second it pulls it and is back on board")
+	-- back on board it aims where you are once you have landed, not where you hung during the
+	-- freeze (Sergio, 2 Dec 2026)
+	g, me, ch = caronte()
+	hz = g.hz
+	kx, ky = hazards.lever_knob(g, hz)
+	hazards.blast(g, kx, ky, 10, 1)
+	g:step()
+	run(g, C.LEVER.freeze + C.LEVER.cool + 10)
+	g:start_turn(2)
+	kx, ky = hazards.lever_knob(g, hz)
+	hazards.blast(g, kx, ky, 10, 2)
+	local b, shot = {}, nil
+	for _ = 1, 900 do
+		local input = ferry.keys(g, ch, b)
+		if input.fire and hz.freeze == 0 and not shot then shot = { grounded = me.grounded, flip = hz.flip } end
+		g:step(input)
+		if shot then break end
+	end
+	check(shot and shot.flip == 0 and shot.grounded, "caronte: back on board it strikes only once you have landed")
 end
 
 -- The bots mind it more or less according to their level

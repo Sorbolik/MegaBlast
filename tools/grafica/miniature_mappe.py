@@ -14,6 +14,7 @@ import hashlib, json, os, subprocess, sys
 # il controllo (--controlla) gira anche dove non c'è Pillow (GitHub)
 if "--controlla" not in sys.argv:
     from PIL import Image
+    import mare  # il mare del Limbo (tools/grafica/mare.py)
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.abspath(os.path.join(QUI, "..", ".."))
@@ -45,7 +46,7 @@ for _, cap in ipairs(campaign.CAPITOLI) do
   for _, l in ipairs((cap.id == "addestramento" or cap.id:match("^girone_")) and cap.missioni or {}) do
     if l.mappa and not l.arena and not seen[l.mappa] and dipinti.maps[l.mappa] then
       seen[l.mappa] = true
-      maps[#maps + 1] = { id = l.mappa, sfondo = dipinti.maps[l.mappa] }
+      maps[#maps + 1] = { id = l.mappa, sfondo = dipinti.maps[l.mappa], fiume = sim_maps.get(l.mappa).river }
     end
   end
 end
@@ -53,7 +54,7 @@ end
 for _, id in ipairs(sim_maps.CIRCLES) do
   if not seen[id] and dipinti.maps[id] then
     seen[id] = true
-    maps[#maps + 1] = { id = id, sfondo = dipinti.maps[id] }
+    maps[#maps + 1] = { id = id, sfondo = dipinti.maps[id], fiume = sim_maps.get(id).river }
   end
 end
 print(enc({ mappe = maps, sfondi = dipinti.backgrounds }))
@@ -75,6 +76,9 @@ def cartolina(mappa, sfondo):
         im.alpha_composite(piano, (0, g["y0"]))
     terreno = Image.open(os.path.join(DIPINTI, "maps", "%s_1.png" % mappa["id"])).convert("RGBA")
     im.alpha_composite(terreno.resize((SCENA_W, SCENA_H), Image.LANCZOS))
+    # il mare del Limbo lo disegna il gioco, non il dipinto (mare.py)
+    if mappa.get("fiume"):
+        im.alpha_composite(mare.mare(SCENA_W, SCENA_H, mappa["fiume"]))
     return im.resize((W, H), Image.LANCZOS)
 
 
@@ -87,6 +91,8 @@ def impronta(mappa, sfondo):
     h = hashlib.sha1()
     h.update(open(os.path.abspath(__file__), "rb").read())
     h.update(json.dumps(sfondo, sort_keys=True).encode())
+    h.update(open(os.path.join(QUI, "mare.py"), "rb").read())
+    h.update(str(mappa.get("fiume")).encode())
     file = [os.path.join(DIPINTI, "maps", "%s_1.png" % mappa["id"]),
             os.path.join(DIPINTI, "backgrounds", "%s_cielo_1.png" % mappa["sfondo"])]
     file += [os.path.join(DIPINTI, "backgrounds", "%s_%s_1.png" % (mappa["sfondo"], g["name"])) for g in sfondo["groups"]]

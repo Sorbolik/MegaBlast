@@ -2,20 +2,28 @@
  "nome": "corazza_leviatano",
  "categoria": "corazza",
  "pezzi": {
+  "busto_sopra": {
+   "img": "corazza_leviatano_busto_sopra",
+   "x": 9.9,
+   "y": 8.7,
+   "w": 68.7,
+   "h": 88.8,
+   "modo": "sopra"
+  },
   "busto_1": {
-   "img": "corazza_leviatano_busto",
-   "x": 9.2,
-   "y": 13.0,
-   "w": 65.2,
-   "h": 92.2,
+   "img": "apprendista_nuovo_busto_nudo",
+   "x": 9.1,
+   "y": 12.8,
+   "w": 65.0,
+   "h": 92.5,
    "modo": "sostituisce"
   },
   "busto": {
-   "img": "corazza_leviatano_busto",
-   "x": 10.1,
-   "y": 13.2,
-   "w": 71.2,
-   "h": 100.5,
+   "img": "apprendista_nuovo_busto_nudo",
+   "x": 9.9,
+   "y": 13.1,
+   "w": 70.9,
+   "h": 100.8,
    "modo": "sostituisce"
   },
   "braccio_1": {

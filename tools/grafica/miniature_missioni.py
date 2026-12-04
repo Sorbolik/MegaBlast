@@ -23,6 +23,7 @@ import hashlib, json, os, subprocess, sys
 if "--controlla" not in sys.argv:
     import numpy as np
     from PIL import Image, ImageFilter
+    import mare  # il mare del Limbo (tools/grafica/mare.py)
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.abspath(os.path.join(QUI, "..", ".."))
@@ -71,8 +72,8 @@ for _, cap in ipairs(campaign.CAPITOLI) do
     for _, g in ipairs(bg and dipinti.backgrounds[bg].groups or {}) do
       groups[#groups + 1] = string.format('{"name":%s,"y0":%d,"h":%d,"parallax":%s}', q(g.name), g.y0, g.h, g.parallax)
     end
-    out[#out + 1] = string.format('{"id":%s,"mappa":%s,"sfondo":%s,"finale":%s,"gruppi":[%s],"rows":[%s]}',
-      q(l.id), q(id), bg and q(bg) or "null", tostring(i == #cap.missioni and #cap.missioni > 1),
+    out[#out + 1] = string.format('{"id":%s,"mappa":%s,"sfondo":%s,"finale":%s,"fiume":%s,"gruppi":[%s],"rows":[%s]}',
+      q(l.id), q(id), bg and q(bg) or "null", tostring(i == #cap.missioni and #cap.missioni > 1), tostring(maps.get(id).river or "null"),
       table.concat(groups, ","), table.concat(rows, ","))
   end
 end
@@ -97,8 +98,8 @@ for _, id in ipairs(lista) do
     for _, g in ipairs(bg and dipinti.backgrounds[bg].groups or {}) do
       groups[#groups + 1] = string.format('{"name":%s,"y0":%d,"h":%d,"parallax":%s}', q(g.name), g.y0, g.h, g.parallax)
     end
-    out[#out + 1] = string.format('{"id":%s,"mappa":%s,"sfondo":%s,"finale":false,"gruppi":[%s],"rows":[%s]}',
-      q("mappa_" .. id), q(id), bg and q(bg) or "null", table.concat(groups, ","), table.concat(rows, ","))
+    out[#out + 1] = string.format('{"id":%s,"mappa":%s,"sfondo":%s,"finale":false,"fiume":%s,"gruppi":[%s],"rows":[%s]}',
+      q("mappa_" .. id), q(id), bg and q(bg) or "null", tostring(maps.get(id).river or "null"), table.concat(groups, ","), table.concat(rows, ","))
   end
 end
 print("[" .. table.concat(out, ",") .. "]")
@@ -193,6 +194,9 @@ def scena(m):
         lava = (a > 128) & (r > 200) & (g > 60) & (g < 190) & (b < 90)
         lm = semplifica(Image.fromarray((lava * 255).astype(np.uint8)), 2, 0.35)
         out.alpha_composite(piatto(LAVA, lm))
+    # il mare del Limbo lo disegna il gioco, non il dipinto: qui piatto come il resto (mare.py)
+    if m.get("fiume"):
+        out.alpha_composite(mare.mare(SW, SH, m["fiume"], piatto=True))
     return out.convert("RGB"), griglia
 
 
@@ -227,7 +231,8 @@ IMPRONTE = os.path.join(QUI, "miniature_missioni.impronte.json")
 def impronta(m):
     h = hashlib.sha1()
     h.update(open(os.path.abspath(__file__), "rb").read())
-    h.update(json.dumps({k: m[k] for k in ("id", "mappa", "sfondo", "finale", "gruppi", "rows")}, sort_keys=True).encode())
+    h.update(open(os.path.join(QUI, "mare.py"), "rb").read())
+    h.update(json.dumps({k: m[k] for k in ("id", "mappa", "sfondo", "finale", "fiume", "gruppi", "rows")}, sort_keys=True).encode())
     file = [os.path.join(DIPINTI, "maps", "%s_1.png" % m["mappa"])]
     if m["sfondo"]:
         file.append(os.path.join(DIPINTI, "backgrounds", "%s_cielo_1.png" % m["sfondo"]))

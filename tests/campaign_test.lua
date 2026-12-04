@@ -132,7 +132,7 @@ for _, l in ipairs(cap.missioni) do
 		end
 		check(fell, l.id .. ": nobody falls by themselves")
 		-- (and something says what to do: the line, or in the lessons the goal always in view)
-		local said = r.riga ~= nil or (l.riprova and missions.goal(r) ~= nil)
+		local said = r.riga ~= nil or ((l.riprova or l.bersagli) and missions.goal(r) ~= nil)
 		check(outcome ~= "fatta" and said or outcome == "fallita", l.id .. ": doing nothing doesn't finish it")
 	end
 	-- each star says what it needs (the cortile: «Fatta» and Favilla's medal, if
@@ -145,7 +145,7 @@ for _, l in ipairs(cap.missioni) do
 end
 end
 
--- In chapter 0 no healing circles: after four turns doing nothing there are none
+-- In chapter 0 no life crates: after four turns doing nothing there are none
 do
 	local _, _, g = play_mission("guidata", function(c)
 		for _ = 1, 3 do
@@ -153,7 +153,7 @@ do
 			c.turn()
 		end
 	end, nil, 60 * 30 * 12)
-	check(#g.heals == 0 and g.turn_no >= 4, "lessons: no healing circles")
+	check(g:count_crates("heal") == 0 and g.turn_no >= 4, "lessons: no life crates")
 end
 
 -- Stammi dietro: walk after Favilla, jump the step, reach her at the gate. No
@@ -314,7 +314,7 @@ local function island_turn(c)
 	c.use("missile", 2.5, 0.3)
 	c.hold(IDLE, function(g) return not g.projectile end)
 	c.hold(IDLE, 30)
-	c.use("teleport", 0.6, 0.6)
+	c.use("teleport", 0.7, 0.6)
 	c.hold(IDLE, function(g) return g.robots[1].x > 1150 and g.robots[1].grounded end)
 end
 outcome, r, g = play_mission("tempo", function(c)
@@ -749,34 +749,59 @@ do
 	check(profile.points_record(p, "primi_passi") == nil, "record: no points, no record")
 end
 
--- Campaign bots wear their chapter's family, levelled with how far the level is (Sergio,
--- 14 Nov): the Forgia's first level the least, later ones more; the
--- player's own stats only from the Forgia on
+-- Campaign bots wear their circle's family, their level a sawtooth like their grades (Sergio,
+-- 14 and 29 Nov): up within a circle, starting a bit higher in the next one, never over 20;
+-- the allies always the same; the player's own stats only from the Forgia on
 do
-	local last, first
+	local function count(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
 	for _, cap in ipairs(campaign.CAPITOLI) do
+		local last
 		for _, l in ipairs(cap.missioni) do
 			local gear, levels = missions.bot_gear(l)
 			if gear then
 				local slot = next(gear)
-				first = first or levels[slot]
-				check(not last or levels[slot] >= last, "bot gear: never lower going on (" .. l.id .. ")")
+				check(not last or levels[slot] >= last, "bot gear: never lower within a circle (" .. l.id .. ")")
 				last = levels[slot]
 			end
 		end
 	end
-	check(first == 1 and last and last > first, "bot gear: from level 1, growing")
-	local function count(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
-	local g1, l1 = missions.bot_gear({ step = 1, chapter_n = 2 }, 1)
-	local g2 = missions.bot_gear({ step = 1, chapter_n = 2 }, 2)
-	check(count(g1) == 1 and next(g1) ~= next(g2), "bot gear: one piece at the start, each bot a different one")
-	local ge, le = missions.bot_gear({ step = campaign.PLANNED_LEVELS, chapter_n = 9 }, 1)
-	local fam
+	local C = campaign.CIRCLES
+	for n = 2, #C do
+		check(C[n].gear[1] > C[n - 1].gear[1] and C[n].gear[1] <= C[n - 1].gear[2] and C[n].gear[2] > C[n - 1].gear[2],
+			"bot gear: circle " .. n .. " starts under the last keeper, higher than the last start")
+	end
+	check(C[#C].gear[2] == 20, "bot gear: at most 20, at the last keeper")
+	local g1, l1 = missions.bot_gear({ step = 1, chapter_n = 1, chapter_i = 1 }, 1)
+	local g2 = missions.bot_gear({ step = 1, chapter_n = 1, chapter_i = 1 }, 2)
+	check(count(g1) == 1 and l1[next(g1)] == 1 and next(g1) ~= next(g2), "bot gear: one piece at level 1 at the start, each bot a different one")
+	local ge, le = missions.bot_gear({ step = 56, chapter_n = #C, chapter_i = C[#C].levels }, 1)
 	for slot, f in pairs(ge) do
-		check(le[slot] == 30 and (fam == nil or fam == f), "bot gear: at the end every piece at the top, one family")
-		fam = f
+		check(le[slot] == 20 and f == C[#C].family, "bot gear: the last keeper wears the circle's family at 20")
 	end
 	check(count(ge) == 4, "bot gear: at the end the whole family")
+	-- their level is a sawtooth too, and its points go into the circle's paths (campaign.RAMI)
+	for n = 2, #C do
+		check(C[n].liv[1] > C[n - 1].liv[1] and C[n].liv[1] <= C[n - 1].liv[2] and C[n].liv[2] > C[n - 1].liv[2]
+			and campaign.RAMI[C[n].rami], "bot level: circle " .. n .. " starts under the last keeper, with its paths")
+	end
+	local skills = require "sim.skills"
+	for n = 1, #C do
+		local l = { step = n, chapter_n = n, chapter_i = C[n].levels }
+		local eq = missions.bot_eq(l, 1)
+		check(eq and eq.liv == C[n].liv[2] and skills.spent(eq.tree) == skills.points(eq.liv)
+			and eq.tree[campaign.RAMI[C[n].rami][1][1]] == math.min(eq.liv, skills.PATH_MAX),
+			"bot level: the keeper of circle " .. n .. " spends all its points, its first path first")
+	end
+	local lim4 = missions.new("ruscello")
+	local _, _, o4 = missions.match(lim4, 3, nil, nil, game.base_stats())
+	check(o4.players[2].eq and o4.players[2].eq.gear and o4.players[2].eq.liv > 1 and o4.players[3].eq,
+		"bot level: the campaign's bots and allies carry what they wear, for the cards and the look")
+	-- the allies: always grade and kit of campaign.ALLIES, also with the silent help
+	local lim = missions.new("lasciate_ogne_speranza")
+	local _, _, oh = missions.match(lim, 3, nil, true, game.base_stats())
+	local fabbro = oh.players[3]
+	check(fabbro.bot == campaign.ALLIES.grade and fabbro.stats and fabbro.stats.max_hp == missions.ally_stats().max_hp,
+		"bot gear: the ally has its fixed grade and kit, the help doesn't lower it")
 	local l = campaign.CAPITOLI[2].missioni[#campaign.CAPITOLI[2].missioni]
 	local r = missions.new(l.id)
 	local own = game.base_stats()
@@ -791,6 +816,117 @@ do
 	local r0 = missions.new(campaign.CAPITOLI[1].missioni[1].id)
 	local _, _, o0 = missions.match(r0, 3, nil, nil, own)
 	check(not (o0.players[1].stats and o0.players[1].stats.attack == 40), "bot gear: the Cortile keeps the player's base stats")
+end
+
+-- Sottosopra (Limbo, level 2): the key in the niche, taken only passing over it, never on the
+-- Rampino's rope; won with the key and the map upside down it opens the secret door (Sergio, 29 Nov)
+do
+	local profile = require "sim.profile"
+	local progress = require "sim.progress"
+	local function fresh()
+		local r = missions.new("sottosopra")
+		local seed, map_name, opts = missions.match(r, 3)
+		local g = game.new(seed, map_name, opts)
+		missions.prepare(r, g)
+		return r, g, g.robots[1]
+	end
+	-- walks the body's hit circle across (x0, y) .. (x1, y), a few units a tick
+	local function across(r, g, me, x0, x1, y, rope)
+		for k = 0, 20 do
+			me.x, me.y = x0 + (x1 - x0) * k / 20, y - game.HURT_Y
+			me.hooked = rope and { x = 0, y = 0, left = 10 } or nil
+			me.grounded = not rope
+			missions.tick(r, g)
+		end
+		me.hooked = nil
+	end
+	local r, g, me = fresh()
+	local kx, ky = missions.key(r, g)
+	check(kx == 960 and ky == 430, "sottosopra: the key is in the niche under the arch")
+	check(g.terrain:solid(kx, ky + 40) and not g.terrain:solid(kx, ky) and not g.terrain:solid(kx, ky - 30),
+		"sottosopra: the niche is open only downwards")
+	local gy = g.terrain:ground_below(kx, ky)
+	check(gy and ky - gy > 150, "sottosopra: with the map upright the key is high above the ground")
+	across(r, g, me, kx - 60, kx + 60, ky, true)
+	check(missions.key(r, g) ~= nil, "sottosopra: on the Rampino's rope the key isn't taken")
+	me.grounded = false
+	missions.tick(r, g)
+	across(r, g, me, kx + 60, kx - 60, ky + 200)
+	check(missions.key(r, g) ~= nil, "sottosopra: nor far from it")
+	across(r, g, me, kx - 60, kx + 60, ky)
+	check(missions.key(r, g) == nil and r.st.conta.chiavi == 1, "sottosopra: passing over it, it is taken")
+	-- a body moved far in one tick (a flip, the rope's landing) doesn't sweep the way
+	r, g, me = fresh()
+	me.x, me.y = kx - 100, ky - game.HURT_Y
+	missions.tick(r, g)
+	me.x = kx + 100
+	missions.tick(r, g)
+	check(missions.key(r, g) ~= nil, "sottosopra: a jump of the body over the key doesn't take it")
+	-- upside down the key turns with the map
+	r, g, me = fresh()
+	g.hz.flip = 1
+	local fx, fy = missions.key(r, g)
+	check(fx == game.WORLD_W - 960 and fy == g.terrain.h * g.terrain.cell - 430, "sottosopra: upside down the key turns with the map")
+	across(r, g, me, fx - 60, fx + 60, fy)
+	check(missions.key(r, g) == nil, "sottosopra: upside down you walk into the niche and take it")
+	-- the secret: won, with the key, and the map upside down at the end
+	r.esito, r.upside_down = "fatta", true
+	check(missions.secret(r), "sottosopra: won with the key upside down, the secret")
+	r.upside_down = false
+	check(not missions.secret(r), "sottosopra: with the map upright at the end, no secret")
+	r.upside_down, r.chiave_presa = true, nil
+	check(not missions.secret(r), "sottosopra: without the key, no secret")
+	local p = profile.new()
+	progress.act(p, { k = "missione", id = "sottosopra", stars = { true, false, false }, segreto = true }, "2026-11-29")
+	check(p.segreti and p.segreti.sottosopra == true, "sottosopra: the secret stays in the profile")
+	local q = profile.import(p)
+	check(q.segreti and q.segreti.sottosopra == true, "sottosopra: and it comes along when the profile is copied")
+end
+
+-- Level 3 of the Limbo, the seven walls: from the fixed spot four seals break only with the map
+-- upright, three only upside down, and the lever is hit both ways; ten shots, so two to spare
+do
+	local function shoot(c, a, p)
+		c.use("missile", math.rad(a), p / 40)
+		c.hold(IDLE, 3)
+		c.hold(IDLE, function(g) return not g.used.primary and not g.projectile and #g.flying == 0 end)
+	end
+	local function ready(c) c.hold(IDLE, function(g) return g.phase == "aim" and g.current == 1 end) end
+	local outcome, r, g = play_mission("sette_muri", function(c)
+		ready(c)
+		for _, s in ipairs({ { 131, 14 }, { -52, 19 }, { -11, 39 }, { 7, 17 } }) do shoot(c, s[1], s[2]) end
+		c.r.check_up = c.r.st.conta.bersagli
+		shoot(c, 22, 29) -- the lever
+		c.r.check_flip = c.g.hz.flip
+		for _, s in ipairs({ { 118, 17 }, { 34, 34 }, { 44, 19 } }) do shoot(c, s[1], s[2]) end
+	end, nil, 60 * 120)
+	check(r.check_up == 4, "sette_muri: upright, four seals")
+	check(r.check_flip == 1, "sette_muri: the lever turns the world from the fixed spot")
+	check(outcome == "fatta" and r.st.conta.colpi == 8, "sette_muri: the other three upside down, eight shots")
+	local rb = g.robots[1]
+	check(math.abs(rb.x - 1400) < 2, "sette_muri: you never move from your spot")
+	-- ten shots in the air: failed
+	local out2, r2 = play_mission("sette_muri", function(c)
+		ready(c)
+		for _ = 1, 10 do shoot(c, 90, 10) end
+	end, nil, 60 * 120)
+	check(out2 == "fallita" and r2.st.conta.colpi == 10, "sette_muri: ten misses, the level fails")
+	check(missions.goal(r2) == nil, "sette_muri: and the goal line goes")
+	-- a shot that hits a seal bursts on it, an older one too; one beside it flies on
+	local r3 = missions.new("sette_muri")
+	local seed, map_name, opts = missions.match(r3, 3)
+	local g3 = game.new(seed, map_name, opts)
+	missions.prepare(r3, g3)
+	local s1, s2 = r3.l.bersagli[1], r3.l.bersagli[2]
+	g3.projectile = { kind = "missile", x = s1.x + 5, y = s1.y, vx = 10, vy = 0, owner = 1, age = 5 }
+	g3.flying = { { kind = "missile", x = s2.x, y = s2.y - 5, vx = 10, vy = 0, owner = 1, age = 5 },
+		{ kind = "missile", x = 700, y = 900, vx = 10, vy = 0, owner = 1, age = 5 } }
+	g3.events = {}
+	missions.tick(r3, g3)
+	local blasts = 0
+	for _, e in ipairs(g3.events) do if e.type == "explosion" then blasts = blasts + 1 end end
+	check(r3.rotti[1] and r3.rotti[2] and g3.projectile == nil, "sette_muri: a direct hit bursts on the seal")
+	check(#g3.flying == 1 and g3.flying[1].x == 700 and blasts == 2, "sette_muri: an older shot too, the others fly on")
 end
 
 print(failures == 0 and "\nall tests passed" or ("\n" .. failures .. " tests failed"))

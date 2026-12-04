@@ -1,7 +1,7 @@
 -- The private match (Sergio, 6 Nov: "una modalità partita privata [...] si
 -- deve poter scegliere il livello dei bot, se contro o con, tutto quello che
--- serve per una lobby privata online"), from GIOCA ONLINE (menu/queue.lua).
--- First CREA UNA STANZA or a 4 digit code typed on the keypad; then the room
+-- serve per una lobby privata online"), from GIOCA ONLINE (menu/queue.lua):
+-- its STANZA PRIVATA tab creates one or types a code, and this is the room
 -- the server describes (server/private.go): its code, the mode, one card per
 -- seat in its team's column, a person or a bot. Whoever created it (the
 -- host) picks the mode, the bots' level (- +) and starts with VIA; everyone
@@ -9,17 +9,13 @@
 -- The connection is game.gui_script's: this screen only draws and answers.
 --
 --   local p = private.new()
---   private.busy(p)               -- connecting: the keypad waits
---   private.stato(p, m)           -- the server's {"t":"privata",...}
---   private.errore(p, text)       -- back to the keypad, with the reason
+--   private.status(p, m)          -- the server's {"t":"privata",...}
 --   local r = private.on_input(p, action_id, action)
---     -- "indietro", { privata = "nuova" | "4821" } (to connect),
---     -- { invia = msg } (to send to the server), or nil
+--     -- "indietro", { invia = msg } (to send to the server), or nil
 --   private.destroy(p)
 
 local ui = require "ui.ui"
 local kit = require "ui.kit"
-local scoria = require "battle.scoria"
 local devil_side = require "menu.devil_side"
 local T = require("lang.text").private
 local common = require("lang.text").common
@@ -29,49 +25,9 @@ local bot = require "sim.bot"
 
 local M = {}
 
-M.DIGITS = 4
 M.GRADE_MAX = #bot.GRADES
 local MODES = { "1v1", "2v2", "ffa" }
 local KC = kit.C
-
--- CREA UNA STANZA on the left, the keypad for a code on the right (Figma 19)
-local function build_choice(c)
-	local g = c.kg
-	devil_side.devil(c, T.title_short)
-	kit.text(g, T.new_room_over, 448, 150, 16, KC.HOT_TOP, "start", 1.5)
-	kit.text(g, T.new_room, 446, 200, 40, KC.SAND)
-	for i, line in ipairs(T.new_room_lines) do
-		kit.text(g, line, 446 - (i - 1) * 2, 246 + (i - 1) * 32, 18, KC.MUTE)
-	end
-	local p = kit.secondary(g, T.create, 446, 404, 280, 62, { icon = "az_uno_contro_uno", off = c.busy })
-	kit.button(c.buttons, p, "crea", { spento = c.busy })
-	if c.msg then kit.text(g, kit.upper(c.msg), 446, 512, 16, c.busy and KC.MUTE or KC.HOT_TOP, "start", 0.5) end
-
-	-- the code: four boxes, then the keypad
-	kit.heading(g, T.have_code, 880 + kit.air(), 138)
-	for i = 1, M.DIGITS do
-		local x = 880 + kit.air() + (i - 1) * 92
-		local d = c.code:sub(i, i)
-		local now = i == #c.code + 1 and not c.busy
-		kit.text(g, d ~= "" and d or "_", x + 40, 206, 60, d ~= "" and KC.SAND or (now and KC.HOT_TOP or KC.MUTE), "middle")
-	end
-	local keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "canc", "0" }
-	for i, k in ipairs(keys) do
-		local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
-		local x, y = 880 + kit.air() + col * 124 - row * 6, 236 + row * 76
-		local off = c.busy or (k == "canc" and #c.code == 0) or (#k == 1 and #c.code >= M.DIGITS)
-		-- the keys: the secondary slab, the digit in the middle (Sergio, 23 Nov: no plates)
-		local pl = kit.secondary(g, k == "canc" and T.delete or k, x, y + 2, 114, 62,
-			{ off = off, size = k == "canc" and 18 or 30 })
-		kit.button(c.buttons, pl, k == "canc" and "canc" or "n:" .. k, { spento = off })
-	end
-	-- the one action: ENTRA, when the code is whole
-	local missing = M.DIGITS - #c.code
-	local off = c.busy or missing > 0
-	c.action = kit.action(c.right, T.join, 930, 560, 270, 84, { icon = "az_via", size = 54, off = off,
-		sub = missing > 0 and (missing == 1 and T.missing_one or T.missing:format(missing)) or nil })
-	kit.button(c.buttons, c.action, "entra", { main = true, spento = off })
-end
 
 -- One seat: a card in its team's colour, who sits there and, for a bot, its
 -- level with - + (the host) and QUI (whoever wants that seat)
@@ -161,62 +117,39 @@ local function build(c)
 	if c.head then kit.header_delete(c.head) end
 	if c.right then gui.delete_node(c.right.node) end
 	if c.low then gui.delete_node(c.low.node) end
-	c.buttons, c.figure = {}, nil
+	c.buttons = {}
 	c.head = kit.header(c.buttons, T.title, KC.HOT, "indietro", TQ.title)
 	c.right = kit.anchor(1280, 720, gui.ANCHOR_RIGHT, gui.ANCHOR_BOTTOM)
 	c.low = kit.anchor(0, 720, gui.ANCHOR_LEFT, gui.ANCHOR_BOTTOM)
 	c.radice = ui.root()
 	c.kg = { node = c.radice, ox = 0, oy = 720 }
-	if c.room then build_room(c) else build_choice(c) end
+	if c.room then build_room(c) end
 end
 
 function M.new()
-	local c = { code = "", colore = ui.C.SQUADRA[1], accent = KC.HOT }
+	local c = { colore = ui.C.SQUADRA[1], accent = KC.HOT }
 	-- the backdrop (ui/kit.lua)
 	c.scene = kit.scene(devil_side.x(), devil_side.Y, { bg = "arena" })
 	build(c)
 	return c
 end
 
-function M.busy(c)
-	c.busy, c.msg = true, T.connecting
-	build(c)
-end
-
 function M.status(c, m)
-	c.busy, c.msg, c.room = nil, nil, m
-	build(c)
-end
-
-function M.error(c, text)
-	c.busy, c.msg, c.room = nil, text, nil
+	c.room = m
 	build(c)
 end
 
 function M.update(c, dt)
-	if c.figure then scoria.update(c.figure, dt, c.st) end
 end
 
 function M.on_input(c, action_id, action)
 	local a = ui.touch(c.buttons, action_id, action)
 	if not a then return nil end
 	if a == "indietro" then return "indietro" end
-	if c.busy then return nil end
-	local digit = a:match("^n:(%d)$")
 	local cmd, i = a:match("^(%a+):(%d+)$")
 	i = tonumber(i)
 	local s = i and c.room and c.room.posti and c.room.posti[i]
-	if digit and #c.code < M.DIGITS then
-		c.code, c.msg = c.code .. digit, nil
-		build(c)
-	elseif a == "canc" then
-		c.code, c.msg = c.code:sub(1, -2), nil
-		build(c)
-	elseif a == "crea" then
-		return { privata = "nuova" }
-	elseif a == "entra" and #c.code == M.DIGITS then
-		return { privata = c.code }
-	elseif a == "via" then
+	if a == "via" then
 		return { invia = { t = "via" } }
 	elseif a:match("^modo:") then
 		return { invia = { t = "modo", mode = a:sub(6) } }

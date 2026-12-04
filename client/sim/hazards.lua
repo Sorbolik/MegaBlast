@@ -3,7 +3,7 @@
 --   gravity = 0.55                   the gravity of the whole match, times the usual one
 --   mud = { { x0, x1, y0, y1 } }     world rectangles: a robot standing on the ground inside one is slowed
 --   blood = { { x0, x1, y0, y1 } }   the same, but it sets the robot alight (status burn)
---   hazard = "wind" | "hail" | "fire_rain" | "bridges" | "ice" | "boulders" | "water" | "tombs"
+--   hazard = "wind" | "hail" | "fire_rain" | "bridges" | "ice" | "boulders" | "water" | "tombs" | "lever"
 --                                    a hazard of the rounds (KINDS below)
 --   bridges = { { x0, x1, y0, y1 } } (hazard "bridges") the false bridges: the world rectangle of each
 --   ice = true | { rects }           (hazard "ice") where it slides: everywhere, or in these rectangles
@@ -11,6 +11,8 @@
 --   rocks = { { x, dir } }           boulders: where one starts at the end of each round, and the way it rolls
 --   water = { y }                    the starting level of the rising water (world y)
 --   tombs = { { x0, x1, y0, y1 } }   the tombs, world rectangles; the ones that are open burn whoever is in
+--   levers = { { x, y, dx, dy } }    (hazard "lever") the spots the bell (the lever) hangs from, and where the face
+--                                    looks; respawns need y2 too, the top of the beam upside down
 -- The state of a hazard of the rounds lives only in g.hz, a table of numbers and
 -- lists: the server sends it as it is (state field "hz", server/net.lua) and the
 -- client copies it back, so whoever draws it (battle/hazards.lua) reads g.hz and
@@ -23,6 +25,8 @@
 --                     the next turn has not started yet
 --   tick(g, hz)       every tick (also in the bot's tries, where hz is nil: it does not see it)
 --   busy(g, hz)       true while something is still in the air: the turn does not end under it
+--   hold(g, hz)       (optional) true: time stands still this tick (game:step does nothing else)
+--   blast, line       (optional) an explosion or a straight shot happened (M.blast, M.line)
 --   risk(g, hz)       (optional) returns f(rb): the hit points that robot would lose if it were left
 --                     where it is until the next round end (M.DEATH or more: it dies there). It is
 --                     how the bots (sim/bot.lua) see the hazard: they read nothing else of it
@@ -31,6 +35,7 @@
 -- Details and the three of the first circles: docs/pericoli_mappe.md.
 
 local C = require "sim.config"
+local ferry = require "sim.ferry"
 
 local M = {}
 
@@ -170,7 +175,7 @@ local function hail_kind(cfg, weapon, fire)
 					local d = math.sqrt(dx * dx + dy * dy)
 					if d < B.damage_r then
 						hp = hp + B.damage_min + (B.damage - B.damage_min) * (1 - d / B.damage_r)
-						if fire then hp = hp + C.STATUS.burn.damage end
+						if fire then hp = hp + C.STATUS.burn.worth end
 					end
 				end
 				return hp
@@ -404,7 +409,7 @@ KINDS.boulders = {
 			local y = g.terrain:ground_below(s.x, g.terrain.h * g.terrain.cell - 1) or 0
 			follow({ x = s.x, y = y, dir = s.dir, v = B.v0 })
 		end
-		local reach = B.r + g.HURT_R
+		local reach = B.r + g.BODY_R
 		return function(rb)
 			for _, p in ipairs(path) do
 				if math.abs(rb.x - p[1]) < reach and math.abs(rb.y - p[2]) < B.r * 2 then return B.damage end
@@ -476,22 +481,336 @@ KINDS.tombs = {
 	risk = function(g, hz)
 		return function(rb)
 			for _, t in ipairs(g.tombs) do
-				if rb.x >= t[1] and rb.x <= t[2] and rb.y >= t[3] and rb.y <= t[4] then return C.STATUS.burn.damage end
+				if rb.x >= t[1] and rb.x <= t[2] and rb.y >= t[3] and rb.y <= t[4] then return C.STATUS.burn.worth end
 			end
 			return 0
 		end
 	end,
 }
 
-function M.setup(g, map)
+-- The lever (Limbo), a ferry bell since 2 Dec 2026: g.levers are the spots where it can hang,
+-- { x, y, dx, dy } in the world with the map the right way up (a point on a face, dx, dy: where the
+-- face looks). hz.at is the spot it is on now, hz.flip 1 when the map is upside down (then the spot is
+-- at y = WORLD_H - y and dy flips). A shot or a body that reaches the bell sets hz.pull (who pulled
+-- it); at the end of the tick the whole map mirrors vertically, terrain and everything on it,
+-- hz.freeze stops time for a second (game:step) showing in hz.lx, hz.ly where each robot will land
+-- (ly -1: nowhere, it falls off), then everyone falls. hz.cool: ticks before it can be pulled again;
+-- hz.touch[i] 1 while robot i is touching the bell (the body pulls it on entering, not standing there).
+local function lever_spot(g, hz, i)
+	local s = g.levers[i]
+	if hz.flip == 1 then return g.WORLD_W - s.x, g.terrain.h * g.terrain.cell - s.y, -s.dx, -s.dy end
+	return s.x, s.y, s.dx, s.dy
+end
+
+-- The bell on spot i as the map is now: its middle and the top of its chain, and true if the chain hangs
+-- from a hook under a face looking down, false if it hangs in the air (beside a wall, over a face looking up)
+local function bell(g, hz, i)
+	local L = C.LEVER
+	local x, y, dx, dy = lever_spot(g, hz, i)
+	local drop = L.chain + L.h / 2
+	if dy < 0 then return x, y - L.hang - drop, x, y - L.hang, true end
+	if dx ~= 0 then return x + dx * L.side, y - drop, x + dx * L.side, y, false end
+	local cy = y + L.gap + L.h / 2
+	return x, cy, x, cy + drop, false
+end
+
+-- the middle of the bell, where shots and bodies pull it
+local function lever_knob(g, hz)
+	local x, y = bell(g, hz, hz.at)
+	return x, y
+end
+M.bell = bell
+M.lever_spot, M.lever_knob = lever_spot, lever_knob
+
+local function lever_ready(hz)
+	return hz.pull == 0 and hz.freeze == 0 and hz.cool == 0
+end
+
+-- The world upside down: every row of cells swaps with its mirror and so does everything that is
+-- in the world. Robots keep their feet at the bottom (a robot standing on the floor ends up just
+-- under the same floor, now a ceiling, and falls); what lies on the ground drops to the ground
+-- below it, what can't is gone.
+local function mirror(g)
+	-- half a turn around the middle of the map (Sergio, 27 Nov: the map turns, it isn't mirrored):
+	-- the grid's cells swap with the one opposite (top and bottom, left and right; the side margins
+	-- are the same on both sides, so the middle of the grid is the middle of the map)
+	local t = g.terrain
+	local w, h, data = t.w, t.h, t.data
+	local H, W = h * t.cell, g.WORLD_W
+	local n = w * h
+	for i = 1, math.floor(n / 2) do
+		local k = n + 1 - i
+		data[i], data[k] = data[k], data[i]
+	end
+	local function point(o)
+		o.x, o.y = W - o.x, H - o.y
+		if o.vx then o.vx = -o.vx end
+		if o.vy then o.vy = -o.vy end
+	end
+	for _, rb in ipairs(g.robots) do
+		if not rb.dead then
+			rb.x, rb.y = W - rb.x, H - rb.y - g.ROBOT_H
+			rb.vx, rb.vy = -(rb.vx or 0), -(rb.vy or 0)
+			if rb.recoil_vx then rb.recoil_vx = -rb.recoil_vx end
+			if rb.recoil_vy then rb.recoil_vy = -rb.recoil_vy end
+			if rb.facing then rb.facing = -rb.facing end
+			rb.grounded, rb.fall_top = false, nil
+			rb.hooked, rb.hook_shot = nil, nil
+		end
+	end
+	if g.projectile then point(g.projectile) end
+	for _, p in ipairs(g.flying) do point(p) end
+	for _, o in ipairs(g.orbs) do point(o) end
+	for i = 1, g.SHARD_COUNT do
+		if g.shards[i] then point(g.shards[i]) end
+	end
+	if g.burst then g.burst.angle = g.burst.angle + math.pi end
+	for _, c in ipairs(g.crates) do
+		c.x, c.y, c.vy, c.landed = W - c.x, H - c.y - g.CRATE_H, 0, false
+	end
+	for _, o in ipairs(g.placed) do
+		o.x, o.y = W - o.x, H - o.y - 2 * (o.r or g.GRENADE_R)
+		if o.flying then o.vx, o.vy = -(o.vx or 0), -(o.vy or 0) else o.vy = 0 end
+	end
+	-- the pools of pitch lie on the ground: they drop to the one below
+	for _, list in ipairs({ { g.pools, "pool_gone" } }) do
+		local items = list[1]
+		for i = #items, 1, -1 do
+			local o = items[i]
+			o.x = W - o.x
+			local gy = t:ground_below(o.x, H - o.y - 1)
+			if gy then
+				o.y = gy
+			else
+				table.remove(items, i)
+				g:emit({ type = list[2], id = o.id })
+			end
+		end
+	end
+	-- the respawns are on steel free on both faces: the other face is the top now
+	for i, s in ipairs(g.spawn_spots) do
+		g.spawn_spots[i] = { x = W - s.x, y = s.y2, y2 = s.y }
+	end
+end
+
+-- The next spot: never the one it was on, far from where the puller lands and from their teammates
+local function next_lever(g, hz, by)
+	local L, cand, total = C.LEVER, {}, 0
+	local px, py = hz.lx[by], hz.ly[by]
+	for i = 1, #g.levers do
+		if i ~= hz.at and not g.levers[i].sky then
+			local x, y = lever_spot(g, hz, i)
+			local wt = 1
+			if px and py >= 0 then
+				local dx, dy = x - px, y - py
+				local d = math.sqrt(dx * dx + dy * dy)
+				wt = math.min(d, L.far) / L.far
+				if d < L.near then wt = wt * L.near_mul end
+			end
+			for _, o in ipairs(g.robots) do
+				if o.id ~= by and not o.dead and by > 0 and o.team == g.robots[by].team then
+					local dx, dy = x - o.x, y - o.y
+					if dx * dx + dy * dy < L.mate * L.mate then wt = wt * L.mate_mul end
+				end
+			end
+			cand[#cand + 1] = { i = i, w = wt }
+			total = total + wt
+		end
+	end
+	local r = g.rng:next() * total
+	for _, c in ipairs(cand) do
+		r = r - c.w
+		if r < 0 then return c.i end
+	end
+	return cand[#cand].i
+end
+
+-- how high the river is (world units from the bottom): all of it, or rising from the bottom
+-- after the map has turned back upright (hz.cool goes from C.LEVER.cool to 0 after the freeze)
+function M.river_level(g, hz)
+	return g.river * (C.LEVER.cool - hz.cool) / C.LEVER.cool
+end
+
+local function flip(g, hz)
+	local by = hz.pull
+	-- a bot's copy of the match (M.probe): it only counts the pull, the world doesn't turn
+	if hz.probe then
+		hz.flip, hz.n, hz.pull, hz.cool = 1 - hz.flip, hz.n + 1, 0, C.LEVER.cool
+		return
+	end
+	mirror(g)
+	-- whoever pulled the lever hit all their enemies (Sergio, 27 Nov): a fall from the flip is their kill
+	local puller = g.robots[by]
+	if puller then for _, rb in ipairs(g.robots) do if not rb.dead then g:credit(rb, puller) end end end
+	hz.flip = 1 - hz.flip
+	hz.n = hz.n + 1
+	ferry.flipped(g, hz) -- Caronte falls off its boat, or is back on it (sim/ferry.lua)
+	-- where each one will land: the ground under them in the world turned over
+	for i, rb in ipairs(g.robots) do
+		local gy = not rb.dead and g.terrain:ground_below(rb.x, rb.y) or nil
+		hz.lx[i], hz.ly[i] = rb.x, gy or -1
+	end
+	local from = hz.at
+	-- (a level's lever can stay on its spot, turning with the map: opts.lever_fixed)
+	if hz.fixed ~= 1 then hz.at = next_lever(g, hz, by) end
+	hz.pull, hz.by, hz.freeze, hz.cool = 0, by, C.LEVER.freeze, C.LEVER.cool
+	g:emit({ type = "flip", robot = by, flip = hz.flip, from = from, at = hz.at })
+end
+
+-- a shot or a blast at (x, y) with reach r, by robot by: is the bell in it? (Sergio, 1 Dec 2026: a
+-- blast reaching it from any side)
+local function lever_hit(g, hz, x, y, r, by)
+	if not lever_ready(hz) then return end
+	local kx, ky = lever_knob(g, hz)
+	local dx, dy, rr = x - kx, y - ky, r + (hz.wide == 1 and C.LEVER.wide or C.LEVER.r)
+	if dx * dx + dy * dy <= rr * rr then hz.pull = by or g.current end
+end
+
+local MELEE = { "swing", "punch", "mallet", "lunge" }
+
+KINDS.lever = {
+	setup = function(g, hz, opts)
+		hz.flip, hz.n, hz.pull, hz.by, hz.freeze, hz.cool = 0, 0, 0, 0, 0, 0
+		hz.lx, hz.ly, hz.touch = {}, {}, {}
+		for i = 1, #g.robots do hz.lx[i], hz.ly[i], hz.touch[i] = 0, -1, 0 end
+		-- the first spot: the level's (opts.lever), else a random one where nobody starts (Sergio,
+		-- 29 Nov: standing on it at the start, the map turned before anyone played)
+		local free = {}
+		for i = 1, #g.levers do
+			if not g.levers[i].sky then
+				hz.at = i
+				local kx, ky = lever_knob(g, hz)
+				local near = false
+				for _, rb in ipairs(g.robots) do
+					local dx, dy = rb.x - kx, rb.y + g.HURT_Y - ky
+					if dx * dx + dy * dy < C.LEVER.start * C.LEVER.start then near = true end
+				end
+				if not near then free[#free + 1] = i end
+			end
+		end
+		-- spots in the clouds (sky) never hold the lever (Sergio, 1 Dec)
+		if #free == 0 then
+			for i = 1, #g.levers do
+				if not g.levers[i].sky then free[#free + 1] = i end
+			end
+		end
+		hz.at = free[math.floor(g.rng:next() * #free) + 1]
+		if opts.lever then hz.at = opts.lever end
+		hz.fixed = opts.lever_fixed and 1 or 0
+		-- a bigger bell to hit, and the shot bursts on it (the Limbo's seven walls)
+		hz.wide = opts.lever_wide and 1 or 0
+		-- the respawns become copies: they swap face at every flip
+		local spots = {}
+		for i, s in ipairs(g.spawn_spots) do spots[i] = { x = s.x, y = s.y, y2 = s.y2 or s.y } end
+		g.spawn_spots = spots
+	end,
+	tick = function(g, hz)
+		if hz.cool > 0 and hz.freeze == 0 then hz.cool = hz.cool - 1 end
+		-- the river (map.river, the Limbo's sea): whoever touches it drowns; not Caronte, the ferryman,
+		-- nor whoever stands on its boat (sim/ferry.lua). The sea doesn't feel gravity (Sergio, 1 Dec): with the map upside down it
+		-- has fallen away and there is none; turned back upright it rises from the bottom while the
+		-- lever cools down (M.river_level, the same line battle/sea.lua draws)
+		local river = g.river and hz.flip == 0 and hz.freeze == 0 and M.river_level(g, hz)
+		if river then
+			for _, rb in ipairs(g.robots) do
+				if not rb.dead and not rb.gone and not rb.ferry and rb.y < river and not ferry.on_deck(g, rb) then
+					g:kill(rb, "fell")
+				end
+			end
+		end
+		local kx, ky = lever_knob(g, hz)
+		local L = C.LEVER
+		-- bodies: whoever reaches the bell, on entering
+		for i, rb in ipairs(g.robots) do
+			local on = not rb.dead and not rb.gone and g.hurt_at(rb, kx, ky, L.r * 0.75)
+			if on and hz.touch[i] == 0 and lever_ready(hz) then hz.pull = i end
+			hz.touch[i] = on and 1 or 0
+			-- a melee hit going on near it
+			if not rb.dead and lever_ready(hz) then
+				for _, f in ipairs(MELEE) do
+					if rb[f] then
+						local dx, dy = rb.x - kx, rb.y + g.HURT_Y - ky
+						if dx * dx + dy * dy <= L.melee * L.melee then hz.pull = i end
+					end
+				end
+			end
+		end
+		-- shots in flight
+		local p = g.projectile
+		if p and p.kind ~= "janus" then
+			lever_hit(g, hz, p.x, p.y, 0, p.owner)
+			-- opts.lever_wide (the Limbo's seven walls): the shot that pulls it bursts on it
+			if hz.wide == 1 and hz.pull ~= 0 and not hz.probe then
+				local kx, ky = lever_knob(g, hz)
+				g.projectile = nil
+				g:explode(kx, ky, p.owner, nil, p.kind)
+			end
+		end
+		for _, q in ipairs(g.flying) do
+			if q.kind ~= "janus" then lever_hit(g, hz, q.x, q.y, 0, q.owner) end
+		end
+		for i = 1, g.SHARD_COUNT do
+			local sh = g.shards[i]
+			if sh then lever_hit(g, hz, sh.x, sh.y, 0, sh.owner) end
+		end
+		if hz.pull ~= 0 then flip(g, hz) end
+	end,
+	-- the freeze: time stops, nothing moves, the turn clock too
+	hold = function(g, hz)
+		if hz.freeze <= 0 then return false end
+		hz.freeze = hz.freeze - 1
+		if hz.freeze == 0 then
+			for i = 1, #g.robots do hz.ly[i] = -1 end
+		end
+		return true
+	end,
+	blast = function(g, hz, x, y, r, by)
+		lever_hit(g, hz, x, y, r, by)
+	end,
+	line = function(g, hz, x0, y0, x1, y1, by)
+		if not lever_ready(hz) then return end
+		local kx, ky = lever_knob(g, hz)
+		local vx, vy = x1 - x0, y1 - y0
+		local len2 = vx * vx + vy * vy
+		local u = len2 > 0 and math.max(0, math.min(1, ((kx - x0) * vx + (ky - y0) * vy) / len2)) or 0
+		lever_hit(g, hz, x0 + vx * u, y0 + vy * u, 0, by)
+	end,
+	busy = function(g, hz)
+		return hz.freeze > 0 or hz.pull ~= 0
+	end,
+}
+
+-- The lever in a bot's copy of the match w (sim/bot.lua, M.world): the copy sees when its shots and
+-- bodies would pull it (w.hz.n grows, w.hz.flip changes) but nothing turns over (the copy shares
+-- the terrain). into: the table to reuse
+function M.probe(w, g, into)
+	local hz = g.hz
+	if g.hazard ~= "lever" or not hz then return end
+	local p = into or { touch = {} }
+	p.probe, p.flip, p.n, p.pull, p.by, p.freeze, p.cool, p.at = true, hz.flip, hz.n, 0, hz.by, 0, hz.cool, hz.at
+	p.wide = hz.wide
+	for i = #p.touch, #hz.touch + 1, -1 do p.touch[i] = nil end
+	for i = 1, #hz.touch do p.touch[i] = hz.touch[i] end
+	w.hazard, w.levers, w.hz = "lever", g.levers, p
+	return p
+end
+
+-- In a bot's copy that only follows the shots (sim/bot.lua, in_flight): the lever sees them too
+function M.probe_tick(w)
+	local hz = w.hz
+	if hz and hz.probe then KINDS.lever.tick(w, hz) end
+end
+
+function M.setup(g, map, opts)
 	g.gravity = g.gravity * (map.gravity or 1)
 	g.mud, g.blood = map.mud, map.blood
 	g.bridges, g.ice, g.wings = map.bridges, map.ice, map.wings
 	g.rocks, g.water, g.tombs = map.rocks, map.water, map.tombs
+	g.levers, g.river = map.levers, map.river
 	g.hazard = map.hazard
 	if map.hazard then
 		g.hz = {}
-		KINDS[map.hazard].setup(g, g.hz)
+		KINDS[map.hazard].setup(g, g.hz, opts or {})
 	end
 end
 
@@ -540,6 +859,27 @@ function M.risk(g)
 	local hz = g.hz
 	local k = hz and KINDS[g.hazard]
 	return k and k.risk and k.risk(g, hz) or nil
+end
+
+-- The hazard stops time (the lever's freeze): game:step does nothing else this tick
+function M.hold(g)
+	local hz = g.hz
+	local k = hz and KINDS[g.hazard]
+	return k and k.hold and k.hold(g, hz) or false
+end
+
+-- An explosion at (x, y) of crater radius r by robot by (game:blast), a straight shot from
+-- (x0, y0) to (x1, y1) (game:fire_eagle): what the hazard does with it
+function M.blast(g, x, y, r, by)
+	local hz = g.hz
+	local k = hz and KINDS[g.hazard]
+	if k and k.blast then k.blast(g, hz, x, y, r, by) end
+end
+
+function M.line(g, x0, y0, x1, y1, by)
+	local hz = g.hz
+	local k = hz and KINDS[g.hazard]
+	if k and k.line then k.line(g, hz, x0, y0, x1, y1, by) end
 end
 
 function M.busy(g)

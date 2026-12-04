@@ -1,0 +1,64 @@
+# Uscire dalla campagna in ogni momento (Sergio, 30 nov: «ogni tanto si bugga quando torno
+# indietro dalla campagna al menù principale»). Quando le pedine arrivano la mappa si rifà
+# per il GIOCA nuovo: se si rifaceva sotto il dito che teneva INDIETRO, il tocco si perdeva
+# e si restava nella campagna; se si rifaceva mentre la pagina usciva, ricompariva sopra la
+# home. Ora si rifà solo a dito alzato e se la campagna resta. Qui: indietro tenuto mentre
+# le pedine arrivano, indietro mentre camminano, mentre la pila scorre, dopo una partita
+# lasciata con la rotellina; ogni volta la home torna e la CAMPAGNA si riapre.
+imposta prova_vignette no
+imposta prova_profilo 3
+aspetta 4
+foto 00_home
+# 1. il dito su INDIETRO mentre le pedine arrivano alla porta: si torna alla home
+tocca_bordo 220 294 mezzo sinistra  # CAMPAGNA
+aspetta 1.4
+tocca 344 281                       # 1 · LA PORTA: le pedine partono
+aspetta 0.5
+trascina 36 60 36 60 3              # INDIETRO tenuto 3 s, le pedine arrivano sotto il dito
+aspetta 1.5
+foto 01_home_dito_tenuto
+aspetta_stato modo=menu 3
+# 2. indietro mentre camminano verso i Sette muri
+tocca_bordo 220 294 mezzo sinistra  # CAMPAGNA: le pedine alla porta
+aspetta 1.4
+foto 02_campagna_alla_porta
+tocca 400 453                       # 3 · SETTE MURI
+aspetta 0.3
+tocca_bordo 36 60 basso sinistra    # indietro a metà strada
+aspetta 2
+foto 03_home
+aspetta_stato modo=menu 3
+# 3. indietro mentre la pila scorre verso un altro girone
+tocca_bordo 220 294 mezzo sinistra  # CAMPAGNA
+aspetta 1.4
+tocca_bordo 56 344 alto destra      # V sul binario: la pila scorre
+aspetta 0.15
+tocca_bordo 36 60 basso sinistra    # indietro mentre scorre
+aspetta 2
+foto 04_home
+aspetta_stato modo=menu 3
+# 4. una partita lasciata con la rotellina, la campagna, la home
+tocca_bordo 220 294 mezzo sinistra  # CAMPAGNA: di nuovo sul Limbo
+aspetta 1.4
+foto 05_campagna
+tocca 344 281                       # 1 · LA PORTA (le pedine, veloci, possono essere arrivate ai Sette muri
+aspetta 1.2                         # mentre la pagina usciva; se sono già alla porta, la gioca)
+tocca_bordo 175 52 basso destra     # GIOCA: LASCIATE OGNE SPERANZA
+aspetta_stato modo=scelta 15
+aspetta 6                           # le armi arrivano da sole
+tocca_bordo 525 194 alto centro     # primaria
+aspetta 0.8
+tocca_bordo 1015 194 alto centro     # secondaria
+aspetta 0.8
+tocca_bordo 175 52 basso destra     # GIOCA
+aspetta_stato modo=local 12
+aspetta 3
+tocca 62 658                        # la rotellina
+aspetta 0.5
+tocca 408 658                       # ESCI: di nuovo la campagna
+aspetta 2
+foto 06_campagna_dopo_partita
+tocca_bordo 36 60 basso sinistra    # indietro: la home
+aspetta 2
+foto 07_home
+aspetta_stato modo=menu 3

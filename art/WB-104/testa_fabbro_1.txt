@@ -1,0 +1,13 @@
+Image 1 is the board-game pawn of the Smith of the game, image 2 is his portrait, image 3 shows the framing and the
+outline thickness we want. Draw ONLY THE HEAD of this exact character as a board-game token: the same face as image 1
+and image 2 (red skin, the two big curved brown ridged horns, white bushy eyebrows, stern yellow eyes, big red nose,
+the big white curled moustache and the short white beard, pointed ears). No neck, no body, no armour, no furnace, no
+hammer, no base: the head ends with the bottom of the beard. Front three-quarter view, facing slightly to the right,
+like image 1. Bold simple shapes that stay readable when the image is shown only 66 pixels wide: few inner lines, no
+small details, flat cartoon colours, no gradients, no shading, no glow, no texture. A very thick pure black ink outline
+all around the whole silhouette (horns and ears included), about 4% of the image width, like a sticker, as in image 3;
+inner lines in the same black ink, thinner. The head with its horns fills about 80% of the image, centred. Solid pure
+green #00FF00 background, nothing else in the image, no text.
+
+Riferimenti in ordine: art/WB-104/riferimenti/R2_pedina_fabbro.png, art/WB-104/riferimenti/R4_ritratto_fabbro.png, art/WB-104/riferimenti/R6_bozza_teste.png
+ImageGen, un tentativo. PNG ridimensionato in proporzione da 1254×1254 a 1024×1024. Controllate sagoma intera e leggibilità a misura di gioco e a metà. Verde campionato #03F904, diverso da #00FF00. Alcune campiture presentano lievi variazioni tonali. Scontorno non verificato.

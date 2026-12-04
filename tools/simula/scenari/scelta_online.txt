@@ -1,8 +1,7 @@
 # Scelta d'inizio partita online, 2 contro 2, contro un server vero e tre
 # giocatori finti (tools/simula/finti): noi siamo Rosso 1 (entriamo per
-# primi). Carte come in scelta.txt: una fila alla volta (x = 320, 640, 960;
-# y = 410), sotto le due scelte fatte (a sinistra, x = 115, y = 544 e 458). Le scelte
-# degli altri non si vedono. I finti scelgono e premono PRONTO subito (segno
+# primi). Armi come in scelta.txt: primarie a sinistra (x = 525), secondarie a destra
+# (x = 1015), una riga per arma (y = 194, 290, 386). Le scelte degli altri non si vedono. I finti scelgono e premono PRONTO subito (segno
 # verde nella striscia); il nostro PRONTO è l'ultimo: si parte senza aspettare
 # il tempo. Prima cambiamo idea su un'arma (dopo PRONTO toglierebbe il segno
 # verde: lo prova TestDraftReady del server).
@@ -15,17 +14,15 @@ tocca_bordo 175 52 basso destra    # GIOCA ONLINE: CERCA (2 contro 2)
 aspetta_stato modo=scelta_online 20
 aspetta 1
 foto 00_schieramento                # i cartellini di tutti: livello e badge dal server
-tocca 640 360                       # un tocco: alle armi
+tocca_bordo 175 52 basso destra    # ARMI
 aspetta 0.4
 foto 01_primaria
-tocca 559 410                       # primaria
+tocca_bordo 525 194 alto centro     # primaria
 aspetta 0.5
-tocca 815 410                       # secondaria
+tocca_bordo 1015 290 alto centro     # secondaria
 aspetta 0.5
 foto 02_pronto_acceso                # gli altri tre hanno già il segno verde
-tocca 115 544                       # ripensamento: torna alle primarie
-aspetta 0.3
-tocca 1071 410                      # un'altra primaria
+tocca_bordo 525 386 alto centro     # ripensamento: un'altra primaria
 aspetta 0.5
 foto 03_cambiata
 tocca_bordo 175 52 basso destra    # PRONTO: erano tutti pronti, si parte subito

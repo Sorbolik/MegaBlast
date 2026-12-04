@@ -3,7 +3,7 @@
 aspetta 9
 tocca_bordo 74 54 basso sinistra       # la rotellina delle impostazioni
 aspetta 1
-tocca 335 180                         # DA ZERO
+tocca 335 137                         # DA ZERO
 aspetta 0.5
 foto 01_da_zero
 tocca 72 60                           # indietro

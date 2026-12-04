@@ -1,0 +1,4 @@
+sound: "/assets/sounds/ultimo_giro.ogg"
+looping: 0
+group: "effetti"
+gain: 0.6

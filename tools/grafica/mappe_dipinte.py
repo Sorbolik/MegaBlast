@@ -29,6 +29,7 @@ from PIL import Image, ImageDraw
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.abspath(os.path.join(QUI, "..", ".."))
 sys.path.insert(0, os.path.join(QUI, "gironi"))
+import limbo_nuvole   # noqa: E402
 from tavole import FORGIA, LIMBO, LUSSURIA, GOLA, AVARIZIA, IRA, ERESIA, VIOLENZA, FRODE, TRADIMENTO, tronco   # noqa: E402
 from mondo import blocco, scheggia, fungo, arco                # noqa: E402
 from scena import acqua                                        # noqa: E402
@@ -102,15 +103,53 @@ def stringi_rett(x, y, w, h):
 
 
 # ---------------------------------------------------------------- i gironi (scena 1280 x 720)
-# I · Limbo, il castello dei sette muri: terrazza alta a sinistra, gradoni che scendono verso il centro
-# con tre monconi di colonne spezzate, la riva bassa a destra che si rialza in fondo; rovine e colonne
-# sospese (gravità ridotta: si salta il doppio). Nessun muro di lato.
-LIMBO_SUOLO = [(0, 400), (140, 400), (200, 460), (290, 460), (350, 520), (440, 520), (440, 480), (480, 480), (480, 520),
-               (560, 520), (620, 570), (700, 570), (700, 530), (760, 530), (760, 570), (860, 570), (900, 540),
-               (980, 540), (1030, 500), (1090, 500), (1130, 440), (1160, 440), (1200, 480), (1280, 480),
-               (1280, 760), (0, 760)]
-LIMBO_SOPRA = [fungo(230, 330, 150, 24, 90, 22), fungo(800, 330, 150, 24, 90, 22), scheggia(520, 210, 170, 56),
-               blocco(60, 250, 110, 26), blocco(1010, 300, 100, 26), scheggia(390, 400, 110, 40), scheggia(960, 170, 120, 40)]
+# I · Limbo capovolto (Sergio, 27 nov 2026: la gravità si inverte con la leva; layout v3 «adesso ci
+# siamo»): la volta in alto con i merli e la T appesi, in mezzo tre lastre (una è la porta del castello,
+# con la nicchia fra le gambe), sotto i gradoni, il ponte ad arco sopra il vuoto e il gradino alto a
+# destra; da bordo a bordo come la fossa del Fabbro. Le travi d'acciaio e l'ancora sono libere sopra e
+# sotto: ci si rinasce da tutte e due le parti (le 12 rinascite in client/sim/maps.lua). Dopo la leva la mappa si specchia
+# davvero (client/sim/hazards.lua, lever): «limbo_sotto» è lo stesso disegno capovolto, dipinto con la
+# luce dall'alto (solo il dipinto: la maschera è quella dritta, specchiata dal gioco).
+LIMBO_ISOLE = [
+    # i tre blocchi in alto ora sono le nuvole e l'ancora di Codex (limbo_nuvole.py)
+    [(120, 330), (330, 330), (330, 350), (300, 372), (150, 372), (120, 350)],
+    [(560, 380), (720, 380), (720, 446), (692, 446), (692, 412), (588, 412), (588, 446), (560, 446)],
+    [(930, 300), (1150, 300), (1150, 322), (1082, 322), (1060, 346), (1000, 346), (978, 322), (930, 322)],
+    [(360, 235), (440, 235), (440, 253), (360, 253)],   # più lontana dalla trave sotto (Sergio, 27 nov)
+    [(0, 580), (150, 580), (150, 552), (190, 552), (190, 522), (300, 522), (340, 562), (430, 562), (430, 720), (0, 720)],
+    arco(520, 562, 330, 158, 40, 60),
+    [(920, 602), (1010, 602), (1050, 562), (1140, 562), (1140, 522), (1280, 522), (1280, 720), (920, 720)],
+]
+# Le travi d'acciaio. Via le due appena sotto l'ancora, ora che è lunga e d'acciaio (Sergio, 2 dic 2026).
+LIMBO_TRAVI = [(40, 200, 110, 16), (230, 440, 120, 16),
+               (760, 350, 90, 16), (880, 450, 130, 16), (1150, 220, 100, 16),
+               # la rinascita a terra (Sergio, 27 nov: via la trave più a destra): acciaio incastrato nel
+               # gradino alto e, per la mappa girata, nella nuvola sopra (LIMBO_NASCOSTE)
+               (1234, 522, 46, 16)]
+# L'acciaio dentro le nuvole è sotto la nuvola (Sergio, 2 dic 2026): solo nella maschera, il dipinto ha la
+# nuvola; il gioco lo mostra quando la nuvola attorno si rompe (limbo_nascosti.py, client/battle/hazards.lua)
+LIMBO_NASCOSTE = [(1234, 76, 46, 16)]
+# Le borchie d'acciaio della leva non si disegnano più (Sergio, 2 dic 2026: «togliamo tutti i blocchetti,
+# lasciamo le posizioni»): i posti della leva restano solo in client/sim/maps.lua (levers).
+# Le nuvole e l'ancora (Sergio, 1 dic 2026, WB-114): al posto dei tre blocchi in alto (la T in mezzo)
+# le nuvole di Codex e l'ancora (limbo_nuvole.py), anche nella maschera.
+# L'Acheronte (il custode del Limbo, Caronte: Claude, 30 nov 2026): il Limbo senza il ponte ad arco, con
+# il fiume largo in mezzo fra le due rive, dove sta la barca.
+
+
+def limbo(capovolto, fiume=False):
+    """Il Limbo dritto o girato di mezzo giro attorno al centro (Sergio, 27 nov: la mappa ruota).
+    fiume: senza il ponte ad arco (l'Acheronte)."""
+    isole = [p for i, p in enumerate(LIMBO_ISOLE) if not (fiume and i == 5)]
+    isole = [[(1280 - x, 720 - y) for x, y in p] if capovolto else p for p in isole]
+    travi, nascoste = LIMBO_TRAVI, LIMBO_NASCOSTE
+    if capovolto:
+        travi = [(1280 - x - w, 720 - y - h, w, h) for x, y, w, h in travi]
+        nascoste = [(1280 - x - w, 720 - y - h, w, h) for x, y, w, h in nascoste]
+    # niente acqua dietro (sotto=None) né davanti: il mare lo disegna il gioco (client/battle/sea.lua)
+    return dict(LIMBO, isole=isole, travi=travi, nascoste=nascoste, stile="", sotto=None,
+                sopra=lambda r, c=capovolto: limbo_nuvole.disegno(c, MARGINE), terra=limbo_nuvole.maschera)
+
 
 # II · Lussuria, la bufera: due scogliere a zig-zag diverse (larga a sinistra, stretta e alta a destra)
 # con la gola in mezzo (cadere è morire), schegge nel vuoto e spuntoni d'acciaio dove aggrapparsi col Rampino
@@ -276,7 +315,10 @@ def lava(r):
 MAPPE = {
     "pavimento": dict(FORGIA, isole=[SUOLO] + SOPRA, travi=TRAVI, piegate=PIEGATE_FORGIA),
     "fossa": dict(FORGIA, isole=[SX, DX] + SOPRA, travi=TRAVI, sotto=lava, piegate=PIEGATE_FOSSA),
-    "limbo": dict(LIMBO, isole=[LIMBO_SUOLO] + LIMBO_SOPRA, travi=[(250, 190, 110, 14), (920, 190, 110, 14)]),
+    "limbo": limbo(False),
+    "limbo_sotto": limbo(True),
+    "acheronte": limbo(False, True),
+    "acheronte_sotto": limbo(True, True),
     "lussuria": dict(LUSSURIA, isole=[LUSS_SX, LUSS_DX] + LUSS_SOPRA, travi=[], sopra=None, acciaio=LUSS_SPUNTONI),
     "gola": dict(GOLA, isole=[GOLA_SUOLO] + GOLA_SOPRA, travi=GOLA_TRAVI, sopra=pozze),
     "avarizia": dict(AVARIZIA, isole=[AVAR_SUOLO] + AVAR_SOPRA, travi=AVAR_TRAVI, sopra=monete),
@@ -290,7 +332,7 @@ MAPPE = {
     "lucifero": dict(TRADIMENTO, isole=[LUC_SX, LUC_DX] + LUC_SOPRA, travi=[], sopra=None),
 }
 # il tema (temi.py) di ogni mappa dei gironi: colori dello sfondo e del terreno; le altre hanno quello della Forgia
-TEMA = {"limbo": "limbo", "lussuria": "lussuria", "gola": "gola", "avarizia": "avarizia", "ira": "ira", "eresia": "eresia",
+TEMA = {"limbo": "limbo", "limbo_sotto": "limbo", "acheronte": "limbo", "acheronte_sotto": "limbo", "lussuria": "lussuria", "gola": "gola", "avarizia": "avarizia", "ira": "ira", "eresia": "eresia",
         "flegetonte": "violenza", "sabbione": "violenza", "malebolge": "frode", "cocito": "tradimento", "lucifero": "tradimento"}
 # le mappe disegnate a parte, col loro sfondo: terreno svg e maschera
 ALTRE = {"cortile": (cortile.mappa, cortile.maschera, "cortile")}
@@ -396,7 +438,9 @@ def maschera(g, nome, disegna=None):
         d = ImageDraw.Draw(im)
         for p in forma(g["isole"], g.get("stile")):
             d.polygon([(x * .5 + o, y * .5) for x, y in p], fill="white")
-        for x, y, w, h in g.get("travi", []):
+        if g.get("terra"):
+            g["terra"](im, o)
+        for x, y, w, h in g.get("travi", []) + g.get("nascoste", []):
             d.rectangle([x * .5 + o, y * .5, (x + w) * .5 + o - 1, (y + h) * .5 - 1], fill="red")
         for p in g.get("acciaio", []):
             d.polygon([(x * .5 + o, y * .5) for x, y in p], fill="red")
@@ -472,7 +516,8 @@ def main(solo_hd=False):
     sfondo_di = {}
     # il terreno delle mappe dipinte
     for nome, g in MAPPE.items():
-        if not solo_hd:
+        # il dipinto capovolto non ha maschera: il gioco specchia quella dritta
+        if not solo_hd and not nome.endswith("_sotto"):
             maschera(g, nome)
         sfondo_di[nome] = TEMA.get(nome, "forgia")
         Pm = TEMI[sfondo_di[nome]]

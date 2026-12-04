@@ -22,7 +22,6 @@ return {
 		stick_side = { dx = "di destra", sx = "di sinistra" },
 		bot = "BOT",
 		training = "ALLENAMENTO",
-		armory = "ARMERIA",
 		-- the Smith's shop, the home's door that was ARMERIA (18 Nov)
 		shop = "BOTTEGA",
 		stats = "STATISTICHE",
@@ -96,10 +95,6 @@ return {
 	-- menu/pick.lua: the weapon draft
 	pick = {
 		title = "ARMI",
-		yours = "LE TUE ARMI",
-		everyone = "LE HANNO TUTTI",
-		shots_label = "COLPI",
-		chosen = "SCELTA",
 		time = "TEMPO",
 		ready_action = "PRONTO",
 		missing_two = "MANCANO 2 ARMI",
@@ -109,34 +104,34 @@ return {
 		step_names = { "PRIMARIA", "SECONDARIA" },
 		shot = "%s colpo",
 		shots = "%s colpi",
-		pick_primary = "scegli la primaria",
-		primary_guided = "Prima di ogni partita scegli due armi in più, una per tipo; quelle degli altri non le vedi. "
-			.. "La primaria ha %s a partita, e il Lanciarune ce l'hai sempre. "
-			.. "Tieni premuta una carta per vedere la sua scheda.",
-		primary = "Ne hai %s; il Lanciarune ce l'hai sempre. Tieni premuta una carta per la sua scheda.",
-		pick_secondary = "scegli la secondaria",
-		secondary_guided = "La secondaria ha %s: ogni volta che colpisci un nemico "
-			.. "con la Lama, che ce l'hai sempre, te ne torna uno. Tieni premuta una carta per la sua scheda.",
-		secondary = "Ne hai %s; colpendo un nemico con la Lama te ne torna uno.",
+		pick_weapons = "scegli le armi",
+		explain_guided = "Due armi in più, una per tipo; quelle degli altri non le vedi. Primaria: %s, secondaria: %s. "
+			.. "Tieni premuta un'arma per la scheda.",
+		explain = "Primaria: %s. Secondaria: %s, colpendo con la Lama te ne torna uno. "
+			.. "Tieni premuta un'arma per la sua scheda.",
 		press_ready = "premi PRONTO",
 		press_play = "premi GIOCA",
-		ready_guided = "Il Rampino ce l'hai sempre. Online la scelta ha un tempo; qui no. "
-			.. "Tocca una scelta per cambiarla, o GIOCA.",
-		ready_text = "Il Rampino ce l'hai sempre. Tocca una scelta per cambiarla, poi PRONTO.",
+		ready_guided = "Online la scelta ha un tempo; qui no. Tocca un'altra arma per cambiarla, o GIOCA.",
+		ready_text = "Tocca un'altra arma per cambiarla, poi PRONTO.",
 		-- with the controller the first becomes the second (%s = the card's button)
-		hold_card = "Tieni premuta una carta",
-		press_on_card = "Premi %s su una carta",
-		tap_pick = "Tocca una scelta",
-		back_to_pick = "Torna su una scelta",
+		hold_card = "Tieni premuta un'arma",
+		press_on_card = "Premi %s su un'arma",
+		always = "SEMPRE CON TE",
+		always_names = { missile = "LANCIARUNE", sword = "LAMA", hook = "RAMPINO", janus = "GIANO" },
+		or_word = "O",
+		one_per_turn = "UNO DEI DUE PER TURNO",
 	},
 
 	-- menu/training.lua: ALLENAMENTO, the mode (tabs), the difficulty, then the map
 	training = {
+		mode = "MODO",
 		difficulty = "DIFFICOLTÀ",
 		levels = { facile = "FACILE", normale = "NORMALE", difficile = "DIFFICILE", maestro = "MAESTRO" },
 		offline = "SENZA RETE",
 		map = "MAPPA",
-		mode_and_bot = "%s · BOT %s",
+		mode_and_bot = "%s · %s",
+		-- the mode under GIOCA, short enough to stay at 16 px with the difficulty
+		modes_short = { ffa = "TUTTI" },
 		random = "A CASO",
 	},
 
@@ -249,7 +244,6 @@ return {
 		health = "VITA",
 		jump = "SALTO",
 		run = "CORSA",
-		air = "ARIA",
 	},
 
 	-- menu/campaign.lua: CAMPAGNA, chapters and missions
@@ -272,7 +266,7 @@ return {
 		-- (only the ones reached open). The circles are placeholders until their levels are written:
 		-- { numeral, name, keeper, hazard, what it does }
 		rings = {
-			{ "I", "LIMBO", "CARONTE", "GRAVITÀ RIDOTTA", "SALTI E COLPI VOLANO PIÙ LONTANO" },
+			{ "I", "LIMBO", "CARONTE", "LA LEVA", "CHI LA TOCCA CAPOVOLGE LA MAPPA" },
 			{ "II", "LUSSURIA", "MINOSSE", "LA BUFERA", "A FINE GIRO SPOSTA TUTTI DI UN PASSO" },
 			{ "III", "GOLA", "CERBERO", "LA GRANDINE", "CADE DOVE L'OMBRA L'ANNUNCIA" },
 			{ "IV", "AVARIZIA", "PLUTONE", "I MASSI", "ROTOLANO DAI PENDII VERSO IL CENTRO" },
@@ -293,6 +287,13 @@ return {
 		coming_sub = "%s · IN ARRIVO",
 		rings_back = "GIRONI",
 		cortile = "IL CORTILE",
+		-- the Limbo on the map (Sergio, 28-29 Nov, WB-102): the places on its face, walked by the two
+		-- pawns (the shop of the gift and the secret road have no words: Sergio, 2 Dec)
+		board = {
+			porta = "LA PORTA", leva = "LA LEVA", muri = "SETTE MURI", ruscello = "RUSCELLO",
+			spiriti = "SPIRITI MAGNI", caronte = "CARONTE",
+		},
+		board_coming = "IN ARRIVO",
 	},
 
 	-- ui/level_types.lua: what kind of level a mission is (Sergio, 6 Nov), on its
@@ -318,7 +319,7 @@ return {
 
 	-- menu/lineup.lua: the line-up before the match
 	lineup = {
-		tap_to_pick = "TOCCA PER SCEGLIERE LE ARMI",
+		look_at_tags = "LE ARMI SI SCELGONO COPERTE: GUARDA I CARTELLINI",
 		weapons = "ARMI",
 		weapons_in = "ARMI TRA %d:%02d",
 		versus = "VS",
@@ -345,12 +346,12 @@ return {
 		-- the settings at the top (profile.SETTINGS) and their values
 		choices = {
 			mira = "MIRA", sparo = "SPARO COL CONTROLLER", potenza = "POTENZA COL CONTROLLER",
-			levette = "LEVETTA CHE MUOVE", vibrazione = "VIBRAZIONE", fps = "CONTATORE FPS", profilo = "PROFILO", profilo_zero = "PROFILO DI PROVA",
+			levette = "LEVETTA CHE MUOVE", vibrazione = "VIBRAZIONE", fps = "CONTATORE FPS", hitbox = "HITBOX IN BATTAGLIA", profilo = "PROFILO", profilo_zero = "PROFILO DI PROVA",
 		},
 		values = {
 			lancetta = "LANCETTA", mirino = "MIRINO", pressione = "PREMENDO", rilascio = "LASCIANDO",
 			levetta = "LEVETTA", grilletto = "GRILLETTO", destra = "DESTRA", sinistra = "SINISTRA",
-			spento = "SPENTO", acceso = "ACCESO", spenta = "SPENTA", accesa = "ACCESA", vero = "IL MIO", prova = "FINE GIOCO", risorse = "DA ZERO",
+			spento = "SPENTO", acceso = "ACCESO", spenta = "SPENTA", accesa = "ACCESA", spente = "SPENTE", accese = "ACCESE", vero = "IL MIO", prova = "FINE GIOCO", risorse = "DA ZERO",
 		},
 		-- the controller's commands (controller.COMMANDS)
 		commands = {
@@ -403,21 +404,24 @@ return {
 		-- the stats on the right (the effects of the pieces use them in lowercase)
 		stats = {
 			attack = "Attacco", defense = "Difesa",
-			max_hp = "Vita", walk_speed = "Corsa", jump_height = "Salto", air_speed = "In aria",
+			max_hp = "Vita", walk_speed = "Corsa", jump_height = "Salto", descent = "Discesa",
 			teleport_ticks = "Teletrasporto", teleports = "Teletrasporti", parachutes = "Paracadute",
 			air_jumps = "Salti in aria", fall_damage_mul = "Danno da caduta", knockback_mul = "Spinta subita",
 			trap_radius = "Raggio trappole", status_turns = "Turni degli effetti", burning_blasts = "Colpi brucianti",
 			blast_push = "Spinta dei colpi",
 		},
+		-- the same, short, for the rows inside the piece cards (they must stay in the card)
+		stats_short = { teleport_ticks = "Teletrasp.", blast_push = "Spinta colpi", fall_damage_mul = "Danno caduta",
+			status_turns = "Turni effetti", trap_radius = "Raggio trappole", burning_blasts = "Colpi brucianti" },
 		yes = "sì",
 		no = "no",
 		seconds = "%.1f s",
-		-- POTENZIA: no piece in the chosen slot
-		nothing_here = "niente qui: prendilo in bottega",
 		-- grade in roman numbers, its name
 		grade = "GRADO %s · %s",
 		level_to = "LIVELLO %d › %d",
 		level_top = "LIVELLO %d · AL MASSIMO",
+		-- POTENZIA: over what the piece does at the next level
+		at_level = "il pezzo al livello %d",
 		-- the signature (how far it is lit: the gems beside it; under it its name and
 		-- what it gives); it is lit with Ossidiana, a grade for each step done
 		sign = "firma",
@@ -431,13 +435,13 @@ return {
 		light_sign = "ACCENDI LA FIRMA",
 		-- the next level paid with the family's fragments (the Smith's orders): what it costs, how many you hold
 		with_fragments = "COI FRAMMENTI", fragments_cost = "Costa %d · ne hai %d", pick_family = "Scegli un pezzo",
+		-- POTENZIA: one +1 LIVELLO, the switch of the coin over it, and its line in fragments
+		pay_scaglie = "SCAGLIE", pay_fragments = "FRAMMENTI",
+		fragments_price = "%d frammenti", fragments_missing = "mancano %d frammenti",
+		fragments_closed = "sblocca le commesse",
 		sign_cost = "%d ossidiana",
 		sign_needs = "dallo scatto %d",
 		sign_top = "al massimo",
-		-- the other pieces of the slot (the slot in uppercase)
-		others = "I TUOI %s",
-		-- the slots in the plural
-		plural = { mask = "ELMI", chest = "CORAZZE", cloak = "MANTELLI", legs = "STIVALI", gloves = "GUANTI" },
 		-- the SHOP
 		yours = "tuo",
 		offers = "OFFERTE DEL FABBRO",
@@ -445,6 +449,9 @@ return {
 		change_in = "cambiano tra %s",
 		day = "PEZZI DEL GIORNO",
 		day_line = "cambiano domani",
+		-- the ware tried on the apprentice
+		trying = "IN PROVA",
+		not_yours = "non è ancora tuo",
 		use_voucher = "USA UN BUONO",
 		you_have = "ne hai %d",
 	},
@@ -599,7 +606,7 @@ return {
 	-- menu/forge_ui.lua: the FORNACE tab of the BOTTEGA (docs/commesse.md "La Fornace")
 	forge = {
 		on_wall = "MURO %d DI %d",
-		filled = "%d su %d pieni",
+		filled = "%d su %d pagati",
 		of_total = "su %s",
 		fragments = "FRAMMENTI",
 		new_wall = "NUOVI FRA",
@@ -607,7 +614,7 @@ return {
 		wall_full_short = "PIENO",
 		rule_walls = "%d muri al giorno: riempi questo e si apre il prossimo.",
 		rule_walls_sub = "Premi x1 · x1,25 · x1,5. Alle 5 di mattina si riparte dal primo.",
-		rule_lucky = "Su questo muro c'è uno stampo che dà il DOPPIO.",
+		rule_lucky = "Su questo muro c'è un calderone che vale il DOPPIO.",
 		melt = "FONDI I FRAMMENTI",
 		pour = "COLA",
 		pour_sub = "%d tiri · costa %d",
@@ -625,20 +632,24 @@ return {
 		lucky_hit = "DOPPIO!",
 		-- the bank shot's prize multiplier: knocks on the moulds, the back wall
 		bank = "DI SPONDA x%s",
-		miss = "NEL SECCHIO",
+		-- a drop that misses: glass in the sand, the Smith pays it
+		miss = "PERLA DI VETRO",
 		hit = "CENTRO!",
 		jackpot = "JACKPOT!",
 		wall_full = "MURO PIENO",
 		knocks = "%d RINTOCCHI!",
 		knocks_medal = "MEDAGLIA: %d RINTOCCHI",
 		medal = "MEDAGLIA: JACKPOT DELLA FORNACE",
-		recap_title = "LA COLATA",
-		recap_scaglie = "Scaglie",
+		recap_title = "SUL BANCONE",
+		recap_scaglie = "Scaglie dei calderoni",
+		recap_beads = "Perle di vetro (%d)",
 		recap_fragments = "Frammenti %s",
 		recap_bonus = "3 su 3: un tiro in più",
 		recap_jackpot = "Jackpot del muro pieno",
 		recap_again = "COLA ANCORA",
-		recap_close = "CHIUDI",
+		recap_close = "INCASSA",
+		recap_done = "CHIUDI",
+		paid = "+%s INCASSATE",
 		melt_title = "FONDI I FRAMMENTI",
 		melt_pick = "Scegli la famiglia da fondere",
 		melt_scaglie = "IN SCAGLIE",
@@ -647,6 +658,14 @@ return {
 		melt_family = "IN UN'ALTRA FAMIGLIA",
 		melt_four = "FONDINE %d",
 		melt_four_sub = "ne fai %d",
+		-- the banker's lines (Sergio, 26 Nov: we are stealing his loot): one at random, over the head
+		say_idle = { "Giù le mani dal mio oro!", "Ti tengo d'occhio, ladruncolo", "Quei calderoni sono miei!", "Guardie! Al ladro!",
+			"Non ci provare nemmeno", "Quell'oro è la dote di mia figlia!", "Il Fabbro ti manda a rubare, eh?", "Conto i lingotti ogni sera, sai?" },
+		say_hit = { "Il mio lingotto!", "Al ladro! Al ladro!", "Ridammelo subito!", "Il mio stemma!", "Me la paghi, apprendista!", "Rovinato!" },
+		say_near = { "Ah, mancata!", "Per un pelo, ladro!", "Uff, che spavento", "Il mio oro è al sicuro" },
+		say_miss = { "Ah ah, solo vetro!", "Tienti le tue perline", "Tutto nella sabbia!", "Non sai nemmeno rubare!" },
+		say_pay = { "Il mio bottino...", "Mi stai spolpando!", "Lascia almeno gli spiccioli!", "Tornerò a riprendermelo" },
+		say_jackpot = { "BANCAROTTA!", "Mi hai ripulito tutto!", "Sono rovinato!" },
 	},
 
 	pieces = {
@@ -656,7 +675,7 @@ return {
 		proof_first = "prima la prova",
 		-- (not POTENZIA: that is the tab already, Sergio 15 Nov)
 		upgrade = "+1 LIVELLO",
-		-- in the ZAINO: opens the piece's card, with +1 LIVELLO
+		-- in the ZAINO: the title of the window of a piece held (menu/bench.lua)
 		upgrade_here = "POTENZIA",
 		missing = "mancano %s",
 		-- without the network the Armeria can be looked at, not used (the server keeps the progress)
@@ -665,8 +684,6 @@ return {
 		in_wardrobe = "ce l'hai già",
 		buy = "COMPRA",
 		price_only = "%s SCAGLIE",
-		-- the price of +1 LIVELLO, beside it: what it buys
-		price_for = "per il livello %d",
 		step_title = "SCATTO!",
 		-- the grade in roman numbers, its name
 		step_grade = "GRADO %s · %s",
@@ -710,7 +727,7 @@ return {
 		weapons = {
 			missile = "Lanciarune", grenade = "Uovo", shards = "Schegge", punch = "Pugno", sniper = "Cecchino",
 			sword = "Lama", eagle = "Tonante", mallet = "Maglio", lunge = "Affondo", bellows = "Mantice",
-			boomerang = "Falcetto", tar = "Pece", drill = "Trapano", vortex = "Voragine", cannon = "Cannonata", petard = "Petardo",
+			boomerang = "Falcetto", tar = "Pece", drill = "Trapano", vortex = "Voragine", cannon = "Cannonata", petard = "Petardo", chain = "Catena del Patto",
 		},
 		-- CRONOLOGIA PARTITE (os.date formats)
 		today = "oggi %H:%M",
@@ -754,8 +771,35 @@ return {
 		back_to_pieces = "TORNA AI PEZZI",
 		-- a loadout still closed: from which level
 		loadout_locked = "DAL LIV %d",
-		-- the band at the bottom of the slot of a piece you wear
-		worn = "INDOSSATO",
+	},
+
+	-- menu/gift.lua: the gift of a girone's BOTTEGA, one of three pieces
+	-- menu/keeper_client.lua: a girone's keeper beaten the first time becomes your client (Sergio,
+	-- 2 Dec: one moment that says the girone is open and the commesse with it)
+	keeper_client = {
+		name = { caronte = "CARONTE" },
+		ask = { caronte = "E va bene, diavoletto: passa. Però dì al tuo Fabbro che da oggi lavora anche per me. Mi servono quattro piume del Limbo... ah, le hai già!" },
+		thanks = { caronte = "Affare fatto. Ci rivediamo in bottega: il Fabbro ha le mie commesse." },
+		deliver = "CONSEGNA",
+		open = "Le commesse sono aperte: le trovi nella BOTTEGA",
+	},
+	gift = {
+		title = "BOTTEGA",
+		sub = "LIMBO  ·  IL REGALO DEL FABBRO",
+		back = "CAMPAGNA",
+		smith = "IL FABBRO",
+		-- the Smith's lines: nothing chosen, a piece tried on, no piece left to give
+		say_pick = { "L'hai trovata, la strada!", "Scegli un pezzo:", "te lo regalo io." },
+		say_try = { "Bella scelta.", "Provalo pure, poi", "dimmi se è lui." },
+		nothing_left = { "Hai già tutti i pezzi.", "Tieni un Buono:", "prendi quello che vuoi." },
+		hint_voucher = "Prendi il Buono del Fabbro",
+		hint_one = "ne prendi uno solo, gli altri due restano al Fabbro",
+		take = "PRENDI",
+		yours = "È TUO",
+		in_backpack = "Lo trovi nello ZAINO, già addosso",
+		voucher = "Un Buono del Fabbro: lo spendi in armeria",
+		closed = "La Bottega del Limbo ha chiuso",
+		one_each = "un regalo per girone",
 	},
 
 	-- menu/backpack.lua: the ZAINO (from the apprentice), INVENTARIO and SIGILLI
@@ -767,16 +811,19 @@ return {
 		seal_loadout = "ASSETTO SIGILLI",
 		all = "TUTTI",
 		nothing = "nessun pezzo qui: li trovi in armeria",
-		-- under the piece chosen: level, grade and what it does
-		piece_line = "liv %d · grado %s %s",
 		wear = "INDOSSA",
-		-- under POTENZIA: the level now and the next one
-		up_line = "liv %d › %d",
+		-- the piece being tried on the devil, not worn yet
+		trying = "IN PROVA",
+		trying_line = "non ancora indossato",
+		-- the footer of the INVENTARIO
+		hint_try = "Tocca un pezzo per provarlo addosso",
+		hint_twice = "toccalo due volte per potenziarlo",
 		-- the Sigilli: the points still to spend (a flame each) and those used
 		free = "PUNTI LIBERI",
 		used = "%d / %d USATI",
-		-- under the points of a path: what one point gives, and all of them now
-		per_point = "1 PUNTO: %s · ORA %s",
+		-- under the points of a path: the stats it gives, what one point gives, all of them now
+		each_point = "%s a punto",
+		now = "ora %s",
 		of = "%d / %d",
 		save = "SALVA",
 		saved = "salvato",
@@ -784,7 +831,7 @@ return {
 		step = "%s · gradino %d",
 		other = "l'altra scelta: %s · %s",
 		to_choose = "scegli uno dei due",
-		pick_hint = "tocca un potere sotto un gradino per sceglierlo",
+		pick_hint = "tocca un potere accanto a un gradino per sceglierlo",
 		-- the stats' sheet of the Sigilli: its way back
 		back_to_seals = "TORNA AI SIGILLI",
 	},
@@ -792,23 +839,31 @@ return {
 	-- menu/queue.lua: GIOCA ONLINE, the queues online
 	queue = {
 		title = "GIOCA ONLINE",
-		usual_match = "La modalità di sempre",
-		also_counts = "conta anche per: %s",
-		-- a running event: when it ends
-		event = "evento · %s",
-		own_queue = "coda sua",
-		counts_in = "conta nel %s",
+		-- the tabs, in Sergio's order (2 Dec)
+		tabs = { ["2v2"] = "2 CONTRO 2", ffa = "TUTTI CONTRO TUTTI", ["1v1"] = "1 CONTRO 1", privata = "STANZA PRIVATA" },
+		-- what each mode is: a title and a line
+		modes = {
+			["2v2"] = { "LA MODALITÀ DI SEMPRE", "Tu e un compagno contro altri due. Le armi si scelgono coperte." },
+			ffa = { "OGNUNO PER SÉ", "Quattro diavoletti, nessun compagno: vince chi fa più punti." },
+			["1v1"] = { "TU CONTRO UNO", "Un duello: nessuno ti copre, nessuno ti ruba il colpo." },
+		},
+		-- under a tab whose mode has an event with its own queue
+		event_on = "EVENTO IN CORSO",
+		queue_label = "CODA",
+		usual = "DI SEMPRE",
+		also_counts = "QUESTA PARTITA CONTA ANCHE PER",
+		next_event = "PROSSIMO EVENTO",
 		no_event = "Nessun evento in corso",
-		private = "STANZA PRIVATA",
-		private_short = "Con un codice",
-		duel_line = "Tu contro uno",
+		-- name · when
+		name_when = "%s · %s",
+		-- the private room's tab
+		create_sub = "o scrivi un codice",
 	},
 
 
 	-- menu/private.lua: the private match (from GIOCA ONLINE)
 	private = {
 		title = "PARTITA PRIVATA",
-		title_short = "CON UN CODICE",
 		mode = "MODO",
 		modes_short = { ["1v1"] = "1 C 1", ["2v2"] = "2 C 2", ffa = "TUTTI" },
 		versus = "VS",
@@ -858,11 +913,11 @@ return {
 		coming = "IN ARRIVO",
 		tip = "CONSIGLIO",
 		searching = "CERCO GIOCATORI",
-		back_to_menus = "TORNA AI MENU · RESTI IN CODA",
+		-- under the way back: the menus, staying in the queue
+		back_stays = "MENU · RESTI IN CODA",
 		leave_queue = "ESCI DALLA CODA",
-		-- the line at the top: the queue's name, players, time, bots
-		title_sep = "%s  ·  ",
-		status = "%s%d SU %d  ·  %d:%02d%s",
+		-- the line beside CERCO GIOCATORI: players, time, bots
+		status = "%d SU %d  ·  %d:%02d%s",
 		bots_in = "  ·  BOT TRA %d s",
 		bots_coming = "  ·  ARRIVANO I BOT",
 	},
@@ -901,7 +956,7 @@ return {
 		orb = "%s globo",
 		orbs = "%s globi",
 		parachutes = "%s paracad.",
-		air_jumps = "%s in aria",
+		air_jumps = "%s doppi salti",
 		tree = "SIGILLI · %s PUNTI",
 	},
 
@@ -920,7 +975,7 @@ return {
 		weapons = {
 			missile = "LANCIARUNE", grenade = "UOVO DI FIAMMA", shards = "SCIAME DI SCHEGGE", punch = "PUGNO DEL TITANO",
 			sniper = "CECCHINO", sword = "LAMA", eagle = "TONANTE", mallet = "MAGLIO", lunge = "AFFONDO", bellows = "MANTICE",
-			boomerang = "FALCETTO", tar = "POZZA DI PECE", drill = "TRAPANO", vortex = "VORAGINE", cannon = "CANNONATA", petard = "PETARDO",
+			boomerang = "FALCETTO", tar = "POZZA DI PECE", drill = "TRAPANO", vortex = "VORAGINE", cannon = "CANNONATA", petard = "PETARDO", chain = "CATENA DEL PATTO",
 			hook = "RAMPINO", janus = "GIANO", teleport = "TELETRASPORTO", parachute = "PARACADUTE", trampoline = "TRAMPOLINO",
 		},
 		-- the turn's phases on the clock
@@ -1018,6 +1073,19 @@ return {
 			abbatte = { "Un altro per la fornace!", "Forgiato!" },
 			muore = { "La Forgia non si spegne...", "Tornerò più duro!" },
 		},
+		-- the Fabbro at your side in the Limbo: only a line when someone flies off with the flip
+		fabbro_limbo = {
+			vola = { "Volato via!", "Ciao ciao, anima!", "Che gravità di situazione!", "Sottosopra e fuori!",
+				"Buon viaggio!", "Il Limbo non perdona!" },
+		},
+		-- Caronte, the Limbo's keeper, on its boat (sim/ferry.lua)
+		caronte = {
+			turno = { "Nessuno passa senza la moneta.", "L'Acheronte è mio." },
+			colpisce = { "Assaggia il remo!", "In acqua!" },
+			colpito = { "La barca regge.", "Solletico." },
+			abbatte = { "Un'altra anima per il fiume.", "Te l'avevo detto: niente moneta, niente passaggio." },
+			muore = { "Il fiume mi riporta...", "Torno a remare." },
+		},
 		},
 	},
 
@@ -1041,11 +1109,12 @@ return {
 			lunge = "Uno scatto che passa oltre chi hai davanti e lo colpisce",
 			bellows = "Il soffio della forgia: spinge via chi hai davanti",
 			boomerang = "Una falce che va, gira e torna: colpisce due volte, al ritorno incrina l'armatura",
-			tar = "Un fiasco che lascia una pozza di pece: chi ci sta brucia, per due turni",
+			tar = "Incendia il terreno dove si rompe: chi è nel fuoco prende il colpo e brucia",
 			drill = "Scava una galleria nel terreno e scoppia dall'altra parte: rallenta",
 			vortex = "Una sfera nera: dove scoppia apre un buco grande e tira dentro chi e vicino",
 			cannon = "Ti lanci come una palla di cannone: chi trovi sulla strada prende l'urto",
 			petard = "Una bomba che rimbalza e spinge via, senza scavare",
+			chain = "Morde e ti cura, poi gli rubi vita ogni secondo finché resta vicino",
 			hook = "Aggancia un bordo e ti arrampichi; su un nemico, lo tiri da te",
 			janus = "La moneta a due facce: il primo che tocca, amico o nemico, si scambia di posto con te",
 			parachute = "Aprilo in aria: scendi piano e atterri senza farti male",
@@ -1118,12 +1187,12 @@ return {
 		weapon_found = { missile = "il Lanciarune", grenade = "l'Uovo di Fiamma", shards = "lo Sciame di Schegge",
 			punch = "il Pugno del Titano", sniper = "il Cecchino", eagle = "il Tonante", mallet = "il Maglio",
 			lunge = "l'Affondo", bellows = "il Mantice", boomerang = "il Falcetto", tar = "la Pozza di Pece",
-			drill = "il Trapano", vortex = "la Voragine", cannon = "la Cannonata", petard = "il Petardo", hook = "il Rampino", janus = "il Giano", parachute = "un Paracadute",
+			drill = "il Trapano", vortex = "la Voragine", cannon = "la Cannonata", petard = "il Petardo", chain = "la Catena del Patto", hook = "il Rampino", janus = "il Giano", parachute = "un Paracadute",
 			trap = "una Trappola", shield = "uno Scudo", trampoline = "un Trampolino" },
 		-- the weapons in the match-start draft, and their effect (no accents)
 		draft_names = { grenade = "Uovo di Fiamma", shards = "Sciame di Schegge", punch = "Pugno del Titano",
 			sniper = "Cecchino", eagle = "Tonante", mallet = "Maglio", lunge = "Affondo", bellows = "Mantice", hook = "Rampino",
-			boomerang = "Falcetto", tar = "Pozza di Pece", drill = "Trapano", vortex = "Voragine", cannon = "Cannonata", petard = "Petardo" },
+			boomerang = "Falcetto", tar = "Pozza di Pece", drill = "Trapano", vortex = "Voragine", cannon = "Cannonata", petard = "Petardo", chain = "Catena del Patto" },
 		draft_effects = {
 			grenade = "Rimbalza e scoppia dopo 5 s: cratere grande",
 			shards = "Raffica di 8 schegge: rallenta",
@@ -1134,11 +1203,12 @@ return {
 			lunge = "Scatto che passa oltre chi hai davanti e lo colpisce",
 			bellows = "Soffio della forgia: spinge via chi hai davanti",
 			boomerang = "Va, gira e torna: colpisce due volte e al ritorno incrina l'armatura",
-			tar = "Pozza di pece che brucia chi ci sta, per due turni",
+			tar = "Incendia il terreno: colpisce e brucia chi ci sta",
 			drill = "Scava una galleria e scoppia dall'altra parte: rallenta",
 			vortex = "Apre un buco grande e tira dentro chi e vicino",
 			cannon = "Ti lanci in aria: chi trovi sulla strada prende l'urto",
 			petard = "Bomba che rimbalza e spinge via, senza scavare",
+			chain = "Morde e lega: gli rubi vita ogni secondo, in ogni turno",
 			hook = "Tira a te il nemico (da lontano lo molla a meta strada), o ti porta sulla piattaforma colpita",
 		},
 		go = "VIA!",
@@ -1173,6 +1243,8 @@ return {
 		-- the Sigilli's powers that fire in a match (sim/skills.lua)
 		phoenix = "FENICE! %s esplode",
 		last_stand = "ULTIMO RESPIRO! %s resta in piedi",
+		-- the Giano thrown at Caronte on its boat: no swap, you end in the river (sim/game.lua)
+		janus_ferry = "CARONTE: «Furbo... ma la barca non si ruba!»",
 		orb_time = "SCIA D'OMBRA: %s ha %s secondi in più",
 		orbs_one = "%s +%d teletrasporto",
 		orbs_many = "%s +%d teletrasporti",
@@ -1183,8 +1255,9 @@ return {
 		blown = "SOFFIATO VIA!",
 		bounce = "RIMBALZO!",
 		knocked = "SBALZATO!",
+		headshot = "TESTA!",
 		parachute = "Paracadute aperto!",
-		heal_circle = "Un cerchio di cura: chi ci finisce il turno dentro si cura",
+		heal_crate = "Una cassa della vita: chi la tocca si cura",
 		crate = "Una cassa cade dal cielo!",
 		item_drop = "Cade dal cielo %s: chi lo tocca lo prende!",
 		-- the map hazards (battle/hazards.lua): the storm's pill and the messages at the end of the round
@@ -1194,6 +1267,10 @@ return {
 		boulders = "Rotolano i massi!",
 		water = "L'acqua sale!",
 		tombs = "Le tombe cambiano!",
+		flip = "Sottosopra!",
+		-- the Limbo's seven walls: a seal broken (n of all)
+		seal = "Sigillo rotto! %d su %d",
+		flip_by = "LEVA!",
 		fire_rain = "Piove fuoco!",
 		bridge_shaking = "Un ponte trema: corri!",
 		collapse = "Il ponte crolla!",

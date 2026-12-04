@@ -19,6 +19,7 @@ local terrain = require "sim.terrain"
 local maps = require "sim.maps"
 local melee = require "sim.melee"
 local hazards = require "sim.hazards"
+local ferry = require "sim.ferry"
 local C = require "sim.config"
 -- the active character's body (sim/body.lua)
 local BODIES = require "sim.body"
@@ -48,6 +49,7 @@ function M.fallen(rb)
 	return rb.y < -20 or rb.x < -M.KILL_SIDE or rb.x > M.WORLD_W + M.KILL_SIDE
 end
 M.DT = 1 / 60
+M.TICKS_PER_SECOND = math.floor(1 / M.DT + 0.5)
 
 -- Measures. Jumps, weapons, crates and explosions are measured on a robot
 -- REF_H pixels tall, which is 3.612 U units: many measures below are in U. The
@@ -68,6 +70,18 @@ M.GRAVITY = 25 * M.U
 -- doesn't stay hanging.
 M.ROBOT_H = BODY_SCALE.walk.height
 M.ROBOT_HALF_W = BODY_SCALE.walk.width / 2
+-- Between robots the bodies touch where they are drawn, not at the walking capsule (Sergio, 1 Dec
+-- 2026: «spingi qualcuno quando visivamente gli stai dentro, vorrei un lieve lievissimo margine»):
+-- side by side two robots stop when their drawn bellies touch (half the body's hit width, minus
+-- a little: Sergio, 2 Dec 2026, with 3 px apart «non si toccano proprio»).
+-- On top of another the box is as narrow as the walking capsules, as before (Sergio, 2 Dec: with
+-- the wide box you walked on air past the head, «un muro invisibile invalicabile»), and it widens
+-- going down by TOUCH_SLOPE per pixel, like head and shoulders: you walk off a head sliding down
+-- its side (M:robot_at, and the slip in M:update_robot).
+-- A robot with its own shape (Caronte) has its own (r.touch_hw, r.walk_hw, r.walk_h: M.own_hit)
+M.TOUCH_MARGIN = -2
+M.TOUCH_HALF_W = BODY_SCALE.hit.body.width / 2 + M.TOUCH_MARGIN
+M.TOUCH_SLOPE = 0.5
 -- the height of the drawn devil, from the feet to the top of the head: the
 -- drawing doesn't change if the walking capsule or the hit circle change
 -- (sim/body.lua). Shots (MUZZLE) and the grapple also start from here.
@@ -80,11 +94,12 @@ M.MAX_CLIMB = 10.5       -- highest step the robot climbs by itself
 M.DEFAULT_STATS = {
 	walk_speed = 5 * M.U,    -- ground speed, per second
 	jump_height = 5.2 * M.U, -- maximum jump height
-	air_speed = 5 * M.U,     -- horizontal speed in the air
 }
--- No inertia in the air: holding a direction the speed is air_speed at once,
--- with no direction it stays what it was; the robot on turn never moves
--- sideways faster than its run, not even after an explosion.
+-- In the air you move sideways at the run speed (Sergio, 1 December 2026: no
+-- separate air speed, or jumping all the time would beat running).
+-- No inertia in the air: holding a direction the speed is the run speed at once,
+-- with no direction it stays what it was; faster than that only with a push,
+-- which the controls brake (C.PUSH, update_robot).
 -- Fall damage: past FALL_SAFE pixels of fall, FALL_DAMAGE per extra pixel up
 -- to FALL_DAMAGE_MAX (Sergio, 29 October 2026: "ci vogliono 5 turni per
 -- ammazzare qualcuno", all damage went up by 5/3)
@@ -110,12 +125,91 @@ M.MUZZLE = 24.5          -- shots start at this distance from the robot's centre
 M.SWORD_PIVOT_Y = 17.5   -- height of the pivot (the shoulder) above the feet
 M.SWORD_DAMAGE = 25
 
--- Where a robot can be hit (projectiles, orbs, blades, explosions): a circle of
--- radius HURT_R, HURT_Y above the feet (sim/body.lua). For explosions the
--- square around the circle counts, HURT_FAT wider on each side.
-M.HURT_R = BODY_SCALE.hit.radius
-M.HURT_Y = BODY_SCALE.hit.center
+-- Where a robot can be hit (projectiles, orbs, blades, explosions), from
+-- sim/body.lua (Sergio, 30 Nov 2026: head and body, it was one circle as wide as
+-- the devil is tall): a circle on the head (radius HEAD_R, HEAD_Y above the
+-- feet) and a capsule on the body (radius BODY_R, its axis from BODY_R to
+-- BODY_TOP above the feet). Explosions measure from the shape, HURT_FAT wider.
+-- HURT_Y is the robot's centre for what isn't a hit (aims, pulls, effects, the
+-- keys and sparks of the levels, within GRAB_R): where the old hit circle had
+-- it, so those don't change with the hit shape.
+M.HEAD_R = BODY_SCALE.hit.head.radius
+M.HEAD_Y = BODY_SCALE.hit.head.center
+M.BODY_R = BODY_SCALE.hit.body.width / 2
+M.BODY_TOP = math.max(M.BODY_R, BODY_SCALE.hit.body.height - M.BODY_R)
+M.HURT_Y = 23.5
+M.GRAB_R = 23
 M.HURT_FAT = 0.1 * M.U
+
+-- The part of robot r nearest to (x, y): the centre and radius of its round
+-- (the head, or the body's capsule at that height), how far its edge is
+-- (negative inside) and whether it is the head.
+-- A robot can have its own hit shape (a boss, Caronte: twice the apprentice, Sergio 1 Dec
+-- 2026), as plain numbers on it: r.head_r, r.head_y, r.body_r, r.body_top (nil: everyone's).
+-- M.own_hit puts on robot r the shape of character name's row in sim/body.lua
+function M.own_hit(r, name)
+	local b = BODIES[name].hit
+	r.head_r, r.head_y = b.head.radius, b.head.center
+	r.body_r = b.body.width / 2
+	r.body_top = math.max(r.body_r, b.body.height - r.body_r)
+	-- and where it touches the others, as tall as its walking body
+	r.touch_hw, r.walk_h = r.body_r + M.TOUCH_MARGIN, BODIES[name].walk.height
+	r.walk_hw = BODIES[name].walk.width / 2
+end
+
+function M.hurt_near(r, x, y)
+	local head_r, body_r, body_top = r.head_r or M.HEAD_R, r.body_r or M.BODY_R, r.body_top or M.BODY_TOP
+	local dx = x - r.x
+	local hy = r.y + (r.head_y or M.HEAD_Y)
+	local dh = math.sqrt(dx * dx + (y - hy) * (y - hy)) - head_r
+	local by = math.max(r.y + body_r, math.min(r.y + body_top, y))
+	local db = math.sqrt(dx * dx + (y - by) * (y - by)) - body_r
+	if dh < db then return r.x, hy, head_r, dh, true end
+	return r.x, by, body_r, db, false
+end
+
+-- A robot hit by point (x, y), with a margin pad around it
+function M.hurt_at(r, x, y, pad)
+	local _, _, _, d = M.hurt_near(r, x, y)
+	return d <= (pad or 0)
+end
+
+-- A precise shot at (x, y) on robot r is on the head
+function M.head_at(r, x, y)
+	local _, _, _, _, head = M.hurt_near(r, x, y)
+	return head
+end
+
+-- squared distance from point (cx, cy) to segment (x0, y0) - (x1, y1)
+local function seg_dist2(x0, y0, x1, y1, cx, cy)
+	local ux, uy = x1 - x0, y1 - y0
+	local l2 = ux * ux + uy * uy
+	local k = l2 > 0 and math.max(0, math.min(1, ((cx - x0) * ux + (cy - y0) * uy) / l2)) or 0
+	local dx, dy = x0 + ux * k - cx, y0 + uy * k - cy
+	return dx * dx + dy * dy
+end
+
+-- A robot touched by segment (x0, y0) - (x1, y1), 2 * pad wide
+local function seg_hits_robot(r, x0, y0, x1, y1, pad)
+	local rr = (r.head_r or M.HEAD_R) + pad
+	if seg_dist2(x0, y0, x1, y1, r.x, r.y + (r.head_y or M.HEAD_Y)) <= rr * rr then return true end
+	-- the body's axis is vertical: the nearest points are an end of one of the
+	-- two segments, unless they cross
+	local body_r = r.body_r or M.BODY_R
+	rr = body_r + pad
+	local b0, b1 = r.y + body_r, r.y + (r.body_top or M.BODY_TOP)
+	local r2 = rr * rr
+	if seg_dist2(x0, y0, x1, y1, r.x, b0) <= r2 or seg_dist2(x0, y0, x1, y1, r.x, b1) <= r2
+		or seg_dist2(r.x, b0, r.x, b1, x0, y0) <= r2 or seg_dist2(r.x, b0, r.x, b1, x1, y1) <= r2 then
+		return true
+	end
+	if (x0 - r.x) * (x1 - r.x) < 0 then
+		local y = y0 + (y1 - y0) * (r.x - x0) / (x1 - x0)
+		return y >= b0 and y <= b1
+	end
+	return false
+end
+M.seg_hits = seg_hits_robot
 
 -- Teleport (Passo d'Ombra): an orb that flies like the missile, bounces and
 -- rolls on terrain, and after
@@ -179,8 +273,8 @@ M.PUNCH_HOP = 15 * M.U      -- the attacker rises a little with the uppercut
 -- come back by hitting an enemy with the Lama (config.SECONDARY_SHOTS; Sergio,
 -- 31 October 2026).
 M.SECONDARY = { sword = true, eagle = true, mallet = true, lunge = true, bellows = true,
-	vortex = true, cannon = true, petard = true }
-M.DRAFT_SECONDARIES = { "eagle", "mallet", "lunge", "bellows", "vortex", "cannon", "petard" }
+	vortex = true, cannon = true, petard = true, chain = true }
+M.DRAFT_SECONDARIES = { "eagle", "mallet", "lunge", "bellows", "vortex", "cannon", "petard", "chain" }
 -- weapons (and the Giano) that fly as self.projectile: firing one while another
 -- shot still flies moves the old one to self.flying, where it goes on until it
 -- bursts (it used to be replaced, and vanished without exploding: Sergio, 26 Nov)
@@ -211,8 +305,8 @@ for w in pairs(M.TOOLS) do M.WEAPONS[w] = true end
 -- every so many turns (sim/rules.lua, casse).
 M.CRATE_EVERY = 3
 M.CRATE_MAX = 3          -- crates on the map at most
-M.CRATE_HALF_W = 17.5
-M.CRATE_H = 31.5
+M.CRATE_HALF_W = 22.75     -- 1.3 times since 1 Dec (Sergio: "ingrandiamo la cassa")
+M.CRATE_H = 41
 M.CRATE_FALL = 192.5     -- maximum fall speed (it comes down slowly, with a parachute)
 -- Each turn a probability, depending on how many crates there already are
 -- ({ with 0, with 1, with 2, ... }). With opts.crate_every (event rules,
@@ -339,12 +433,15 @@ end
 -- opts.crate_every = turns between one crate and the next (without: CRATE_CHANCE each turn)
 -- opts.intro = ticks of the 3-2-1 before the first turn (M.INTRO_TICKS in the real matches); step does nothing until it runs out
 -- opts.random_spawns = true: random start points (M.start_points); the real matches, not the campaign
--- opts.heals = false: no healing circles (the lessons)
+-- opts.heals = false: no life crates (the lessons)
 -- opts.hp = starting life (stats.max_hp if missing; for tests)
 -- opts.score = match points different from config.SCORE, only the fields that change (the arena tries variants);
 --   false: no points (the lessons that aren't about points, Sergio 31 Oct)
 -- opts.normalize = tree and gear don't count, everyone has the base stats (the
 -- draft weapon stays): an event's livello = "fisso" rule (sim/rules.lua)
+-- opts.spawns = { { x =, from = }, ... }: start points in turn order instead of the map's (a
+--   campaign level, regole; the missing ones stay the map's)
+-- opts.lever = the spot the bell starts on (the Limbo, sim/hazards.lua; a campaign level, regole)
 function M.new(seed, map_id, opts)
 	opts = opts or {}
 	local g = setmetatable({}, M)
@@ -383,7 +480,7 @@ function M.new(seed, map_id, opts)
 	end
 	for k, i in ipairs(placing) do
 		local p = players[i]
-		local sp = map.spawns[k]
+		local sp = opts.spawns and opts.spawns[k] or map.spawns[k]
 		if start then sp = { x = start[k].x, from = start[k].y + 2 } end
 		local st = make_stats(not opts.normalize and p.stats or nil)
 		g.robots[i] = {
@@ -441,9 +538,7 @@ function M.new(seed, map_id, opts)
 	g.crates = {}
 	g.placed = {}            -- placed traps and trampolines
 	g.placed_id = 0
-	g.heals = {}             -- healing circles { id, x, y }
 	g.heals_on = opts.heals ~= false
-	g.heal_id = 0
 	g.pools = {}             -- pools of burning pitch { id, x, y, r, turns, owner, team, lit }
 	g.pool_id = 0
 	g.crate_id = 0
@@ -453,7 +548,8 @@ function M.new(seed, map_id, opts)
 	g.turn_no = 0
 	g.order_pos = 1
 	g.intro = opts.intro or 0
-	hazards.setup(g, map)    -- the gravity, the mud and the hazard of the map (sim/hazards.lua)
+	hazards.setup(g, map, opts) -- the gravity, the mud and the hazard of the map (sim/hazards.lua)
+	if opts.ferry then ferry.setup(g, opts.ferry) end -- Caronte's boat (sim/ferry.lua)
 	g:start_turn(g.order[1])
 	return g
 end
@@ -478,22 +574,34 @@ M.ORB_NUDGE = 5.25
 M.ORB_R = 5.25           -- orb radius, for impacts
 M.GRENADE_R = 5.25       -- Uovo radius: it bounces on robots like the orb
 
--- The robot (other than me and alive) whose box overlaps the one with feet at (x, y).
+-- How far apart (between centres) the robots a and b must stay when their boxes overlap d pixels in
+-- height: narrow on top of each other, as wide as the drawn bodies side by side (TOUCH_SLOPE)
+local function touch_gap(a, b, d)
+	local side = (a and a.touch_hw or M.TOUCH_HALF_W) + (b.touch_hw or M.TOUCH_HALF_W)
+	local top = (a and a.walk_hw or M.ROBOT_HALF_W) + (b.walk_hw or M.ROBOT_HALF_W)
+	return math.min(side, top + d * M.TOUCH_SLOPE), top
+end
+M.touch_gap = touch_gap
+
+-- The robot (other than me and alive) whose box overlaps the one with feet at (x, y): as tall as
+-- the walking bodies, as wide as touch_gap says.
 -- A ghost (Favilla who shows the moves in a lesson) passes through and is passed through
 function M:robot_at(x, y, me)
 	if me and me.ghost then return nil end
+	local h = me and me.walk_h or M.ROBOT_H
 	for _, o in ipairs(self.robots) do
-		if o ~= me and not o.dead and not o.ghost and math.abs(x - o.x) < 2 * M.ROBOT_HALF_W
-			and y < o.y + M.ROBOT_H and y + M.ROBOT_H > o.y then
-			return o
+		if o ~= me and not o.dead and not o.ghost then
+			local d = math.min(y + h, o.y + (o.walk_h or M.ROBOT_H)) - math.max(y, o.y)
+			if d > 0 and math.abs(x - o.x) < touch_gap(me, o, d) then return o end
 		end
 	end
+	return nil
 end
 
 -- Does the box of the robot with feet at (x, y) touch terrain or another robot?
 -- me is the robot itself (so it doesn't bump into itself); without me all robots count.
 function M:robot_collides(x, y, me)
-	return self:terrain_collides(x, y) or self:robot_at(x, y, me) ~= nil
+	return self:terrain_collides(x, y) or self:robot_at(x, y, me) ~= nil or (self.ferry ~= nil and ferry.deck_hits(self, x, y, me))
 end
 
 -- Half width of the capsule at the height of the cell row [a, b) (from the feet in y)
@@ -512,6 +620,20 @@ local function capsule_half(y, a, b)
 		return d < r and math.sqrt(r * r - d * d) or nil
 	end
 	return r
+end
+
+-- Something solid at (x, y): the terrain, or Caronte's boat on the water (sim/ferry.lua: as hard as
+-- steel, never carved; Sergio, 1 Dec: «come qualsiasi elemento che ha un hitbox non distruttibile»).
+-- Shots, throws and the Rampino ask this; M:get is its cell by cell twin (the bounce's normal)
+function M:solid(x, y)
+	return self.terrain:solid(x, y) or (self.ferry ~= nil and ferry.hull(self, x, y, true))
+end
+function M:get(cx, cy)
+	local v = self.terrain:get(cx, cy)
+	if v == 0 and self.ferry ~= nil and ferry.hull(self, (cx + 0.5) * M.CELL, (cy + 0.5) * M.CELL, true) then
+		return terrain.STEEL
+	end
+	return v
 end
 
 function M:terrain_collides(x, y)
@@ -545,6 +667,8 @@ function M:push(rb, dx)
 	local p = dx * M.PUSH
 	if step_x(self, other, p) then
 		step_x(self, rb, p)
+		-- a body push counts as a hit (Sergio, 27 Nov): whoever falls off soon after is your kill
+		self:credit(other, rb)
 		return true
 	end
 	return false
@@ -622,6 +746,8 @@ function M:power(rb, amount, by, weapon)
 	else
 		-- damage = weapon x (100 + Attack) / (100 + Defense) (Sergio, 14 Nov)
 		m = (100 + a.attack) / (100 + d.defense)
+		-- Caronte hits harder (sim/ferry.lua)
+		if by.ferry then m = m * C.FERRY.hits end
 		local up, down = 0, 0
 		if a.sig_sword > 0 and weapon == "sword" then up = up + a.sig_sword end
 		if a.sig_high > 0 and by.y - rb.y >= C.SIG.high then up = up + a.sig_high end
@@ -652,12 +778,23 @@ end
 -- what hit, for the signatures. Returns the damage that reached life (0 if
 -- the shield took it all).
 function M:hurt(rb, amount, by, reason, weapon)
-	if rb.dead or amount <= 0 then return 0 end
+	-- (pinned for a whole level, a puzzle: nothing hurts, sim/missions.lua fermo)
+	if rb.dead or amount <= 0 or rb.pinned then return 0 end
+	-- the points go by the weapon's own damage, before Attack, Defense and the
+	-- signatures (Sergio, 3 Dec: the stats decide who lasts, the points how well you hit)
+	local raw = amount
 	amount = self:power(rb, amount, by, weapon)
 	if amount <= 0 then return 0 end
 	local foe = by and enemies(by, rb)
 	if by and by ~= rb then rb.last_hit, rb.last_hit_tick = by.id, self.tick end
-	if rb.status.cracked then amount = math.floor(amount * C.STATUS.cracked.damage + 0.5) end
+	-- the chained one who hits its shooter breaks the chain (Catena del Patto)
+	if by and by.pact and by.pact.by == rb.id then self:snap_pact(by) end
+	-- (cracked armour is the play's, not the gear's: it counts for the points too)
+	if rb.status.cracked then
+		amount = math.floor(amount * C.STATUS.cracked.damage + 0.5)
+		raw = raw * C.STATUS.cracked.damage
+	end
+	local full = amount
 	if rb.shield then
 		-- the shield absorbs first
 		local absorbed = math.min(rb.shield, amount)
@@ -693,7 +830,9 @@ function M:hurt(rb, amount, by, reason, weapon)
 		if foe then
 			by.damage = by.damage + real
 			rb.life_damage[by.id] = (rb.life_damage[by.id] or 0) + real
-			self:add_points(by, real * 100 / rb.stats.max_hp * score.damage * mult, "damage", rb)
+			-- the share of the hit that reached life (not the shield, not past death), of the
+			-- weapon's damage: a whole base life (C.STATS.max_hp) is 100 points
+			self:add_points(by, raw * real / full * 100 / C.STATS.max_hp * score.damage * mult, "damage", rb)
 			-- Morsa (the Leviatano's gloves): after hitting in your turn, pushes move you less until your next one
 			if by.stats.sig_grip > 0 and by.id == self.current then by.grip = true end
 			-- Brace addosso: whoever hits you up close catches fire
@@ -733,6 +872,25 @@ function M:hit_status(rb, weapon, by)
 		kind = "burn"
 	end
 	if kind then self:add_status(rb, kind, by) end
+end
+
+-- Every tick of a turn whoever burns loses a little (config.STATUS.burn.dps, times
+-- the power and whoever burned them's burn_mul), a whole point at a time; the kill
+-- goes to whoever burned them
+function M:update_burns()
+	local dps = C.STATUS.burn.dps
+	for _, rb in ipairs(self.robots) do
+		local burn = not rb.dead and rb.status.burn
+		if burn then
+			local by = burn.by and self.robots[burn.by]
+			burn.acc = (burn.acc or 0) + dps * (burn.power or 1) * (by and by.stats.burn_mul or 1) * M.DT
+			if burn.acc >= 1 then
+				local n = math.floor(burn.acc)
+				burn.acc = burn.acc - n
+				self:hurt(rb, n, by, "burn")
+			end
+		end
+	end
 end
 
 -- At the end of rb's turn the effects lose a turn
@@ -988,9 +1146,10 @@ function M:respawn(rb)
 	rb.vx, rb.vy, rb.grounded, rb.knocked, rb.rising, rb.sprung, rb.trapped = 0, 0, false, false, false, nil, nil
 	rb.swing, rb.swing_hit, rb.swing_dir, rb.punch, rb.punch_dir, rb.fall_top = nil, nil, nil, nil, nil, nil
 	rb.lunge, rb.lunge_hit, rb.hooked, rb.mallet, rb.mallet_stop, rb.recoil = nil, nil, nil, nil, nil, nil
-	rb.hook_shot = nil
+	rb.hook_shot, rb.whip, rb.lunge_wind = nil, nil, nil
 	rb.hp, rb.dead, rb.shield, rb.status, rb.respawn_in = rb.max_hp, false, nil, {}, nil
 	rb.parachute, rb.life_damage = false, {}
+	ferry.respawn(self, rb)
 	self:emit({ type = "respawn", robot = rb.id, x = rb.x, y = rb.y })
 end
 
@@ -1066,9 +1225,12 @@ end
 -- active: it's the robot on turn and it can move (it receives the controls)
 function M:update_robot(rb, input, active)
 	if rb.dead then return end
+	-- Caronte on its boat: it sails, nothing else moves it (sim/ferry.lua)
+	if rb.ferry and ferry.hold(self, rb, input) then return end
 	-- during the Affondo the dash drives the movement, in the Tonante's recoil the
-	-- push; hanging from the Rampino, the rope
+	-- push, in the Voragine's pull the whip; hanging from the Rampino, the rope
 	if rb.lunge then return self:update_lunge(rb) end
+	if rb.whip then return self:update_whip(rb) end
 	if rb.cannon then return self:update_cannon(rb) end
 	if rb.recoil then return self:update_recoil(rb) end
 	if rb.hooked then return self:update_hooked(rb) end
@@ -1084,17 +1246,27 @@ function M:update_robot(rb, input, active)
 		local away = rb.x < stuck.x and -1 or (rb.x > stuck.x and 1 or (rb.id < stuck.id and -1 or 1))
 		if not self:terrain_collides(rb.x + away, rb.y) then rb.x = rb.x + away end
 	end
+	-- standing on another robot's shoulder, off its head (touch_gap), it slips down its side
+	-- one pixel at a time: a head is no platform past where it is drawn
+	if rb.grounded and not self:terrain_collides(rb.x, rb.y - 1) then
+		local under = self:robot_at(rb.x, rb.y - 1, rb)
+		if under and under.x ~= rb.x and math.abs(rb.x - under.x) > select(2, touch_gap(rb, under, 0)) then
+			local away = rb.x < under.x and -1 or 1
+			if not self:robot_collides(rb.x + away, rb.y, rb) then rb.x = rb.x + away end
+		end
+	end
 
 	local st = rb.stats
 	-- Scia breve (sim/gear.lua): after a teleport, faster until the end of the turn
 	local run = st.walk_speed
 	if st.sig_blink_run > 0 and rb.blink == self.turn_no and rb.id == self.current then run = run * (1 + st.sig_blink_run) end
-	-- slowed: run, air speed and jump reduced
+	-- slowed: run (also in the air) and jump reduced
 	local slow = rb.status.slow and C.STATUS.slow
 	local move, jump = slow and slow.move or 1, slow and slow.jump or 1
 	local dir = (input.right and 1 or 0) - (input.left and 1 or 0)
-	-- in a trap: feet locked, it doesn't walk or jump (it still turns, to aim)
-	local locked = rb.trapped
+	-- in a trap: feet locked, it doesn't walk or jump (it still turns, to aim); rb.pinned: the
+	-- same for a whole level (sim/missions.lua, fermo: the Limbo's seven walls)
+	local locked = rb.trapped or rb.pinned
 	if dir ~= 0 then rb.facing = dir end
 	if locked then dir = 0 end
 
@@ -1160,22 +1332,30 @@ function M:update_robot(rb, input, active)
 		-- with the parachute you move a bit faster, even right after being knocked
 		local chute = rb.parachute and C.PARACHUTE.air_mul or 1
 		if rb.parachute and active then rb.knocked, rb.sprung = false, nil end
-		-- no inertia, even right after being knocked; the robot on turn never moves
-		-- sideways faster than its run, except when the Molla throws it
-		local air = st.air_speed * move * chute
-		-- launched by the Molla: its push stays, and the controls add or take away
-		-- the air speed (you counter it a little, Sergio 9 November 2026)
+		local air = run * move * chute
+		-- Every push is the same (Sergio, 1 December 2026: "se vado in direzione opposta
+		-- devo poter influenzare l'accelerazione della botta, fino ad azzerarla"): the
+		-- robot on turn flying sideways faster than its air speed carries a push
+		-- (rb.sprung: explosions, Petardo, Molla, Tonante, Voragine). It stays until it
+		-- lands or touches terrain; the controls add the air speed, and holding the
+		-- opposite direction brakes it (C.PUSH.brake) down to zero, then you steer as
+		-- after a jump. Without a push there is no inertia in the air.
+		if active and not rb.sprung and math.abs(rb.vx) > air then
+			-- the open parachute gives control back
+			if rb.parachute then rb.vx = rb.vx > 0 and air or -air else rb.sprung = rb.vx end
+		end
+		if rb.sprung and active and dir * rb.sprung < 0 then
+			local b = C.PUSH.brake * M.DT
+			rb.sprung = math.abs(rb.sprung) > b and rb.sprung + dir * b or nil
+		end
 		if rb.sprung then
 			rb.vx = rb.sprung + dir * air
 		elseif dir ~= 0 then
 			rb.vx = dir * air
 		end
-		if active and not rb.sprung then
-			rb.vx = math.max(-air, math.min(air, rb.vx))
-		end
-		-- Planata (sim/gear.lua): coming down it falls slower
+		-- coming down: Discesa (stats.descent) makes it fall faster, Planata (sim/gear.lua) slower
 		local grav = self.gravity
-		if st.sig_glide > 0 and rb.vy < 0 and not rb.parachute then grav = grav * (1 - st.sig_glide) end
+		if rb.vy < 0 and not rb.parachute then grav = grav * st.descent * (1 - st.sig_glide) end
 		rb.vy = rb.vy - grav * M.DT
 		if rb.parachute then rb.vy = math.max(rb.vy, -C.PARACHUTE.fall_speed) end
 		if rb.vy < 0 and not rb.fall_top then rb.fall_top = rb.y end
@@ -1191,9 +1371,10 @@ function M:update_robot(rb, input, active)
 					-- small step in the air: climb over it instead of getting stuck
 					rb.x, rb.y = rb.x + sx, rb.y + 3
 				else
-					-- against a robot in flight: nudge it a little and stop
+					-- against a wall or a robot in flight: nudge it a little and stop;
+					-- the contact rubs the push away (Sergio, 1 December 2026)
 					self:push(rb, sx)
-					rb.vx, sx = 0, 0
+					rb.vx, rb.sprung, sx = 0, nil, 0
 				end
 			end
 			if sy ~= 0 then
@@ -1203,6 +1384,9 @@ function M:update_robot(rb, input, active)
 						rb.knocked = false
 						rb.vx = 0
 						landed = true
+					else
+						-- banging on the ceiling rubs the push away too
+						rb.sprung = nil
 					end
 					rb.vy, sy = 0, 0
 				else
@@ -1284,13 +1468,19 @@ function M:update_janus(p)
 			local me = self.robots[p.owner]
 			self.projectile = nil
 			if me.dead then return end
-			if C.JANUS.need_ground and not (me.grounded and target.grounded) then
+			if target.ferry == 1 and ferry.on_board(self, target) then
+				-- Caronte on its boat doesn't trade places (Sergio, 1 Dec: «non puoi fare il furbo con
+				-- lui»): no swap, whoever threw it ends in the river, the kill is his
+				self:emit({ type = "janus_ferry", robot = me.id, target = target.id, x = p.x, y = p.y })
+				self:credit(me, target)
+				self:kill(me, "fell")
+			elseif C.JANUS.need_ground and not (me.grounded and target.grounded) then
 				self:emit({ type = "janus_fizzle", x = p.x, y = p.y })
 			else
 				self:janus_swap(me, target)
 			end
 			return
-		elseif self.terrain:solid(p.x, p.y) then
+		elseif self:solid(p.x, p.y) then
 			self:emit({ type = "janus_fizzle", x = p.x, y = p.y })
 			self.projectile = nil
 			return
@@ -1306,7 +1496,8 @@ end
 
 -- kind: "grenade" (the Uovo), "tar" (Pozza di Pece) or "petard": they all fly and
 -- bounce the same way, what changes is the fuse and what happens at the end
-local FUSES = { grenade = M.GRENADE_FUSE, tar = C.TAR.fuse, petard = C.PETARD.fuse }
+-- (the Pece has no fuse: it breaks only against something)
+local FUSES = { grenade = M.GRENADE_FUSE, petard = C.PETARD.fuse }
 function M:throw_grenade(angle, power, kind)
 	kind = kind or "grenade"
 	local rb = self.robots[self.current]
@@ -1321,7 +1512,7 @@ end
 -- cell grid. On robots it bounces like the teleport orb.
 function M:update_grenade(p)
 	p.age = p.age + 1
-	p.fuse = p.fuse - 1
+	if p.fuse then p.fuse = p.fuse - 1 end
 	p.vy = p.vy - self.gravity * M.GRENADE_GRAVITY * M.DT
 	if p.touched and M.GRENADE_DAMPING > 0 then
 		local k = 1 / (1 + M.DT * M.GRENADE_DAMPING)
@@ -1330,7 +1521,7 @@ function M:update_grenade(p)
 	local mx, my = p.vx * M.DT, p.vy * M.DT
 	local steps = math.max(1, math.ceil(math.max(math.abs(mx), math.abs(my)) / M.CELL))
 	local sx, sy = mx / steps, my / steps
-	local t = self.terrain
+	local t = self -- the terrain and Caronte's boat (M:solid)
 	for _ = 1, steps do
 		local hit = self:body_hits_robot(p, p.x + sx, p.y + sy, M.GRENADE_R)
 		if hit then
@@ -1378,11 +1569,9 @@ function M:update_grenade(p)
 			end
 		end
 	end
-	if p.fuse <= 0 then
+	if p.fuse and p.fuse <= 0 then
 		if p.kind == "petard" then
 			self:petard_blast(p)
-		elseif p.kind == "tar" then
-			self:break_tar(p)
 		else
 			self:explode(p.x, p.y, p.owner, M.GRENADE_BLAST, "grenade")
 		end
@@ -1432,7 +1621,7 @@ function M:update_shards()
 				if self:spring(p, p.y + my / steps, 0) then break end
 				p.x = p.x + mx / steps
 				p.y = p.y + my / steps
-				if self.terrain:solid(p.x, p.y) or self:hits_robot(p.x, p.y, p.owner, p.age) then
+				if self:solid(p.x, p.y) or self:hits_robot(p.x, p.y, p.owner, p.age) then
 					self:explode(p.x, p.y, p.owner, M.SHARD_BLAST, "shards")
 					self.shards[i] = nil
 					break
@@ -1505,6 +1694,9 @@ function M:teleport(rb, x, y)
 	end
 	local fx, fy = rb.x, rb.y
 	rb.x, rb.y = tx, ty
+	-- the Voragine's whip lets go there: its speed stays, as any flight's
+	local w = rb.whip
+	if w then rb.vx, rb.vy, rb.sprung, rb.whip = w.vx, w.vy, w.vx, nil end
 	-- the state stays identical: whoever was falling keeps falling at the same speed.
 	-- It no longer rests on anything, physics puts it back on the ground if needed.
 	rb.grounded = false
@@ -1568,21 +1760,21 @@ local function orb_touches(t, x, y)
 end
 local function point_solid(t, x, y) return t:solid(x, y) end
 
--- Body o (radius r) bounces on the round body of robot hit, like on a ball: it
--- rolls off heads and shoulders. If it is already inside (the robot walked into
+-- Body o (radius r) bounces on the round part of robot hit it touches (head or
+-- body, hurt_near), like on a ball: it rolls off heads and shoulders. If it is already inside (the robot walked into
 -- it) it goes back out first, straight out or sideways along the ground, where
 -- blocked(terrain, x, y) (the terrain point if not given) lets it. Coming in hard
 -- it moves the robot a tiny bit.
 function M:bounce_on_robot(o, hit, bounce, friction, r, blocked)
-	local cx, cy = hit.x, hit.y + M.HURT_Y
+	local cx, cy, part_r = M.hurt_near(hit, o.x, o.y)
 	local dx, dy = o.x - cx, o.y - cy
 	local d = math.sqrt(dx * dx + dy * dy)
 	if d < 1e-6 then dx, dy, d = 0, 1, 1 end
 	local sx, sy = dx / d, dy / d
-	local out = M.HURT_R + r + 0.01
+	local out = part_r + r + 0.01
 	if d < out then
 		blocked = blocked or point_solid
-		local t = self.terrain
+		local t = self -- the terrain and Caronte's boat (M:solid)
 		if not blocked(t, cx + sx * out, cy + sy * out) then
 			o.x, o.y = cx + sx * out, cy + sy * out
 		elseif math.abs(dy) < out then
@@ -1618,7 +1810,7 @@ M.ORB_ESCAPE = 15
 function M:orb_slide(o, x, y)
 	local wedge = self:body_hits_robot(o, x, y, M.ORB_R)
 	if wedge then return nil, nil, wedge end
-	local t = self.terrain
+	local t = self -- the terrain and Caronte's boat (M:solid)
 	if not orb_touches(t, x, y) then return x, y end
 	local sx, sy = surface_normal(t, x, y)
 	for lift = 1, M.CELL do
@@ -1638,7 +1830,7 @@ function M:update_orb(o)
 	-- flies like the missile; when it touches terrain or a robot it bounces and
 	-- slides along it, it never stays hanging.
 	-- If it leaves the map it keeps falling: the teleport takes you there anyway.
-	local t = self.terrain
+	local t = self -- the terrain and Caronte's boat (M:solid)
 	local pass = o.pass and self.robots[o.pass]
 	if pass and (pass.dead or not M.hurt_at(pass, o.x, o.y, M.ORB_R + M.CELL)) then o.pass = nil end
 	if orb_touches(t, o.x, o.y) then
@@ -1659,6 +1851,14 @@ function M:update_orb(o)
 	local leaning, x0, y0 = nil, o.x, o.y
 	for _ = 1, steps do
 		local nx, ny = o.x + o.vx * h, o.y + o.vy * h
+		-- Caronte's boat holds an orb as it holds a robot (sim/ferry.lua, Sergio 1 Dec)
+		local deck = self.ferry and o.vy < 0 and ferry.deck_under(self, nx, o.y, ny, M.ORB_R)
+		if deck then
+			ny = deck
+			o.vy = o.vy < -60 and -o.vy * M.ORB_BOUNCE or 0
+			o.vx = o.vx * M.ORB_FRICTION
+			o.touched = true
+		end
 		local hit = self:body_hits_robot(o, nx, ny, M.ORB_R)
 		local ground = not hit and orb_touches(t, nx, ny)
 		if hit then
@@ -1785,12 +1985,12 @@ function M:update_sniper(p)
 	p.vx, p.vy = sniper_step(self.gravity, p.vx, p.vy, p.age)
 	local mx, my = p.vx * M.DT, p.vy * M.DT
 	local steps = math.max(1, math.ceil(math.max(math.abs(mx), math.abs(my)) / M.CELL))
-	local t = self.terrain
+	local t = self -- the terrain and Caronte's boat (M:solid)
 	for _ = 1, steps do
 		local nx, ny = p.x + p.vx * M.DT / steps, p.y + p.vy * M.DT / steps
 		local hit = self:body_hits_robot(p, nx, ny, 0)
 		if hit then
-			self:sniper_hit(p, hit)
+			self:sniper_hit(p, hit, nx, ny)
 			self.projectile = nil
 			return
 		elseif self:spring(p, ny, 0) then
@@ -1815,8 +2015,17 @@ function M:update_sniper(p)
 	end
 end
 
--- The hit knocks the target in the direction it was going
-function M:sniper_hit(p, rb)
+-- Headshot (Sergio, 30 Nov 2026): a precise shot (Cecchino, Tonante, the
+-- Falcetto coming back) that lands at (x, y) on the head of rb does
+-- C.HEADSHOT times the damage. Returns the damage to deal.
+function M:headshot(rb, x, y, damage, by)
+	if not M.head_at(rb, x, y) then return damage end
+	self:emit({ type = "headshot", robot = by and by.id, target = rb.id, x = x, y = y })
+	return math.floor(damage * C.HEADSHOT + 0.5)
+end
+
+-- The hit, at (x, y), knocks the target in the direction it was going
+function M:sniper_hit(p, rb, x, y)
 	local sp = math.sqrt(p.vx * p.vx + p.vy * p.vy)
 	local k = self:knock_mul(rb, self.robots[p.owner])
 	local s = C.SNIPER
@@ -1825,7 +2034,7 @@ function M:sniper_hit(p, rb)
 	rb.grounded, rb.knocked, rb.fall_top = false, true, nil
 	self:emit({ type = "sniper_hit", robot = p.owner, target = rb.id, x = p.x, y = p.y })
 	local by = self.robots[p.owner]
-	if self:hurt(rb, C.SNIPER.damage, by) > 0 and by ~= rb then self:hit_status(rb, "sniper", by) end
+	if self:hurt(rb, self:headshot(rb, x, y, s.damage, by), by) > 0 and by ~= rb then self:hit_status(rb, "sniper", by) end
 end
 
 -- Sniper aim line: the first second of flight (like the real shot, tick by
@@ -1834,7 +2043,7 @@ M.SNIPER_PREVIEW_TICKS = 60
 function M:sniper_preview(x, y, angle, count, pts)
 	pts = pts or {}
 	local vx, vy = math.cos(angle) * M.SNIPER_SPEED, math.sin(angle) * M.SNIPER_SPEED
-	local t, n, after = self.terrain, 0, nil
+	local t, n, after = self, 0, nil
 	local shown = M.SNIPER_PREVIEW_TICKS
 	for i = 1, shown do
 		vx, vy = sniper_step(self.gravity, vx, vy, i)
@@ -1875,7 +2084,7 @@ end
 -- The shooter (me) doesn't hit itself.
 function M:ray(x, y, angle, range, me)
 	local dx, dy = math.cos(angle) * M.CELL, math.sin(angle) * M.CELL
-	local t = self.terrain
+	local t = self -- the terrain and Caronte's boat (M:solid)
 	for _ = 1, math.ceil(range / M.CELL) do
 		local nx, ny = x + dx, y + dy
 		if t:solid(nx, ny) then return x, y, nil end
@@ -1905,19 +2114,94 @@ function M:fire_eagle(angle)
 	local rb = self.robots[self.current]
 	local x, y = muzzle(rb, angle)
 	local ex, ey, hit = self:ray(x, y, angle, C.EAGLE.range, rb)
+	hazards.line(self, x, y, ex, ey, rb.id)
 	rb.facing = math.cos(angle) < 0 and -1 or 1
 	local s = C.EAGLE
 	rb.recoil = s.recoil_ticks
 	rb.recoil_vx, rb.recoil_vy = -math.cos(angle) * s.recoil, -math.sin(angle) * s.recoil
 	rb.grounded, rb.knocked, rb.fall_top = false, false, nil
 	self:emit({ type = "eagle", robot = rb.id, x0 = x, y0 = y, x1 = ex, y1 = ey, target = hit and hit.id })
-	if hit then self:hurt(hit, s.damage, rb) end
+	if hit then self:hurt(hit, self:headshot(hit, ex, ey, s.damage, rb), rb) end
+end
+
+-- Catena del Patto (config.CHAIN) ---------------------------------------------
+-- The shot bites an enemy hit (what it takes goes to the shooter) and chains it to
+-- the shooter (rb.pact = { by = shooter id, t = ticks chained, n = taken so far }); the
+-- chain is checked every tick (update_pacts) and drains a second at a time, in any
+-- turn, until it has taken config.CHAIN.max.
+
+-- The chain takes amount from rb and gives the shooter what it took (not past
+-- full health; nothing if the shooter is dead). kind: "bite" or "tick"
+function M:pact_transfer(rb, by, amount, kind)
+	local before = rb.hp
+	self:hurt(rb, amount, by, nil, "chain")
+	local taken = math.max(0, math.min(before, before - rb.hp))
+	local gain = by.dead and 0 or math.min(taken, by.max_hp - by.hp)
+	by.hp = by.hp + gain
+	self:emit({ type = "chain_drain", robot = by.id, target = rb.id, amount = gain, taken = taken, kind = kind })
+	return taken
+end
+
+function M:fire_chain(angle)
+	local rb = self.robots[self.current]
+	local x, y = muzzle(rb, angle)
+	local ex, ey, hit = self:ray(x, y, angle, C.CHAIN.range, rb)
+	hazards.line(self, x, y, ex, ey, rb.id)
+	rb.facing = math.cos(angle) < 0 and -1 or 1
+	local chained = hit and enemies(rb, hit) and not hit.dead
+	self:emit({ type = "chain", robot = rb.id, x0 = x, y0 = y, x1 = ex, y1 = ey, target = hit and hit.id, chained = chained or nil })
+	if chained then
+		self:pact_transfer(hit, rb, C.CHAIN.damage, "bite")
+	elseif hit then
+		self:hurt(hit, C.CHAIN.damage, rb, nil, "chain")
+	end
+	if chained and not hit.dead then
+		if hit.pact then self:snap_pact(hit) end
+		hit.pact = { by = rb.id, t = 0, n = 0 }
+	end
+end
+
+-- The chain on rb breaks (rb.pact gone)
+function M:snap_pact(rb)
+	local by = self.robots[rb.pact.by]
+	rb.pact = nil
+	self:emit({ type = "chain_snap", robot = by.id, target = rb.id, x = rb.x, y = rb.y + M.HURT_Y })
+end
+
+-- Every tick: a chain snaps if one of the two is dead or they are too far apart;
+-- otherwise it drains rate a second, in any turn, and lets go once it has taken max
+function M:update_pacts()
+	if self.phase == "over" then return end
+	local s = C.CHAIN
+	local far = s.snap * s.snap
+	for _, rb in ipairs(self.robots) do
+		local p = rb.pact
+		if p then
+			local by = self.robots[p.by]
+			local dx, dy = rb.x - by.x, rb.y - by.y
+			if rb.dead or by.dead or dx * dx + dy * dy > far then
+				self:snap_pact(rb)
+			else
+				p.t = p.t + 1
+				if p.t % M.TICKS_PER_SECOND == 0 then
+					local amount = math.min(s.rate, s.max - p.n)
+					p.n = p.n + amount
+					self:pact_transfer(rb, by, amount, "tick")
+					-- drained to the end (or the drain finished it): it lets go
+					if rb.pact == p and (p.n >= s.max or rb.dead) then
+						rb.pact = nil
+						self:emit({ type = "chain_done", robot = by.id, target = rb.id })
+					end
+				end
+			end
+		end
+	end
 end
 
 -- One tick of the Tonante's recoil, in place of the robot's normal physics:
 -- fixed speed, no gravity; against terrain or a robot it slides on the free
 -- axis (horizontally it climbs steps as when walking), and if both are blocked
--- it stops.
+-- it stops. At the end it flies on with that speed (normal physics).
 function M:update_recoil(rb)
 	local mx, my = rb.recoil_vx * M.DT, rb.recoil_vy * M.DT
 	local steps = math.max(1, math.ceil(math.max(math.abs(mx), math.abs(my))))
@@ -1930,13 +2214,16 @@ function M:update_recoil(rb)
 		elseif sy ~= 0 and not self:robot_collides(rb.x, rb.y + sy, rb) then
 			rb.y = rb.y + sy
 		else
-			rb.recoil = 1
+			rb.recoil, rb.recoil_vx, rb.recoil_vy = 1, 0, 0
 			break
 		end
 	end
 	rb.recoil = rb.recoil - 1
 	if rb.recoil <= 0 then
-		rb.vx, rb.vy = 0, 0
+		-- the flight goes on with the push's speed, like every other flight: the
+		-- controls only correct it (rb.sprung, as the Molla's), until it lands
+		rb.vx, rb.vy = rb.recoil_vx, rb.recoil_vy
+		rb.sprung = rb.vx ~= 0 and rb.vx or nil
 		rb.recoil, rb.recoil_vx, rb.recoil_vy = nil, nil, nil
 	end
 	if M.fallen(rb) then self:kill(rb, "fell") end
@@ -1968,12 +2255,19 @@ function M:update_hook_shot(rb)
 	local ex, ey, hit = self:ray(h.x, h.y, h.angle, n * M.CELL, rb)
 	h.left = h.left - n
 	local dx, dy = math.cos(h.angle) * M.CELL, math.sin(h.angle) * M.CELL
-	local anchor = not hit and self.terrain:solid(ex + dx, ey + dy)
+	local anchor = not hit and self:solid(ex + dx, ey + dy)
 	h.x, h.y = ex, ey
 	if not hit and not anchor and h.left > 0 then return end
 	rb.hook_shot = nil
-	self:emit({ type = "hook", robot = rb.id, x0 = h.x0, y0 = h.y0, x1 = ex, y1 = ey, target = hit and hit.id, anchor = anchor })
-	if hit then
+	-- Caronte (sim/ferry.lua) is never pulled: the rope brings whoever threw it to him (Sergio, 1 Dec)
+	local reverse = hit and hit.ferry ~= nil
+	self:emit({ type = "hook", robot = rb.id, x0 = h.x0, y0 = h.y0, x1 = ex, y1 = ey, target = hit and hit.id, anchor = anchor,
+		reverse = reverse or nil })
+	if reverse then
+		rb.hooked = { by = hit.id, left = C.HOOK.reel }
+		rb.vx, rb.vy = 0, 0
+		rb.grounded, rb.knocked, rb.fall_top = false, true, nil
+	elseif hit then
 		hit.hooked = { by = rb.id, left = C.HOOK.reel }
 		-- the puller gets the kill if the enemy falls (KILL_CREDIT_SECONDS)
 		self:credit(hit, rb)
@@ -2078,7 +2372,7 @@ end
 -- Mantice (config.BELLOWS) --------------------------------------------------------
 -- The forge's blast: instant, a fan in front of the user.
 -- It hits every robot with its centre within range and within cone of the aim,
--- if there's no terrain between the two (other robots don't shelter), and
+-- through anything (Sergio, 1 Dec: the weapons up close hit through walls), and
 -- pushes it along the aim: hard up close, far times less at the edge. The user
 -- stays where they are.
 
@@ -2087,18 +2381,22 @@ function M:terrain_between(x0, y0, x1, y1)
 	local dx, dy = x1 - x0, y1 - y0
 	local n = math.ceil(math.sqrt(dx * dx + dy * dy) / M.CELL)
 	for i = 1, n do
-		if self.terrain:solid(x0 + dx * i / n, y0 + dy * i / n) then return true end
+		if self:solid(x0 + dx * i / n, y0 + dy * i / n) then return true end
 	end
 	return false
 end
 
 -- how far rb's Mantice reaches: Soffio di forgia (the Smith's gloves) adds half its value
 function M.bellows_range(rb)
+	-- Caronte's oar is its Mantice, longer (sim/ferry.lua)
+	if rb.ferry then return rb.ferry == 1 and C.FERRY.oar.reach or C.FERRY.oar.ashore end
 	return C.BELLOWS.range * (1 + rb.stats.sig_bellows / 2)
 end
 
-function M:fire_bellows(angle)
+function M:fire_bellows(angle, power)
 	local rb = self.robots[self.current]
+	-- Caronte's oar: four strikes, stretched; the power throws its splashes (sim/ferry.lua)
+	if rb.ferry then return ferry.swing(self, rb, angle, nil, power) end
 	local s = C.BELLOWS
 	-- Soffio di forgia (the Smith's gloves): it pushes further and reaches half as much further
 	local soffio = rb.stats.sig_bellows
@@ -2114,7 +2412,7 @@ function M:fire_bellows(angle)
 			local dx, dy = ox - cx, oy - cy
 			local d = math.sqrt(dx * dx + dy * dy)
 			-- inside the fan: the angle from the aim within cone (cosine, no acos)
-			if d <= range and dx * ux + dy * uy >= d * math.cos(s.cone) and not self:terrain_between(cx, cy, ox, oy) then
+			if d <= range and dx * ux + dy * uy >= d * math.cos(s.cone) then
 				local f = (1 - (1 - s.far) * d / range) * self:knock_mul(o, rb) * (1 + soffio)
 				o.vx, o.vy = ux * s.push * f, (uy * s.push + s.lift) * f
 				o.hooked = nil
@@ -2181,11 +2479,8 @@ function M:update_cannon(rb)
 		rb.x, rb.y = nx, ny
 		for _, o in ipairs(self.robots) do
 			if o ~= rb and not o.dead and not c.hit[o.id] and not o.ghost then
-				-- the flyer's capsule touches the target's hit circle (sim/body.lua)
-				local dx = o.x - rb.x
-				local dy = o.y + M.HURT_Y - math.max(rb.y, math.min(rb.y + M.ROBOT_H, o.y + M.HURT_Y))
-				local reach = M.HURT_R + M.ROBOT_HALF_W
-				if dx * dx + dy * dy < reach * reach then
+				-- the flyer's capsule touches the target's hit shape (sim/body.lua)
+				if seg_hits_robot(o, rb.x, rb.y, rb.x, rb.y + M.ROBOT_H, M.ROBOT_HALF_W) then
 					c.hit[o.id] = true
 					local k = self:knock_mul(o, rb)
 					o.vx, o.vy = (c.vx < 0 and -1 or 1) * s.push * k, s.lift * k
@@ -2211,8 +2506,29 @@ end
 -- Petardo (config.PETARD) -------------------------------------------------------
 -- Thrown like the Uovo (throw_grenade); it blows up on touching a robot or when
 -- the fuse ends. No crater: damage to whoever is within radius (not the
--- thrower) and a push away from the centre, less the further they are, for
--- everyone including the thrower.
+-- thrower) and a push always upwards for everyone including the thrower:
+-- petard_push says how.
+
+-- The Petardo's push on a robot with feet at (x, y) from a blast at (bx, by), or
+-- nil if out of reach: the distance is from the body's axis (feet to chest), the
+-- push leans away from the blast by how far to the side it is (straight up right
+-- under the feet, tilt at the edge), weakens with distance (edge at the radius)
+-- and is stronger right under the feet (sweet, fading out by sweet_w to the side).
+function M.petard_push(x, y, bx, by)
+	local s = C.PETARD
+	local dx = x - bx
+	-- the nearest point of the axis, between the feet and the chest
+	local ay = math.max(y, math.min(y + M.HURT_Y, by))
+	local dy = ay - by
+	local d = math.sqrt(dx * dx + dy * dy)
+	if d > s.radius then return nil end
+	local f = 1 - (1 - s.edge) * d / s.radius
+	local side = math.max(-1, math.min(1, dx / s.radius))
+	-- under the feet (not above the knees) it is stronger, fading out by sweet_w to the side
+	if by <= y + s.knees then f = f * (1 + (s.sweet - 1) * math.max(0, 1 - math.abs(dx) / s.sweet_w)) end
+	local t = math.rad(s.tilt) * side
+	return math.sin(t) * s.push * f, math.cos(t) * s.push * f
+end
 
 function M:petard_blast(p)
 	local s = C.PETARD
@@ -2220,13 +2536,10 @@ function M:petard_blast(p)
 	self:emit({ type = "petard_blast", x = p.x, y = p.y, r = s.radius })
 	for _, rb in ipairs(self.robots) do
 		if not rb.dead then
-			local dx, dy = rb.x - p.x, rb.y + M.HURT_Y - p.y
-			local d = math.sqrt(dx * dx + dy * dy)
-			if d <= s.radius then
-				local f = (1 - 0.5 * d / s.radius) * self:knock_mul(rb, owner)
-				local ux, uy = 0, 1
-				if d > 0.5 then ux, uy = dx / d, dy / d end
-				rb.vx, rb.vy = ux * s.push * f, (uy * s.push + s.lift) * f
+			local vx, vy = M.petard_push(rb.x, rb.y, p.x, p.y)
+			if vx then
+				local k = self:knock_mul(rb, owner)
+				rb.vx, rb.vy = vx * k, vy * k
 				rb.hooked = nil
 				rb.grounded, rb.knocked, rb.fall_top = false, true, nil
 				if rb ~= owner then
@@ -2265,7 +2578,7 @@ function M:update_boomerang(p)
 		local n = math.max(1, math.ceil(len / M.CELL))
 		for _ = 1, n do
 			local nx, ny = p.x + mx / n, p.y + my / n
-			if self.terrain:solid(nx, ny) then
+			if self:solid(nx, ny) then
 				boomerang_turn(self, p)
 				break
 			end
@@ -2292,7 +2605,8 @@ function M:update_boomerang(p)
 			self:emit({ type = "boomerang_hit", robot = p.owner, target = o.id, x = p.x, y = p.y, back = p.back })
 			self:credit(o, owner)
 			-- the armour cracks on the way back only
-			if self:hurt(o, s.damage, owner) > 0 and p.back then self:hit_status(o, "boomerang", owner) end
+			local damage = p.back and self:headshot(o, p.x, p.y, s.damage, owner) or s.damage
+			if self:hurt(o, damage, owner) > 0 and p.back then self:hit_status(o, "boomerang", owner) end
 		end
 	end
 	if p.age > s.life or p.y < -50 or p.y > M.WORLD_H + 300 or p.x < -300 or p.x > M.WORLD_W + 300 then
@@ -2332,7 +2646,7 @@ function M:update_drill(p)
 		if self:hits_robot(p.x, p.y, p.owner, p.age) or p.out <= 0 then
 			self:explode(p.x, p.y, p.owner, s.blast, "drill")
 			self.projectile = nil
-		elseif self.terrain:solid(p.x, p.y) then
+		elseif self:solid(p.x, p.y) then
 			p.out, p.left = nil, math.min(p.left, s.dig)
 			self:emit({ type = "drill_in", x = p.x, y = p.y })
 		elseif p.x < -300 or p.x > M.WORLD_W + 300 or p.y < -50 or p.y > M.WORLD_H + 300 then
@@ -2349,7 +2663,7 @@ function M:update_drill(p)
 	if self:hits_robot(p.x, p.y, p.owner, p.age) then
 		self:explode(p.x, p.y, p.owner, s.blast, "drill")
 		self.projectile = nil
-	elseif not self.terrain:solid(p.x + p.ux * (s.radius + 3), p.y + p.uy * (s.radius + 3)) then
+	elseif not self:solid(p.x + p.ux * (s.radius + 3), p.y + p.uy * (s.radius + 3)) then
 		-- it comes out into the open: it keeps going (see above)
 		p.out = s.after
 		p.vx, p.vy = p.ux * s.fly_speed, p.uy * s.fly_speed
@@ -2365,16 +2679,24 @@ end
 
 -- Pozza di Pece (config.TAR) -----------------------------------------------------
 
--- The flask breaks at p (against a robot, hit): damage and burn to it, and the pool
--- on the ground below
+-- Who stands in the fire of a pool at (x, y) with radius r
+local function in_pool(rb, x, y, r)
+	return math.abs(rb.x - x) <= r and rb.y >= y - 12 and rb.y <= y + 30
+end
+
+-- The flask breaks at p (against a robot, hit): the ground below catches fire, and
+-- whoever it hit and whoever the fire reaches (not the thrower) take the whole hit,
+-- damage and burn
 function M:break_tar(p, hit)
 	local s = C.TAR
 	local owner = self.robots[p.owner]
 	self:emit({ type = "tar_break", x = p.x, y = p.y })
-	if hit then
-		if self:hurt(hit, s.damage, owner) > 0 and owner ~= hit then self:hit_status(hit, "tar", owner) end
-	end
 	local gy = self.terrain:ground_below(p.x, p.y) or p.y
+	for _, rb in ipairs(self.robots) do
+		if not rb.dead and (rb == hit or (rb ~= owner and in_pool(rb, p.x, gy, s.radius))) then
+			if self:hurt(rb, s.damage, owner, nil, "tar") > 0 and owner ~= rb then self:hit_status(rb, "tar", owner) end
+		end
+	end
 	-- one pool per team: the old one dies
 	for i = #self.pools, 1, -1 do
 		if self.pools[i].team == owner.team then
@@ -2392,8 +2714,7 @@ end
 function M:update_pools()
 	for _, pool in ipairs(self.pools) do
 		for _, rb in ipairs(self.robots) do
-			if not rb.dead and math.abs(rb.x - pool.x) <= pool.r and rb.y >= pool.y - 12 and rb.y <= pool.y + 30
-				and pool.lit[rb.id] ~= self.turn_no then
+			if not rb.dead and in_pool(rb, pool.x, pool.y, pool.r) and pool.lit[rb.id] ~= self.turn_no then
 				pool.lit[rb.id] = self.turn_no
 				self:add_status(rb, "burn", self.robots[pool.owner])
 			end
@@ -2521,25 +2842,6 @@ local function aim_side(angle)
 end
 M.aim_side = aim_side
 
--- A robot hit by point (x, y), with a margin pad around it
-function M.hurt_at(r, x, y, pad)
-	pad = pad or 0
-	local dx, dy = x - r.x, y - (r.y + M.HURT_Y)
-	local rr = M.HURT_R + pad
-	return dx * dx + dy * dy <= rr * rr
-end
-
--- A robot touched by segment (x0, y0) - (x1, y1), 2 * pad wide
-local function seg_hits_robot(r, x0, y0, x1, y1, pad)
-	local cx, cy = r.x, r.y + M.HURT_Y
-	local ux, uy = x1 - x0, y1 - y0
-	local l2 = ux * ux + uy * uy
-	local k = l2 > 0 and math.max(0, math.min(1, ((cx - x0) * ux + (cy - y0) * uy) / l2)) or 0
-	local dx, dy = x0 + ux * k - cx, y0 + uy * k - cy
-	local rr = M.HURT_R + pad
-	return dx * dx + dy * dy <= rr * rr
-end
-
 function M:swing_sword(angle)
 	local rb = self.robots[self.current]
 	rb.swing_base, rb.facing = aim_side(angle)
@@ -2585,7 +2887,7 @@ function M:sweep_arc(rb, t0, angle, reach, dir, done, hit, base)
 		end
 		local hx, hy = px + cx * reach, py + cy * reach
 		for _, w in ipairs(HEAD_SIDE) do
-			if self.terrain:solid(hx - cy * w, hy + cx * w) then return t, hx, hy end
+			if self:solid(hx - cy * w, hy + cx * w) then return t, hx, hy end
 		end
 	end
 end
@@ -2612,9 +2914,10 @@ function M:sword_hit(rb, other)
 end
 
 -- Affondo (config.LUNGE) -----------------------------------------------------------
--- Dash in the aim direction passing through robots, hitting each once with the
--- body or the spear; it climbs small steps and slides along terrain, it stops
--- only when nothing passes at all.
+-- First the wind-up, pulling back still in the air; then the dash in the aim
+-- direction passing through robots, hitting each once with the body or the
+-- spear; it climbs small steps and slides along terrain, it stops only when
+-- nothing passes at all.
 
 function M:start_lunge(angle)
 	local rb = self.robots[self.current]
@@ -2622,6 +2925,8 @@ function M:start_lunge(angle)
 	rb.lunge = C.LUNGE.ticks
 	rb.lunge_vx, rb.lunge_vy = math.cos(angle) * C.LUNGE.speed, math.sin(angle) * C.LUNGE.speed
 	rb.lunge_hit = {}
+	rb.lunge_wind = 0
+	rb.vx, rb.vy, rb.sprung = 0, 0, nil
 	rb.grounded, rb.knocked = false, false
 	self:emit({ type = "lunge", robot = rb.id, angle = angle })
 end
@@ -2642,8 +2947,30 @@ function M:lunge_step(rb, dx, dy)
 	if math.abs(dy) > 0.05 and not self:terrain_collides(rb.x, y) then return rb.x, y end
 end
 
+-- One tick of the wind-up (rb.lunge_wind: ticks done): it pulls back opposite
+-- to the aim, eased, through robots; terrain stops it (it climbs small steps)
+function M:update_lunge_wind(rb)
+	local s = C.LUNGE
+	local t = rb.lunge_wind
+	local function ease(u) return u * u * (3 - 2 * u) end
+	local step = s.back * (ease((t + 1) / s.back_ticks) - ease(t / s.back_ticks)) / s.speed
+	local mx, my = -rb.lunge_vx * step, -rb.lunge_vy * step
+	local n = math.max(1, math.ceil(math.max(math.abs(mx), math.abs(my))))
+	for _ = 1, n do
+		local nx, ny = self:lunge_step(rb, mx / n, my / n)
+		if not nx then break end
+		rb.x, rb.y = nx, ny
+	end
+	rb.lunge_wind = t + 1
+	if rb.lunge_wind >= s.back_ticks then
+		rb.lunge_wind = nil
+		self:emit({ type = "lunge_go", robot = rb.id, x = rb.x, y = rb.y })
+	end
+end
+
 -- One tick of dash: in place of the robot's normal physics (update_robot)
 function M:update_lunge(rb)
+	if rb.lunge_wind then return self:update_lunge_wind(rb) end
 	local mx, my = rb.lunge_vx * M.DT, rb.lunge_vy * M.DT
 	local steps = math.max(1, math.ceil(math.max(math.abs(mx), math.abs(my))))
 	local len = math.sqrt(rb.lunge_vx * rb.lunge_vx + rb.lunge_vy * rb.lunge_vy)
@@ -2675,6 +3002,7 @@ function M:update_lunge(rb)
 		rb.vx, rb.vy = rb.lunge_vx * keep, rb.lunge_vy * keep
 		rb.lunge, rb.lunge_hit, rb.lunge_vx, rb.lunge_vy = nil, nil, nil, nil
 		rb.fall_top = nil
+		self:emit({ type = "lunge_end", robot = rb.id, x = rb.x, y = rb.y })
 	end
 	if M.fallen(rb) then self:kill(rb, "fell") end
 end
@@ -2818,11 +3146,17 @@ function M:crate_content(list)
 	return list[#list][1]
 end
 
--- How many crates (item false) or items (item true) are on the map
-function M:count_crates(item)
+-- What kind of crate c is: "heal" (life crate), true (an item) or false (weapons)
+local function crate_kind(c)
+	if c.heal then return "heal" end
+	return c.item and true or false
+end
+
+-- How many crates of that kind (see crate_kind) are on the map
+function M:count_crates(kind)
 	local n = 0
 	for _, c in ipairs(self.crates) do
-		if (c.item or false) == item then n = n + 1 end
+		if crate_kind(c) == kind then n = n + 1 end
 	end
 	return n
 end
@@ -2831,11 +3165,15 @@ end
 -- drops a crate from the sky there. It uses the match generator, so server and
 -- client put it in the same place. weapon and x: that crate right there (the
 -- lessons, sim/missions.lua casse). An item (game.ITEMS) drops visible, and
--- item = true drops a random one (config.ITEM_DROPS)
+-- item = true drops a random one (config.ITEM_DROPS); weapon "medkit" is a
+-- life crate (config.HEAL), visible too
 function M:spawn_crate(weapon, x, item)
 	if item then weapon = weapon or self:crate_content(C.ITEM_DROPS.contents) end
+	local heal = weapon == "medkit"
 	item = M.ITEM_SET[weapon] or false
-	if self:count_crates(item) >= (item and C.ITEM_DROPS.max or M.CRATE_MAX) then return nil end
+	local kind = heal and "heal" or item
+	local most = heal and C.HEAL.max or item and C.ITEM_DROPS.max or M.CRATE_MAX
+	if self:count_crates(kind) >= most then return nil end
 	weapon = weapon or self:crate_content()
 	local hw = M.CRATE_HALF_W
 	-- far from robots and other crates
@@ -2851,18 +3189,59 @@ function M:spawn_crate(weapon, x, item)
 		end
 		return true
 	end
-	local gy
+	local gy, from
 	if x then
 		gy = self.terrain:ground_below(x, M.WORLD_H - 1)
+		from = M.WORLD_H + 20
 	else
-		x, gy = self:surface_spot(free_spot)
+		x, gy, from = self:crate_drop(free_spot)
 	end
 	if not x then return nil end
 	self.crate_id = self.crate_id + 1
-	local c = { id = self.crate_id, x = x, y = M.WORLD_H + 20, vy = 0, landed = false, weapon = weapon, item = item or nil }
+	local c = { id = self.crate_id, x = x, y = from, vy = 0, landed = false, weapon = weapon,
+		item = item or nil, heal = heal or nil }
 	self.crates[#self.crates + 1] = c
-	self:emit({ type = "crate", id = c.id, x = x, y = gy, item = item and weapon or nil })
+	self:emit({ type = "crate", id = c.id, x = x, y = gy, item = item and weapon or nil, heal = heal or nil })
 	return c
+end
+
+-- Where a crate drops (Sergio, 1 Dec 2026: from the sky they all stayed on the Limbo's clouds;
+-- "totalmente randomici", "basta che cadano in un punto calpestabile", never into the void; the
+-- same on every map): a random column, then a random one of the surfaces in it you can stand on
+-- (any height, not only the highest; never in the sea, map.river), free for ok(x, y). The crate
+-- appears in the open air above it, at most CRATE_DROP higher, and falls there with its parachute.
+-- Returns x, the ground y and the start y, or nil. Drawn with the match generator: client and
+-- server agree.
+M.CRATE_DROP = 260
+function M:crate_drop(ok)
+	local t, cell = self.terrain, M.CELL
+	local room = math.ceil(M.CRATE_H / cell)
+	local floor_y = (self.river or 0) + M.CRATE_H
+	for _ = 1, 40 do
+		local x = math.floor(self.rng:range(40, M.WORLD_W - 40))
+		local cx = math.floor(x / cell)
+		local tops = {}
+		for cy = 0, t.h - 1 - room do
+			if t:get(cx, cy) ~= 0 and not t:any_solid(cx, cx, cy + 1, cy + room) then
+				tops[#tops + 1] = cy + 1
+			end
+		end
+		if #tops > 0 then
+			local top = tops[math.floor(self.rng:next() * #tops) + 1]
+			local gy = top * cell
+			if gy > floor_y and ok(x, gy) then
+				-- the open air above: up to the next terrain (or the top of the world)
+				local sky = top
+				while sky < t.h and t:get(cx, sky) == 0 do sky = sky + 1 end
+				local from = sky >= t.h and M.WORLD_H + 20 or sky * cell - M.CRATE_H
+				from = math.min(from, gy + M.CRATE_DROP)
+				-- the crate is wider than a column: not stuck in terrain beside it
+				while from > gy and self:object_collides(x, from, M.CRATE_HALF_W) do from = from - cell end
+				-- (a cell at a time could step below the ground: never under it)
+				return x, gy, math.max(from, gy)
+			end
+		end
+	end
 end
 
 -- Gives the robot what's in a crate. Weapons without counted shots, the
@@ -2900,10 +3279,7 @@ function M:update_crates()
 			if not rb.dead and not taken
 				and math.abs(rb.x - c.x) <= M.ROBOT_HALF_W + M.CRATE_HALF_W
 				and rb.y < c.y + M.CRATE_H and rb.y + M.ROBOT_H > c.y then
-				M.give(rb, c.weapon)
-				rb.crates = rb.crates + 1
-				self:emit({ type = "crate_pick", id = c.id, robot = rb.id, weapon = c.weapon })
-				taken = true
+				taken = self:take_crate(rb, c)
 			end
 		end
 		if taken or c.y < -20 then
@@ -2942,49 +3318,22 @@ function M:knock_mul(rb, by)
 	return k
 end
 
--- Healing circles (config.HEAL) ------------------------------------------------
-
--- A circle at a random point of the surface, far from other circles
--- (even under a robot: it gets healed, or pushed away)
-function M:spawn_heal()
-	if #self.heals >= C.HEAL.max then return nil end
-	local x, gy = self:surface_spot(function(x)
-		for _, h in ipairs(self.heals) do
-			if math.abs(h.x - x) < 4 * C.HEAL.r then return false end
-		end
+-- Whoever touches crate c takes it: weapons and items go in the pockets, a
+-- life crate heals at once (config.HEAL, it grows with the life: game.nature)
+-- and stays where it is for whoever has full life. True if it was taken.
+-- The bots' copies (sim/bot.lua at_spot) take crates with it too.
+function M:take_crate(rb, c)
+	if c.heal then
+		if rb.hp >= rb.max_hp then return false end
+		local amount = math.min(math.floor(M.nature(rb, C.HEAL.hp) * rb.stats.heal_mul + 0.5), rb.max_hp - rb.hp)
+		rb.hp = rb.hp + amount
+		self:emit({ type = "heal", id = c.id, robot = rb.id, amount = amount, x = c.x, y = c.y })
 		return true
-	end)
-	if not x then return nil end
-	self.heal_id = self.heal_id + 1
-	local h = { id = self.heal_id, x = x, y = gy }
-	self.heals[#self.heals + 1] = h
-	self:emit({ type = "heal_spawn", id = h.id, x = x, y = gy })
-	return h
-end
-
--- At the end of the turn: whoever has their feet in a circle is healed, and the
--- circle that healed someone disappears
-function M:apply_heals()
-	local r2 = C.HEAL.r * C.HEAL.r
-	local i = 1
-	while i <= #self.heals do
-		local h, used = self.heals[i], false
-		for _, rb in ipairs(self.robots) do
-			local dx, dy = rb.x - h.x, rb.y - h.y
-			if not rb.dead and dx * dx + dy * dy <= r2 and rb.hp < rb.max_hp then
-				local amount = math.min(math.floor(M.nature(rb, C.HEAL.hp) * rb.stats.heal_mul + 0.5), rb.max_hp - rb.hp)
-				rb.hp = rb.hp + amount
-				used = true
-				self:emit({ type = "heal", id = h.id, robot = rb.id, amount = amount })
-			end
-		end
-		if used then
-			table.remove(self.heals, i)
-			self:emit({ type = "heal_gone", id = h.id })
-		else
-			i = i + 1
-		end
 	end
+	M.give(rb, c.weapon)
+	rb.crates = rb.crates + 1
+	self:emit({ type = "crate_pick", id = c.id, robot = rb.id, weapon = c.weapon })
+	return true
 end
 
 -- The robot on turn uses an item (already checked with can_use)
@@ -3062,7 +3411,7 @@ function M:fly_placed(o)
 			break
 		elseif self:spring(o, ny, M.GRENADE_R) then
 			break
-		elseif self.terrain:solid(nx, ny) then
+		elseif self:solid(nx, ny) then
 			o.flying = false
 			break
 		end
@@ -3168,6 +3517,8 @@ end
 -- rb.disarmed: none, until it finds the Lanciarune in a crate (the first lesson)
 function M.has_weapon(rb, weapon)
 	if rb.disarmed then return false end
+	-- Caronte has only its oar (its secondary, never used up) and the orbs (sim/ferry.lua)
+	if rb.ferry then return weapon == "teleport" or weapon == rb.secondary end
 	if weapon == "sword" then return true end
 	if M.SECONDARY[weapon] then return weapon == rb.secondary and rb.ammo[weapon] > 0 end
 	if M.FREE_WEAPONS[weapon] then return true end
@@ -3193,9 +3544,9 @@ function M:preview(angle, power, count, every, pts, weapon)
 		gravity = self.gravity * M.SHARD_GRAVITY
 	elseif weapon == "sniper" then
 		return self:sniper_preview(x, y, angle, count, pts)
-	elseif weapon == "eagle" or weapon == "hook" or weapon == "bellows" or weapon == "boomerang" then
+	elseif weapon == "eagle" or weapon == "hook" or weapon == "bellows" or weapon == "boomerang" or weapon == "chain" then
 		local range = weapon == "bellows" and M.bellows_range(rb)
-			or (weapon == "eagle" and C.EAGLE or weapon == "hook" and C.HOOK or C.BOOMERANG).range
+			or (weapon == "eagle" and C.EAGLE or weapon == "hook" and C.HOOK or weapon == "chain" and C.CHAIN or C.BOOMERANG).range
 		return self:ray_preview(x, y, angle, range, count, pts)
 	elseif weapon == "cannon" then
 		-- the flight of the Cannonata: from the robot's centre, like the real thing
@@ -3243,6 +3594,7 @@ end
 -- The explosion, without the crater: it sets off nearby traps and
 -- trampolines, hits and pushes robots
 function M:blast(x, y, owner, blast, weapon)
+	hazards.blast(self, x, y, blast.r, owner)
 	-- traps and trampolines in the crater blow up
 	for i = #self.placed, 1, -1 do
 		local o = self.placed[i]
@@ -3268,18 +3620,71 @@ function M:blast(x, y, owner, blast, weapon)
 			end
 		end
 	end
+	if blast.pull then self:pull_in(x, y, owner, blast.pull) end
+end
+
+-- The Voragine's pull (config.VORTEX.blast.pull): whoever is within pull.r of
+-- (x, y), the thrower too, is flung straight at the centre (rb.whip), faster
+-- the further out; a fall after it is the thrower's kill.
+function M:pull_in(x, y, owner, pull)
+	local by = owner and self.robots[owner]
+	for _, rb in ipairs(self.robots) do
+		if not rb.dead and not rb.pinned and not rb.ghost then
+			local dx, dy = x - rb.x, y - (rb.y + M.HURT_Y)
+			local d = math.sqrt(dx * dx + dy * dy)
+			if d < pull.r and d > 1 then
+				local k = self:knock_mul(rb, by ~= rb and by or nil)
+				local v = (pull.min + (pull.max - pull.min) * d / pull.r) * k
+				rb.whip = { vx = dx / d * v, vy = dy / d * v, left = d, ticks = 0, own = by == rb }
+				rb.vx, rb.vy, rb.sprung, rb.hooked = 0, 0, nil, nil
+				rb.grounded, rb.knocked, rb.rising, rb.fall_top = false, true, false, nil
+				if by then self:credit(rb, by) end
+			end
+		end
+	end
+end
+
+-- One tick of the Voragine's whip, in place of the robot's normal physics:
+-- straight at the centre, through terrain and robots (inside terrain it slows a
+-- little); past the centre (and out of the terrain) it lets go, with an extra
+-- lift upwards, and flies on with that speed.
+function M:update_whip(rb)
+	local w, pull = rb.whip, C.VORTEX.blast.pull
+	local mx, my = w.vx * M.DT, w.vy * M.DT
+	rb.x, rb.y = rb.x + mx, rb.y + my
+	w.left = w.left - math.sqrt(mx * mx + my * my)
+	w.ticks = w.ticks + 1
+	local inside = self:terrain_collides(rb.x, rb.y)
+	if inside then w.vx, w.vy = w.vx * (1 - pull.drag), w.vy * (1 - pull.drag) end
+	if (w.left <= 0 and not inside) or w.ticks >= pull.max_ticks then
+		rb.whip = nil
+		rb.vx, rb.vy = w.vx, w.vy + pull.lift
+		rb.sprung = rb.vx
+		-- the thrower whipped by its own Voragine steers as after a jump
+		rb.knocked = not w.own
+		self:emit({ type = "whip_end", robot = rb.id, x = rb.x, y = rb.y, angle = math.atan2(rb.vy, rb.vx) })
+	end
+	if M.fallen(rb) then
+		rb.whip = nil
+		self:kill(rb, "fell")
+	end
 end
 
 -- What explosion blast at (x, y) by owner does to rb: the damage (before the
 -- shield) and the speed it leaves with, or nil if out of reach. It changes
 -- nothing: explode and the bot (sim/bot.lua) use it to predict a hit.
 function M:blast_on(rb, x, y, blast, owner)
-	-- towards the point of the square around the hit circle nearest the explosion
-	local hw = M.HURT_R + M.HURT_FAT
-	local y0, y1 = rb.y + M.HURT_Y - hw, rb.y + M.HURT_Y + hw
-	local dx = math.max(rb.x - hw, math.min(rb.x + hw, x)) - x
-	local dy = math.max(y0, math.min(y1, y)) - y
-	local d = math.sqrt(dx * dx + dy * dy)
+	-- towards the point of the hit shape (HURT_FAT wider) nearest the explosion
+	local cx, cy, _, d = M.hurt_near(rb, x, y)
+	d = d - M.HURT_FAT
+	local dx, dy = 0, 0
+	if d > 0 then
+		local ex, ey = cx - x, cy - y
+		local l = math.sqrt(ex * ex + ey * ey)
+		dx, dy = ex / l * d, ey / l * d
+	else
+		d = 0
+	end
 	if d >= blast.damage_r then return nil end
 	local f = 1 - d / blast.damage_r
 	local dmin = blast.damage_min or 0
@@ -3344,7 +3749,7 @@ function M:update_projectile()
 		p.x = p.x + mx / steps
 		p.y = p.y + my / steps
 		local hit_robot = self:hits_robot(p.x, p.y, p.owner, p.age)
-		if self.terrain:solid(p.x, p.y) or hit_robot then
+		if self:solid(p.x, p.y) or hit_robot then
 			if p.kind == "drill" and not hit_robot then
 				-- it bores into the terrain, straight on at the speed it came in
 				local sp = math.sqrt(p.vx * p.vx + p.vy * p.vy)
@@ -3394,12 +3799,7 @@ function M:start_turn(player)
 	-- traps placed before this turn are armed
 	for _, o in ipairs(self.placed) do o.armed = true end
 	self:emit({ type = "turn", robot = player })
-	-- whoever is burning takes damage at the start of the turn (the kill goes to whoever burned them)
-	local burn = rb.status.burn
-	if burn then
-		local by = burn.by and self.robots[burn.by]
-		self:hurt(rb, math.floor(C.STATUS.burn.damage * (burn.power or 1) * (by and by.stats.burn_mul or 1) + 0.5), by, "burn")
-	end
+	if rb.ferry then ferry.turn(self, rb) end
 	-- every crate_every turns a crate drops
 	self.turn_no = self.turn_no + 1
 	if self.turn_no > 1 then
@@ -3413,7 +3813,7 @@ function M:start_turn(player)
 			if (self.turn_no - 1) % (2 * self.crate_every) == 0 then self:spawn_crate(nil, nil, true) end
 		end
 	end
-	if self.heals_on and self.turn_no % C.HEAL.every == 0 then self:spawn_heal() end
+	if self.heals_on and self.turn_no % C.HEAL.every == 0 then self:spawn_crate("medkit") end
 end
 
 -- Can the robot on turn use weapon now? "teleport", "sword", a weapon or an
@@ -3479,7 +3879,7 @@ function M:attack(weapon, fire)
 	if M.SHOOTS[weapon] then self:park_shot() end
 	local first = not (self.used.primary or self.used.secondary)
 	if M.SECONDARY[weapon] then self.used.secondary = true else self.used.primary = true end
-	if not M.FREE_WEAPONS[weapon] then rb.ammo[weapon] = rb.ammo[weapon] - 1 end
+	if not M.FREE_WEAPONS[weapon] and not (rb.ferry and weapon == rb.secondary) then rb.ammo[weapon] = rb.ammo[weapon] - 1 end
 	if weapon == "sword" then
 		self:swing_sword(fire.angle)
 	elseif weapon == "eagle" then
@@ -3489,13 +3889,15 @@ function M:attack(weapon, fire)
 	elseif weapon == "lunge" then
 		self:start_lunge(fire.angle)
 	elseif weapon == "bellows" then
-		self:fire_bellows(fire.angle)
+		self:fire_bellows(fire.angle, fire.power)
 	elseif weapon == "vortex" then
 		self:fire_vortex(fire.angle, fire.power)
 	elseif weapon == "cannon" then
 		self:start_cannon(fire.angle, fire.power)
 	elseif weapon == "petard" then
 		self:throw_grenade(fire.angle, fire.power, "petard")
+	elseif weapon == "chain" then
+		self:fire_chain(fire.angle)
 	else
 		if weapon == "punch" then
 			self:start_punch(fire.angle)
@@ -3627,7 +4029,6 @@ end
 -- play one turn more than the others. The round that starts when less than
 -- final_round_ticks is left is the last, with multiplied points, and then it ends.
 function M:end_turn()
-	self:apply_heals()
 	local rb = self.robots[self.current]
 	self:age_status(rb)
 	-- the trap lets go at the end of the trapped robot's own turn
@@ -3679,9 +4080,10 @@ function M:advance(input, can_move)
 			if rb.dead then rb.mallet, rb.mallet_dir, rb.mallet_stop = nil, nil, nil else self:update_mallet(rb) end
 		end
 		if rb.dead then rb.lunge, rb.lunge_hit, rb.hooked, rb.recoil, rb.hook_shot = nil, nil, nil, nil, nil end
-		if rb.dead then rb.cannon = nil end
+		if rb.dead then rb.cannon, rb.whip, rb.lunge_wind = nil, nil, nil end
 		if rb.hook_shot then self:update_hook_shot(rb) end
 	end
+	self:update_pacts()
 	if #self.flying > 0 then self:update_flying() end
 	if self.projectile then self:update_projectile() end
 	if self.burst then self:update_burst() end
@@ -3689,6 +4091,7 @@ function M:advance(input, can_move)
 	if #self.crates > 0 then self:update_crates() end
 	if #self.placed > 0 then self:update_placed() end
 	if #self.pools > 0 then self:update_pools() end
+	ferry.tick(self)
 	hazards.tick(self)
 end
 
@@ -3701,6 +4104,8 @@ function M:step(input)
 		self.intro = self.intro - 1
 		return
 	end
+	-- the map's hazard can stop time (the lever's second: sim/hazards.lua)
+	if hazards.hold(self) then return end
 	-- match time only goes down during turns: while waiting for shots and robots
 	-- to settle it's stopped (Sergio, 30 Oct)
 	if self.match_left > 0 and self.phase ~= "settle" then
@@ -3718,6 +4123,7 @@ function M:step(input)
 	self:advance(input, self.phase == "aim")
 
 	if self.phase == "aim" then
+		self:update_burns()
 		self.timer = math.max(0, self.timer - 1)
 		local done = false
 		if self.window > 0 then
@@ -3756,7 +4162,7 @@ function M:step(input)
 		end
 		for _, rb in ipairs(self.robots) do
 			if not rb.dead and (not rb.grounded or rb.swing or rb.punch or rb.lunge or rb.recoil or rb.hooked or rb.hook_shot or rb.mallet
-				or rb.cannon) then still = false end
+				or rb.cannon or rb.whip or rb.oar or rb.reach) then still = false end
 		end
 		self.settle = still and self.settle + 1 or 0
 		if self.settle >= M.SETTLE_TICKS or self.settle_total >= M.MAX_SETTLE_TICKS then

@@ -10,6 +10,7 @@
 		"bellows": "MANTICE",
 		"boomerang": "FALCETTO",
 		"cannon": "CANNONATA",
+		"chain": "CATENA DEL PATTO",
 		"drill": "TRAPANO",
 		"eagle": "TONANTE",
 		"grenade": "UOVO DI FIAMMA",
@@ -44,7 +45,7 @@
 		"self_death": -30,
 		"trap": 10
 	},
-	"secondarie": ["eagle", "mallet", "lunge", "bellows", "vortex", "cannon", "petard"],
+	"secondarie": ["eagle", "mallet", "lunge", "bellows", "vortex", "cannon", "petard", "chain"],
 	"sempre": ["missile", "sword"],
 	"tetto_max": 29
 }

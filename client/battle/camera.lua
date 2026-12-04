@@ -48,6 +48,10 @@ local ZOOM_OUT = 12
 M.BELOW = 150
 M.ABOVE = 85
 M.LATO = 44
+-- at the far zooms, screen pixels left free between the top HUD and what is followed
+-- (Sergio, 1 Dec: high up on the map the character was barely visible at the top edge):
+-- room for its plate, a jump and the aim, on every map
+M.HEAD_ROOM = 120
 
 local function clamp(v, a, b)
 	return math.min(math.max(v, a), b)
@@ -149,6 +153,11 @@ function M.level(c, n)
 	c.level_n, c.requested_level = n, n
 end
 
+-- this play space only, from the farthest zoom (the next one goes back to the chosen level)
+function M.far(c)
+	c.requested_level = 3
+end
+
 local function resolve(c)
 	local n = c.requested_level
 	if not n then return end
@@ -216,19 +225,22 @@ local function toward_space(c)
 	return k * k * (3 - 2 * k)
 end
 
--- zoom and follow: stiffness of the two springs (1/s)
-local function toward(c, dt, x, y, s, zoom, follow)
+-- zoom and follow: stiffness of the two springs (1/s). top: the highest world y
+-- that must keep HEAD_ROOM below the top HUD (the character, or the higher of two points)
+local function toward(c, dt, x, y, s, zoom, follow, top)
 	c.s = c.s + (s - c.s) * (1 - math.exp(-dt * zoom))
 	local w = toward_space(c)
 	if w > 0 then
 		-- toward the center of the play space, but the followed point stays on
-		-- screen (a crater below the lowest floor, a shot on the edge)
+		-- screen (a crater below the lowest floor, a shot on the edge), and high
+		-- up the camera rises with it, so it keeps room above its head
 		local bx, by = space_center(c, c.s)
 		local px, py = x, y
 		x, y = x + (bx - x) * w, y + (by - y) * w
 		local s = c.s
 		x = clamp(x, px - (c.w / 2 - M.LATO) / s, px + (c.w / 2 - M.LATO) / s)
-		y = clamp(y, py - (c.h / 2 - M.ABOVE) / s, py + (c.h / 2 - M.BELOW) / s)
+		y = clamp(math.max(y, top - (c.h / 2 - M.ABOVE - M.HEAD_ROOM) / s),
+			py - (c.h / 2 - M.ABOVE) / s, py + (c.h / 2 - M.BELOW) / s)
 	end
 	local k = 1 - math.exp(-dt * follow)
 	c.x = c.x + (x - c.x) * k
@@ -237,7 +249,7 @@ end
 
 -- fast: for shots in flight, which would otherwise escape the screen
 function M.follow(c, dt, x, y, s, fast)
-	toward(c, dt, x, y - c.lift / c.s, s, ZOOM, fast and FOLLOW_FAST or FOLLOW)
+	toward(c, dt, x, y - c.lift / c.s, s, ZOOM, fast and FOLLOW_FAST or FOLLOW, y)
 end
 
 -- In the menu: the whole map, still, in the middle
@@ -259,7 +271,7 @@ function M.frame_on(c, dt, ax, ay, bx, by, s)
 		(c.h - c.msu - c.mgiu) / math.max(1, y1 - y0))
 	s = math.max(M.whole(c), math.min(s, needs))
 	toward(c, dt, (x0 + x1) / 2, (y0 + y1) / 2 - (c.mgiu - c.msu + c.lift) / (2 * c.s), s,
-		s < c.s and ZOOM_OUT or ZOOM, FOLLOW_FAST)
+		s < c.s and ZOOM_OUT or ZOOM, FOLLOW_FAST, y1)
 	-- the springs lag behind: if a point is about to leave, zoom out at once
 	local m = c.s
 	for i = 1, 2 do

@@ -33,7 +33,7 @@ end
 
 local LEVELS = {}
 for _, cap in ipairs(campaign.CAPITOLI) do
-	for _, l in ipairs(cap.missioni) do LEVELS[l.id] = true end
+	for _, l in ipairs(cap.missioni) do LEVELS[l.id] = cap end
 end
 
 -- A match's summary for the rewards (profile.match_xp, wallet.match), cut to the caps
@@ -123,17 +123,24 @@ function DO.partita(p, a, today)
 	return gain
 end
 
--- a campaign mission done: its stars, the points made and, for a battle, its
--- stats (conta)
-function DO.missione(p, a)
+-- a campaign mission done: its stars, the points made, its secret (segreto: Limbo level 2,
+-- missions.secret) and, for a battle, its stats (conta)
+function DO.missione(p, a, today)
 	if not LEVELS[a.id] or type(a.stars) ~= "table" then return nil, "missione" end
 	local stars = { a.stars[1] == true, a.stars[2] == true, a.stars[3] == true }
+	local first = stars[1] and not (p.stelle[a.id] and p.stelle[a.id][1])
 	local made = type(a.made) == "number" and math.max(0, math.min(1e6, math.floor(a.made))) or nil
 	local chapters = wallet.chapters_done(p, campaign.CAPITOLI)
-	local gain = profile.mission(p, a.id, stars, made)
+	local gain = profile.mission(p, a.id, stars, made, a.segreto == true)
 	local c = clean_tally(a.conta)
 	if c then profile.add_stats(p, c) end
 	gain.coins = mission_coins(p, gain, chapters)
+	-- won the first time: the girone's material, and a keeper becomes a client (sim/orders.lua)
+	if first then
+		gain.campagna = orders.campaign_won(p, a.id, LEVELS[a.id].material, today)
+		-- (on the level's receipt, like an online match's material: ui/receipt.lua)
+		if gain.campagna.material then gain.commesse = { { key = "material", id = gain.campagna.material, n = 1 } } end
+	end
 	return gain
 end
 
@@ -155,6 +162,12 @@ end
 function DO.buono(p, a)
 	if not piece_ok(a) then return nil, "voucher" end
 	return wallet.use_voucher(p, a.set, a.slot)
+end
+
+-- the gift of a girone's BOTTEGA (wallet.board_gift): the piece picked among its three
+function DO.regalo(p, a)
+	if type(a.girone) ~= "string" then return nil, "gift" end
+	return wallet.take_board_gift(p, a.girone, a.set, a.slot)
 end
 
 function DO.potenzia(p, a)

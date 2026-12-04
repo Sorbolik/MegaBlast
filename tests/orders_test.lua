@@ -525,6 +525,31 @@ do
 		and not milestones.valid({ id = "cl_caronte", grado = 5 }), "an online client badge: known client, grade 1 to 4")
 end
 
+-- The campaign (Sergio, 2 Dec, proposals 4A and 5A): every Limbo level won the first time gives a
+-- Piuma del Limbo, so that Caronte's welcome order (4) is full even taking the secret road past
+-- the seven walls; beating Caronte opens the commesse with him as the first client, his order
+-- ready to deliver
+do
+	local progress = require "sim.progress"
+	local profile = require "sim.profile"
+	local q = profile.new()
+	for _, id in ipairs({ "lasciate_ogne_speranza", "sottosopra", "ruscello", "spiriti_magni" }) do
+		local g = progress.act(q, { k = "missione", id = id, stars = { true, false, false } }, D1)
+		check(g.campagna and g.campagna.material == "piuma", id .. ": won the first time, a feather")
+	end
+	local g = progress.act(q, { k = "missione", id = "sottosopra", stars = { true, true, false } }, D1)
+	check(g.campagna == nil and orders.materials(q, "piuma") == 4, "won again: nothing more (4 feathers from 4 levels)")
+	check(not q.commesse.aperta, "the commesse still closed before Caronte")
+	g = progress.act(q, { k = "missione", id = "caronte", stars = { true, false, false } }, D1)
+	local c = g.campagna
+	check(c and c.cliente == "caronte" and q.commesse.aperta and q.commesse.clienti.caronte, "Caronte beaten: the commesse open, he is a client")
+	local o = c and c.commessa and orders.find(q, c.commessa)
+	local _, ready = orders.progress(q, o or {})
+	check(o and o.taglia == "benvenuto" and ready, "his welcome order is on the board, already full")
+	local rows = progress.act(q, { k = "consegna", n = c.commessa }, D1)
+	check(rows and row(rows, "voucher") and orders.materials(q, "piuma") == 1, "delivered at once: the voucher, the feathers spent")
+end
+
 if failures > 0 then
 	print(failures .. " FAILED")
 	os.exit(1)

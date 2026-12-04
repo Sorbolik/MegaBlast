@@ -6,17 +6,17 @@
 -- are and the time that passes; below, a tip that changes every TIP_EVERY
 -- seconds. When the queue is full the lineup takes over (menu/lineup.lua).
 -- If nobody else arrives, after the server's BotAfter (25 s, lobby.go) bots
--- fill the empty places: the line counts it down (BOT TRA N s). The room is a
--- screen like the others (Sergio, 17 Nov): its name at the top left in the
--- yellow of GIOCA ONLINE, the way back at the bottom left, which here leaves
--- the queue (ESCI DALLA CODA under it), and on the right the one plate that
--- goes around the menus staying in the queue. No gear here.
+-- fill the empty places: the line counts it down (BOT TRA N s). Sergio, 2 Dec:
+-- the lineup that fills up, on the lineup's own backdrop (the two sides split by
+-- the slanted seam, the VS between them); the way back at the bottom left goes
+-- around the menus staying in the queue (MENU · RESTI IN CODA), the button on
+-- the right leaves the queue. No gear here.
 --
 --   local s = sala.new(of, titolo, parent_below)  -- of: players of the match; parent_below: the
 --                                                 -- room goes under this node (the battle's gear)
 --   sala.giocatori(s, vetrine) -> true if someone new arrived (vetrine: menu/showcase.lua, in queue order)
 --   sala.bot_in(s, secs)                         -- the bots arrive in secs seconds (nil: no bots, events)
---   sala.exit_hit(s, x, y) -> "esci" on ESCI DALLA CODA, "menu" on TORNA AI MENU (the queue
+--   sala.exit_hit(s, x, y) -> "esci" on ESCI DALLA CODA, "menu" on the way back (the queue
 --                                stays alive: ui/pill.lua), nil elsewhere (x, y as gui.pick_node wants them)
 --   sala.since(s, secs)                          -- the queue started secs seconds ago (back from the menus)
 --   sala.update(s, dt)
@@ -25,6 +25,7 @@
 local ui = require "ui.ui"
 local tag = require "ui.tag_card"
 local kit = require "ui.kit"
+local lineup = require "menu.lineup"
 local game = require "sim.game"
 local T = require("lang.text").lobby
 
@@ -35,18 +36,22 @@ M.BOT_SHOWN = 15
 M.TIPS = T.tips
 local KC = kit.C
 local TEAMS = ui.C.SQUADRA
-local TIP_WIDE = 566
-local TAG_W, TAG_TOP = 230, 278
+local TIP_WIDE = 400
+local TAG_W, TAG_TOP = 230, 208
 local EMPTY_W, EMPTY_H = 220, 300
+-- the middle of the places, where the VS is
+local PLACE_MID = 370
 
 local function vec(x, y) return vmath.vector3(x, y, 0) end
 local function with_alpha(c, a) return vmath.vector4(c.x, c.y, c.z, a) end
 
--- Where each place starts (its left side): four as drawn, a different number in a row at the center
+-- Where each place starts (its left side): the first half on the left of the VS,
+-- the rest on its right
+local GAP, VS_ROOM = 20, 160
 local function places(n)
-	local xs = {}
-	local x0 = n == 4 and 100 or 640 - (n * 244 + 26) / 2
-	for i = 1, n do xs[i] = i == 1 and x0 or x0 + 26 + (i - 1) * 244 end
+	local xs, left = {}, math.ceil(n / 2)
+	for i = 1, left do xs[i] = 640 - VS_ROOM / 2 - (left - i + 1) * TAG_W - (left - i) * GAP end
+	for j = 1, n - left do xs[left + j] = 640 + VS_ROOM / 2 + (j - 1) * (TAG_W + GAP) end
 	return xs
 end
 
@@ -65,7 +70,7 @@ end
 -- An empty place: a dim card with the shadow of who will come and three
 -- notches that light up in turn
 local function empty_place(s, i)
-	local x, y = s.xs[i], 290 + ((i - 1) % 2) * 14
+	local x, y = s.xs[i], 220 + ((i - 1) % 2) * 14
 	local k = kit.card(s.g, x, y, EMPTY_W, EMPTY_H, side(s, i), { sk = 16, off = true })
 	local scoria = require "battle.scoria"
 	local pose = gui.new_box_node(vec(4, EMPTY_H / 2 - 236), vec(0, 0))
@@ -88,41 +93,34 @@ function M.new(of, title, parent_below)
 	-- the gear and its wheel stay above the room
 	if parent_below then gui.move_below(s.radice, parent_below) end
 	-- the backdrop behind everything
-	s.scene = kit.scene(640, 380, { accent = KC.RED, bg = "arena" })
+	s.scene = kit.scene(640, 380, { bg = "schieramento" })
 	kit.scene_place(s.scene, "below", s.radice)
 	local g = { node = s.radice, ox = 0, oy = 720 }
 	s.g = g
-	-- what you are doing, glowing, and under it how it is going
-	s.testa = gui.new_box_node(vec(0, 0), vec(0, 0))
-	gui.set_visible(s.testa, false)
-	gui.set_parent(s.testa, s.radice)
-	local tg = { node = s.testa, ox = 0, oy = 720 }
-	local on_plate = kit.caption(tg, 60, 120, 470, 84, 26)
-	kit.text(on_plate.g, T.searching, 92, 178, 48, kit.TAB_HOT)
-	kit.info(tg, 90, 222, 440, 38, KC.HOT)
-	s.riga = kit.text(tg, "", 114, 248, 17, KC.SAND, "start", 1)
-	-- the screen's name and the way back, as on every screen (they stick to the
-	-- real corners): the arrow leaves the queue, and says so
+	lineup.versus(g, PLACE_MID)
+	-- the screen's name is the queue's (the lineup's title); under it what you are
+	-- doing, glowing, and how it is going
 	s.buttons = {}
-	s.head = kit.header(s.buttons, require("lang.text").queue.title, KC.HOT, "esci", "")
+	s.head = kit.header(s.buttons, title ~= "" and kit.upper(title) or require("lang.text").queue.title, KC.HOT, "menu", "")
 	for _, n in ipairs(s.head.tops) do gui.move_above(n, s.radice) end
-	s.exit = s.buttons[#s.buttons].nodo
-	kit.text(s.head.back.g, T.leave_queue, 20, 713, 16, KC.MUTE, "start", 1)
+	s.back = s.buttons[#s.buttons].nodo
+	kit.text(s.head.back.g, T.back_stays, 20, 713, 16, KC.MUTE, "start", 1)
+	local tl = s.head.top_left
+	local looking = kit.hot_text(tl, T.searching, 34, 132, true, 28, 28)
+	s.riga = kit.text(tl, "", 34 + kit.width(looking) + 24, 132, 20, KC.SAND, "start", 0.5)
 	s.xs = places(of)
-	-- the tip: a row to read, next to the plate
-	kit.info(g, 600, 120, 620, 70, KC.PURPLE)
-	kit.text(g, T.tip, 632, 146, 16, KC.HOT_TOP, "start", 1.5)
-	s.tip = kit.text(g, M.TIPS[1], 630, 172, 16, KC.SAND)
+	-- the tip: a row to read, at the top right
+	local tr = s.head.top_right
+	kit.heading(tr, T.tip, 1280 - 24 - TIP_WIDE, 58)
+	s.tip = kit.text(tr, M.TIPS[1], 1280 - 24 - TIP_WIDE, 88, 17, KC.SAND)
 	s.tip_scale = gui.get_scale(s.tip)
 	fit_tip(s)
-	-- on the right, under the thread: around the menus, still in the queue
+	-- on the right, under the thread: out of the queue
 	s.low = kit.anchor(1280, 720, gui.ANCHOR_RIGHT, gui.ANCHOR_BOTTOM)
 	gui.move_above(s.low.node, s.radice)
-	-- a secondary button like the others (Sergio, 23 Nov: no more slanted plate)
-	local back = kit.secondary(s.low, T.back_to_menus, 908, 640, 348, 62, { icon = "az_torna" })
-	kit.button(s.buttons, back, "menu")
-	s.back = back.node
-	s.title = title
+	local leave = kit.secondary(s.low, T.leave_queue, 908, 640, 348, 62, { icon = "az_esci" })
+	kit.button(s.buttons, leave, "esci")
+	s.exit = leave.node
 	M.update(s, 0)
 	return s
 end
@@ -136,7 +134,7 @@ function M.players(s, showcases)
 		local v = showcases[i]
 		if v then
 			-- the tag of the match, short: the devil with his pieces on, the pieces, the powers
-			local c = tag.new(v, s.xs[i] + TAG_W / 2, 720 - TAG_TOP, { wide = TAG_W, portrait = 118, short = true, color = side(s, i), tu = v.tu }, s.radice)
+			local c = tag.new(v, s.xs[i] + TAG_W / 2, 720 - TAG_TOP, { wide = TAG_W, portrait = 118, short = true, color = side(s, i) }, s.radice)
 			s.card_list[#s.card_list + 1] = c
 			-- whoever just arrived comes in with a small jump
 			if i > s.n then
@@ -178,8 +176,7 @@ function M.update(s, dt)
 			bots = s.bot_left > 0 and T.bots_in:format(math.ceil(s.bot_left)) or T.bots_coming
 		end
 	end
-	gui.set_text(s.riga, T.status:format(s.title ~= "" and T.title_sep:format(s.title) or "",
-		s.n, s.of, math.floor(secs / 60), secs % 60, bots))
+	gui.set_text(s.riga, T.status:format(s.n, s.of, math.floor(secs / 60), secs % 60, bots))
 	-- the notches of the empty places light up one after the other
 	local lit = math.floor(s.t * 2) % 4
 	for _, e in ipairs(s.empty) do

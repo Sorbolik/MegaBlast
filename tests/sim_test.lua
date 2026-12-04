@@ -79,9 +79,9 @@ run(g, 20, { left = true })
 check(rb.x < sx - 10 and not rb.grounded, "in the air the robot moves left")
 run(g, 120)
 
--- No inertia in the air: the direction changes at once, at air_speed
+-- No inertia in the air: the direction changes at once, at the run speed (walk_speed)
 do
-	local q = game.new(42, "pavimento", { players = { { team = 1, stats = { air_speed = 60 } }, { team = 2 } } })
+	local q = game.new(42, "pavimento", { players = { { team = 1, stats = { walk_speed = 60 } }, { team = 2 } } })
 	run(q, 120)
 	local r = q.robots[1]
 	q:step({ jump = true, right = true })
@@ -98,6 +98,24 @@ hj:step({ jump = true })
 local htop = hy
 for _ = 1, 120 do hj:step(); htop = math.max(htop, hj.robots[1].y) end
 check(htop - hy > 100, "high jump_height jumps higher")
+
+-- Discesa: past the top it comes down faster, the climb doesn't change
+local function airtime(stats)
+	local q = game.new(42, "pavimento", { players = { { team = 1, stats = stats }, { team = 2 } } })
+	run(q, 120)
+	q:step({ jump = true })
+	local up, n = 0, 0
+	for _ = 1, 240 do
+		q:step()
+		n = n + 1
+		if q.robots[1].vy > 0 then up = up + 1 end
+		if q.robots[1].grounded then break end
+	end
+	return n, up
+end
+local slow_n, slow_up = airtime({})
+local fast_n, fast_up = airtime({ descent = 2 })
+check(fast_n < slow_n and fast_up == slow_up, "descent: same rise, quicker fall (" .. slow_n .. " -> " .. fast_n .. " ticks)")
 
 -- Steel can't be dug
 local tt = g.terrain
@@ -551,7 +569,7 @@ do
 	check(game.new(42, "pavimento").mode == "1v1", "without players it's a 1 v 1")
 end
 
--- Tactical items: traps, shields, trampolines, parachutes, healing circles -------------
+-- Tactical items: traps, shields, trampolines, parachutes, life crates -------------
 do
 	-- crates contain only weapons; items drop on their own, visible
 	local mix = game.new(5, "pavimento")
@@ -755,7 +773,7 @@ do
 	end
 	check(slowest >= -config.PARACHUTE.fall_speed - 1 and p.hp == p.max_hp and not p.parachute,
 		"with the parachute you come down slowly and land without damage")
-	check(fastest > p.stats.air_speed, "with the parachute you go a bit faster horizontally")
+	check(fastest > p.stats.walk_speed, "with the parachute you go a bit faster horizontally")
 	-- closing it doesn't give it back
 	p.parachutes_left = 3
 	place(p, 640, y)
@@ -767,28 +785,27 @@ do
 	check(not pc:can_use("parachute"), "once the match's parachutes are used up it no longer opens")
 	game.FALL_SAFE, game.FALL_DAMAGE, game.FALL_DAMAGE_MAX = safe, dmg, max
 
-	-- healing circle: at the end of the turn whoever has their feet inside is
-	-- healed and the circle disappears (at the start of a turn another can appear)
+	-- life crate (Sergio, 1 Dec): it drops like the others, whoever touches it is
+	-- healed at once and it goes; whoever has full life goes through and it stays
 	local hg = game.new(42, "pavimento")
 	run(hg, 60)
-	local function has_heal(id)
-		for _, x in ipairs(hg.heals) do if x.id == id then return true end end
+	local function has_crate(id)
+		for _, x in ipairs(hg.crates) do if x.id == id then return true end end
 		return false
 	end
-	local h = hg:spawn_heal()
 	local ha, hb = hg.robots[1], hg.robots[2]
-	ha.x, ha.y, ha.hp = h.x, h.y, 50
-	hg:end_turn()
-	check(ha.hp == 50 + config.HEAL.hp and not has_heal(h.id), "at the end of the turn in the circle you heal and the circle disappears")
-	hg.heals = {}
-	local h2 = hg:spawn_heal()
-	hb.x, hb.y, hb.hp = h2.x, h2.y, hb.max_hp
-	hg:end_turn()
-	check(has_heal(h2.id), "with full life the circle stays")
-	hb.hp = 10
-	hb.x = h2.x + config.HEAL.r + 10
-	hg:end_turn()
-	check(hb.hp == 10 and has_heal(h2.id), "outside the circle no healing")
+	local h = hg:spawn_crate("medkit", ha.x + 200)
+	check(h and h.heal and hg:count_crates("heal") == 1 and hg:count_crates(false) == 0, "a life crate is its own kind")
+	h.y = hg.terrain:ground_below(h.x, game.WORLD_H - 1)
+	hb.x, hb.y, hb.hp = h.x, h.y, hb.max_hp
+	hg:update_crates()
+	check(has_crate(h.id) and hb.hp == hb.max_hp, "with full life you go through the life crate")
+	hb.hp = 50
+	hg:update_crates()
+	check(hb.hp == 50 + config.HEAL.hp and not has_crate(h.id), "touching it heals at once and it goes")
+	hb.x = hb.x + 300
+	for _ = 1, config.HEAL.max + 1 do hg:spawn_crate("medkit") end
+	check(hg:count_crates("heal") == config.HEAL.max, "at most HEAL.max life crates on the map")
 end
 
 -- The Uovo bounces on robots, like the teleport orb
@@ -907,8 +924,10 @@ do
 		d:step({ fire = { angle = math.rad(deg), power = 1, weapon = "eagle" } })
 		run(d, config.EAGLE.recoil_ticks)
 		local dist = math.sqrt((from_pt.x - x0) ^ 2 + (from_pt.y - y0) ^ 2)
-		check(math.abs(dist - push) <= 2 and not from_pt.recoil and from_pt.vx == 0 and from_pt.vy == 0,
-			"recoil of " .. math.floor(push) .. " px shooting at " .. deg .. " degrees (" .. math.floor(dist) .. ")")
+		local r = config.EAGLE.recoil
+		check(math.abs(dist - push) <= 2 and not from_pt.recoil
+			and math.abs(from_pt.vx + math.cos(math.rad(deg)) * r) < 1 and math.abs(from_pt.vy + math.sin(math.rad(deg)) * r) < 1,
+			"recoil of " .. math.floor(push) .. " px shooting at " .. deg .. " degrees (" .. math.floor(dist) .. "), then the flight keeps its speed")
 	end
 
 	-- from the ground, shooting horizontally, you slide on the terrain the same distance
@@ -962,7 +981,7 @@ do
 		for _, e in ipairs(h:pop_events()) do if e.type == "hook_end" then ended = e end end
 		if not hb.hooked then break end
 	end
-	check(ended and not ended.snap and not hb.hooked and math.abs(hb.x - ha.x) < 2 * game.ROBOT_HALF_W + 2, "it comes right up to the puller and is released")
+	check(ended and not ended.snap and not hb.hooked and math.abs(hb.x - ha.x) < 2 * game.TOUCH_HALF_W + 2, "it comes right up to the puller and is released")
 	run(h, 5)
 	check(hb.y < y_start and hb.vx == 0, "and falls straight where it is")
 	-- pulled from below it rises up to the puller; a nearby robot stops the rope
@@ -971,14 +990,14 @@ do
 	local ua, ub = u.robots[1], u.robots[2]
 	sy = sky_spot(u, 640, 120)
 	place(ua, 640, sy)
-	place(ub, 640 + 30, sy - 60)
-	hook(u, math.atan2(-60 + game.ROBOT_H / 2, 30))
+	place(ub, 640 + 45, sy - 60)
+	hook(u, math.atan2(-60 + game.ROBOT_H / 2, 45))
 	check(ub.hooked, "it hooks diagonally too")
 	for _ = 1, 40 do
 		u:step()
 		if not ub.hooked then break end
 	end
-	check(not ub.hooked and ub.y > sy - 60 + 15 and math.abs(ub.x - ua.x) < 2 * game.ROBOT_HALF_W + 2,
+	check(not ub.hooked and ub.y > sy - 60 + 10 and math.abs(ub.x - ua.x) < 2 * game.TOUCH_HALF_W + 2,
 		string.format("from below it pulls it up to the shooter and stops it right there (%s, rose %.0f, at %.0f px)",
 			tostring(ub.hooked), ub.y - (sy - 60), math.abs(ub.x - ua.x)))
 	-- on terrain it's the puller who climbs along the rope and gets on top of the
@@ -1098,7 +1117,8 @@ do
 	local _, _, b3, hp3 = bellows(60, math.pi)
 	check(b3.hp == hp3, "it doesn't reach behind the back")
 	local _, _, b4, hp4 = bellows(90, 0, function(q2) q2.terrain:rect(640, 100, 9, 60, 1) end)
-	check(b4.hp == hp4, "terrain in between shelters")
+	-- the weapons up close hit through walls (Sergio, 1 Dec 2026)
+	check(b4.hp < hp4, "terrain in between doesn't shelter")
 	-- category rule: no secondary leaves status effects
 	local rq = game.new(42, "pavimento")
 	for w in pairs(game.SECONDARY) do
@@ -1181,7 +1201,7 @@ do
 	local g4 = game.new(42, "pavimento", { secondary = "mallet" })
 	run(g4, 60)
 	local g4a, g4b = g4.robots[1], g4.robots[2]
-	place(g4b, g4a.x + 2 * game.ROBOT_HALF_W + 16, g4a.y)
+	place(g4b, g4a.x + 2 * game.TOUCH_HALF_W + 16, g4a.y)
 	g4b.grounded = true
 	hp = g4b.hp
 	hits = mallet(g4, 0)
@@ -1214,7 +1234,7 @@ do
 	local x1 = la.x
 	l:step({ fire = { angle = 0, power = 1, weapon = "lunge" } })
 	check(la.lunge == config.LUNGE.ticks and la.lunge_vx > 0, "the Affondo starts")
-	run(l, config.LUNGE.ticks)
+	run(l, config.LUNGE.back_ticks + config.LUNGE.ticks)
 	check(la.lunge == nil and la.x > lb.x + 10, "and goes past the robot in front")
 	check(hp - lb.hp == config.LUNGE.damage and next(lb.status) == nil, "hitting it once, without effects")
 	check(la.vx > 0 and la.vx < config.LUNGE.speed, "at the end some momentum remains")
@@ -1224,7 +1244,7 @@ do
 	local wa = w.robots[1]
 	local y1 = wa.y
 	w:step({ fire = { angle = math.rad(-90), power = 1, weapon = "lunge" } })
-	run(w, 2)
+	run(w, config.LUNGE.back_ticks + 8)
 	check(wa.lunge == nil and wa.y >= y1 - 2, "terrain stops the Affondo")
 	-- small steps and bumps don't stop it: it climbs them and goes on
 	local v = game.new(42, "pavimento", { secondary = "lunge" })
@@ -1236,8 +1256,8 @@ do
 	place(va, 440, 220)
 	vb.x = -1000
 	v:step({ fire = { angle = 0, power = 1, weapon = "lunge" } })
-	run(v, config.LUNGE.ticks)
-	check(va.x > 440 + 0.9 * config.LUNGE.speed * config.LUNGE.ticks / 60, "it climbs the bump and does the whole dash")
+	run(v, config.LUNGE.back_ticks + config.LUNGE.ticks)
+	check(va.x > 440 - config.LUNGE.back + 0.9 * config.LUNGE.speed * config.LUNGE.ticks / 60, "it climbs the bump and does the whole dash")
 	-- a high wall stops it
 	local wl = game.new(42, "pavimento", { secondary = "lunge" })
 	run(wl, 60)
@@ -1248,7 +1268,7 @@ do
 	wl.terrain:rect(500, 220, 10, 100, 1)
 	place(wla, 440, 220)
 	wl:step({ fire = { angle = 0, power = 1, weapon = "lunge" } })
-	run(wl, config.LUNGE.ticks)
+	run(wl, config.LUNGE.back_ticks + config.LUNGE.ticks)
 	check(wla.x < 500 and wla.x > 480, "against a high wall it stops")
 	-- the spear also hits whoever is just past the end of the dash
 	local q = game.new(42, "pavimento", { secondary = "lunge" })
@@ -1257,12 +1277,29 @@ do
 	q.terrain:rect(300, 200, 680, 300, 0)
 	q.terrain:rect(300, 200, 680, 20, 1)
 	place(qa, 400, 220)
-	local fin = 400 + config.LUNGE.speed * config.LUNGE.ticks / 60
-	place(qb, fin + 2 * game.ROBOT_HALF_W + 12, 220)
+	local fin = 400 - config.LUNGE.back + config.LUNGE.speed * config.LUNGE.ticks / 60
+	place(qb, fin + 2 * game.TOUCH_HALF_W + 12, 220)
 	hp = qb.hp
 	q:step({ fire = { angle = 0, power = 1, weapon = "lunge" } })
-	run(q, config.LUNGE.ticks)
+	run(q, config.LUNGE.back_ticks + config.LUNGE.ticks)
 	check(hp - qb.hp == config.LUNGE.damage, "the spear catches whoever is just past the end of the dash")
+	-- the wind-up: it pulls back still in the air, through whoever is behind,
+	-- and the dash then hits them too
+	local k = game.new(42, "pavimento", { secondary = "lunge" })
+	run(k, 60)
+	local ka, kb = k.robots[1], k.robots[2]
+	sy = sky_spot(k, 640, 120)
+	place(ka, 640, sy)
+	place(kb, 640 - 2 * game.TOUCH_HALF_W - 6, sy)
+	hp = kb.hp
+	local ky = ka.y
+	k:step({ fire = { angle = 0, power = 1, weapon = "lunge" } })
+	run(k, config.LUNGE.back_ticks - 2)
+	check(ka.lunge_wind and math.abs(ka.x - (640 - config.LUNGE.back)) < 3 and math.abs(ka.y - ky) < 0.5,
+		"the wind-up pulls back through the robot behind, without falling (" .. math.floor(ka.x) .. ")")
+	check(kb.hp == hp, "the wind-up hits nobody")
+	run(k, 1 + config.LUNGE.ticks)
+	check(hp - kb.hp == config.LUNGE.damage and ka.x > 640, "then the dash hits whoever was behind")
 	-- Affondo and Lama are both secondaries: one per turn
 	check(not w:can_use("sword") and w:can_use("missile"), "after the Affondo no Lama in the same turn")
 end
@@ -1320,12 +1357,17 @@ do
 	check(not fb.status.burn, "with the Fornace set the missile doesn't burn")
 	f:explode(fb.x + 20, fb.y + 4, 1, nil, "grenade")
 	check(fb.status.burn and fb.status.burn.by == 1, "with the Fornace set the Uovo burns")
-	-- at the start of the turn whoever is burning takes damage, and at the end of the turn the effect ends
+	-- whoever is burning loses a little all the time, in anyone's turn, and at the end of its turn the effect ends
 	run(f, 200)
+	to_turn(f, 1)
 	fb.hp = 50 -- the three blasts above nearly finished it: the burn would kill it
 	local before, points = fb.hp, fa.points
+	local acc = fb.status.burn.acc or 0
+	run(f, 5 * 60)
+	check(f.current == 1 and f.phase == "aim", "(still the burner's turn)")
+	check(fb.hp == before - math.floor(acc + 5 * config.STATUS.burn.dps + 1e-9) and fa.points > points,
+		"the burn does a little damage all the time, also in the others' turn, and gives points")
 	to_turn(f, 2)
-	check(fb.hp == before - config.STATUS.burn.damage and fa.points > points, "the burn does damage at the start of the turn and gives points")
 	to_turn(f, 1)
 	check(next(fb.status) == nil, "effects end at the end of the owner's turn")
 
@@ -1369,6 +1411,8 @@ do
 		"the secondaries fan")
 	local e = draft.new(9, config.MODES["2v2"])
 	local s1, s2 = e.offer2[1], e.offer2[2]
+	-- (not the Cannonata: in its windup nothing else can be used, the Lama check below would fail)
+	if s2 == "cannon" then s2 = e.offer2[3] end
 	check(not draft.done(e, 1) and draft.pick(e, 1, s1) and not draft.done(e, 1), "the secondary alone isn't enough")
 	check(not draft.confirm(e, 1) and not e.ready[1], "PRONTO doesn't count while a weapon is missing")
 	check(draft.pick(e, 1, e.offer[1]) and draft.done(e, 1), "primary and secondary: done")
@@ -1485,6 +1529,21 @@ for _, map in ipairs(maps.order) do
 end
 
 -- Points, kills and respawn -------------------------------------------------------
+do
+	-- the points go by the weapon's damage, not by Attack, Defense or life (Sergio, 3 Dec)
+	local g = game.new(3, "pavimento")
+	run(g, 60)
+	local a, b = g.robots[1], g.robots[2]
+	a.stats.attack, b.stats.defense, b.stats.max_hp, b.max_hp, b.hp = 100, 300, 400, 400, 400
+	local p0 = a.points
+	local done = g:hurt(b, 20, a, "test")
+	check(done == 10 and a.points - p0 == 20 * config.SCORE.damage,
+		"Attack and Defense change the damage (" .. done .. "), not the points (" .. (a.points - p0) .. ")")
+	-- past death only the share that was there counts
+	b.hp, p0 = 5, a.points
+	g:hurt(b, 20, a, "test")
+	check(math.abs(a.points - p0 - 10 * config.SCORE.damage - config.SCORE.kill) < 1e-9, "past death: half the hit's points")
+end
 do
 	-- kill by hits: damage and kill points to the attacker, minus for whoever dies
 	local g3 = game.new(3, "pavimento")
@@ -1861,7 +1920,7 @@ local function crate_turns(seed)
 	for _ = 1, 12000 do
 		q:step()
 		for _, e in ipairs(q:pop_events()) do
-			if e.type == "crate" then spawned[#spawned + 1] = { turn = q.turn_no, x = e.x, y = e.y } end
+			if e.type == "crate" and not e.heal then spawned[#spawned + 1] = { turn = q.turn_no, x = e.x, y = e.y } end
 		end
 		if #spawned >= 2 then break end
 	end
@@ -1876,10 +1935,10 @@ local _, cs3 = crate_turns(7)
 check(cs3[1] and cs3[1].x ~= cs[1].x, "with another seed crates drop elsewhere")
 local weapon_crates, item_drops = {}, {}
 for _, k in ipairs(cq.crates) do
-	if k.item then item_drops[#item_drops + 1] = k else weapon_crates[#weapon_crates + 1] = k end
+	if k.item then item_drops[#item_drops + 1] = k elseif not k.heal then weapon_crates[#weapon_crates + 1] = k end
 end
 local c1, c2 = weapon_crates[1], weapon_crates[2]
-check(#weapon_crates == 2 and c2.y > game.WORLD_H, "the new crate drops from the sky")
+check(#weapon_crates == 2 and not c2.landed, "the new crate drops from the air")
 check(#item_drops == 1 and game.ITEM_SET[item_drops[1].weapon], "an item drops every 6 turns, visible")
 check(c1.landed and math.abs(c1.y - cs[1].y) <= game.CELL, "the crate settles on the surface")
 check(c1.x >= 40 and c1.x <= game.WORLD_W - 40 and c2.x >= 40 and c2.x <= game.WORLD_W - 40, "crates are inside the map")
@@ -1888,7 +1947,7 @@ check(c1.x >= 40 and c1.x <= game.WORLD_W - 40 and c2.x >= 40 and c2.x <= game.W
 local pk = game.new(42, "pavimento", { crate_every = 1 })
 run(pk, 120)
 local c = pk:spawn_crate()
-check(c ~= nil and c.y > game.WORLD_H, "the crate starts from the sky")
+check(c ~= nil and not c.landed and c.y > pk.terrain:ground_below(c.x, c.y), "the crate starts in the air above the ground")
 run(pk, 600)
 check(c.landed, "the crate lands")
 pk:pop_events()
@@ -1955,11 +2014,11 @@ run(ba, 120)
 local ar = ba.robots[1]
 ba:step({ jump = true, right = true })
 run(ba, 5, { right = true })
-check(ar.vx == ar.stats.air_speed, "in the air it goes full speed at once")
+check(ar.vx == ar.stats.walk_speed, "in the air it goes full speed at once")
 ba:step({ left = true })
-check(ar.vx == -ar.stats.air_speed, "and turns sharply")
+check(ar.vx == -ar.stats.walk_speed, "and turns sharply")
 ba:step()
-check(ar.vx == -ar.stats.air_speed and not ar.grounded, "without direction in the air the speed stays")
+check(ar.vx == -ar.stats.walk_speed and not ar.grounded, "without direction in the air the speed stays")
 
 -- Explosion: damage from the nearest point of the square, no push on a direct
 -- hit, maximum at half radius, half damage to oneself
@@ -1970,9 +2029,9 @@ local function blast_at(dx, owner)
 	local y = sky_spot(q, 640, 60)
 	place(r, 640, y)
 	local hp = r.hp
-	-- the right edge of the square around the hit circle
-	local edge = game.HURT_R + game.HURT_FAT
-	q:explode(640 + edge + dx, y + game.HURT_Y, owner, game.MISSILE_BLAST)
+	-- the right edge of the body (the hit shape, HURT_FAT wider)
+	local edge = game.BODY_R + game.HURT_FAT
+	q:explode(640 + edge + dx, y + game.BODY_R, owner, game.MISSILE_BLAST)
 	return r, hp - r.hp
 end
 local B = game.MISSILE_BLAST
@@ -1987,21 +2046,51 @@ check(dh == math.floor(B.damage_min + (B.damage - B.damage_min) * 0.5 + 0.5), "d
 local _, ds = blast_at(-1, 2)
 check(ds == math.floor(B.damage * 0.5 + 0.5), "half damage to oneself")
 
--- Where you get hit: a circle at mid height, not the box
+-- Where you get hit: a circle on the head and a capsule on the body, not the box
+do
 local hb = game.new(42, "pavimento")
 local hr = hb.robots[2]
-local hcy = hr.y + game.HURT_Y
-check(hb:hits_robot(hr.x + game.HURT_R - 0.5, hcy, 1, 0) and not hb:hits_robot(hr.x + game.HURT_R + 0.5, hcy, 1, 0),
-	"the target is a circle of radius HURT_R")
-check(not hb:hits_robot(hr.x + game.ROBOT_HALF_W, hr.y, 1, 0), "the bottom corner of the box doesn't count")
+local hcy = hr.y + game.BODY_R
+check(hb:hits_robot(hr.x + game.BODY_R - 0.5, hcy, 1, 0) and not hb:hits_robot(hr.x + game.BODY_R + 0.5, hcy, 1, 0),
+	"the body is BODY_R wide on each side")
+local hhy = hr.y + game.HEAD_Y
+check(hb:hits_robot(hr.x + game.HEAD_R - 0.5, hhy, 1, 0) and not hb:hits_robot(hr.x + game.HEAD_R + 0.5, hhy, 1, 0)
+	and hb:hits_robot(hr.x, hhy + game.HEAD_R - 0.5, 1, 0) and not hb:hits_robot(hr.x, hhy + game.HEAD_R + 0.5, 1, 0),
+	"the head is a circle of radius HEAD_R")
+check(game.head_at(hr, hr.x, hhy) and not game.head_at(hr, hr.x, hcy), "a shot knows head from body")
+check(not hb:hits_robot(hr.x + game.BODY_R, hr.y, 1, 0), "the bottom corner of the box doesn't count")
+
+-- Headshot: the Tonante on the head does HEADSHOT times the damage, on the body the usual
+local function eagle_at(dy)
+	local q = game.new(42, "pavimento")
+	run(q, 120)
+	local me, o = q.robots[1], q.robots[2]
+	local y = sky_spot(q, 640, 60)
+	place(o, 640, y)
+	-- the shot leaves from the middle of the drawing (muzzle): level with the point to hit
+	place(me, 440, y + dy - game.DISEGNO_H / 2)
+	q.current = 1
+	local hp, head = o.hp, false
+	q:pop_events()
+	q:fire_eagle(0)
+	for _, e in ipairs(q:pop_events()) do if e.type == "headshot" and e.target == o.id then head = true end end
+	return hp - o.hp, head
+end
+local e_body, e_body_head = eagle_at(game.BODY_R)
+local e_head, e_head_head = eagle_at(game.HEAD_Y)
+check(e_body > 0 and not e_body_head, "the Tonante on the body: no headshot")
+check(e_head_head and e_head == math.floor(e_body * require("sim.config").HEADSHOT + 0.5),
+	string.format("the Tonante on the head: a headshot, %d instead of %d", e_head, e_body))
+end
 
 -- Walking capsule and hit circle come from sim/body.lua, the active character's (the animation editor
 -- changes them); the drawing keeps its own size
 local bodies = require "sim.body"
 local body_shape = bodies[bodies.active]
 check(game.ROBOT_H == body_shape.walk.height and game.ROBOT_HALF_W * 2 == body_shape.walk.width
-	and game.HURT_R == body_shape.hit.radius and game.HURT_Y == body_shape.hit.center,
-	"capsule and hit circle from sim/body.lua")
+	and game.HEAD_R == body_shape.hit.head.radius and game.HEAD_Y == body_shape.hit.head.center
+	and game.BODY_R * 2 == body_shape.hit.body.width,
+	"capsule and hit shape from sim/body.lua")
 check(game.DISEGNO_H == game.REF_H * game.CORPO, "the drawing doesn't depend on sim/body.lua")
 
 -- Melee on the aim: target = position of the target relative to the feet (in U
@@ -2156,15 +2245,15 @@ local function orb_after(q, x, y, vx, vy, ticks)
 end
 local floor100 = function() return 100 end
 local wall = function(x) return x > 700 and 400 or 100 end
-local hy = 100 + game.HURT_Y
+local hy = 100 + game.BODY_R
 local q1 = orb_world(floor100, 600)
-local o1 = orb_after(q1, 600 - game.HURT_R - game.ORB_R + 1, hy, 0, -10, 120)
+local o1 = orb_after(q1, 600 - game.BODY_R - game.ORB_R + 1, hy, 0, -10, 120)
 check(o1.y < 100 + game.ORB_R + 2, string.format("orb beside a robot: it falls to the ground (%.0f)", o1.y))
 local q2 = orb_world(floor100, 600)
-local o2 = orb_after(q2, 601, hy + game.HURT_R + game.ORB_R + 3, 0, -50, 180)
+local o2 = orb_after(q2, 601, 100 + game.HEAD_Y + game.HEAD_R + game.ORB_R + 3, 0, -50, 180)
 check(o2.y < 100 + game.ORB_R + 2, string.format("orb on a robot's head: it doesn't stay up there (%.0f)", o2.y))
 local q3 = orb_world(wall, 700 - game.ROBOT_HALF_W - 1)
-local o3 = orb_after(q3, 698, hy + game.HURT_Y + 20, 0, -20, 180)
+local o3 = orb_after(q3, 698, 100 + game.HEAD_Y + game.HEAD_R + 20, 0, -20, 180)
 check(o3.y < 100 + game.ORB_R + 2, string.format("orb between a robot and a wall: it gets down (%.0f)", o3.y))
 local q4 = orb_world(floor100)
 local o4 = orb_after(q4, 600, 97, 40, 0, 60)
@@ -2181,7 +2270,7 @@ check(o7.x < 760, string.format("orb on a slope: it rolls down (%.0f)", o7.x))
 local q8, w8 = orb_world(floor100, 560)
 local o8 = orb_after(q8, 600, 100 + game.ORB_R + 0.5, 0, 0, 10)
 for _ = 1, 60 do w8.x = w8.x + 1; q8:update_orbs() end
-check(o8.x > w8.x + game.HURT_R * 0.8, "a robot walking into a resting orb pushes it along")
+check(o8.x > w8.x + game.BODY_R * 0.8, "a robot walking into a resting orb pushes it along")
 end
 
 -- Short jump: releasing the button at once rises much less
@@ -2251,7 +2340,7 @@ local function hook_drag(ground, xa, xb)
 	end
 	return math.abs(b.x - a.x)
 end
-local close = 2 * game.ROBOT_HALF_W + 4
+local close = 2 * game.TOUCH_HALF_W + 4
 check(hook_drag(function() return 100 end, 500, 680) < close, "Rampino on the flat: the enemy on the ground is dragged right up")
 check(hook_drag(function(x) return x < 560 and 100 - game.CELL or 100 end, 500, 680) < close,
 	"Rampino on the flat, puller one cell lower: dragged anyway")
@@ -2618,6 +2707,21 @@ do
 		if not m:shots_flying() then break end
 	end
 	check(#kinds == 2, "the Uovo on the ground and the Voragine both blow up (" .. #kinds .. ")")
+end
+
+
+-- A body push counts as a hit: whoever falls off soon after is the pusher's kill (Sergio, 27 Nov)
+do
+	local q = game.new(42, "pavimento")
+	run(q, 5)
+	local a, b = q.robots[1], q.robots[2]
+	local y = sky_spot(q, 900, 2 * game.TOUCH_HALF_W + 8)
+	place(a, 900, y); place(b, 900 + 2 * game.TOUCH_HALF_W + 1, y)
+	b.last_hit = nil
+	check(q:push(a, 2) and b.last_hit == a.id, "pushing an enemy with the body counts as hitting them")
+	b.team = a.team; b.last_hit = nil
+	q:push(a, 2)
+	check(b.last_hit == nil, "pushing a teammate counts for nothing")
 end
 
 if failures > 0 then

@@ -31,13 +31,15 @@ M.CHANNELS = { "corpo", "salto", "schiaccia", "testa", "testa_y", "braccio_a", "
 	-- the weapon in hand: how much more it turns around its pivot when not
 	-- aiming, and the pivot's offset
 	"arma", "arma_x", "arma_y",
+	-- the weapon stretched along its length (1 as drawn: Caronte's oar reaching out)
+	"arma_lunga",
 	-- the detached little hands: free pieces on the body, at rest where the
 	-- hanging arms end; they turn and move
 	"manina_a", "manina_d", "manina_a_x", "manina_a_y", "manina_d_x", "manina_d_y",
 	-- the pieces shown (1) or not (0): the editor's bucket puts and removes them
 	"mostra_testa", "mostra_fiamma", "mostra_busto", "mostra_braccio_a", "mostra_braccio_d", "mostra_gamba_a", "mostra_gamba_d",
 	"mostra_ala", "mostra_coda", "mostra_manina_a", "mostra_manina_d", "mostra_arma" }
-M.NEUTRAL = { schiaccia = 1, fiamma_schiaccia = 1, fiamma_scala_x = 1, fiamma_scala_y = 1 }
+M.NEUTRAL = { arma_lunga = 1, schiaccia = 1, fiamma_schiaccia = 1, fiamma_scala_x = 1, fiamma_scala_y = 1 }
 for _, c in ipairs(M.CHANNELS) do
 	if c:find("^mostra_") and c ~= "mostra_manina_a" and c ~= "mostra_manina_d" then M.NEUTRAL[c] = 1 end
 end

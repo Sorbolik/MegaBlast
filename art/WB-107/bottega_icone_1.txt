@@ -1,0 +1,19 @@
+We make a 2D comic game set in a cartoon hell: a small red devil apprentice (image 1) fights with weapons forged by his master, the Smith (image 2). Image 3 shows four of today's weapons. Draw four square game icons of these same four weapons as if the Smith had forged them, in a row of four cells of about 340 by 340 px, in this order: Rune Launcher, Maul, Fire Egg, Void Orb. Each icon is one single object, big, filling about four fifths of its cell, seen in three-quarter view, with the outline even thicker than on the devil. Long weapons lie diagonally with the recognizable part up and to the right. Each icon must stay recognizable as a pure black silhouette at 40 px: few big shapes, no detail smaller than a twentieth of the icon. No green ribbon on the icons.
+
+1. Rune Launcher: the iron gargoyle head with open jaw, two bone-white horns and the glowing orange rune stone in the mouth, with the hammered iron tube going down-left, brass bands, ember rune grooves.
+2. Maul: the anvil-shaped hammered iron head with brass bands and an ember crack in the face, the oak handle going down-left.
+3. Fire Egg: the cast-iron egg with the riveted brass band, glowing zig-zag cracks and the small flame on the wire fuse.
+4. Void Orb: the black obsidian sphere in its crossing brass cage, the violet void eye with tiny white stars, a hard white highlight.
+
+Drawing style, very strict (same hand as image 1):
+- Black ink outline: thick on the outer silhouette, thinner on the inner lines, tapering at the ends, slightly wobbly like a brush, never a uniform vector stroke.
+- Each material is one flat base colour plus ONE hard-edged darker shadow shape on the lower right side and at most one small hard-edged lighter highlight on the upper left. Chunky, soft, slightly asymmetric comic shapes.
+- From image 2 take ONLY the materials and their colours; do NOT copy its fine hatching, scratches or realistic texture.
+- No gradients, no airbrush, no texture noise, no glow halos, no blur, no sparkles, no motion lines.
+- Colours: dark iron #2C2F37, iron #474C57, iron highlight #7C8494; dark brass #9A6A1C, brass #D19A3A, brass highlight #F2CF7A; dark leather #3E2716, leather #5E3F24; dark oak #6B4223, oak #93613A; bone shadow #C9B48E, bone #EFE3C8; obsidian #15121A, obsidian sheen #3A3446; void violet #5B3591, void light #A77CF0; dark ember #C2410C, ember orange #FF7A1A, hot yellow #FFD15A; white #FFFFFF; black #000000.
+- Background: flat pure magenta #FF00FF everywhere, no halo around the objects, no ground shadow. Objects never touch each other.
+- No text, numbers, letters, labels, arrows or signatures.
+
+Riferimenti in ordine: art/WB-107/riferimenti/R1_diavoletto_stile.png, art/WB-107/riferimenti/R2_fabbro_materiali.png, art/WB-107/riferimenti/R3_misure_di_oggi.png
+ImageGen. Tre tentativi, selezionato il secondo. Ridimensionato in proporzione e centrato su tela 1536×1024. Restano i divisori e il riquadro nero attorno alla fila. Magenta campionato #FC05F9.
+Il fondo differisce da #FF00FF esatto.

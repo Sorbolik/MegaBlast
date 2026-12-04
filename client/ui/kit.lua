@@ -25,6 +25,7 @@
 
 local screen = require "ui.screen"
 local ui = require "ui.ui"
+local audio = require "ui.audio"
 local P = require "ui.pieces"
 
 local M = {}
@@ -198,15 +199,14 @@ function M.panel(parent, w, h, name)
 	return nine(parent, name or "pannello", w, h, math.min(26, h * 0.3, w * 0.3))
 end
 
--- A drawn plate in nine parts (the powers of the Sigilli, WB-062: name
--- "bivio_piastra_acceso" ...) filling the Figma box x..x+w, y..y+h; the corners
--- at most a third of the height. Returns { node, g } like a card
-function M.drawn_plate(g, name, x, y, w, h)
+-- A drawn plate in nine parts ("cornice_pezzo" ...) filling the Figma box x..x+w,
+-- y..y+h; the corners at most a third of the height, or c wide (the frames of the
+-- piece cards draw theirs as big as the card asks). Returns { node, g, parts } like a card
+function M.drawn_plate(g, name, x, y, w, h, c)
 	local cx, cy = x + w / 2, y + h / 2
 	local n = empty(cx - g.ox, g.oy - cy, w, h, g.node)
-	local c = math.min(P[name].c, h * 0.34)
-	nine(n, name, w, h, c)
-	return { node = n, g = { node = n, ox = cx, oy = cy }, x = x, y = y, w = w, h = h }
+	local parts = nine(n, name, w, h, c or math.min(P[name].c, h * 0.34))
+	return { node = n, g = { node = n, ox = cx, oy = cy }, x = x, y = y, w = w, h = h, parts = parts }
 end
 
 -- A whole piece h tall centered at (x, y) of parent
@@ -899,6 +899,19 @@ function M.hot_word(g, t, mid, base, on, size_on, size_off)
 end
 M.TAB_HOT, M.TAB_COLD = TAB_HOT, TAB_COLD
 
+-- The same lit word, from its left end at x (a choice in a list: the weapons of the draft)
+function M.hot_text(g, t, x, base, on, size_on, size_off)
+	local n = M.text(g, t, x, base, on and size_on or size_off, on and TAB_HOT or TAB_COLD, "start", 1)
+	if on then
+		local w = M.width(n)
+		local glow = shape("alone", x + w / 2 - g.ox, g.oy - (base - size_on * 0.36), w + 60, size_on * 2.2,
+			with_alpha(C.HOT_BOTTOM, 0.5), g.node)
+		gui.set_blend_mode(glow, gui.BLEND_ADD)
+		gui.move_below(glow, n)
+	end
+	return n
+end
+
 -- the slant of the blade's cut across the tags (degrees, up to the right)
 M.CUT_SLANT = 1.6
 
@@ -951,6 +964,7 @@ function M.tabs(g, list_of, x, y, tabs, active, accent, tag, cut)
 				gui.set_blend_mode(glow, gui.BLEND_ADD)
 				local last = tab_line[key]
 				if last and last ~= mid then
+					audio.play("scheda")
 					-- from where it was, across to the new one
 					local to = gui.get_position(glow)
 					gui.set_position(glow, to + vec(last - mid, 0))
@@ -994,6 +1008,29 @@ function M.choice(g, list_of, x, y, label, opts, active, w, off)
 	end
 end
 
+-- SWITCH: two ways of doing the same thing (Sergio, 27 Nov: POTENZIA's Scaglie or
+-- fragments), a dark track cut in half with the chosen half in the main button's red-hot
+-- iron (tools/grafica/fucina.py, interruttore_sx/_dx: 300 x 46, fixed). (x, y) its top left;
+-- opts: { { label, ui_action, icon }, { ... } }, active 1 or 2
+M.SWITCH_W, M.SWITCH_H = 300, 46
+function M.switch(g, list_of, x, y, opts, active)
+	local W, H = M.SWITCH_W, M.SWITCH_H
+	M.piece(g, active == 1 and "interruttore_sx" or "interruttore_dx", x + W / 2, y + (H + 3) / 2, H + 3)
+	for i, o in ipairs(opts) do
+		local on = i == active
+		local hx = x + (i - 1) * W / 2
+		local t = M.text(g, o[1], 0, y + H / 2 + 16 * M.CAP / 2 + 1, 16, on and C.SAND or C.MUTE, "start", 0.5)
+		local iw, gap = o[3] and 24 or 0, o[3] and 5 or 0
+		-- icon and word in the middle of their half, never closer than 14 to its edges
+		local room = W / 2 - 28 - iw - gap
+		if M.width(t) > room then gui.set_scale(t, gui.get_scale(t) * (room / M.width(t))); M.check_small(t) end
+		local left = hx + (W / 2 - (iw + gap + M.width(t))) / 2
+		if o[3] then M.piece(g, o[3], left + iw / 2, y + H / 2, iw) end
+		gui.set_position(t, vec(left + iw + gap - g.ox, gui.get_position(t).y))
+		if not on then M.zone(g, list_of, hx, y, W / 2, H, o[2]) end
+	end
+end
+
 -- CARDS: an iron panel with a short line in the card's color at the top left.
 -- opt: sel (chosen: a warm frame), off (dim). Returns { node, g }
 function M.card(g, x, y, w, h, color, opt)
@@ -1007,15 +1044,6 @@ function M.card(g, x, y, w, h, color, opt)
 		or opt.kind and "pannello_" .. opt.kind or "pannello"
 	k.parts = nine(n, name, w, h, math.min(22, h * 0.3))
 	return k
-end
-
--- The cards of GIOCA ONLINE: the minimal card like every other (Sergio, 23 Nov),
--- its thread by what they are: kind "brace" and "ferro" (a mode: iron at rest),
--- "gelo" (an event: ice), "spenta" (not yet open). opt.sel: the chosen one (gold)
-local MODE_KIND = { brace = nil, ferro = nil, gelo = "gelo" }
-function M.mode_card(g, x, y, w, h, kind, opt)
-	opt = opt or {}
-	return M.card(g, x, y, w, h, nil, { sel = opt.sel, off = kind == "spenta", kind = MODE_KIND[kind] })
 end
 
 -- A picture at the top of a card, `tall` pixels, cut to the card's corner
@@ -1683,6 +1711,7 @@ end
 
 -- Touching a plate (ui.touch): sparks under the finger, the plate bounces;
 -- the main action flashes too. Only the kit's plates: the HUD in battle is not touched
+local BACK = { indietro = true, esci = true, chiudi = true }
 ui.on_hit = function(b, action)
 	if not b.piastra then return end
 	if action and action.screen_x then
@@ -1692,6 +1721,7 @@ ui.on_hit = function(b, action)
 	end
 	M.pop(b.piastra.node, 0, 0.24, 0.93)
 	if b.luce then M.flash(0.22) end
+	audio.play(BACK[b.ui_action] and "indietro" or "tocco")
 end
 
 return M

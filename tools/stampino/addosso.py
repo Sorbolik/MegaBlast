@@ -45,6 +45,7 @@ from scipy.signal import fftconvolve
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.dirname(os.path.dirname(QUI))
 sys.path.insert(0, QUI)
+import buchi                 # noqa: E402
 import taglia as TG          # noqa: E402
 import vettoriale as VT      # noqa: E402
 
@@ -55,7 +56,10 @@ PELLE = np.array([[0xB8, 0x43, 0x2A], [0x8E, 0x2F, 0x1C]])
 # pezzo del gioco -> (foglio, categoria della pelle, modo, nome nell'immagine)
 PEZZI = [
     ("testa_1", "teste", "elmo", "sopra", "testa"),
-    ("busto_1", "corpo", "corazza", "sostituisce", "busto"),
+    # la corazza sta SOPRA la gamba davanti (strada A, Sergio 2 dic): solo il pezzo,
+    # nel posto busto_sopra; sotto, il busto nudo senza fazzoletto del riferimento
+    ("busto_1", "corpo", "corazza", "sopra", "busto_sopra"),
+    ("busto_1", "nudo", "corazza", "sostituisce", "busto"),
     ("braccio_1", "corpo", "corazza", "sopra", "spallina_braccio_1"),
     ("braccio_dietro_1", "corpo", "corazza", "sopra", "spallina_braccio_dietro_1"),
     ("braccio_2", "pugni", "corazza", "sopra", "spallina_braccio_2"),
@@ -147,7 +151,7 @@ def disegna(svg, x0, y0, x1, y1, k):
     return np.asarray(Image.open(io.BytesIO(png)).convert("RGBA")).astype(np.float32)
 
 
-def solo_pezzo(v, colori, k, cambiato, diverso):
+def solo_pezzo(v, colori, k, cambiato, diverso, bordo=16):
     """Di un disegno resta solo il pezzo: i suoi colori dove il foglio è cambiato,
     i buchi chiusi (tranne il più grande, l'apertura del viso) e il contorno nero intorno."""
     vv = v[..., :3].astype(np.int32)
@@ -177,7 +181,7 @@ def solo_pezzo(v, colori, k, cambiato, diverso):
         chiusi = np.nonzero((aree < aree.max()) | (aree < 0.15 * g.sum()))[0] + 1
         dentro = np.isin(lab, chiusi)
         g |= dentro
-    intorno = ndimage.binary_dilation(g, iterations=max(1, round(16 * k)))
+    intorno = ndimage.binary_dilation(g, iterations=max(1, round(bordo * k)))
     return intorno & (~vicino(vv, PELLE, 14) | dentro) & pieno
 
 
@@ -237,6 +241,8 @@ class Foglio:
         self.cambiato = np.asarray(Image.fromarray(d).resize((w, h), Image.NEAREST))
 
 
+# di quanti pixel del foglio (k = 1) il contorno nero della corazza sta fuori dal suo colore
+BORDO_CORAZZA = 9
 GRANDI = None      # con --prova: la cartella dove va anche ogni pezzo grande, da solo
 
 
@@ -282,8 +288,34 @@ def taglia_pezzo(f, posto, modo, colori, prese, in_fondo=False):
         return np.asarray(Image.fromarray(mask[y0:y1, x0:x1]).resize((wk, hk), Image.NEAREST))
     tiene = grande(zona).copy()
     if modo == "sopra":
-        tiene &= solo_pezzo(v, colori, k, grande(f.cambiato), grande(f.diverso))
-        if not posto.startswith("testa"):
+        # la corazza sopra la gamba: del nero intorno solo il suo contorno, non il
+        # contorno del busto che le passa vicino (finirebbe sopra la coscia)
+        tiene &= solo_pezzo(v, colori, k, grande(f.cambiato), grande(f.diverso), BORDO_CORAZZA if posto.startswith("busto") else 16)
+        if posto.startswith("busto"):
+            # niente isole: i trattini del contorno del busto rimasti vicino alla corazza
+            lab, n = ndimage.label(tiene)
+            if n > 1:
+                aree = ndimage.sum(tiene, lab, range(1, n + 1))
+                tiene = np.isin(lab, np.nonzero(aree >= 0.01 * aree.max())[0] + 1)
+            # la corazza copre il giunto con la sua riga (contratto "copertura"): dove
+            # il suo bordo è colore e non tratto (Codex l'ha lasciato aperto, o era il
+            # contorno del busto che si è tolto) le si mette attorno il tratto nero
+            colore = tiene & vicino(v[..., :3].astype(np.int32), colori, 30) & (v[..., 3] > 128)
+            aperto = colore & ~ndimage.binary_erosion(tiene)
+            if aperto.any():
+                d = ndimage.distance_transform_edt(~aperto)
+                r = BORDO_CORAZZA * k
+                a = np.clip(r + 0.5 - d, 0, 1) * ~tiene
+                anello = a > 0
+                v[anello, :3] = 0
+                v[anello, 3] = a[anello] * 255
+                tiene |= anello
+            # e i trattini rimasti staccati, tutti tratto e niente colore, non sono suoi
+            lab, n = ndimage.label(tiene)
+            if n > 1:
+                col = ndimage.mean(colore, lab, range(1, n + 1))
+                tiene = np.isin(lab, np.nonzero(col >= 0.2)[0] + 1)
+        if not posto.startswith(("testa", "busto")):
             # una spallina disegnata un filo più stretta del braccio lascerebbe fuori una
             # lama di pelle: quel filo (sottile, attaccato alla spallina) diventa contorno
             # (la sagoma è quella del pezzo del gioco, che in cima non è proprio quella del foglio)
@@ -378,7 +410,7 @@ def main():
     def qui(p):
         return os.path.join(RADICE, p)
     lavoro = os.path.join(RADICE, "simulazione", "addosso", famiglia)
-    os.makedirs(lavoro, exist_ok=True)
+    os.makedirs(os.path.join(lavoro, "nudo"), exist_ok=True)
     dir_img = prova or PELLI
     global GRANDI
     GRANDI = prova
@@ -391,21 +423,32 @@ def main():
         print(f"{famiglia}{suffisso}:")
         aperti, prese_di, pelli, riga = {}, {}, {}, []
         for posto, quale, categoria, modo, nome in PEZZI:
-            if quale not in fogli or categoria not in ric["pelli"]:
+            if (quale not in fogli and not (quale == "nudo" and "corpo" in fogli)) or categoria not in ric["pelli"]:
                 continue
             if quale not in aperti:
                 senza = ric.get("senza_teste" if quale == "teste" else "senza_corpo", [])
-                aperti[quale] = Foglio(qui(fogli[quale]), qui(ric["riferimenti"][quale]),
-                                       qui(ric["tavolozza"]), senza, lavoro)
+                if quale == "nudo":
+                    senza = ["lingua", "bocca", "corna", "corna_ombra", "occhi"]
+                # il busto nudo (senza fazzoletto) si ritaglia dal riferimento del corpo
+                foglio = ric["riferimenti"]["corpo"] if quale == "nudo" else fogli[quale]
+                rif = ric["riferimenti"]["corpo" if quale == "nudo" else quale]
+                # (con la tavolozza dell'apprendista: lo stesso busto per tutte le famiglie)
+                tav = os.path.join(QUI, "tavolozze", "apprendista_nudo.json") if quale == "nudo" else qui(ric["tavolozza"])
+                aperti[quale] = Foglio(qui(foglio), qui(rif), tav, senza, os.path.join(lavoro, "nudo") if quale == "nudo" else lavoro)
             # (ogni categoria prende le sue sagome: spalline e guanti stanno sullo stesso braccio)
             im, dove = taglia_pezzo(aperti[quale], posto, modo, colori, prese_di.setdefault(categoria, set()),
                                     categoria == "guanti")
             pelle = ric["pelli"][categoria] + suffisso
-            img = f"{pelle}_{nome}"
-            im.save(os.path.join(dir_img, img + ".png"))
+            # il busto nudo è uno solo, di tutte le corazze
+            img = f"{BASE}_busto_nudo" if quale == "nudo" else f"{pelle}_{nome}"
+            buchi.tappa(im).save(os.path.join(dir_img, img + ".png"))
             riga.append((posto, im, dove, modo))
             voci = pelli.setdefault(pelle, {"nome": pelle, "categoria": categoria, "pezzi": {}})["pezzi"]
             # un elmo sta sopra tutte le espressioni; gli altri sui posti che usano quell'immagine
+            if nome == "busto_sopra":
+                # un posto suo (client/battle/scoria.lua), con la scatola del busto
+                voci[nome] = voce(img, dove, base["busto"], modo)
+                continue
             for chiave, b in base.items():
                 if chiave.startswith("testa") if posto == "testa_1" else b["img"] == f"{BASE}_{posto}":
                     voci[chiave] = voce(img, dove, b, modo)

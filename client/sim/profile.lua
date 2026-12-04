@@ -37,8 +37,9 @@ M.LEVEL_MAX = skills.LEVEL_MAX
 function M.new()
 	local p = { versione = M.VERSION, xp = 0, livello = 1, braci = 0, loadouts = {}, is_active = 1, seal_active = 1, stelle = {}, failed_ones = {}, point_records = {},
 		armi = {}, impostazioni = {}, statistiche = {}, partite = {}, badge = {}, serie = 0, numero = 0,
-		-- the story's chapters already seen (ui/story.lua)
-		storia = {} }
+		-- the story's chapters already seen (ui/story.lua), the secret roads already drawn on the
+		-- board (menu/limbo_board.lua): both stay on the phone (main/account.lua)
+		storia = {}, svelati = {} }
 	for i = 1, loadout.LOADOUTS do p.loadouts[i] = loadout.new() end
 	-- Scaglie, Ossidiana and the pieces' levels (sim/wallet.lua)
 	return wallet.init(p)
@@ -242,11 +243,16 @@ end
 -- stars { true, false, true }: saves them (each one once taken stays, even
 -- across different matches) and returns the experience gained (add_xp):
 -- XP_MISSION.done the first time, star for each new star, replay if nothing is new
--- made: the points the player made in this run, where they count
+-- made: the points the player made in this run, where they count; secret: its secret found
 -- (sim/missions.lua, points): the best one stays as the level's record
 -- (Sergio, 14 Nov: in points, not stars; past three stars you play against your own points)
-function M.mission(p, id, stars, made)
+function M.mission(p, id, stars, made, secret)
 	p.point_records = p.point_records or {}
+	-- secret: the level's secret was found (missions.secret): it stays (p.segreti, id -> true)
+	if secret then
+		p.segreti = p.segreti or {}
+		p.segreti[id] = true
+	end
 	local before = p.point_records[id]
 	if made and (not before or made > before) then p.point_records[id] = made end
 	local picked = p.stelle[id] or { false, false, false }
@@ -498,6 +504,10 @@ function M.import(src)
 		if type(st) == "table" then p.stelle[id] = { st[1] == true, st[2] == true, st[3] == true } end
 		local rec = type(src.point_records) == "table" and src.point_records[id]
 		if type(rec) == "number" and rec >= 0 and rec < 1e6 then p.point_records[id] = math.floor(rec) end
+		if type(src.segreti) == "table" and src.segreti[id] == true then
+			p.segreti = p.segreti or {}
+			p.segreti[id] = true
+		end
 		local f = type(src.failed_ones) == "table" and src.failed_ones[id]
 		if whole(f, 0, 1000) then p.failed_ones[id] = f end
 	end

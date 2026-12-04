@@ -114,8 +114,14 @@ C.SNIPER = { damage = 42, push = 280, lift = 80, drag = 0.7, drop = 1, drop_ramp
 -- first robot or terrain. The recoil pushes the shooter opposite to the aim,
 -- straight, at recoil for recoil_ticks: the same push in every direction
 -- (Sergio, 26 October 2026), without gravity or air control, and it slides
--- along the terrain it meets. Then you fall from standstill.
-C.EAGLE = { damage = 38, range = 600, recoil = 300, recoil_ticks = 22 }
+-- along the terrain it meets. Then the flight goes on with the speed it has,
+-- like every other flight (Sergio, 30 November 2026: much further back, and
+-- it doesn't stop dead when the push ends): gravity bends it, the controls
+-- brake it (C.PUSH, as every push).
+C.EAGLE = { damage = 38, range = 600, recoil = 280, recoil_ticks = 14 }
+-- Headshot: how many times the damage a precise shot on the head does (Cecchino,
+-- Tonante, the Falcetto coming back; game.lua headshot, the head is in sim/body.lua)
+C.HEADSHOT = 1.5
 -- Maglio: two-handed hammer that swings around the shoulder like the Lama,
 -- from from (high behind the head) to to (below the feet) in ticks ticks,
 -- reach long from the shoulder; the arc rotates with the aim (from and to are
@@ -159,8 +165,11 @@ C.JANUS = { need_ground = false }
 -- pixels are climbed without stopping; against a higher obstacle it slides
 -- along the terrain (only the part of the dash that passes remains) and stops
 -- only if nothing passes at all. At the end keep of the speed remains: past
--- an edge you fly.
-C.LUNGE = { damage = 45, speed = 520, ticks = 18, keep = 0.35, reach = 40, climb = 16 }
+-- an edge you fly. Before the dash it winds up (Sergio, 30 November 2026): for
+-- back_ticks it pulls back by back pixels opposite to the aim, still in the
+-- air (no gravity), through whoever is behind (only terrain stops it), so the
+-- dash then hits them too.
+C.LUNGE = { damage = 45, speed = 520, ticks = 18, keep = 0.35, reach = 40, climb = 16, back = 36, back_ticks = 15 }
 -- Mantice (Sergio, 29 October 2026: "una secondaria che sposta il nemico"):
 -- the forge's blast. Instant, fan shaped: it hits every robot (not the user)
 -- with its centre within range pixels and within cone radians of the aim, if
@@ -169,6 +178,27 @@ C.LUNGE = { damage = 45, speed = 520, ticks = 18, keep = 0.35, reach = 40, climb
 -- it is (at the edge of the fan far of the push). The user doesn't move. The
 -- shield halves the push as for hits. Damage on the life-100 scale (#79): 10,
 -- one tenth
+-- Caronte's ferry (sim/ferry.lua, Sergio 1 Dec 2026): on the boat it sails at speed (world units a
+-- second, a walk and a half) and strikes with the oar four times (strikes, the first after first
+-- ticks, then one every every, after more to put it down: the colpo clip's beats,
+-- battle/characters/caronte/animations.lua), reaching reach (ashore only ashore);
+-- each strike does damage (times hits, like all its blows), the last pushes; the fury at whoever
+-- stands on its boat: fury.damage a strike and a shove into the water. Its brain on the boat: look ticks before moving, it thinks again
+-- every rethink, strikes anyway after sail_max of sailing or with late ticks left, reaches up to
+-- margin short of the oar's end, else where a splash lands (that costs lob more sailing);
+-- ashore it pulls the lever after its attack if an enemy is within the oar's reach plus near
+-- (else first)
+C.FERRY = { hits = 1.5, speed = 58,
+	oar = { damage = 10, reach = 420, ashore = 260, pad = 10, strikes = 4, first = 33, every = 24, after = 42, push = 460, lift = 110 },
+	fury = { damage = 25, push = 700, lift = 260 },
+	-- the wave (Sergio, 1 Dec): a strike that hits nobody slaps the water and throws a splash at the
+	-- aim, from the oar's tip, as fast as the swing's power; it flies like the Lanciarune's missile
+	-- (Sergio: «diamo all'acqua le stesse traiettorie dei missili», sim/game.lua MISSILE_SPEED and
+	-- MISSILE_GRAVITY) and hurts on touch
+	splash = { damage = 5, push = 40, lift = 30, pad = 8, life = 6 * 60 },
+	look = 40, wait = 4 * 60, rethink = 30, sail_max = 6 * 60, late = 150, margin = 12, near = 120, lob = 400,
+	-- ashore, the oar going out to the lever takes reach ticks before it pulls it
+	reach = 100 }
 C.BELLOWS = { damage = 10, range = 170, cone = math.rad(35), push = 400, lift = 100, far = 0.35 }
 
 -- New weapons (Sergio, 9 November 2026: "integrale tutte"), the six of the page
@@ -182,11 +212,15 @@ C.BELLOWS = { damage = 10, range = 170, cone = math.rad(35), push = 400, lift = 
 -- too, like the Lanciarune.
 C.BOOMERANG = { damage = 18, speed = 450, range = 400, back_speed = 520, radius = 14, life = 4 * 60 }
 -- Pozza di Pece (primary, tar): a flask lobbed like the Uovo that breaks on the
--- first thing it touches: damage to whoever it hits and a pool of burning pitch
--- on the spot. Whoever stands in the pool (radius pixels around the spot) when
--- it appears, or walks in later, is set alight (status burn, once per turn).
--- It lasts turns turns (the thrower's and the next); only one pool per team.
-C.TAR = { damage = 45, radius = 60, turns = 3, fuse = 4 * 60 }
+-- first thing it touches, never by itself in the air (Sergio, 1 Dec: "deve
+-- esplodere quando colpisce qualcosa"), and sets the ground alight: a pool of
+-- burning pitch on the spot. Whoever it hits and whoever the fire reaches when it
+-- breaks (radius pixels around the spot on the ground, the thrower excepted) takes
+-- the whole hit, damage and burn (Sergio: "ti fa la hit piena anche se ti prende
+-- solo con il suo fuoco"); whoever walks in later is set alight (status burn,
+-- once per turn). It lasts turns turns (the thrower's and the next); only one
+-- pool per team.
+C.TAR = { damage = 45, radius = 60, turns = 3 }
 -- Trapano (primary, drill): flies like the rocket until it touches terrain, then
 -- bores straight on, digging a tunnel of radius pixels at speed px/s for at most
 -- dig pixels. If it touches a robot it blows up there (damage, slow); if it comes
@@ -200,9 +234,22 @@ C.DRILL = { speed = 560, dig_speed = 300, dig = 220, radius = 7, after = 200, fl
 -- Calamita): a black sphere thrown in an arc like the Lanciarune; where it bursts
 -- it digs a crater three times the Lanciarune's (blast.r, the Lanciarune's is
 -- 5 * U, about 39) and pulls robots towards the centre instead of pushing them
--- out (negative impulse): it opens holes and drops people in. A secondary: some
+-- out (blast.pull): it opens holes and drops people in. A secondary: some
 -- damage, never a status effect.
-C.VORTEX = { blast = { r = 110, damage_r = 130, damage = 30, damage_min = 10, impulse = -5 } }
+-- The pull (Sergio, 30 November 2026: much stronger, above all at the edges, a
+-- whip): whoever is within pull.r of the centre is flung straight at it, at
+-- min speed if close up to max at the rim, through terrain (each tick inside
+-- it the speed loses drag, it barely slows), robots included; at the centre
+-- it lets go (lift added upwards, to fly out of the crater) and the flight goes
+-- on with that speed. max_ticks: at most this long through terrain.
+-- Halved on 1 December 2026 (Sergio: "spinge troppo, dimezziamolo almeno").
+-- Pushes in the air (Sergio, 1 December 2026): the robot on turn flying sideways
+-- faster than its air speed carries a push (game.update_robot, rb.sprung);
+-- holding the opposite direction brakes it by brake px/s every second, down to
+-- zero and normal control. Touching terrain on the side or above removes it.
+C.PUSH = { brake = 700 }
+C.VORTEX = { blast = { r = 125, damage_r = 145, damage = 30, damage_min = 10, impulse = 0,
+	pull = { r = 240, min = 190, max = 400, drag = 0.04, lift = 80, max_ticks = 45 } } }
 -- Cannonata (secondary, cannon): the user is launched as a ballistic body at
 -- speed * power (at least min_power) with gravity times the robots', no control.
 -- It passes through robots hitting each once (damage, and pushes them away at
@@ -211,11 +258,32 @@ C.VORTEX = { blast = { r = 110, damage_r = 130, damage = 30, damage_min = 10, im
 -- windup: seconds standing still before the flight (Sergio 22 nov: the user jumps
 -- into the cannon and the fuse burns; client/battle/cannon.lua draws it).
 C.CANNON = { speed = 640, min_power = 0.35, gravity = 0.8, damage = 40, push = 320, lift = 160, windup = 0.95 }
+-- Catena del Patto (secondary, chain; Sergio, 30 November 2026: "un'arma che
+-- ruba vita con una bella meccanica"): a straight instant shot up to range that
+-- stops at the first robot or terrain. An enemy hit loses damage and the
+-- shooter gets back what was taken, and it stays chained to the shooter
+-- (rb.pact). From then on, in any turn, the chain takes rate a second (every
+-- tick, given every second) and gives it to the shooter, until it has taken max
+-- (the bite not counted), then it lets go (Sergio, 3 Dec: "continui a togliere
+-- vita da quello legato e a darla a te, non solo nel turno di quello legato, ma
+-- costantemente fino ad un massimo [...] succhia vita per il resto del tuo turno
+-- e poi direi per un altro po' finché non finisce"). It snaps if the two get
+-- further than snap apart (centre to centre, at any moment: run, get thrown) or
+-- if the chained one hits the shooter. Not a status effect: a link between two
+-- robots. worth: what the bot expects a chain to drain.
+C.CHAIN = { damage = 10, range = 550, rate = 2, max = 30, snap = 600, worth = 30 }
 -- Petardo (secondary, petard): a small bomb thrown like the Uovo that bounces and
 -- blows up on touching a robot (not the thrower in the first moments) or after
 -- fuse ticks: damage, no crater, and everyone within radius (the thrower too, for
--- jumping) is pushed away from the centre at push, plus lift.
-C.PETARD = { damage = 28, radius = 60, push = 450, lift = 120, fuse = 90 }
+-- jumping) is pushed, always upwards (Sergio, 30 Nov: "l'angolo con cui ti spinge
+-- è sempre verso l'alto, e migliora quando lo prendi proprio sotto i piedi").
+-- The radius is measured from the body's axis (feet to chest); the push leans
+-- away from the blast by the side offset, up to tilt degrees from straight up
+-- at the edge, and is push at the axis down to push * edge at the radius. Under
+-- the feet (not above the knees) it is up to sweet times stronger, fading out by
+-- sweet_w px to the side.
+C.PETARD = { damage = 28, radius = 60, push = 400, edge = 0.55, tilt = 40, knees = 10, sweet = 1.2, sweet_w = 24,
+	fuse = 90 }
 
 -- Tactical items: usable at any moment of your own turn, repositioning
 -- included, and they don't count as attacks. Speeds in pixels per second.
@@ -230,7 +298,7 @@ C.PETARD = { damage = 28, radius = 60, push = 450, lift = 120, fuse = 90 }
 -- Uova, orbs, crates and items (the board is top pixels above the base); robots
 -- and shots also leave sideways at push_vx in its direction (about 400 px on
 -- flat ground). A robot launched like that keeps the push until it touches
--- ground or opens the parachute: the controls only add or take away its air speed. Staying on it each bounce is lower (decay)
+-- ground, a wall or opens the parachute: the controls brake it (C.PUSH). Staying on it each bounce is lower (decay)
 -- until below min_vy you stop (shots then touch the terrain below, and the
 -- missile explodes).
 C.TRAMPOLINE = { half_w = 18, top = 7, launch_vy = 300, push_vx = 145, decay = 0.6, min_vy = 80 }
@@ -244,11 +312,11 @@ C.SHIELD = { hp = 30, knockback = 0.5 }
 -- being knocked) and landing does no damage. Fast because it is a once per
 -- match resource (Sergio, 26 October 2026)
 C.PARACHUTE = { fall_speed = 60, air_mul = 1.5 }
--- Healing circles: at the start of a turn every every turns one appears at a
--- random point of the surface (at most max at once). At the end of a turn,
--- anyone's, every robot with its feet inside (radius r) gets back hp of life
--- and, if it healed someone, the circle disappears
-C.HEAL = { every = 2, max = 2, hp = 27, r = 26 }
+-- Life crates (Sergio, 1 Dec: they replace the healing circles): at the start of
+-- a turn every every turns one drops from the sky like the other crates (at most
+-- max at once). Whoever touches it gets back hp of life at once (game.nature:
+-- it grows with their life); whoever has full life goes through and it stays
+C.HEAL = { every = 2, max = 2, hp = 27 }
 -- traps and trampolines on the map at most, all together
 C.MAX_PLACED = 8
 
@@ -274,10 +342,13 @@ C.SECONDARY_SHOTS = { draft = 2, max = 2 }
 -- Status effects (strategy 9): they last until the end of the next turn of
 -- whoever suffers them (stats.status_turns of the attacker) and show on the robot.
 -- The shield stops them: they only pass if the hit reaches life.
--- Burn: damage at the start of each of your turns. Slow: run, air speed and
--- jump reduced. Cracked armour: you take more damage.
+-- Burn: a little damage all the time, in everyone's turns (Sergio, 1 Dec:
+-- "pochissimi, ma costanti"): dps a second while a turn runs (not while shots
+-- settle), a whole point at a time; worth: about what a burn costs in all, for the
+-- bots' risk of a hazard. Slow: run, air speed and jump reduced. Cracked armour:
+-- you take more damage.
 C.STATUS = {
-	burn = { damage = 17 },
+	burn = { dps = 0.4, worth = 17 },
 	slow = { move = 0.6, jump = 0.8 },
 	cracked = { damage = 1.25 },
 }
@@ -307,13 +378,29 @@ C.BRIDGE = { delay = 150 }
 -- Ice (Tradimento, Lucifero's lake): whoever stops walking on it keeps sliding, the speed
 -- (world units per tick, at most max) shrinking by decay at every tick.
 C.ICE = { decay = 0.97, max = 1.2, min = 0.05 }
+-- The lever (Limbo, Sergio 27 Nov 2026) is a ferry bell since 2 Dec 2026 (WB-120): it hangs from
+-- one of the map's spots; whoever hits it with a shot or touches it with the body flips the whole map
+-- upside down (half a turn around the middle of the map, Sergio 27 Nov: you never play upside down),
+-- then time stops for freeze ticks (1.5 s: the map turns, the bell flies to its new spot) to show
+-- where everyone will land. The bell always hangs down: from a hook under a face that looks down, from a
+-- hook hook out of a wall, or in the air (Sergio: «mettile appese anche in aria») gap above a face that
+-- looks up; chain is its chain, h its height. r is the reach of the bell, melee the reach of a melee hit from the
+-- attacker's middle, cool the ticks after the freeze during which it can't be pulled again. The
+-- next spot is drawn with weights: min(d, far) / far from where the puller lands, times near_mul
+-- within near of it, times mate_mul within mate of one of their teammates. At the start of the match
+-- it never stands within start of anyone (the bell from the middle of the body).
+C.LEVER = { r = 22, wide = 90, melee = 52, freeze = 90, cool = 90, far = 700, near = 250, near_mul = 0.2,
+	mate = 350, mate_mul = 0.5, start = 120,
+	-- the bell (tools/grafica/campanella.py): its chain, its height, how far under a face the hook
+	-- holds the chain, how far from a wall it hangs in the air, the gap above a face that looks up
+	chain = 30, h = 38, hang = 12, side = 26, gap = 14 }
 
 -- Which weapon gives which effect (our choice). Burn comes from the Uova of
 -- whoever has stats.burning_blasts (the Fornace set).
 C.WEAPON_STATUS = { shards = "slow", punch = "cracked", boomerang = "cracked", tar = "burn", drill = "slow", fire_rain = "burn" }
 
 -- Stats of each robot that aren't physics. Changed by the skill tree and gear
--- (opts.players[i].stats in game.new); run, jump and air speed come from
+-- (opts.players[i].stats in game.new); run and jump come from
 -- sim/game.lua (DEFAULT_STATS).
 C.STATS = {
 	-- 100: every damage is a percentage of life. It was 150 (23 October, for the
@@ -328,6 +415,9 @@ C.STATS = {
 	time_orbs = 1,           -- 1: leftover seconds become orbs; 0 no (the lessons that aren't about orbs)
 	knockback_mul = 1,       -- how far you get pushed by hits
 	fall_damage_mul = 1,     -- how much falling hurts
+	-- gravity while coming down, past the top of a jump or a throw (Sergio, 1 Dec
+	-- 2026: a high jump doesn't force you to hang in the air, if you want it)
+	descent = 1,
 	trap_radius = 12,        -- how wide the placed trap is
 	air_jumps = 0,           -- air jumps before touching the ground (Mobilità branch, Corvo set)
 	burning_blasts = 0,      -- 1: the Uovo burns whoever it hits (Fornace set)
@@ -337,7 +427,7 @@ C.STATS = {
 	extra_hooks = 0,         -- Rampini per turn beyond the first
 	orb_time = 0,            -- ticks added to the turn by a teleport before attacking
 	start_shields = 0,       -- shields in hand at the start
-	heal_mul = 1,            -- how much the healing circles heal you
+	heal_mul = 1,            -- how much the life crates heal you
 	burn_immune = 0,         -- 1: burning doesn't hurt you
 	last_stand = 0,          -- times per match a hit leaves you at 1 hp instead of killing you
 	phoenix = 0,             -- 1: dying you explode (PHOENIX_BLAST)

@@ -1,0 +1,36 @@
+# Il livello 1 del Limbo, "Lasciate ogne speranza" (Sergio, 29 nov): una partita regolare col draft;
+# scriptati solo la prima leva (borchia 14, a pochi passi alla tua destra: parti sul gradino prima,
+# non sopra) e la frase del Fabbro, che ha il disegno della leva nella vignetta grande.
+imposta prova_missione lasciate_ogne_speranza
+aspetta 2
+tocca_bordo 175 52 basso destra      # GIOCA sulla cartolina
+aspetta_stato modo=scelta 10
+aspetta 0.5
+foto 01_draft
+tocca_bordo 175 52 basso destra    # ARMI
+aspetta 0.4
+tocca_bordo 525 290 alto centro     # primaria
+aspetta 0.3
+tocca_bordo 1015 194 alto centro     # secondaria
+aspetta 0.3
+tocca_bordo 175 52 basso destra      # GIOCA
+aspetta_stato modo=local 12
+aspetta 4
+foto 02_vignetta_leva
+aspetta 0.5
+foto 03_vignetta
+aspetta 0.5
+foto 04_vignetta
+aspetta 0.5
+foto 05_vignetta
+aspetta 0.5
+foto 06_vignetta
+aspetta 0.5
+foto 07_vignetta
+tocca 293 214                       # VAI
+aspetta 1.5
+foto 08_inizio_leva_vicina
+cammina destra 560 6
+aspetta_evento flip 6
+aspetta 1.6
+foto 09_capovolta

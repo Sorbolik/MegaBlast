@@ -63,6 +63,7 @@
 -- alternates idle (with the skits) and idle with the weapon in hand.
 
 local game = require "sim.game"
+local audio = require "ui.audio"
 local D = require "battle.devil"
 local FROM = require("battle.weapons").weapons
 local FROM_PIECES = require("battle.weapons").pieces
@@ -146,17 +147,18 @@ local WHITE = vmath.vector4(1, 1, 1, 1)
 -- how white the hit flash is at most (1 all white)
 local FLASH = 0.85
 
--- The cape (WB-019): one whole drawing bent along a simulated chain
--- (battle/cloth.lua, battle/cape.fp). The chain's points (the shader takes six).
--- The numbers come from battle/cape_tuning.lua (the editor's Mantello panel):
--- how much of the game's gravity the cloth feels, the air's drag (1/s), how
--- much a joint bends at most (radians); where the first segment can go from
--- straight down (radians: back, forward); the push of a hit and of a shot
--- (world units per second, per character height); the drawing's size, where it
--- is attached (moved, drawing units) and the body it doesn't go into (circles
--- x, y, r in drawing units, on the devil standing still)
-local CAPE_POINTS = 6
+-- The cape (WB-119): one whole drawing bent along a simulated chain
+-- (battle/cloth.lua, battle/cape.fp). The chain's points (the shader takes ten).
+-- The numbers come from battle/cape_tuning.lua (the editor's Mantello panel),
+-- one line per set family: the cloth's physics, how long and how wide the cape
+-- is (the drawing is stretched to it), where it is attached; and the body it
+-- doesn't go into (circles x, y, r in drawing units, on the devil standing still)
+local CAPE_POINTS = 10
 local CT = require "battle.cape_tuning"
+-- how fast the hem flies (drawing units/s) when the cape is open the most
+local CAPE_OPEN_SPEED = 300
+-- where in the drawing (0 top, 1 bottom) taglia.py measured its top and hem widths
+local CAPE_TOP_V, CAPE_HEM_V = 0.05, 0.85
 
 -- springs: position, velocity, stiffness, damping
 local SQ, LEAN, SHOVE, KICK, HEAD, TAIL = 1, 2, 3, 4, 5, 6
@@ -289,7 +291,9 @@ local function silhouette(s, parent, n, p)
 	local place = PLACE[p.cat or ""]
 	if not place then return end
 	local own = OUTLINES[p.img]
-	gui.set_material(n, (own and p.mode == "replace") and "sagoma_0" or "sagoma_" .. place)
+	-- a replace piece only covers: the bare torso under the armour, or a boot's
+	-- leg (whose own silhouette image is the place)
+	gui.set_material(n, p.mode == "replace" and "sagoma_0" or "sagoma_" .. place)
 	-- the twin follows its piece (M.mirror); made now, it is drawn right above it
 	local t = gui.new_box_node(gui.get_position(n), gui.get_size(n))
 	gui.set_parent(t, parent)
@@ -381,10 +385,11 @@ function M.head_pieces(look)
 	return out
 end
 
--- the pieces of a spot (dress) in the parent joint
-local function dresses(s, parent, spot, k)
+-- the pieces of a spot (dress) in the parent joint; pivot_spot: whose moved
+-- pivot they follow (busto_sopra sits in the torso's joint)
+local function dresses(s, parent, spot, k, pivot_spot)
 	for _, p in ipairs(s.strati(spot)) do
-		if p then piece(s, parent, p, k, true, s.rig.shift(spot)) end
+		if p then piece(s, parent, p, k, true, s.rig.shift(pivot_spot or spot)) end
 	end
 end
 
@@ -426,16 +431,24 @@ local function make_rig(pivots)
 end
 
 -- The layers: the pieces from the back, what is in front of what. A clip can
--- have its own order (layers), otherwise this one
-local LEVELS = { "coda", "ala", "mantello", "braccio_d", "manina_d", "gamba_d", "gamba_a", "busto", "testa", "arma",
+-- have its own order (layers), otherwise this one. busto_sopra is the armour
+-- (Sergio, 2 Dec: it goes over the front leg, which comes out from under it):
+-- the torso's joint, right above both the torso and the front leg unless the
+-- clip names it (docs/decisioni/personaggi.md)
+local LEVELS = { "coda", "ala", "mantello", "braccio_d", "manina_d", "gamba_d", "gamba_a", "busto", "busto_sopra", "testa", "arma",
 	"braccio_a", "manina_a" }
 -- The cape's node: the drawing (loaded on its own, like the live flames: the
 -- shader reads it from 0 to 1) in a square around where it is attached, big
 -- enough for the drawing turned any way; and the chain, hanging
 local function make_cape(s, k)
-	-- the skin's cape, at the tuned size and place (s.cape is this rig's copy)
-	local c, z = s.cape, CT.size
-	local cp = { img = c.img, x = c.x * z, y = c.y * z, w = c.w * z, h = c.h * z, at = { c.at[1] + CT.at[1], c.at[2] + CT.at[2] } }
+	-- the skin's cape, at its family's tuning (s.cape is this rig's copy): the
+	-- drawing scaled to the tuned length, then stretched across to the tuned
+	-- widths (spread: at the top, at the hem hanging and flying)
+	local c = s.cape
+	local T = CT.families[c.img:match("^mantello_(%a+)") or ""] or CT.families.fabbro
+	local z = T.length / ((c.h / 2 - c.y) * 0.96)
+	local cp = { img = c.img, x = c.x * z, y = c.y * z, w = c.w * z, h = c.h * z, at = { c.at[1] + T.at[1], c.at[2] + T.at[2] }, tune = T }
+	cp.spread = { T.top / ((c.top or c.w) * z), T.hem / ((c.hem or c.w) * z), T.hem_fly / ((c.hem or c.w) * z) }
 	s.cape = cp
 	local key = "mantello_" .. cp.img
 	if not made_capes[key] then
@@ -449,9 +462,9 @@ local function make_cape(s, k)
 	-- the drawing: its center from where it is attached (drawing units), its size
 	local W, H = cp.w, cp.h
 	local left, top = W / 2 - cp.x, H / 2 + cp.y
-	local reach = 0
+	local reach, wide = 0, max(cp.spread[1], cp.spread[2], cp.spread[3])
 	for _, e in ipairs({ { -left, top }, { W - left, top }, { -left, top - H }, { W - left, top - H } }) do
-		reach = max(reach, sqrt(e[1] * e[1] + e[2] * e[2]))
+		reach = max(reach, sqrt(e[1] * e[1] * wide * wide + e[2] * e[2]))
 	end
 	local side = 2 * (reach + 4)
 	s.cape_side = side * k
@@ -465,7 +478,9 @@ local function make_cape(s, k)
 	local length = (H - top) * 0.96 * k
 	s.cloth = CLOTH.new(CAPE_POINTS, length / (CAPE_POINTS - 1))
 	s.cape_body = {}
-	s.cape_opts = { gravity = game.GRAVITY * CT.gravity, drag = CT.drag, bend = CT.bend, circles = s.cape_body }
+	s.cape_opts = { gravity = T.gravity * k, drag = T.drag, follow = T.follow, top_speed = T.top_speed * k, bend = T.bend,
+		circles = s.cape_body }
+	s.cape_face, s.cape_open, s.cape_t = nil, 0, 0
 end
 
 local function little_hand(s, point, k)
@@ -474,8 +489,11 @@ local function little_hand(s, point, k)
 	return g
 end
 
--- shows or hides a node, only when it changes
+-- shows or hides a node, only when it changes; on is taken as a boolean (a nil
+-- from an `a and b` would match the unset s.vis[n] and leave the node as it was:
+-- the weapon floating at the feet in the menus, 24 Nov and 1 Dec)
 local function visible(s, n, on)
+	on = on and true or false
 	if s.vis[n] ~= on then
 		s.vis[n] = on
 		gui.set_enabled(n, on)
@@ -487,11 +505,12 @@ end
 -- (tools/grafica/armi.py), grip, pivot and shoulder in battle/characters/<name>/grips.lua
 local ARMI = {
 	missile = -0.35, sniper = -0.3, sword = -1.9, teleport = -0.5, grenade = -0.5, shards = -0.3,
-	punch = -0.9, eagle = -0.6, hook = -0.4, bellows = -0.3,
+	punch = -0.9, eagle = -0.6, hook = -0.4, chain = -0.4, bellows = -0.3,
 	boomerang = -0.5, tar = -0.5, drill = -0.3, vortex = -0.4, cannon = -0.3, petard = -0.5,
 	mestolo = 2.5,  -- the Forge's ladle (menu/forge_ui.lua): back over the shoulder, held like the sword
 	mallet = 2,  -- on the shoulder: as long as it is, pointing down it would go into the terrain
 	lunge = 1.3,  -- straight up: pointing down it would go into the terrain
+	remo = 1.45,  -- Caronte's oar (WB-106): upright like a staff, the blade up
 }
 -- the recoil at most (world units per 200)
 local GRIP = 20
@@ -508,16 +527,23 @@ local function weapon_in_hand(s, po, in_hand, lx, q)
 	local g = s.grips[s.chosen_weapon] or WEAPON0
 	local ax, ay = g.shoulder[1] + po.arma_x, g.shoulder[2] + po.arma_y
 	pos(s.presa, ax * s.k, ay * s.k)
-	scale(s.presa, 1 / lx, 1 / q)
+	local ws = s.size
+	scale(s.presa, ws / lx, ws / q)
 	rot(s.giro, s.weapon_a)
 	local ox = -min(s.x[KICK] * s.w * 0.6, GRIP * s.h / 200 / game.CORPO * 0.8)
 	-- the weapon can be enlarged (scale, from the editor): grip and pivot stay in
 	-- units of the image as it is, and the image grows around the pivot
-	local sc = g.scale or 1
-	pos(s.armi[s.chosen_weapon], ox - g.pivot[1] * sc, -g.pivot[2] * sc)
-	local dx, dy = (g.grip[1] - g.pivot[1]) * sc + ox, (g.grip[2] - g.pivot[2]) * sc
+	-- arma_lunga stretches it along its length around the weapon's origin (Caronte's oar)
+	local sc, L = g.scale or 1, po.arma_lunga
+	local node = s.armi[s.chosen_weapon]
+	if L ~= s.weapon_l then
+		s.weapon_l = L
+		scale(node, sc * L, sc)
+	end
+	pos(node, ox - g.pivot[1] * sc * L, -g.pivot[2] * sc)
+	local dx, dy = (g.grip[1] - g.pivot[1]) * sc * L + ox, (g.grip[2] - g.pivot[2]) * sc
 	local c, sn = cos(s.weapon_a), sin(s.weapon_a)
-	return ax + (dx * c - dy * sn) / s.k / lx, ay + (dx * sn + dy * c) / s.k / q
+	return ax + (dx * c - dy * sn) * ws / s.k / lx, ay + (dx * sn + dy * c) * ws / s.k / q
 end
 
 -- puts the pieces in the clip's order (from the back), only when it changes;
@@ -528,6 +554,8 @@ local function levels(s, l)
 	if s.z_order == l then return end
 	s.z_order = l
 	local steps_count, first_one = {}, nil
+	local named_over = false
+	for i = 1, #l do if l[i] == "busto_sopra" then named_over = true end end
 	local function above(nome)
 		local nodes = s.level_nodes[nome]
 		if steps_count[nome] or not nodes then return end
@@ -535,6 +563,10 @@ local function levels(s, l)
 		for i = 1, #nodes do
 			if first_one then gui.move_above(nodes[i], first_one) end
 			first_one = nodes[i]
+		end
+		-- the armour right above the torso and the front leg, whichever comes last
+		if not named_over and (nome == "busto" or nome == "gamba_a") and steps_count.busto and steps_count.gamba_a then
+			above("busto_sopra")
 		end
 	end
 	for i = 1, #l do
@@ -596,10 +628,16 @@ end
 local function weapon_name(s, name, color)
 	local a = FROM[name]
 	local g = joint(s.giro, 0, 0)
-	weapon_figure(s, g, a.img, a.x, a.y, a.w, a.h)
+	local img = weapon_figure(s, g, a.img, a.x, a.y, a.w, a.h)
+	local tint
 	if a.tint then
-		s.weapon_tints[#s.weapon_tints + 1] = setup(weapon_figure(s, g, a.tint, a.x, a.y, a.w, a.h), nil, color)
+		tint = setup(weapon_figure(s, g, a.tint, a.x, a.y, a.w, a.h), nil, color)
+		s.weapon_tints[#s.weapon_tints + 1] = tint
 	end
+	-- where its two ends and its edge are (M.weapon_ends: battle/ferry.lua draws Caronte's oar
+	-- again in front of its boat)
+	s.weapon_figs[name] = { img = img, tint = tint, joint(g, a.x - a.w / 2, a.y), joint(g, a.x + a.w / 2, a.y),
+		joint(g, a.x, a.y + a.h / 2) }
 	-- the Grapple's hook in the barrel: a piece of its own, it vanishes when it flies off
 	if name == "hook" then
 		local u = require("battle.weapons").pieces.uncino
@@ -607,6 +645,21 @@ local function weapon_name(s, name, color)
 	end
 	gui.set_enabled(g, false)
 	s.armi[name] = g
+end
+
+-- The weapon in hand drawn somewhere else (Caronte's oar in front of its boat, battle/ferry.lua):
+-- its two ends and a point on its edge on the screen, its image and tint nodes; nil when it isn't
+-- in hand. hide: its own drawing hidden (the nodes stay, so do the ends)
+function M.weapon_ends(s, name, hide)
+	local f = s.weapon_figs[name]
+	if not f then return nil end
+	if f.hidden ~= hide then
+		f.hidden = hide
+		gui.set_visible(f.img, not hide)
+		if f.tint then gui.set_visible(f.tint, not hide) end
+	end
+	if s.chosen_weapon ~= name or not s.vis[s.presa] then return nil end
+	return gui.get_screen_position(f[1]), gui.get_screen_position(f[2]), gui.get_screen_position(f[3]), f.img, f.tint
 end
 
 -- The hook is in the barrel (on) or has left with the wire
@@ -635,6 +688,9 @@ local function make_armed(anim)
 			mira = anim["mira_" .. name] or anim.mira,
 			-- the throw of a weapon swung by the arm (the Forge's ladle: lancio_mestolo)
 			lancio = anim["lancio_" .. name] or anim.lancio,
+			-- Caronte's oar (st.clip): rowing on the boat, the attack
+			rema = anim["rema_" .. name] or anim.rema,
+			colpo = anim["colpo_" .. name] or anim.colpo,
 		}
 	end
 	return armed
@@ -656,10 +712,6 @@ end
 -- lit: a devil of the battle, that takes its lights (battle/lights.lua: the
 -- lit materials and the cape's ambient); the figures of the menus and cards don't
 function M.new(color, look, weapon_only, lit, shadow)
-	local H = game.DISEGNO_H
-	-- three quarters of the height wide, like the starting capsule (sim/body.lua)
-	local Wd = H * 0.75
-	local k = H / D.height
 	-- the character worn (its animations, pivots and grips), else everyone's
 	local char_name = M.PERSONAGGIO[1]
 	for _, name in ipairs(look or {}) do
@@ -669,7 +721,14 @@ function M.new(color, look, weapon_only, lit, shadow)
 		end
 	end
 	local anim_data = character(char_name)
-	local s = { color = color, h = H, w = Wd, k = k, armi = {}, tinte = {}, weapon_tints = {}, flashes = {},
+	-- a big character (Caronte, the boss: scale in battle/characters.lua) is drawn bigger,
+	-- the weapon in hand with it
+	local size = CHARACTERS[char_name].scale or 1
+	local H = game.DISEGNO_H * size
+	-- three quarters of the height wide, like the starting capsule (sim/body.lua)
+	local Wd = H * 0.75
+	local k = H / D.height
+	local s = { color = color, h = H, w = Wd, k = k, size = size, armi = {}, weapon_figs = {}, tinte = {}, weapon_tints = {}, flashes = {},
 		fire = {}, fire_nodes = {}, fire_col = vmath.vector4(1, 1, 1, 1), white = 0,
 		personaggio = char_name, A = anim_data.A, armed = anim_data.armed, rig = anim_data.rig, grips = anim_data.grips,
 		teste = {}, heads_t = {}, facce = {}, vis = {},
@@ -733,6 +792,9 @@ function M.new(color, look, weapon_only, lit, shadow)
 	dresses(s, s.gamba_a, "gamba", k)
 	s.busto = joint(s.forma, J.busto[1] * k, J.busto[2] * k)
 	dresses(s, s.busto, "busto", k)
+	-- the armour: in the torso's joint, drawn over the front leg (LEVELS)
+	s.busto_sopra = joint(s.forma, J.busto[1] * k, J.busto[2] * k)
+	dresses(s, s.busto_sopra, "busto_sopra", k, "busto")
 	s.collo = joint(s.forma, J.testa[1] * k, J.testa[2] * k)
 	-- the head in its own joint (the clips remove it)
 	s.testa = joint(s.collo, 0, 0)
@@ -800,7 +862,7 @@ function M.new(color, look, weapon_only, lit, shadow)
 	-- the nodes of each layer, in the order they were made (LEVELS)
 	s.level_nodes = { coda = { s.coda[1][1], s.coda[1][2] }, ala = { s.ala }, braccio_d = { s.braccio_d },
 		mantello = s.mantello and { s.mantello },
-		manina_d = { s.manina_d }, gamba_d = { s.gamba_d }, gamba_a = { s.gamba_a }, busto = { s.busto },
+		manina_d = { s.manina_d }, gamba_d = { s.gamba_d }, gamba_a = { s.gamba_a }, busto = { s.busto }, busto_sopra = { s.busto_sopra },
 		testa = { s.collo }, arma = { s.presa }, braccio_a = { s.braccio_a }, manina_a = { s.manina_a } }
 	s.z_order = LEVELS
 	M.set_weapon(s, weapon_only or "missile")
@@ -1000,7 +1062,10 @@ end
 -- coordinates (-0.5 .. 0.5 on the side, y up), which bends the drawing on it.
 -- The node is in the shape like the other pieces: the chain's points are
 -- brought back through the shape's squash, the body's tilt and the facing.
-local CAPE_V = { vmath.vector4(), vmath.vector4(), vmath.vector4() }
+local CAPE_V = { vmath.vector4(), vmath.vector4(), vmath.vector4(), vmath.vector4(), vmath.vector4() }
+local CAPE_NAMES = { "chain_a", "chain_b", "chain_c", "chain_d", "chain_e" }
+local CAPE_SHAPE = vmath.vector4(1, 1, CAPE_TOP_V, CAPE_HEM_V)
+local CAPE_X, CAPE_Y = {}, {}
 local CAPE_C = vmath.vector4(1, 1, 1, 1)
 -- the shape's transform this frame: squash, the body's tilt and position, the facing, the feet
 local T = { lx = 1, q = 1, cr = 1, sr = 0, cx = 0, cy = 0, face = 1, x = 0, y = 0 }
@@ -1035,26 +1100,50 @@ local function cape(s, dt, st, po, lx, q)
 		list[i], list[i + 1] = out(body[i] * k, body[i + 1] * k)
 		list[i + 2] = body[i + 2] * k
 	end
-	local o = s.cape_opts
+	local o, tune, cl = s.cape_opts, s.cape.tune, s.cloth
 	o.solid, o.dir = st.solid, -s.face
+	-- back and front swap softly when it turns (face goes from -1 to 1 in 1/turn s)
+	local cf = s.cape_face or s.face
+	cf = cf + (s.face - cf) * min(1, dt * tune.turn)
+	s.cape_face = cf
 	-- the first segment's angles, in the world: down is -pi/2, back is -face
-	if s.face > 0 then
-		o.from, o.to = -pi / 2 - CT.back, -pi / 2 + CT.forward
-	else
-		o.from, o.to = -pi / 2 - CT.forward, -pi / 2 + CT.back
+	local m = (cf + 1) / 2
+	o.from = -pi / 2 - (tune.forward + (tune.back - tune.forward) * m)
+	o.to = -pi / 2 + (tune.back + (tune.forward - tune.back) * m)
+	-- the lean back and the breath standing still
+	s.cape_t = s.cape_t + dt
+	local ct = s.cape_t
+	o.push_x = -cf * tune.lean * o.gravity + tune.breath * k * (0.6 * sin(ct * 1.3) + 0.4 * sin(ct * 2.9))
+	local n = CAPE_POINTS
+	local hx, hy = cl.x[n], cl.y[n]
+	CLOTH.step(cl, dt, wx, wy, o)
+	-- how open the hem is: the faster it flies the wider (opens fast, closes slowly)
+	if dt > 0 then
+		local fly = min(1, sqrt((cl.x[n] - hx) ^ 2 + (cl.y[n] - hy) ^ 2) / dt / k / CAPE_OPEN_SPEED)
+		s.cape_open = s.cape_open + (fly - s.cape_open) * min(1, dt * (fly > s.cape_open and 6 or 2.5))
 	end
-	CLOTH.step(s.cloth, dt, wx, wy, o)
-	-- to the shader
-	local side, cl = s.cape_side, s.cloth
-	for i = 1, CAPE_POINTS do
+	-- to the shader, with the ripple toward the hem (across the chain)
+	local side = s.cape_side
+	for i = 1, n do
 		local x, y = back(cl.x[i], cl.y[i])
-		x, y = (x - ax) / side, (y - ay) / side
-		local v = CAPE_V[math.floor((i + 1) / 2)]
-		if i % 2 == 1 then v.x, v.y = x, y else v.z, v.w = x, y end
+		CAPE_X[i], CAPE_Y[i] = (x - ax) / side, (y - ay) / side
 	end
-	gui.set(s.mantello, "chain_a", CAPE_V[1])
-	gui.set(s.mantello, "chain_b", CAPE_V[2])
-	gui.set(s.mantello, "chain_c", CAPE_V[3])
+	local wave = tune.wave * k / side
+	for i = 1, n do
+		local v = (i - 1) / (n - 1)
+		local w = wave * sin(ct * 4 - v * 7) * v * v
+		local a, b = max(1, i - 1), min(n, i + 1)
+		local tx, ty = CAPE_X[b] - CAPE_X[a], CAPE_Y[b] - CAPE_Y[a]
+		local l = sqrt(tx * tx + ty * ty)
+		local x, y = CAPE_X[i], CAPE_Y[i]
+		if l > 1e-9 then x, y = x + ty / l * w, y - tx / l * w end
+		local vec = CAPE_V[math.floor((i + 1) / 2)]
+		if i % 2 == 1 then vec.x, vec.y = x, y else vec.z, vec.w = x, y end
+	end
+	for i = 1, #CAPE_V do gui.set(s.mantello, CAPE_NAMES[i], CAPE_V[i]) end
+	local sp = s.cape.spread
+	CAPE_SHAPE.x, CAPE_SHAPE.y = sp[1], sp[2] + (sp[3] - sp[2]) * s.cape_open
+	gui.set(s.mantello, "shape", CAPE_SHAPE)
 	CAPE_C.z = 1 - s.white
 	gui.set_color(s.mantello, CAPE_C)
 end
@@ -1128,7 +1217,12 @@ function M.update(s, dt, st)
 
 	-- steps: count the distance covered on the ground (not teleports)
 	local runs = ground and st.moving ~= 0 and dx < s.h and not s.morte
-	if runs then s.passo = (s.passo + dx / (STEP * s.h) * 2 * pi) % (2 * pi) end
+	if runs then
+		local half = math.floor(s.passo / pi)
+		s.passo = (s.passo + dx / (STEP * s.h) * 2 * pi) % (2 * pi)
+		-- a foot lands twice a cycle (st.sounds: only on the battlefield)
+		if st.sounds and math.floor(s.passo / pi) ~= half then audio.play("passo") end
+	end
 	s.cammina = s.cammina + ((runs and 1 or 0) - s.cammina) * min(1, dt * 10)
 
 	-- landing and takeoff: squash and stretch, the head nods, the tail whips
@@ -1136,9 +1230,11 @@ function M.update(s, dt, st)
 		s.v[SQ] = s.v[SQ] - min(7, -s.vy / 40)
 		s.v[HEAD] = s.v[HEAD] - min(4, -s.vy / 80)
 		s.v[TAIL] = s.v[TAIL] - min(3, -s.vy / 100)
+		if st.sounds then audio.play("atterra", { gain = min(1, 0.45 + -s.vy / 900) }) end
 	elseif not ground and s.ground and s.vy > 20 then
 		s.v[SQ] = s.v[SQ] + 4
 		s.v[TAIL] = s.v[TAIL] + 2
+		if st.sounds then audio.play("salto") end
 	end
 	s.ground = ground
 	if s.ui_action then s.action_t = s.action_t + dt end
@@ -1159,13 +1255,19 @@ function M.update(s, dt, st)
 	if st.posa ~= s.posa_name then s.posa_name, s.posa_t = st.posa, 0 end
 	if posing then s.posa_t = s.posa_t + dt end
 	-- st.lancio: the weapon's throw clip (lancio_mestolo, the Forge), played once from
-	-- the start with the weapon in hand; a new value starts it again. Never nil: in_hand
-	-- must end false, or visible() keeps the weapon shown at the feet (home, 24 Nov)
-	local throwing = st.lancio and s.armed[s.chosen_weapon] and s.armed[s.chosen_weapon].lancio or false
+	-- the start with the weapon in hand; a new value starts it again
+	local throwing = st.lancio and s.armed[s.chosen_weapon] and s.armed[s.chosen_weapon].lancio
 	if st.lancio ~= s.lancio_name then s.lancio_name, s.lancio_t = st.lancio, 0 end
 	if throwing then s.lancio_t = s.lancio_t + dt end
-	local in_hand = (st.turno or st.aim ~= nil or s.holding_weapon or throwing) and not s.morte and not st.vittoria and not para
-		and not posing
+	-- st.clip: a clip of the character's own in place of idle (Caronte, battle/ferry.lua: rema
+	-- and colpo with the weapon in hand, caduto without), from the start whenever st.clip or
+	-- st.clip_n changes; a clip that doesn't loop stays on its last frame
+	local own = st.clip and not s.morte and ((s.armed[s.chosen_weapon] or {})[st.clip] or s.A[st.clip]) or nil
+	if st.clip ~= s.clip_name or st.clip_n ~= s.clip_n then s.clip_name, s.clip_n, s.clip_t = st.clip, st.clip_n, 0 end
+	if own then s.clip_t = s.clip_t + dt end
+	local own_armed = own and (s.armed[s.chosen_weapon] or {})[st.clip] == own
+	local in_hand = (st.turno or st.aim ~= nil or s.holding_weapon or throwing or own_armed) and not s.morte and not st.vittoria
+		and not para and not posing and not (own and not own_armed)
 	local aim_name = st.aim ~= nil and not s.morte and not para
 	-- the clips: with the weapon in hand the _arma ones, aiming while still mira
 	-- (the weapon's own if any)
@@ -1216,6 +1318,8 @@ function M.update(s, dt, st)
 		pose.add(po, posing, s.posa_t, 1)
 	elseif throwing then
 		pose.add(po, throwing, s.lancio_t, 1)
+	elseif own then
+		pose.add(po, own, s.clip_t, 1)
 	elseif not st.turno and not aim_name and not st.fermo then
 		-- idle, not their turn: a skit now and then
 		waiting(s, dt)
@@ -1254,11 +1358,12 @@ function M.update(s, dt, st)
 	s.braccia[2] = s.braccia[2] + (po.braccio_d - s.braccia[2]) * follow
 	-- the weapon turns around its pivot: aiming toward the aim, otherwise at rest
 	-- plus the clip
-	if in_hand and aim_name then
+	if in_hand and aim_name and not own then
 		s.weapon_a = a - s.x[LEAN] - po.corpo
-	elseif throwing then
-		-- the throw's whip: the clip's angle at once, no chasing
-		s.weapon_a = ARMI[s.chosen_weapon] + po.arma
+	elseif throwing or own_armed then
+		-- the throw's whip: the clip's angle at once, no chasing; st.weapon_turn turns the clip's
+		-- weapon (Caronte's strikes go where it aims, battle/ferry.lua)
+		s.weapon_a = ARMI[s.chosen_weapon] + po.arma + (st.weapon_turn or 0)
 	else
 		s.weapon_a = s.weapon_a + (ARMI[s.chosen_weapon] + po.arma - s.weapon_a) * follow
 	end
@@ -1298,6 +1403,8 @@ function M.update(s, dt, st)
 	rot(s.ala, po.ala)
 	pos(s.busto, (J.busto[1] + po.busto_x) * s.k, (J.busto[2] + po.busto_y) * s.k)
 	rot(s.busto, po.busto)
+	pos(s.busto_sopra, (J.busto[1] + po.busto_x) * s.k, (J.busto[2] + po.busto_y) * s.k)
+	rot(s.busto_sopra, po.busto)
 	local rc = s.tail_base
 	pos(s.coda[1][1], (rc[1] + po.coda_x) * s.k, (rc[2] + po.coda_y) * s.k)
 	pos(s.coda[1][2], (rc[1] + po.coda_x) * s.k, (rc[2] + po.coda_y) * s.k)
@@ -1336,6 +1443,7 @@ function M.update(s, dt, st)
 	visible(s, s.testa, po.mostra_testa > 0.5)
 	visible(s, s.fiamma, (po.mostra_fiamma or 1) > 0.5)
 	visible(s, s.busto, po.mostra_busto > 0.5)
+	visible(s, s.busto_sopra, po.mostra_busto > 0.5)
 	visible(s, s.gamba_a, po.mostra_gamba_a > 0.5)
 	visible(s, s.gamba_d, po.mostra_gamba_d > 0.5)
 	visible(s, s.coda[1][1], po.mostra_coda > 0.5)
@@ -1350,6 +1458,7 @@ function M.set_weapon(s, name)
 	s.chosen_weapon = name
 	local sc = s.grips[name] and s.grips[name].scale or 1
 	scale(s.armi[name], sc, sc)
+	s.weapon_l = 1
 	-- dead, the weapon is gone
 	gui.set_enabled(s.armi[name], not s.morte and not s.vuote)
 end
@@ -1373,7 +1482,7 @@ function M.hit(s, dx)
 	s.v[LEAN] = s.v[LEAN] - 5 * d
 	s.v[HEAD] = s.v[HEAD] - 8 * d
 	s.v[TAIL] = s.v[TAIL] + 4 * d
-	if s.cloth then CLOTH.push(s.cloth, (dx and dx ~= 0) and (dx > 0 and 1 or -1) * CT.hit * s.h or 0, CT.hit * s.h * 0.4) end
+	if s.cloth then CLOTH.push(s.cloth, (dx and dx ~= 0) and (dx > 0 and 1 or -1) * s.cape.tune.hit * s.h or 0, s.cape.tune.hit * s.h * 0.4) end
 	s.ui_action, s.action_t = "colpito", 0
 end
 
@@ -1396,7 +1505,7 @@ function M.fire(s, kind)
 	s.v[KICK] = s.v[KICK] + 14 * k
 	s.v[HEAD] = s.v[HEAD] + 3 * k
 	s.v[TAIL] = s.v[TAIL] - 1.5 * k
-	if s.cloth then CLOTH.push(s.cloth, -s.face * CT.fire * k * s.h, 0) end
+	if s.cloth then CLOTH.push(s.cloth, -s.face * s.cape.tune.fire * k * s.h, 0) end
 end
 
 -- Lunge dash: stretches forward and bends

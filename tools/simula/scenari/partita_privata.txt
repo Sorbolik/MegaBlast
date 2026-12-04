@@ -1,6 +1,6 @@
 # La partita privata (Sergio, 6 nov: "una modalità partita privata [...] si
-# deve poter scegliere il livello dei bot, se contro o con"): da DOVE GIOCHI?
-# PARTITA PRIVATA; un codice sbagliato, poi CREA UNA STANZA. Nella stanza
+# deve poter scegliere il livello dei bot, se contro o con"): GIOCA ONLINE, tab
+# STANZA PRIVATA (2 dic: una preselezione come gli altri modi); un codice sbagliato, poi CREA UNA STANZA. Nella stanza
 # (2 contro 2, i bot negli altri posti) mi sposto in squadra con un bot
 # (QUI), alzo il livello di un bot avversario, provo 1 contro 1 e tutti
 # contro tutti, torno al 2 contro 2 e faccio partire: schieramento e partita.
@@ -12,19 +12,24 @@ aspetta_stato modo=menu 5
 aspetta 1.5
 tocca_bordo 175 52 basso destra          # GIOCA
 aspetta 1
-foto 01_dove_giochi                        # in fondo PARTITA PRIVATA
-tocca_bordo 676 413 alto centro          # PARTITA PRIVATA
+foto 01_gioca_online
+tocca_bordo 908 117 alto sinistra        # GIOCA ONLINE: tab STANZA PRIVATA
 aspetta 1
 foto 02_tastierino
-tocca_bordo 936 269 alto centro          # 1
-tocca_bordo 1060 269 alto centro         # 2
-tocca_bordo 1184 269 alto centro         # 3
-tocca_bordo 930 345 alto centro          # 4
+tocca_bordo 937 322 alto centro          # 1
+tocca_bordo 1061 322 alto centro         # 2
+tocca_bordo 1185 322 alto centro         # 3
+tocca_bordo 931 394 alto centro          # 4
 aspetta 0.3
 tocca_bordo 175 52 basso destra         # ENTRA
 aspetta 1.5
 foto 03_codice_sbagliato                   # Nessuna stanza con questo codice
-tocca_bordo 576 436 alto centro          # CREA
+tocca_bordo 919 538 alto centro          # CANC, quattro volte: l'azione torna CREA
+tocca_bordo 919 538 alto centro
+tocca_bordo 919 538 alto centro
+tocca_bordo 919 538 alto centro
+aspetta 0.3
+tocca_bordo 175 52 basso destra          # CREA
 aspetta 1.5
 foto 04_stanza_2v2                         # codice, io e tre bot
 tocca_bordo 772 320 alto centro                       # QUI: il posto 3, in squadra con me

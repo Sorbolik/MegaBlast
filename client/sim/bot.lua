@@ -24,6 +24,7 @@ local C = require "sim.config"
 local rng = require "sim.rng"
 local net = require "sim.rete"
 local hazards = require "sim.hazards"
+local ferry = require "sim.ferry"
 
 local M = {}
 
@@ -111,7 +112,10 @@ M.GRADES = {
 -- secondary: whoever runs dry wants it more); tiro_minimo: a weapon shot
 -- worth this much or less is not fired (it would hit only walls), the bot
 -- takes cover instead; tiro_primo: the same for the turn's first attack,
--- lower (a harmless shot ends the turn sooner).
+-- lower (a harmless shot ends the turn sooner). Only for one level's bot (sim/levels.lua, not in
+-- M.PESI): dritta, what putting the Limbo's map back upright is worth (turning it upside down is
+-- worth as much less; with it the lever's knob is a target too), leva_ultima, what pulling the lever
+-- costs in the last round (and the level's error may not pull it then).
 M.PESI = { vita_mia = 0.6, vita_compagno = 1, morte = 60, strada = 0.01, teletrasporto = 100, globo_riparo = 3,
 	cassa = 12, cassa_fame = 8, tiro_minimo = 1, tiro_primo = -1 }
 
@@ -247,8 +251,8 @@ end
 -- A copy of the match to try moves on: robots, shots, items, crates and
 -- generator are copied, the terrain is shared but never touched. The turn
 -- rules (end of turn, new crates, heals) don't run: it uses game:advance.
--- The copied crates hold nothing ("hook": game.dai gives nothing), because
--- the bot mustn't know what they contain. into: a copy made before (by the
+-- The copied crates hold nothing ("hook": game.give gives nothing), because
+-- the bot mustn't know what they contain (the life crates heal: they show it). into: a copy made before (by the
 -- same caller, no longer used), overwritten instead of making a new one.
 function M.world(g, into)
 	local w = into or setmetatable({}, game)
@@ -257,7 +261,7 @@ function M.world(g, into)
 	w.terrain, w.map, w.tick, w.mode, w.normalized = g.terrain, g.map, g.tick, g.mode, g.normalized
 	w.current, w.phase, w.timer, w.window, w.turn_bonus = g.current, g.phase, g.timer, g.window, g.turn_bonus
 	w.match_left, w.final_round, w.round, w.order, w.order_pos, w.turn_no = g.match_left, g.final_round, g.round, g.order, g.order_pos, g.turn_no
-	w.orb_seq, w.placed_id, w.heals, w.score = g.orb_seq, g.placed_id, g.heals, g.score
+	w.orb_seq, w.placed_id, w.score = g.orb_seq, g.placed_id, g.score
 	w.gravity, w.mud, w.blood = g.gravity, g.mud, g.blood
 	o.rng.state = g.rng.state
 	w.rng = o.rng
@@ -269,7 +273,8 @@ function M.world(g, into)
 	for i = #crates, #g.crates + 1, -1 do crates[i] = nil end
 	for i, c in ipairs(g.crates) do
 		local k = crates[i] or {}
-		k.id, k.x, k.y, k.vy, k.landed, k.weapon = c.id, c.x, c.y, c.vy, c.landed, "hook"
+		-- a life crate shows what it is: the copy heals like the real match
+		k.id, k.x, k.y, k.vy, k.landed, k.weapon, k.heal = c.id, c.x, c.y, c.vy, c.landed, "hook", c.heal
 		crates[i] = k
 	end
 	w.crates = crates
@@ -296,6 +301,8 @@ function M.world(g, into)
 	w.explode = no_crater
 	-- the Trapano's tunnel doesn't dig either
 	w.dig = function() return 0, 0 end
+	-- the Limbo's lever: the copy sees when it would be pulled, nothing turns (hazards.probe)
+	o.lever = hazards.probe(w, g, o.lever)
 	return w
 end
 
@@ -320,7 +327,7 @@ local function quiet(w)
 	end
 	for _, rb in ipairs(w.robots) do
 		if not rb.dead and (not rb.grounded or rb.swing or rb.punch or rb.lunge or rb.recoil or rb.hooked or rb.hook_shot or rb.mallet
-			or rb.cannon) then
+			or rb.cannon or rb.whip or rb.oar or rb.reach) then
 			return false
 		end
 	end
@@ -334,7 +341,7 @@ local function work(b, n)
 	b.lavoro = b.lavoro + n
 	-- overall, for the tests and for measuring
 	M.totale = (M.totale or 0) + n
-	if b.lavoro >= b.liv.lavoro and coroutine.running() then
+	if b.lavoro >= b.liv.lavoro and not b.no_wait and coroutine.running() then
 		coroutine.yield()
 	end
 end
@@ -363,6 +370,7 @@ local function in_flight(b, w, max)
 		if w.projectile then w:update_projectile() end
 		if w.burst then w:update_burst() end
 		w:update_shards()
+		hazards.probe_tick(w)
 		if not w:shots_flying() and not w:shards_flying() then return t end
 		if t % 10 == 0 then work(b, 10) end
 	end
@@ -520,10 +528,45 @@ local function peril(b, g, w, share)
 	return s * share * (b.liv.pericolo or 1)
 end
 
+-- The Limbo's lever (sim/hazards.lua): what turning the map is worth to this bot. pesi.dritta (a
+-- level's bot, sim/levels.lua: Sottosopra, Sergio 29 Nov): putting the map back upright is worth that
+-- much, turning it upside down as much less; pesi.leva_ultima: in the last round turning it costs
+-- that much, so the last word on the map is the player's
+local function lever(b, g, w)
+	local hz, hw = g.hz, w.hz
+	if not hz or not hw or hw.flip == hz.flip then return 0 end
+	if g.final_round and b.pesi.leva_ultima then return -b.pesi.leva_ultima end
+	local up = b.pesi.dritta
+	if not up then return 0 end
+	-- Caronte (sim/ferry.lua) rights it only with its oar, stretched out to the knob (C.FERRY.reach):
+	-- never with a shot
+	if g.robots[b.id].ferry and hw.flip == 0 then return 0 end
+	return hw.flip == 0 and up or -up
+end
+
+-- The Catena del Patto (sim/game.lua rb.pact): a chain that copy w puts on a robot or takes off
+-- it is worth a share of what it would still drain (C.CHAIN.worth, PACT_WORTH:
+-- it can still be broken): a loss for the chained one's team, a gain for the other. So the bot
+-- fires it, and chained it goes far enough to break it.
+local PACT_WORTH = 0.8
+local function pacts(b, g, w)
+	local me = g.robots[b.id]
+	local s = 0
+	for i, c in ipairs(w.robots) do
+		local had, has = g.robots[i].pact ~= nil, c.pact ~= nil
+		if had ~= has and not c.dead then
+			local v = C.CHAIN.worth * PACT_WORTH * (has and -1 or 1)
+			s = s + (c.team == me.team and v or -v)
+		end
+	end
+	return s
+end
+
 -- What copy w is worth against the real match g, for the bot's robot
 local function value(b, g, w)
 	if b.pesi.rete then
 		return net.evaluate(b.pesi.rete, caratteristiche(b, g, w, FEAT_BUF)) * 100 + peril(b, g, w, PERIL_ATTACK)
+			+ lever(b, g, w)
 	end
 	local me = g.robots[b.id]
 	local s = 0
@@ -542,7 +585,8 @@ local function value(b, g, w)
 	end
 	if b.pesi.correzione then s = s + correction(b.pesi.correzione, caratteristiche(b, g, w, CORR_BUF)) end
 	-- the second value: the hits alone (points and life), without crates and hazard
-	return s + casse(b, g, w) + peril(b, g, w, PERIL_ATTACK), s
+	s = s + pacts(b, g, w)
+	return s + casse(b, g, w) + peril(b, g, w, PERIL_ATTACK) + lever(b, g, w), s
 end
 
 -- Distance from the enemy nearest to (x, y): for the same damage, a shot
@@ -575,8 +619,7 @@ local function at_spot(w, id, spot)
 		for _, cid in ipairs(spot.casse) do
 			for i, k in ipairs(w.crates) do
 				if k.id == cid then
-					table.remove(w.crates, i)
-					c.crates = c.crates + 1
+					if w:take_crate(c, k) then table.remove(w.crates, i) end
 					break
 				end
 			end
@@ -749,6 +792,15 @@ local function moves_from_spot(b, g, spot, weapon_list, moves)
 	local x, y = spot.x, spot.y
 	local cy = y + game.DISEGNO_H / 2
 	local targets = enemies(g, me, x, y)
+	-- the map upside down and a bot that wants it upright (pesi.dritta): the lever's knob is a
+	-- target too (not in the last round, pesi.leva_ultima); the copy says what pulling it is worth
+	local hz = g.hz
+	if b.pesi.dritta and not me.ferry and hz and hz.flip == 1 and g.levers and not (g.final_round and b.pesi.leva_ultima) then
+		local kx, ky = hazards.lever_knob(g, hz)
+		local knob = { x = kx, y = ky - game.HURT_Y }
+		for k = #targets, 3, -1 do targets[k] = nil end
+		targets[#targets + 1] = knob
+	end
 	local function add(wpn, a, p, fino)
 		local s, counts, hit = try_move(b, g, spot, wpn, a, p, fino)
 		-- the Molla only if it does something (it isn't an attack: no aiming at nothing)
@@ -758,7 +810,7 @@ local function moves_from_spot(b, g, spot, weapon_list, moves)
 			colpo = hit, k = #moves + 1 }
 	end
 	for k, o in ipairs(targets) do
-		if k > 2 then break end
+		if k > 2 and o.id then break end
 		local ox, oy = o.x, o.y + game.HURT_Y
 		local dx, dy = ox - x, oy - cy
 		local dist = math.sqrt(dx * dx + dy * dy)
@@ -800,6 +852,8 @@ local function moves_from_spot(b, g, spot, weapon_list, moves)
 				end
 			elseif wpn == "eagle" then
 				if dist < C.EAGLE.range then add(wpn, straight, 1, "tutto") end
+			elseif wpn == "chain" then
+				if dist < C.CHAIN.range then add(wpn, straight, 1, "tutto") end
 			elseif wpn == "lunge" then
 				if dist < C.LUNGE.speed * C.LUNGE.ticks / 60 + C.LUNGE.reach then
 					add(wpn, straight, 1, "tutto")
@@ -1337,6 +1391,19 @@ function M.new(id, livello, seed, weights, personality)
 	return b
 end
 
+-- Would this shot pull the Limbo's lever? Tried on a copy until everything is still
+local function pulls_lever(b, g, wpn, a, p)
+	local w = scratch(b, "lever", g)
+	local fire = { weapon = wpn, angle = a, power = p }
+	if game.TOOLS[wpn] then w:use_tool(wpn, fire) else w:attack(wpn, fire) end
+	-- called from M.input, outside the bot's own coroutine: it must not wait for the next tick,
+	-- even when whoever runs the game is itself inside a coroutine (the arena)
+	b.no_wait = true
+	until_quiet(b, w, 5 * 60)
+	b.no_wait = nil
+	return w.hz.n ~= g.hz.n
+end
+
 -- Noise between -1 and 1, more often near 0
 local function noise(b)
 	return b.rng:next() + b.rng:next() - 1
@@ -1363,7 +1430,7 @@ end
 -- In the air above the void, on its own turn: the parachute (and towards
 -- the nearest ground). Returns the input, or nil if not needed.
 local function rescue(b, g, rb)
-	if rb.grounded or rb.vy > -30 or rb.lunge or rb.recoil or rb.hooked then return nil end
+	if rb.grounded or rb.vy > -30 or rb.lunge or rb.recoil or rb.hooked or rb.whip then return nil end
 	local t = g.terrain
 	if t:ground_below(rb.x, rb.y) then
 		if not rb.parachute then return nil end
@@ -1398,6 +1465,10 @@ function M.input(b, g)
 		b.turno = nil
 		return IDLE
 	end
+	-- Caronte on its boat has its own brain (sim/ferry.lua); ashore it is a bot like the others
+	if rb.ferry == 1 then return ferry.keys(g, rb, b) end
+	-- ashore, while its oar goes out to the lever it stands still
+	if rb.reach then return IDLE end
 	if b.turno ~= g.turn_no then
 		b.turno, b.sheltered, b.inizio = g.turn_no, false, g.tick
 		b.piano = b.piano or b.own_plan
@@ -1454,6 +1525,15 @@ function M.input(b, g)
 		end
 		local a = s.ang + noise(b) * b.liv.mira
 		local p = math.max(0.1, math.min(1, s.potenza + noise(b) * b.liv.potenza))
+		-- the last round with pesi.leva_ultima: not even the level's error may pull the lever (the last
+		-- word on the map is the player's); the shot as chosen, or none
+		if g.final_round and b.pesi.leva_ultima and g.hz and g.levers and pulls_lever(b, g, s.arma, a, p) then
+			a, p = s.ang, s.potenza
+			if pulls_lever(b, g, s.arma, a, p) then
+				enough(b)
+				return IDLE
+			end
+		end
 		if not game.TOOLS[s.arma] and s.arma ~= "teleport" then b.attacks = b.attacks + 1 end
 		b.stato, b.attesa = "aspetta", 0
 		return { fire = { weapon = s.arma, angle = a, power = p } }

@@ -1,0 +1,13 @@
+Image 1 is the chosen armour set of the Corvo family in our 2D game (left: BASIC form, right: FORGED form). It sets the style, the palette and the materials. Image 2 is the cape this family has in the game today: keep its material, colours and details, but NOT its shape (it was drawn from the side, already bent, with deep folds, and it could not move).
+
+Create a game asset: ONLY the cape of the BASIC form of image 1, alone, laid perfectly flat as if spread on a table, seen straight from the front: orthographic, no perspective, no foreshortening, no wind, no motion. No character, no body, no shoulders, no hood, no collar roll, no clasp, no chain, no rope, no armour, nothing else on the sheet.
+
+Shape: vertical and perfectly symmetrical left to right, an elongated trapezoid. The top edge is straight and horizontal and is one third as wide as the hem. The two sides are straight lines that widen evenly toward the bottom. The cape is 2.2 times as tall as it is wide at the hem. The top 12% of the height is a plain band of the same material with no details at all: it will be hidden under the shoulders. The hem: the last row of feather tips, a regular row of rounded points.
+
+Surface: dark slate feathers in straight horizontal rows that overlap like roof tiles, every row the same, colours of image 1. Same rendering as image 1: flat cel colours, a thick closed black ink outline around the whole cape and around every point of the hem, thin black inner lines only where the material needs them. Flat, even light: no deep folds, no creases, no wrinkles, no cast shadows, no highlight from one side, no gradients. At most a few long, thin, slightly darker tone stripes running straight from the top band to the hem, parallel to the sides, the same on the left and on the right. Every detail is drawn flat and straight on, never bent and never in perspective.
+
+Output: portrait 2:3, 1024x1536. The cape is centered and fills the height, with a margin of about 5% on every side. Background: flat pure magenta #FF00FF everywhere outside the cape, no shadow under the cape, no gradient, no texture. The cape itself contains no magenta and no pink. No text, no labels, no frame.
+
+Riferimenti in ordine
+1. art/WB-019/scelti/corvo.png
+2. client/assets/capes/mantello_corvo_mantello.png

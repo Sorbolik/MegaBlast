@@ -7,7 +7,7 @@
 -- splits in two shells and the devil pops out. Graphics only: the windup and the
 -- flight are in sim/game.lua (config.CANNON.windup), here only what is seen.
 --
---   local c = cannon.new(fx, sign)             -- fx: battle/impact.lua's pool, sign: its colours
+--   local c = cannon.new(fx)                   -- fx: battle/impact.lua's pool
 --   cannon.nodes(c)                            -- the nodes to put in the world
 --   cannon.start(c, robot, x, y, angle, color) -- the "cannon" event: x, y the feet
 --   cannon.fire(c)                             -- "cannon_fire": BOOM
@@ -31,8 +31,9 @@ local MUZZLE_X, MUZZLE_Y = 30.4, 1
 local RECOIL, FADE_FROM, FADE = 7, 0.45, 0.4
 -- the shells: gravity, how long they stay, when they start fading
 local SHELL_G, SHELL_LIFE, SHELL_FADE = 700, 0.75, 0.3
--- the trail of smoke in flight: a puff every
-local PUFF_EVERY = 0.06
+-- the trail of smoke in flight: a puff every PUFF_EVERY seconds, PUFF_BACK behind the
+-- ball's centre (its radius, 12, and a gap of 14: every trail starts detached, Sergio 2 Dec)
+local PUFF_EVERY, PUFF_BACK = 0.06, 26
 
 local V = vmath.vector3()
 local DEG = 180 / math.pi
@@ -68,8 +69,8 @@ local function holder(name)
 	return { node = root, tint = tint, col = vmath.vector4(1, 1, 1, 1) }
 end
 
-function M.new(fx, sign)
-	return { fx = fx, sign = sign, cannon = holder("cannone_grande"), shells = { holder("guscio_su"), holder("guscio_giu") },
+function M.new(fx)
+	return { fx = fx, cannon = holder("cannone_grande"), shells = { holder("guscio_su"), holder("guscio_giu") },
 		robot = nil, t = 0, puff = 0 }
 end
 
@@ -129,9 +130,7 @@ function M.fire(c)
 	c.fired, c.puff = c.t, 0
 	-- BOOM: the ring of smoke out of the muzzle, a darker puff behind it
 	local dx, dy = cos(c.angle), sin(c.angle)
-	impact.sign(c.fx, "fx_anello_fumo", c.mx + dx * 10, c.my + dy * 10, 46, c.sign.white, "pop")
-	impact.sign(c.fx, "fx_anello_fumo", c.mx + dx * 24, c.my + dy * 24, 24, c.sign.white, "drift")
-	impact.sign(c.fx, "fx_stella", c.mx + dx * 6, c.my + dy * 6, 30, c.sign.brace, "pop")
+	impact.signature(c.fx, "cannon_fire", c.mx + dx * 10, c.my + dy * 10, c.angle)
 end
 
 function M.land(c, x, y)
@@ -143,7 +142,6 @@ function M.land(c, x, y)
 	c.shells[1].s = { x = x, y = cy, vx = -face * 70, vy = 240, a = 0, va = -face * 5 }
 	c.shells[2].s = { x = x, y = cy, vx = face * 60, vy = 110, a = 0, va = face * 4 }
 	for _, h in ipairs(c.shells) do gui.set_enabled(h.node, true) end
-	impact.sign(c.fx, "fx_anello_fumo", x, cy, 34, c.sign.white, "pop")
 end
 
 -- Robot i's state while it fires the Cannonata, before scoria.update
@@ -175,7 +173,6 @@ function M.rig(c, i, rb, st, dt)
 	else
 		st.palla = true
 		st.palla_giro = sin(t * 7) * 0.22
-		-- the trail of smoke behind the ball
 		-- the trail of smoke behind the ball (where it was a moment ago)
 		c.puff = c.puff + dt
 		if c.puff >= PUFF_EVERY and c.bx then
@@ -183,7 +180,7 @@ function M.rig(c, i, rb, st, dt)
 			local dx, dy = st.x - c.bx, st.y - c.by
 			local d = math.sqrt(dx * dx + dy * dy)
 			if d > 0.5 then
-				impact.sign(c.fx, "fx_anello_fumo", st.x - dx / d * 16, st.y + game.DISEGNO_H / 2 - dy / d * 16, 11, c.sign.white, "drift")
+				impact.signature(c.fx, "puff", st.x - dx / d * PUFF_BACK, st.y + game.DISEGNO_H / 2 - dy / d * PUFF_BACK, 6)
 			end
 		end
 		c.bx, c.by = st.x, st.y
@@ -218,8 +215,8 @@ function M.update(c, dt)
 		if c.spark > 0.08 then
 			c.spark = 0
 			local bx, by = on_cannon(c, -12 * BIG, 7 * BIG)
-			impact.sign(c.fx, "fx_stella", bx, by, 9 + 5 * math.random(), c.sign.brace, "pop", math.random(0, 90))
-			if math.random() < 0.4 then impact.sign(c.fx, "fx_anello_fumo", bx, by + 4, 7, c.sign.white, "drift") end
+			impact.signature(c.fx, "fuse", bx, by)
+			if math.random() < 0.4 then impact.signature(c.fx, "puff", bx, by + 4, 3.5) end
 		end
 	end
 	if c.fired then

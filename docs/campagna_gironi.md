@@ -39,6 +39,40 @@ Le decisioni sono in [decisioni/progressione.md](decisioni/progressione.md); que
 7. Niente bot che barano: la difficoltà sale con i gradi del bot (1-10, `bot.GRADES`)
    e con regole che si vedono (più nemici, pericoli più forti, custodi con più vita).
    L'aiuto silenzioso dopo tre sconfitte resta.
+8. **Le regole del Limbo valgono per tutti i gironi** (Sergio, 29 nov: «ricordiamoci queste regole
+   per tutti i gironi»; gli altri gironi aggiungeranno poi le loro particolarità):
+   - **Bot:** gradi e livelli dei pezzi a dente di sega dentro ogni girone (tabella in [Numeri](#numeri)),
+     al massimo livello 20; i nemici portano il set della famiglia del girone, gli alleati (il Fabbro,
+     Favilla) sono sempre uguali: grado 6 e i quattro pezzi del Fabbro al livello 10.
+   - **Livelli:** una partita regolare, col draft. Scriptato solo quello che insegna il pericolo
+     la prima volta (per il Limbo la prima leva vicina) e le vignette di chi ti guida, col disegno
+     della mossa; chi parte non sta mai già sopra il pericolo.
+   - **Disegni (Codex, schede WB-101 e WB-102):** solo arte di Codex, niente forme o sfumature disegnate
+     da noi in mezzo ai suoi pezzi. Lo stile è quello della fetta del girone: china spessa, colori
+     pieni, una luce e un'ombra piatte, nessuna scritta, nessun bagliore o texture. Disegni semplici,
+     un luogo di Dante per livello, riconoscibile anche piccolo.
+   - **Il girone sulla mappa:** la faccia vista dall'alto con la strada disegnata da Codex (pallini,
+     nomi e tratteggio li mette il gioco); bordo a ellisse pulita con un contorno nero uniforme, che
+     il gioco accende col colore del girone quando è in primo piano; muro esterno a strisce curve
+     già piegate. Niente di alto sulla faccia (si schiaccia quando il girone si allontana): porte,
+     castelli, ponti e custodi sono ritagli a parte. I personaggi sono pedine ferme che fanno solo un
+     saltello, il Fabbro è quello vero della storia.
+   - **Un solo segreto per girone, e porta al regalo** (Sergio, 2 dic): una sola strada segreta fra due
+     livelli (Limbo: dal 2 al 4), e sulla strada c'è il regalo del Fabbro, la moneta d'oro con
+     l'incudine (WB-117): il regalo è il premio per averla trovata. Non si spiega mai al giocatore e
+     sul tabellone non ci sono scritte; lo suggeriscono solo le nuvole messe sopra la strada (nel Limbo:
+     la strada si fa a testa in giù). La strada non si vede finché non la trovi (Sergio, 2 dic, proposta A):
+     la prima volta che torni sul tabellone dopo il segreto si disegna puntino per puntino dal livello di
+     partenza, accende il regalo quando ci passa e arriva al livello d'arrivo; dopo resta lì. Nel disegno
+     di Codex quindi non c'è (WB-117, secondo giro). Il regalo è un pezzo a scelta fra tre, solo dei set di lancio,
+     scelti in base a quello che hai (`wallet.BOARD_GIFTS`, sotto «La Bottega» del Limbo).
+   - **La chiave in partita:** chi la prende la vede volare sotto l'obiettivo, in alto, e lì resta
+     finché la partita non finisce (`client/battle/key.lua`).
+   - **Materiali e custode cliente** (Sergio, 2 dic): la prima vittoria di ogni livello del girone dà
+     1 materiale del girone (Limbo: la Piuma), così la commessa di benvenuto del custode è già piena
+     quando lo batti. Battuto la prima volta, il custode diventa tuo cliente in un momento solo: sopra
+     la fine del livello il suo busto chiede, la sua commessa è già piena, CONSEGNA la consegna lì e
+     una riga dice che le commesse sono aperte (`client/menu/keeper_client.lua`, [commesse.md](commesse.md)).
 
 ## La trama
 
@@ -68,8 +102,51 @@ del 4 novembre (nessuna animazione, solo vignette in grande).
 | VII Violenza | 7 | 6 → 8 |
 | VIII Frode | 7 | 7 → 9 |
 | IX Tradimento (con Lucifero) | 6 | 8 → 10 |
-| Purgatorio | 9 | 7 → 9, con Favilla (grado 8) |
-| Paradiso | 8 | 8 → 10, con Favilla (grado 8) |
+| Purgatorio | 9 | 7 → 9, con Favilla (alleata, grado 6) |
+| Paradiso | 8 | 8 → 10, con Favilla (alleata, grado 6) |
+
+**Pezzi dei bot, a dente di sega come i gradi** (Sergio, 29 nov): in ogni girone il livello dei pezzi
+dei bot nemici sale verso il custode e nel girone dopo riparte un po' più in alto, mai oltre il 20;
+anche quanti pezzi. Ogni girone ha la sua famiglia. I numeri stanno in `client/sim/campaign.lua`
+(`CIRCLES`):
+
+| Capitolo | Livello dei pezzi | Pezzi | Famiglia |
+|---|---|---|---|
+| Forgia | 1 → 3 | 1 → 2 | Fabbro |
+| I Limbo | 2 → 5 | 2 → 3 | Vuoto |
+| II Lussuria | 4 → 7 | 2 → 3 | Corvo |
+| III Gola | 5 → 9 | 3 → 4 | Leviatano |
+| IV Avarizia | 7 → 11 | 4 | Fabbro |
+| V Ira | 8 → 13 | 4 | Leviatano |
+| VI Eresia | 10 → 15 | 4 | Fornace |
+| VII Violenza | 11 → 17 | 4 | Fornace |
+| VIII Frode | 13 → 18 | 4 | Vuoto |
+| IX Tradimento | 15 → 20 | 4 | Corvo |
+
+**Livello e carattere dei bot** (Sergio, 30 nov: «oltre all'equip anche i livelli devi gestire dei bot,
+con dei rami delle statistiche che danno un carattere ai bot di ogni girone»): anche il livello del
+giocatore dei bot nemici va a dente di sega, e i suoi punti dei Sigilli vanno nei rami del girone, il
+primo fino in cima e poi il secondo, coi poteri scelti (scelte di Claude, `campaign.RAMI`). I pezzi, il
+livello e i rami si vedono sulle carte prima della partita e i pezzi anche addosso ai bot.
+
+| Capitolo | Livello | Rami (carattere) |
+|---|---|---|
+| Forgia | 1 → 3 | Fucina, poi Corazza: colpiscono e spingono |
+| I Limbo | 2 → 6 | Ali (salto lungo, ali e globo di riserva, piedi di gatto), poi Corazza: anime leggere, sospese |
+| II Lussuria | 5 → 10 | Ali (corsa, salto in aria, globo lesto, doppio Rampino), poi Fucina: sempre in movimento, come nella bufera |
+| III Gola | 8 → 14 | Corazza (vita, radici, cura, radici profonde, scudo doppio), poi Fucina: pesanti |
+| IV Avarizia | 12 → 18 | Fucina (trappole, cassa piena), poi Corazza: accumulano |
+| V Ira | 16 → 23 | Fucina (uovo che brucia, colpo di grazia), poi Ali: attaccabrighe |
+| VI Eresia | 20 → 28 | Fucina (brucia e brucia il doppio), poi Corazza (pelle di brace): il fuoco delle tombe |
+| VII Violenza | 24 → 33 | Corazza (scudo pronto, pelle di brace, fenice), poi Fucina: duri da buttare giù |
+| VIII Frode | 28 → 38 | Ali (globo lesto, corda lunga, scia d'ombra), poi Fucina: ingannano |
+| IX Tradimento | 33 → 45 | Corazza (ossa di pietra, scudo pronto, ultimo respiro, scudo doppio), poi Ali: il ghiaccio |
+
+Il giocatore atteso del collaudo ha lo stesso livello e gli stessi rami dei bot.
+
+**Gli alleati** (il Fabbro, Favilla) sono sempre uguali (Sergio, 29 nov): grado 6 e i quattro pezzi
+del Fabbro al livello 10, più forti dei bot dei primi gironi e più deboli di quelli degli ultimi.
+L'aiuto silenzioso non li tocca (`ALLIES`).
 
 Ogni girone ha la stessa ossatura: scopri il pericolo (intro o fuga), usalo in un duello o
 in un rompicapo, un 2 contro 2 col Fabbro o un'orda, poi il custode. I tipi di livello:
@@ -121,17 +198,18 @@ personaggi; attenzione al rosso della squadra sui gironi rossi).
 - Verso: «sanza speme vivemo in disio» (Inf. IV, 42)
 - Storia: Anime sospese, né buone né cattive. Per passare nel vero inferno bisogna attraversare l'Acheronte, e Caronte i diavoletti non li traghetta.
 - Mappa: Mura a gradoni di un castello in rovina, colonne spezzate, un ruscello in basso, nebbia grigio-verde e luce pallida dall'alto. Quasi simmetrica: va bene anche online.
-- Pericolo: Gravità ridotta: si salta più lontano e i colpi volano di più. Sono sospese le anime, e lo sei anche tu.
-- Conviene: Paracadute, controllo in aria, tiri lunghi.. Gradi del bot: 3 → 5.
+- Pericolo: La leva (Sergio, 27 nov 2026, al posto della gravità ridotta): sta su una borchia d'acciaio qualsiasi; chi la colpisce o la tocca capovolge la mappa, il tempo si ferma un secondo per vedere dove si atterra, poi tutti cadono. Dopo salta su un'altra borchia, lontano da chi l'ha tirata. Regole in [pericoli_mappe.md](pericoli_mappe.md).
+- Conviene: Paracadute, pensare a dove si cade, tiri sulla leva al momento giusto. Gradi del bot: 3 → 5.
 - Colori: #1d2522 #55665e #d9cfa8 #a9bdb3
 - Livelli:
-  1. **Lasciate ogne speranza** (intro): Oltre la porta: arriva alla bandierina saltando fra le mura. Senti quanto voli.
-  2. **Senza peso** (duello): Un'ombra testa calda che tira da lontanissimo.
-  3. **I sette muri** (rompicapo): Sette bersagli nelle mura, otto colpi. Con poca gravità l'Uovo rimbalza diverso.
-  4. **Il ruscello** (squadra): Il primo 2 contro 2 col Fabbro, contro due ombre.
-  5. **Gli spiriti magni** (orda): Tu contro tre anime antiche, deboli ma insieme.
-  6. **Caronte** (custode): Sulla riva dell'Acheronte.
-- Custode **Caronte** (vita 200): Sta sulla barca in mezzo al fiume e colpisce col remo, che spinge come il Mantice verso l'acqua. Il fiume butta fuori. A ogni giro la barca affonda di un gradino: lui diventa più facile da colpire, ma anche tu sei più vicino all'acqua.
+  1. **Lasciate ogne speranza** (squadra, nel gioco dal 27 nov): tu e il Fabbro (grado 3) contro due anime normali (gradi 3 e 2), partita ai punti. Il Fabbro dice la leva una volta sola, al primo turno; poi solo una battuta quando qualcuno vola fuori (Sergio). Dal 29 nov è una partita regolare, col draft (Sergio): scriptati solo la prima leva, sulla borchia 14 a pochi passi alla tua destra (parti sul gradino prima), e la vignetta d'apertura del Fabbro, col disegno della leva.
+  2. **Sottosopra** (duello; era «Senza peso»): Un'ombra testa calda che tira da lontanissimo. Per il resto è un livello normale (Sergio, 29 nov). Nella nicchia sotto l'arco in mezzo alla mappa c'è la chiave: si prende solo passandoci sopra (anche saltando), non col rampino attraverso il bordo, quindi il modo buono è con la mappa capovolta. Chi vince con la chiave e con la mappa sottosopra alla fine apre il passaggio segreto dal 2 al 4. Al giocatore non si dice niente. L'ombra preferisce un po' la mappa dritta (tira anche alla leva per rimetterla dritta, circa una volta su tre quando la trova capovolta) e all'ultimo giro non tocca la leva, neanche per un errore di mira: l'ultima parola è tua (Sergio, 29 nov).
+  3. **I sette muri** (rompicapo, una stella sola: fatto): non ti muovi, niente tempo né turni, solo il Lanciarune e dieci colpi (sette sigilli, la leva, due di margine). Quattro sigilli si raggiungono solo a mappa dritta e tre solo capovolta, dal punto dove ricadi dopo il giro; la leva resta sulla sua borchia e la colpisci da tutti e due i versi. Nessuno ti fa male (Sergio, 29 nov). Sigilli provvisori: le rune, finché Codex non disegna i veri (WB-103).
+  4. **Il ruscello** (squadra): un 2 contro 2 normale col Fabbro, col draft, contro due ombre (gradi 4 e 3) (Sergio, 30 nov). La chiave murata e il guado dal 4 a Caronte non ci sono più (Sergio, 2 dic: un solo segreto per girone).
+  5. **Gli spiriti magni** (squadra): un altro 2 contro 2 normale col Fabbro, contro due spiriti magni (gradi 4 e 4) (Sergio, 30 nov; era un'orda).
+  6. **Caronte** (custode): Sull'Acheronte, la mappa del Limbo senza il ponte ad arco: il fiume largo in mezzo fra le due rive.
+- **La Bottega** (la moneta d'oro con l'incudine sul tabellone, sulla strada segreta dal 2 al 4) non è un livello: è un regalo del Fabbro (Sergio, 30 nov: «non farei un livello, ma un regalo ... puoi scegliere tra 3 pezzi»). Dal 2 dic (Sergio) si apre solo trovando il segreto di Sottosopra ed è il premio della strada segreta. Tre pezzi da scegliere, solo dei set di lancio (per ora le cinque famiglie: fabbro, corvo, fornace, leviatano, vuoto), con la regola «completa quello che hai»: prima le famiglie di cui hai più pezzi, un pezzo che non hai per famiglia, tre famiglie diverse finché ce ne sono; al livello dei pezzi degli ultimi nemici del girone (+5). Li provi addosso come nello ZAINO, PRENDI ne fa tuo uno e lo indossa, la Bottega chiude. Uscendo senza scegliere il regalo aspetta. Se hai già tutto, il regalo è un Buono del Fabbro (`wallet.BOARD_GIFTS`, `wallet.LAUNCH_SETS`).
+- Custode **Caronte** (vita 200): Sta sulla barca in mezzo al fiume e colpisce col remo, che spinge come il Mantice verso l'acqua. Il fiume butta fuori. A ogni giro la barca affonda di un gradino: lui diventa più facile da colpire, ma anche tu sei più vicino all'acqua. **Piano del livello** (Sergio, 30 nov: «per Caronte mi fido della tua proposta», la proposta «La barca si ribalta»): duello sulla mappa del Limbo, con la leva. Caronte non cammina: sta in piedi sulla barca nel fiume, a ogni suo turno tira col remo (spinge come il Mantice, verso l'acqua) o lancia da lontano. A ogni giro la barca scende di un gradino, fino al bordo dell'acqua. Se colpisci la leva la mappa si capovolge e Caronte cade dalla barca: per un turno resta a terra, non attacca, prende il doppio dei danni e si può spingere fuori; al turno dopo torna sulla barca. Nessuna vignetta spiega la leva: è la stessa dei livelli prima. In battaglia Caronte è un ritaglio a tre pose (in piedi, colpo, caduto) con remo e barca a parte, dal personaggio di WB-086: scheda WB-106. **Nel gioco** (Claude, 1 dic): la mappa `acheronte` (il Limbo senza ponte e senza le sue due borchie, solo campagna); le regole in `client/sim/ferry.lua` (sulla barca niente lo sposta; capovolto cade, salta il turno dopo, prende il doppio; al turno dopo tira lui la leva e torna a bordo), il remo è il suo Mantice più lungo e forte, e i suoi colpi fanno 1,5 volte il danno. La barca **parte in alto sopra il fiume, più su delle rive, e scende di 22 a giro fino all'acqua**: dal fiume, sotto le rive, non colpiva quasi mai (il bot normale vinceva il 92-100%); così il bot normale ne vince il 75%. Disegno in `client/battle/ferry.lua` (pose, remo come bastone dietro di lui, barca tagliata dall'acqua) e la sua testa nell'ordine dei turni; i ritagli da `tools/grafica/caronte.py` (fogli 2 di WB-106). **Bot vero** (Sergio, 1 dic: «deve essere capace di navigare veramente a destra e sinistra»): in barca naviga fra le rive e allunga il remo per 4 colpi; i colpi che non toccano nessuno sbattono sull'acqua e lanciano uno schizzo a pallonetto (l'onda); sulla barca si può stare, ma chi c'è all'inizio del suo turno prende la furia (4 colpi pieni e una spinta in acqua). A mappa girata la barca cade col mare: Caronte è a terra, un bot normale col remo corto (260) e il teletrasporto; al suo secondo turno a terra tira lui la leva col remo e torna in barca. Niente più barca che scende né stordito. **Più forte** (Sergio, 1 dic): remo 420 attraverso i muri, schizzi che partono dall'acqua e volano come i missili (il bot calcola angolo e forza), col draft, senza doppio danno a terra; il bot normale senza draft vince il 50%.
 
 ### II · Lussuria — La bufera
 
