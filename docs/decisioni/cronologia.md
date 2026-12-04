@@ -490,4 +490,5 @@ Un rigo per giorno e per PR. I dettagli stanno nei file delle aree.
 | 2 dic | **Niente buchini nei pezzi** (Sergio, sempre): i forellini sotto l'1% del pezzo si chiudono di nero (`buchi.py`, controllato in `tutti.sh`); scartato il contorno rifatto a 2,5 unità. | personaggio.md |
 | 3 dic | **Catena del Patto: risucchio continuo** (Sergio: «costantemente fino ad un massimo [...] allunghiamo anche la distanza»): morso 10, poi 2 al secondo in ogni turno fino a 30, tiro 550 e strappo a 600. Scelte di Claude: i numeri, niente ultimo morso. | arsenale.md, questa PR |
 | 3 dic | **Punti del danno = danno dell'arma**, prima di Attacco e Difesa (Sergio); la campagna resta com'è. | gameplay.md, questa PR |
+| 3 dic | **Uovo: esplosione più grande** (Sergio): cratere 5,5 → 7,5 U, danno e spinta 10 → 14 U, danno invariato. Scelte di Claude: i numeri. | arsenale.md, #513 |
 | 3 dic | (Claude) Stelle ritarate dopo i punti dell'arma (#512), coi nuovi avvisi delle "Stelle della campagna": Fuori portata ★★★ 791, Giù dal bordo ★★ 506, Il Fabbro 520 / 687. | questa PR |

@@ -237,8 +237,10 @@ M.GRENADE_FRICTION = 1   -- friction when touching ground
 M.GRENADE_GRAVITY = 1.3
 M.GRENADE_DAMPING = 1    -- slowdown per second after the first impact (like Box2D's linear damping)
 -- damage 65 at the centre and 20 at the edges (9 Nov 2026: weapon duels showed it too strong, lowered
--- from 80/25; 80/25 came from the bot arena of 29 October 2026, when the Uovo was the weakest weapon)
-M.GRENADE_BLAST = { r = 5.5 * M.U, damage_r = 10 * M.U, damage = 65, damage_min = 20, impulse = 15 }
+-- from 80/25; 80/25 came from the bot arena of 29 October 2026, when the Uovo was the weakest weapon).
+-- Radius about 40% bigger (Sergio, 3 Dec 2026: «il raggio di esplosione dell'uovo più grande»):
+-- crater 5.5 -> 7.5 U (the drawn explosion follows it), damage and push 10 -> 14 U
+M.GRENADE_BLAST = { r = 7.5 * M.U, damage_r = 14 * M.U, damage = 65, damage_min = 20, impulse = 15 }
 
 -- Sciame di Schegge (machine gun): a burst of straight, fast shards, each with
 -- a tiny explosion
