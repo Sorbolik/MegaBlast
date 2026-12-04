@@ -86,13 +86,13 @@ check(second.decode(second.encode({ left = true, hold = true, fire = { weapon = 
 	"keys as text: the shot's numbers come back exact")
 
 -- A 1v1 against the MAESTRO: the person is a difficile bot pressing the keys
-local function play(twin, ticks)
-	local players = { { team = 1 }, { team = 2, bot = "maestro" } }
+local function play(twin, ticks, players)
+	players = players or { { team = 1 }, { team = 2, bot = "maestro" } }
 	local r = replay.new(33, "pavimento", { players = players })
 	local g, bots = replay.match(r)
 	local person = bot.new(1, "difficile", 33)
 	local on = twin and side.start(r, bots)
-	local prints, waits = {}, 0
+	local prints, waits, aims = {}, 0, 0
 	while g.phase ~= "over" and g.tick < ticks do
 		if twin and not side.ready(g) then
 			waits = waits + 1
@@ -103,11 +103,12 @@ local function play(twin, ticks)
 			g:step(keys)
 			g:pop_events()
 			if twin then side.played(g) end
+			if twin and bots[g.current] and side.aim(g.current) then aims = aims + 1 end
 			if g.tick % 300 == 0 then prints[#prints + 1] = g:fingerprint() end
 		end
 	end
 	side.stop()
-	return table.concat(prints, ","), on, waits, bots
+	return table.concat(prints, ","), on, waits, bots, aims
 end
 
 local here = play(false, 3000)
@@ -115,6 +116,18 @@ local there, on, waits, bots = play(true, 3000)
 check(on, "the twin starts against the MAESTRO (" .. #loaded .. " modules sent)")
 check(bots[2].script ~= nil, "the MAESTRO's keys come from the other core to the end")
 check(here == there, "the match with the twin's keys is the one with the bots thinking here (" .. waits .. " frames waited)")
+
+-- today's bots too (Sergio, 4 Dec 2026): a 2v2 with a difficile teammate and two enemies
+do
+	local function four()
+		return { { team = 1 }, { team = 2, bot = "difficile" }, { team = 1, bot = "normale" }, { team = 2, bot = "facile" } }
+	end
+	local a = play(false, 4000, four())
+	local b, started, waited, bb, aims = play(true, 4000, four())
+	check(started and bb[2].script ~= nil and bb[4].script ~= nil, "the twin starts for today's bots and stays to the end")
+	check(a == b, "2v2 with today's bots: the same match with the twin's keys (" .. waited .. " frames waited)")
+	check(aims > 0, "the bots' aim while they think comes from the other core (" .. aims .. " ticks)")
+end
 
 if failures > 0 then
 	print(failures .. " tests failed")

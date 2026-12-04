@@ -7,6 +7,12 @@
 name: Build di prova
 on:
   workflow_dispatch:
+    inputs:
+      piattaforma:
+        description: "Piattaforma (arm64-android = APK; x86_64-win32 = il gioco per Windows, per vedere se un'estensione compila anche lì)"
+        type: choice
+        default: arm64-android
+        options: [arm64-android, x86_64-win32]
 concurrency:
   group: build-pr-${{ github.ref }}
   cancel-in-progress: true
@@ -23,10 +29,18 @@ jobs:
           distribution: temurin
           java-version: '25'
       - name: Costruisci l'APK
+        env:
+          PIATTAFORMA: ${{ inputs.piattaforma || 'arm64-android' }}
         run: |
           curl -fsSL --retry 4 -o "$RUNNER_TEMP/bob.jar" https://github.com/defold/defold/releases/download/1.14.0/bob.jar
-          java -jar "$RUNNER_TEMP/bob.jar" --root client \
-            --platform arm64-android --architectures arm64-android \
-            --bundle-format apk --variant release --archive \
-            --bundle-output "$RUNNER_TEMP/bundle" resolve build bundle
-          find "$RUNNER_TEMP/bundle" -name '*.apk' -exec ls -l {} \;
+          if [ "$PIATTAFORMA" = arm64-android ]; then
+            java -jar "$RUNNER_TEMP/bob.jar" --root client \
+              --platform arm64-android --architectures arm64-android \
+              --bundle-format apk --variant release --archive \
+              --bundle-output "$RUNNER_TEMP/bundle" resolve build bundle
+          else
+            java -jar "$RUNNER_TEMP/bob.jar" --root client \
+              --platform "$PIATTAFORMA" --architectures "$PIATTAFORMA" --variant release --archive \
+              --bundle-output "$RUNNER_TEMP/bundle" resolve build bundle
+          fi
+          find "$RUNNER_TEMP/bundle" \( -name '*.apk' -o -name '*.exe' \) -exec ls -l {} \;

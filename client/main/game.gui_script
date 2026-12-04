@@ -226,6 +226,7 @@ local function config_int(key, default)
 	return tonumber(sys.get_config(key, tostring(default))) or default
 end
 local SIMULATE = config_int("megablast.simula", 0) == 1
+
 -- in the simulator (build without the extension) online goes through LuaSocket
 if not ws and SIMULATE then ws = require "main.ws_socket" end
 
@@ -634,6 +635,7 @@ local function show_menu(self, without_veil, quiet, keep_room)
 	-- while connecting, waiting for players or in the draft, the old match was
 	-- still on screen. What stays is reused by the next match: the GUI nodes (a
 	-- fixed pool), the mask buffer and the map's painting in terrain.script.
+	side_core.finish(self.g)
 	self.g, self.bots, self.ricetta, self.view = nil, nil, nil, nil
 	self.craters, self.craters_g = nil, nil
 	self.drawn_map, self.pending_terrain = nil, false
@@ -780,12 +782,12 @@ local function new_match(self, seed, map, opts)
 		require("battle.ferry").drop(self.ferry)
 		self.ferry = nil
 	end
+	-- the match before it is over for the other core too (side_core.begin starts it for this one)
+	side_core.finish(self.g)
 	self.ricetta = replay.new(seed, map, opts)
 	-- the bots' keys too: the replay of a moment (profile, PARTITE) gets there at once
 	self.ricetta.bot_keys = true
 	self.g, self.bots = replay.match(self.ricetta)
-	-- against the MAESTRO the bots think on another core (main/side_core.lua)
-	side_core.start(self.ricetta, self.bots)
 	-- the world shows only now that there is a match (show_menu)
 	msg.post("/terreno#script", "home", {})
 	gui.set_enabled(self.mondo, true)
@@ -1820,6 +1822,7 @@ local function handle_event(self, e)
 		snap_robot(self, e.robot)
 		impact.signature(self.fx, "respawn", self.view[e.robot].x, self.view[e.robot].y + game.DISEGNO_H / 2)
 	elseif e.type == "over" then
+		side_core.measured(self.g)
 		-- prova_vince 1: the first robot's team wins (scenari/podio_forgia.txt)
 		if SIMULATE and config_int("megablast.prova_vince", 0) > 0 then e.winner = self.g.robots[1].team end
 		-- the replay is over: back to the profile
@@ -3195,6 +3198,8 @@ start_local_match = function(self, picked)
 	opts.random_spawns = not SIMULATE or config_int("megablast.prova_spawn_casuali", 0) > 0
 	opts.intro = not SIMULATE and game.INTRO_TICKS or config_int("megablast.prova_conto", 0) > 0 and game.INTRO_TICKS or nil
 	new_match(self, self.local_seed or os.time(), self.local_map or self.mappa, opts)
+	-- the bots think on another core (main/side_core.lua)
+	side_core.begin(self.ricetta, self.bots, SIMULATE)
 	-- prova_durata N: the match lasts N seconds (scenari/podio.txt)
 	local duration = SIMULATE and config_int("megablast.prova_durata", 0) or 0
 	if duration > 0 then
@@ -4835,7 +4840,7 @@ local function render(self, dt)
 			-- the others aim too (Sergio, 9 Nov: without it they looked frozen): online
 			-- what the server says (CP.net_keys), here the bot thinking about its move
 			local b = self.mode == "local" and self.bots and self.bots[i]
-			local other = self.mode == "online" and self.remote_aim or b and bot.shown_aim(b)
+			local other = self.mode == "online" and self.remote_aim or b and (side_core.aim(i) or bot.shown_aim(b))
 			if other then
 				st.aim = other
 				st.facing = math.cos(other) < 0 and -1 or 1
@@ -5818,6 +5823,7 @@ function update(self, dt)
 			if ticks >= CATCHUP_BOT and bot.totale ~= thought then break end
 			-- the bot's keys from the other core aren't here yet: the match waits this frame
 			if not side_core.ready(self.g) then break end
+			side_core.tick(self.g, self.bots)
 			ticks = ticks + 1
 			local input = {
 				left = move_left(self),

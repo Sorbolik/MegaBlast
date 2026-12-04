@@ -50,6 +50,10 @@ M.acceso = false
 M.covered = false
 -- in the simulator: log lines for simula.py
 M.log = false
+-- measuring a match (M.match_start): the frames are counted even with the counter off
+M.misura = false
+-- whose turn the frames of a measured match belong to: "io" or "bot"
+M.turn = "io"
 
 local durations = {}
 for i = 1, N do durations[i] = 0 end
@@ -92,7 +96,7 @@ end
 -- at the top of the GUI update: closes the previous frame
 function M.begin()
 	-- off: no work (switched back on, it starts from zero)
-	if not (M.acceso or M.log) then
+	if not (M.acceso or M.log or M.misura) then
 		first_one, lua_start, lua_work = nil, nil, 0
 		return
 	end
@@ -133,6 +137,11 @@ function M.begin()
 
 	local covered = M.covered or covered_before
 	covered_before = M.covered
+	local part = M.shot and M.shot[M.turn]
+	if part then
+		part.dt[#part.dt + 1] = dt
+		part.lua[#part.lua + 1] = lua_work
+	end
 	if full_ms >= 30 and dt > normal * STUTTER then
 		-- the work marked in this frame is paid now; the previous frame's sometimes
 		-- a frame later (the GPU uploading a texture)
@@ -150,10 +159,11 @@ function M.begin()
 			n_stutters = n_stutters % 1024 + 1
 			stutters[n_stutters] = { clock, dt, culprit }
 			summary.scatti = summary.scatti + 1
+			if part then part.scatti = part.scatti + 1 end
 			M.ultimo = string.format("%s %.0f ms", culprit, dt * 1000)
 			row_changed = true
 		end
-		if M.acceso or M.log then
+		if M.acceso or M.log or M.misura then
 			print(string.format("%s %.1f ms (normale %.1f, lua %.1f ms) causa: %s",
 				M.log and "SIMULA scatto" or "SCATTO", dt * 1000, normal * 1000, lua_work * 1000, culprit))
 		end
@@ -235,6 +245,37 @@ function M.text()
 	if net then riga = riga .. T.net:format(net * 1000) end
 	if M.ultimo then riga = riga .. T.last:format(string.upper(M.ultimo)) end
 	return riga
+end
+
+-- A measured match (the bots here or on the other core, main/side_core.lua; docs/prestazioni.md,
+-- "Bot su un altro core"): from M.match_start(label) every frame goes to the turn it belongs to
+-- (M.turn), and M.match_end(extra) writes a MISURA line for your turns and one for the bots'
+-- (tools/prestazioni/telefono.py reads them from the phone's log).
+function M.match_start(label)
+	M.shot = { label = label, kb = collectgarbage("count"),
+		io = { dt = {}, lua = {}, scatti = 0 }, bot = { dt = {}, lua = {}, scatti = 0 } }
+end
+
+function M.match_end(extra)
+	local shot = M.shot
+	M.shot = nil
+	if not shot then return end
+	for _, turn in ipairs({ "io", "bot" }) do
+		local part = shot[turn]
+		local n = #part.dt
+		if n > 0 then
+			local t, work = 0, 0
+			for i = 1, n do t, work = t + part.dt[i], work + part.lua[i] end
+			table.sort(part.dt)
+			table.sort(part.lua)
+			print(string.format(
+				"MISURA core=%s turno=%s n=%d secondi=%.1f fps=%.1f p50=%.2f p95=%.2f p99=%.2f max=%.1f scatti=%d lua_medio=%.3f lua_p95=%.2f lua_p99=%.2f lua_max=%.1f",
+				shot.label, turn, n, t, n / t, percentile(part.dt, n, 0.5) * 1000, percentile(part.dt, n, 0.95) * 1000,
+				percentile(part.dt, n, 0.99) * 1000, part.dt[n] * 1000, part.scatti, work / n * 1000,
+				percentile(part.lua, n, 0.95) * 1000, percentile(part.lua, n, 0.99) * 1000, part.lua[n] * 1000))
+		end
+	end
+	print(string.format("MISURA core=%s fine kb_lua=%.0f %s", shot.label, collectgarbage("count"), extra or ""))
 end
 
 -- In the simulator, every so many seconds: a summary line since the previous one

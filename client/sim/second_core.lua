@@ -2,9 +2,9 @@
 -- engine on its own thread): it plays the same match tick by tick from the same
 -- recipe, like the online lockstep (the simulation is deterministic), and in
 -- the bots' turns it goes ahead on its own, thinking for them, and sends their
--- keys to the game, which only draws. So the MAESTRO (sim/master.lua), which
--- thinks a hundred times more than the other bots, never takes time from the
--- frames (Sergio, 26 Nov 2026: "facciamolo"). The bots are the same objects the
+-- keys to the game, which only draws. So the bots' thinking never takes time
+-- from the frames (Sergio, 26 Nov 2026: "facciamolo", for the MAESTRO; 4 Dec
+-- 2026: for today's bots too). The bots are the same objects the
 -- server makes when it checks the match, thinking a little per tick in the same
 -- way: the keys are those, tick for tick.
 --
@@ -12,7 +12,8 @@
 --
 -- Messages (strings), from the game: "S" .. recipe (replay.encode, at the start:
 -- a new match), "K<tick> <keys>" (the keys a person played to get to tick),
--- "X" (no match). To the game: "B<tick> <keys>" (a bot's keys to get to tick),
+-- "X" (no match). To the game: "B<tick> <keys>" (a bot's keys to get to tick;
+-- with ";<angle>" at the end while the bot is thinking: where it aims, to show it),
 -- "F<tick> <fingerprint>" (every replay.EVERY ticks: the game checks it is the
 -- same match). The keys are written by M.encode.
 
@@ -66,7 +67,8 @@ function M.run(ch)
 			local k
 			if b then
 				k = bot.input(b, g)
-				ch.send("B" .. t .. " " .. M.encode(k))
+				local aim = bot.shown_aim(b)
+				ch.send("B" .. t .. " " .. M.encode(k) .. (aim and string.format(";%.17g", aim) or ""))
 			else
 				k = keys[t]
 			end
