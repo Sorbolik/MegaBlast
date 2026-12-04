@@ -1,0 +1,17 @@
+# Lo stile degli scoppi «pennello piatto» (IMPOSTAZIONI, STILE DEGLI SCOPPI: Sergio, 4 dic):
+# le stesse particelle a due toni senza il contorno a china, anche nella scia dei colpi.
+imposta prova_vignette no
+imposta prova_scoppi pennello
+aspetta 2
+tocca 222 148                      # PARTITA DI PROVA
+aspetta_stato modo=local turno=1 fase=aim 5
+aspetta 1
+mira 150 100 0.6
+aspetta_evento fire 2
+aspetta 0.35
+foto 01_scia_pennello
+aspetta_evento explosion 8
+aspetta 0.12
+foto 02_scoppio_pennello
+aspetta 0.2
+foto 03_fumo_pennello

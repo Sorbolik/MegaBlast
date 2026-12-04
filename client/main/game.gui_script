@@ -824,6 +824,9 @@ local function new_match(self, seed, map, opts)
 	self.trail_n = 0
 	for _, v in ipairs(self.old_shots) do v.trail_n = 0 end
 	if self.fx then impact.reset(self.fx) end
+	-- the particles with or without the ink (IMPOSTAZIONI, or imposta prova_scoppi pennello)
+	local style = SIMULATE and sys.get_config_string("megablast.prova_scoppi", "") or ""
+	impact.set_style(style ~= "" and style or profile.setting(self.profilo, "scoppi"))
 	if self.oggetti then items.reset(self.oggetti) end
 	if self.lights then self.lights:reset() end
 	self.pose_dt = game.DT

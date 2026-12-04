@@ -30,6 +30,12 @@ local M = {}
 local rand, cos, sin, sqrt, exp, min, max, atan2, pi = math.random, math.cos, math.sin, math.sqrt, math.exp,
 	math.min, math.max, math.atan2, math.pi
 local DEG = 180 / pi
+-- the style (IMPOSTAZIONI, Sergio 4 Dec: to try both in the game): "china" every particle
+-- with its ink outline, "pennello" (flat brush) the same two-tone shapes without the ink
+local flat = false
+function M.set_style(name)
+	flat = name == "pennello"
+end
 
 -- the world's gravity (the same as the robots'), in world units per second squared
 local GRAVITY = 900
@@ -254,13 +260,13 @@ local function advance(p, dt)
 					if not q.shown_on then
 						q.shown_on = true
 						gui.set_enabled(q.fill, true)
-						gui.set_enabled(q.ink, q.outline)
+						gui.set_enabled(q.ink, q.outline and not flat)
 					end
 					gui.set_position(q.fill, q.pos)
 					gui.set_size(q.fill, q.size)
 					gui.set_color(q.fill, q.col)
 					gui.set_euler(q.fill, q.euler)
-					if q.outline then
+					if q.outline and not flat then
 						gui.set_position(q.ink, q.pos)
 						gui.set_size(q.ink, q.isize)
 						gui.set_euler(q.ink, q.euler)

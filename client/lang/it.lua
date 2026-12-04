@@ -346,12 +346,13 @@ return {
 		-- the settings at the top (profile.SETTINGS) and their values
 		choices = {
 			mira = "MIRA", sparo = "SPARO COL CONTROLLER", potenza = "POTENZA COL CONTROLLER",
-			levette = "LEVETTA CHE MUOVE", vibrazione = "VIBRAZIONE", fps = "CONTATORE FPS", hitbox = "HITBOX IN BATTAGLIA", profilo = "PROFILO", profilo_zero = "PROFILO DI PROVA",
+			levette = "LEVETTA CHE MUOVE", vibrazione = "VIBRAZIONE", fps = "CONTATORE FPS", hitbox = "HITBOX IN BATTAGLIA", scoppi = "STILE DEGLI SCOPPI", profilo = "PROFILO", profilo_zero = "PROFILO DI PROVA",
 		},
 		values = {
 			lancetta = "LANCETTA", mirino = "MIRINO", pressione = "PREMENDO", rilascio = "LASCIANDO",
 			levetta = "LEVETTA", grilletto = "GRILLETTO", destra = "DESTRA", sinistra = "SINISTRA",
 			spento = "SPENTO", acceso = "ACCESO", spenta = "SPENTA", accesa = "ACCESA", spente = "SPENTE", accese = "ACCESE", vero = "IL MIO", prova = "FINE GIOCO", risorse = "DA ZERO",
+			china = "CHINA", pennello = "PENNELLO",
 		},
 		-- the controller's commands (controller.COMMANDS)
 		commands = {
